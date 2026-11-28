@@ -100,12 +100,20 @@ Le type se choisit dans le premier onglet. Crée un équipement par type : chacu
 | Type | Outils | Réglages |
 |---|---|---|
 | **Repas** | `repas_jour`, `repas_semaine`, `repas_courses`, `repas_frigo`, `repas_recettes`, `repas_recette`, `repas_gouts` | aucun : il lit le plugin repas |
-| **Énergie** | `lire_plugin`, `lire_commande`, `lire_historique` | cocher les plugins d'énergie (enerSol, Solcast, Victron…) |
+| **Énergie** | `lire_plugin`, `lire_commande`, `lire_historique`, `duree_etat` | cocher les plugins d'énergie (enerSol, Solcast, Victron…) |
 | **Agenda** | `lire_agenda`, `ajouter_agenda` | commande « Ajouter » (vide = recherche automatique) |
 | **Surveillance** | `etat_jeedom` + commandes Santé (toutes les 5 min) + action Bilan santé | serveurs, familles radio et délais dans la configuration du plugin |
 | **Général** | selon les cases cochées (comme avant) | tout |
 
 Les commandes cochées dans « Infos & Actions exposées » restent possibles pour tous les types : par exemple les températures pour l'agent Énergie, ou « Changer midi » pour l'agent Repas.
+
+## Historique et statistiques
+
+`lire_historique` répond aux questions sur une période : « quelle a été la conso hier ? », « à quelle heure la batterie était au plus bas ? », « production jour par jour cette semaine ». L'agent choisit la période (`heures`, ou `du` / `au` comme « hier », « début du mois ») et peut regrouper par heure, jour, semaine ou mois. Pour un index cumulé (kWh), le calcul `ecart` donne la consommation de chaque jour. La commande doit être historisée dans Jeedom.
+
+`duree_etat` répond à « depuis quand la porte est ouverte ? » ou « quand le chauffage a-t-il tourné pour la dernière fois ? ».
+
+Les secrets (mots de passe, tokens, clés d'API) sont masqués avant d'être envoyés au modèle ou écrits dans les logs.
 
 ## Aider l'agent à comprendre tes commandes
 
@@ -143,7 +151,8 @@ L'agent ne lit que ce que tu coches. Tout est en **lecture seule**, sauf l'agend
 |---|---|
 | `lire_plugin` | au moins un plugin coché (repas, enerSol, solcast, agenda…) ou « Lecture totale » |
 | `chercher_commandes` | « Lecture totale » cochée |
-| `lire_commande`, `lire_historique` | commandes des plugins cochés ou des infos exposées |
+| `lire_commande`, `duree_etat`, `lire_historique` | commandes des plugins cochés ou des infos exposées (plusieurs ID par appel) |
+| `resume_pieces` | agent Général ou « Lecture totale » |
 | `etat_jeedom` | Surveillance activée sur l'agent |
 | `lire_agenda`, `ajouter_agenda` | « Lire et ajouter dans l'agenda » coché |
 | `exec_cmd_<id>` | « Contrôle des équipements » + actions cochées |

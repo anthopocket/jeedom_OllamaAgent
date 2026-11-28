@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.6.0 (2026-11-28)
+- `lire_historique` donne de vraies statistiques : minimum et maximum avec leur heure, moyenne pondérée dans le temps, dernière valeur, tendance par heure, énergie en kWh pour une puissance en W, écart pour un compteur (kWh, m³).
+- Périodes au choix : `heures`, ou `du` / `au` (« hier », « début du mois », « il y a 3 jours », « 28/11 08:00 »…). Regroupement par heure, jour, semaine ou mois (moyenne, somme, min, max, ou écart d'index = consommation du jour).
+- Nouvel outil `duree_etat` : depuis quand une commande a sa valeur (porte ouverte, chauffage en marche…), ou la dernière période où elle a eu une valeur donnée.
+- Nouvel outil `resume_pieces` (agent Général ou lecture totale) : les résumés Jeedom de chaque pièce (température, lumières, ouvertures…).
+- Lecture groupée : `lire_commande`, `lire_historique` et `duree_etat` acceptent plusieurs ID en un seul appel (moins d'allers-retours avec le modèle, donc plus rapide sur CPU).
+- Contrôles : une commande d'un équipement ou d'un plugin désactivé est signalée (valeur peut-être périmée) et ses actions sont refusées. Les listes (select) n'acceptent que les valeurs prévues, par valeur ou par libellé. Les curseurs (slider) respectent le min et le max de la commande.
+- Sécurité : les mots de passe, tokens, clés d'API, identifiants dans les URL et jetons Bearer/JWT sont masqués (***) dans tout ce qui part vers le modèle et dans les logs. La valeur d'une commande nommée « token », « password », « apikey »… n'est jamais envoyée.
+- Idées reprises du plugin mcpIA de TiTidom, réécrites avec les fonctions du Core.
+
 ## 2.5.1 (2026-11-23)
 - WhatsApp : les agents ne répondent plus à tous les messages du groupe, seulement quand on les appelle : « @agent … » en début de message (l'IA choisit le bon agent), ou « @repas … », « @energy … » pour un agent précis. Mot d'appel modifiable, /agents et /oublie toujours actifs.
 - Option « Suite sans mot d'appel » (minutes) pour enchaîner (« et samedi aussi ») ; option « À tous les messages » pour revenir à l'ancien fonctionnement.

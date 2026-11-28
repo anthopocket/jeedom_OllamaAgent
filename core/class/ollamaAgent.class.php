@@ -2,6 +2,7 @@
 require_once dirname(__FILE__) . '/../../../../core/php/core.inc.php';
 require_once dirname(__FILE__) . '/ollamaAgentRepas.php';
 require_once dirname(__FILE__) . '/ollamaAgentMessaging.php';
+require_once dirname(__FILE__) . '/ollamaAgentData.php';
 
 class ollamaAgent extends eqLogic {
 
@@ -426,7 +427,7 @@ class ollamaAgent extends eqLogic {
     private static function cmdLine($cmd, $max = 300) {
         $eq = $cmd->getEqLogic();
         $eqName = is_object($eq) ? $eq->getHumanName() : '';
-        $val = self::shortValue($cmd->execCmd(), $max);
+        $val = ollamaAgentData::isSecretName($cmd->getName()) ? '***' : self::shortValue($cmd->execCmd(), $max);
         $unit = $cmd->getUnite();
         $date = $cmd->getValueDate();
         return '- #' . $cmd->getId() . ' ' . $eqName . '[' . $cmd->getName() . '] = ' . $val . ($unit !== '' ? ' ' . $unit : '') . ($date ? ' (' . date('d/m H:i', strtotime($date)) . ')' : '');
@@ -1136,7 +1137,7 @@ class ollamaAgent extends eqLogic {
                 $lastMsg = $line;
             }
             if ($count > 0) {
-                $out[basename($file)] = ['count' => $count, 'last' => self::shortValue($lastMsg, 200)];
+                $out[basename($file)] = ['count' => $count, 'last' => ollamaAgentData::maskSecrets(self::shortValue($lastMsg, 200))];
             }
         }
         arsort($out);
@@ -1462,15 +1463,29 @@ class ollamaAgent extends eqLogic {
             ], ['texte']);
         }
         if (!empty($plugins) || $full || !empty($this->exposedInfoIds())) {
-            $tools[] = self::tool('lire_commande', 'Lit la valeur actuelle d\'une commande info Jeedom par son ID.', [
-                'id' => ['type' => 'integer', 'description' => 'ID de la commande (le nombre après #)'],
-            ], ['id']);
+            $idsProp = ['type' => 'array', 'items' => ['type' => 'integer'], 'description' => 'IDs des commandes (le nombre après #), plusieurs d\'un coup si besoin'];
+            $tools[] = self::tool('lire_commande', 'Lit la valeur actuelle d\'une ou plusieurs commandes info Jeedom par leur ID (en un seul appel).', [
+                'ids' => $idsProp,
+            ], ['ids']);
+            $tools[] = self::tool('duree_etat', 'Depuis combien de temps une commande a sa valeur actuelle (porte ouverte, lumière allumée, chauffage en marche…), ou la dernière fois qu\'elle a eu une valeur donnée.', [
+                'ids' => $idsProp,
+                'valeur' => ['type' => 'string', 'description' => 'Optionnel : valeur recherchée (ex. 1, 0, on). Vide = valeur actuelle'],
+            ], ['ids']);
             if ($this->hasFeature('history')) {
-                $tools[] = self::tool('lire_historique', 'Donne le minimum, le maximum, la moyenne et l\'évolution d\'une commande info historisée sur les dernières heures (énergie, température…).', [
-                    'id' => ['type' => 'integer', 'description' => 'ID de la commande'],
-                    'heures' => ['type' => 'integer', 'description' => 'Nombre d\'heures en arrière (1 à 720, défaut 24)'],
-                ], ['id']);
+                $tools[] = self::tool('lire_historique', 'Statistiques d\'une ou plusieurs commandes info historisées sur une période : min et max avec leur heure, moyenne, dernière valeur, tendance, énergie ; regroupement possible par heure, jour, semaine ou mois.', [
+                    'ids' => $idsProp,
+                    'heures' => ['type' => 'integer', 'description' => 'Nombre d\'heures en arrière (défaut 24). Ignoré si du/au est donné'],
+                    'du' => ['type' => 'string', 'description' => 'Début : AAAA-MM-JJ [HH:MM], hier, début du mois, il y a 3 jours…'],
+                    'au' => ['type' => 'string', 'description' => 'Fin (défaut : maintenant)'],
+                    'regroupement' => ['type' => 'string', 'enum' => ['', 'heure', 'jour', 'semaine', 'mois'], 'description' => 'Une valeur par heure, jour, semaine ou mois'],
+                    'calcul' => ['type' => 'string', 'enum' => ['moyenne', 'somme', 'min', 'max', 'ecart'], 'description' => 'Calcul par groupe. ecart = max-min, pour un compteur cumulé (kWh du jour)'],
+                ], ['ids']);
             }
+        }
+        if ($this->agentType() == 'general' || $this->isFullRead()) {
+            $tools[] = self::tool('resume_pieces', 'Résumé de chaque pièce Jeedom (température, lumières allumées, ouvertures, mouvements, puissance… selon les résumés configurés).', [
+                'piece' => ['type' => 'string', 'description' => 'Optionnel : nom de la pièce (ex. salon). Vide = toute la maison'],
+            ]);
         }
         if ($this->hasFeature('health')) {
             $tools[] = self::tool('etat_jeedom', 'Donne l\'état complet de Jeedom : équipements Zigbee, Z-Wave, Bluetooth et IP hors ligne, serveurs, démons, piles faibles, signal radio, erreurs des logs.');
@@ -1539,7 +1554,13 @@ class ollamaAgent extends eqLogic {
                 $properties = ['color' => ['type' => 'string', 'description' => 'Couleur hexadécimale ex: #ff0000']];
                 $required = ['color'];
             } elseif ($cmd->getSubType() == 'select') {
-                $properties = ['select' => ['type' => 'string', 'description' => 'Valeur à choisir : ' . self::shortValue($cmd->getConfiguration('listValue', ''), 200)]];
+                $choices = ollamaAgentData::listChoices($cmd);
+                $properties = ['select' => ['type' => 'string', 'description' => 'Valeur à choisir' . (!empty($choices) ? ' : ' . implode(', ', array_map(function ($c) {
+                    return $c['value'] . ($c['label'] !== $c['value'] ? ' (' . $c['label'] . ')' : '');
+                }, array_slice($choices, 0, 30))) : '')]];
+                if (!empty($choices) && count($choices) <= 30) {
+                    $properties['select']['enum'] = array_column($choices, 'value');
+                }
                 $required = ['select'];
             }
             $tools[] = self::tool('exec_cmd_' . $cmd->getId(), "Exécute la commande Jeedom '{$cmd->getName()}' de l'équipement '{$eqName}' (ID #{$cmd->getId()}#)", $properties, $required);
@@ -1559,32 +1580,9 @@ class ollamaAgent extends eqLogic {
         return is_object($eq) && in_array($eq->getEqType_name(), $this->allowedPlugins(), true);
     }
 
+    /** Conservé pour compatibilité : statistiques sur les N dernières heures */
     public static function readHistory($cmd, $hours) {
-        $hours = max(1, min(720, (int)$hours ?: 24));
-        $end = date('Y-m-d H:i:s');
-        $start = date('Y-m-d H:i:s', time() - $hours * 3600);
-        if ($cmd->getIsHistorized() != 1) {
-            return "La commande #{$cmd->getId()}# n'est pas historisée. Valeur actuelle : " . self::shortValue($cmd->execCmd());
-        }
-        $values = [];
-        foreach (history::all($cmd->getId(), $start, $end) as $hist) {
-            $values[] = [strtotime($hist->getDatetime()), $hist->getValue()];
-        }
-        if (empty($values)) {
-            return "Aucun historique sur {$hours} h pour #{$cmd->getId()}#.";
-        }
-        $nums = array_filter(array_column($values, 1), 'is_numeric');
-        $unit = $cmd->getUnite();
-        $out = self::cmdLine($cmd) . "\nSur {$hours} h (" . count($values) . ' valeurs)';
-        if (!empty($nums)) {
-            $out .= ' : min ' . round(min($nums), 2) . ', max ' . round(max($nums), 2) . ', moyenne ' . round(array_sum($nums) / count($nums), 2) . ($unit ? ' ' . $unit : '');
-        }
-        $step = max(1, (int)ceil(count($values) / 24));
-        $pts = [];
-        for ($i = 0; $i < count($values); $i += $step) {
-            $pts[] = date('d/m H:i', $values[$i][0]) . ' ' . (is_numeric($values[$i][1]) ? round($values[$i][1], 2) : self::shortValue($values[$i][1], 40));
-        }
-        return $out . "\nÉvolution : " . implode(' | ', $pts);
+        return ollamaAgentData::statsText($cmd, ['heures' => $hours]);
     }
 
     public static function searchCmds($text, $limit = 40) {
@@ -1625,11 +1623,27 @@ class ollamaAgent extends eqLogic {
         return empty($lines) ? "Aucune commande trouvée pour « {$text} »." : implode("\n", $lines);
     }
 
+    /** IDs demandés à un outil : ids (liste ou « 12, 15 ») ou id ; 20 au plus */
+    public static function toolIds($args) {
+        $raw = $args['ids'] ?? ($args['id'] ?? []);
+        if (!is_array($raw)) {
+            $raw = preg_split('/[\s,;]+/', (string)$raw);
+        }
+        $ids = [];
+        foreach ($raw as $r) {
+            $n = (int)preg_replace('/\D/', '', (string)$r);
+            if ($n > 0 && !in_array($n, $ids, true)) {
+                $ids[] = $n;
+            }
+        }
+        return array_slice($ids, 0, 20);
+    }
+
     private function executeToolCall($toolName, $args, $allowedActionCmdIds) {
         if (!is_array($args)) {
             $args = [];
         }
-        log::add('ollamaAgent', 'info', "[ToolCall] {$toolName} " . json_encode($args, JSON_UNESCAPED_UNICODE));
+        log::add('ollamaAgent', 'info', "[ToolCall] {$toolName} " . ollamaAgentData::maskSecrets(json_encode($args, JSON_UNESCAPED_UNICODE)));
         try {
             switch ($toolName) {
                 case 'retenir':
@@ -1646,18 +1660,48 @@ class ollamaAgent extends eqLogic {
                     return $this->isFullRead() ? self::searchCmds($args['texte'] ?? '') : 'Recherche non autorisée.';
                 case 'lire_commande':
                 case 'lire_historique':
-                    $cmd = cmd::byId((int)($args['id'] ?? 0));
-                    if (!is_object($cmd) || $cmd->getType() != 'info') {
-                        return 'Commande info introuvable.';
+                case 'duree_etat':
+                    if ($toolName == 'lire_historique' && !$this->hasFeature('history')) {
+                        return 'Historique non autorisé pour cet agent.';
                     }
-                    if (!$this->canRead($cmd)) {
-                        return "Commande #{$cmd->getId()}# non autorisée pour cet agent.";
+                    $out = [];
+                    $seen = [];
+                    foreach (self::toolIds($args) as $id) {
+                        $cmd = cmd::byId($id);
+                        if (!is_object($cmd) || $cmd->getType() != 'info') {
+                            $out[] = "#{$id} : commande info introuvable.";
+                            continue;
+                        }
+                        if (!$this->canRead($cmd)) {
+                            $out[] = "#{$id} : commande non autorisée pour cet agent.";
+                            continue;
+                        }
+                        $why = ollamaAgentData::unusableReason($cmd);
+                        if ($why !== null) {
+                            $out[] = "#{$id} : " . $why . ' (valeur peut-être périmée).';
+                            if ($toolName != 'lire_commande') {
+                                continue;
+                            }
+                        }
+                        if (ollamaAgentData::isSecretName($cmd->getName()) && $toolName != 'lire_commande') {
+                            $out[] = "#{$id} : valeur confidentielle.";
+                            continue;
+                        }
+                        if ($toolName == 'lire_commande') {
+                            $out[] = self::cmdLine($cmd, count($out) > 0 ? 400 : 1000);
+                            $cl = self::eqCommentLine($cmd->getEqLogic(), $seen, '  ');
+                            if ($cl !== null) {
+                                $out[] = $cl;
+                            }
+                        } elseif ($toolName == 'duree_etat') {
+                            $out[] = ollamaAgentData::durationText($cmd, isset($args['valeur']) ? (string)$args['valeur'] : null);
+                        } else {
+                            $out[] = ollamaAgentData::statsText($cmd, $args);
+                        }
                     }
-                    if ($toolName == 'lire_commande') {
-                        $c = self::eqComment($cmd->getEqLogic());
-                        return self::cmdLine($cmd, 1000) . ($c !== '' ? "\n(À savoir sur l'équipement : " . $c . ')' : '');
-                    }
-                    return self::readHistory($cmd, $args['heures'] ?? 24);
+                    return empty($out) ? 'Aucun ID de commande donné.' : implode("\n", $out);
+                case 'resume_pieces':
+                    return ($this->agentType() == 'general' || $this->isFullRead()) ? ollamaAgentData::roomsText($args['piece'] ?? '') : 'Résumés des pièces non autorisés.';
                 case 'etat_jeedom':
                     return self::healthText(self::getHealth(), true, true);
                 case 'lire_agenda':
@@ -1703,10 +1747,33 @@ class ollamaAgent extends eqLogic {
         if (!is_object($cmd) || $cmd->getType() != 'action') {
             return "Commande action #{$cmdId}# introuvable.";
         }
+        $why = ollamaAgentData::unusableReason($cmd);
+        if ($why !== null) {
+            log::add('ollamaAgent', 'warning', "[ToolCall] #{$cmdId}# non exécutée : " . $why);
+            return "Commande #{$cmdId}# non exécutée : " . $why . '.';
+        }
         $options = [];
         foreach (['title', 'message', 'slider', 'color', 'select'] as $key) {
             if (isset($args[$key])) {
                 $options[$key] = $args[$key];
+            }
+        }
+        if ($cmd->getSubType() == 'select') {
+            $v = ollamaAgentData::resolveSelect($cmd, $options['select'] ?? '');
+            if ($v === null) {
+                $choices = array_column(ollamaAgentData::listChoices($cmd), 'value');
+                return "Valeur « " . ($options['select'] ?? '') . " » impossible pour #{$cmdId}#. Choix possibles : " . implode(', ', $choices) . '.';
+            }
+            $options['select'] = $v;
+        }
+        if ($cmd->getSubType() == 'slider' && isset($options['slider'])) {
+            if (!is_numeric($options['slider'])) {
+                return "Valeur numérique attendue pour #{$cmdId}#.";
+            }
+            $mn = $cmd->getConfiguration('minValue', '');
+            $mx = $cmd->getConfiguration('maxValue', '');
+            if ($mn !== '' && is_numeric($mn) && $options['slider'] < $mn || $mx !== '' && is_numeric($mx) && $options['slider'] > $mx) {
+                return "Valeur {$options['slider']} hors limites pour #{$cmdId}# (de {$mn} à {$mx}).";
             }
         }
         log::add('ollamaAgent', 'info', "[ToolCall] Exécution commande action #{$cmdId}# ({$cmd->getName()}) avec options=" . json_encode($options));
@@ -2486,6 +2553,9 @@ class ollamaAgent extends eqLogic {
             $contextParts[] = $systemPrompt;
         }
         $contextParts[] = self::dateContext();
+        if (!empty($this->allowedPlugins()) || $this->isFullRead() || !empty($this->exposedInfoIds())) {
+            $contextParts[] = 'Outils : pour plusieurs commandes, mets tous les IDs dans un seul appel (ids). « Depuis quand » → duree_etat.' . ($this->hasFeature('history') ? ' Une période (hier, cette semaine, ce mois) → lire_historique avec du/au, et regroupement par jour pour comparer les jours.' : '');
+        }
         $outputFields = $this->parseOutputs();
         if (!empty($outputFields)) {
             $contextParts[] = $this->outputsContext($outputFields);
@@ -2504,7 +2574,8 @@ class ollamaAgent extends eqLogic {
             foreach ($selectedInfoIds as $id) {
                 $cmd = cmd::byId(trim($id));
                 if (is_object($cmd) && $cmd->getType() == 'info') {
-                    $contextParts[] = self::cmdLine($cmd);
+                    $why = ollamaAgentData::unusableReason($cmd);
+                    $contextParts[] = self::cmdLine($cmd) . ($why !== null ? ' [' . $why . ', valeur peut-être périmée]' : '');
                     $cl = self::eqCommentLine($cmd->getEqLogic(), $seen);
                     if ($cl !== null) {
                         $contextParts[] = $cl;
@@ -2540,7 +2611,7 @@ class ollamaAgent extends eqLogic {
             $tools = array_merge($tools, $this->buildActionTools($selectedActionIds));
         }
 
-        $messages = [['role' => 'system', 'content' => implode("\n", $contextParts)]];
+        $messages = [['role' => 'system', 'content' => ollamaAgentData::maskSecrets(implode("\n", $contextParts))]];
         if ($this->memoryEnabled()) {
             foreach ($this->getHistory() as $ex) {
                 $messages[] = ['role' => 'user', 'content' => (string)$ex['user']];
@@ -2662,7 +2733,7 @@ class ollamaAgent extends eqLogic {
                         $decodedArgs = json_decode($fnArgs, true);
                         $fnArgs = is_array($decodedArgs) ? $decodedArgs : [];
                     }
-                    $toolResult = $this->executeToolCall($fnName, $fnArgs, $selectedActionIds);
+                    $toolResult = ollamaAgentData::maskSecrets((string)$this->executeToolCall($fnName, $fnArgs, $selectedActionIds));
                     if (in_array($fnName, ['ajouter_agenda', 'retenir', 'oublier_note'], true) || strpos($fnName, 'exec_cmd_') === 0) {
                         $actions[] = self::shortValue($toolResult, 200);
                     }

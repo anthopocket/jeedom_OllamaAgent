@@ -348,7 +348,7 @@ $eqLogics = eqLogic::byType($plugin->getId());
                         <div class="form-group typeOnly" data-types="general">
                             <label class="col-sm-3 control-label">{{Historique}}</label>
                             <div class="col-sm-8">
-                                <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="history_tool" checked /> {{Outil lire_historique (min / max / moyenne / évolution d'une commande historisée)}}</label>
+                                <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="history_tool" checked /> {{Outil lire_historique (statistiques, min / max avec l'heure, tendance, regroupement par jour…)}}</label>
                             </div>
                         </div>
                         </div>
