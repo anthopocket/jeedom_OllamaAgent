@@ -413,6 +413,232 @@ function ollamaAgentMemory(action, extra, done) {
     });
 }
 
+/* ---------- Règles d'énergie (agent Énergie) ---------- */
+
+var oaRules = [];
+
+function oaEscAttr(t) {
+    return oaEsc(t).replace(/"/g, '&quot;');
+}
+
+function oaAgentId() {
+    var idEl = oaQ('.eqLogicAttr[data-l1key="id"]');
+    return idEl ? oaVal(idEl) : '';
+}
+
+function oaRulesLoad(_eqLogic) {
+    var raw = (_eqLogic && _eqLogic.configuration) ? _eqLogic.configuration.en_rules : '';
+    var list = [];
+    if (Array.isArray(raw)) {
+        list = raw;
+    } else if (raw) {
+        try {
+            list = JSON.parse(raw);
+        } catch (e) {
+            list = [];
+        }
+    }
+    oaRules = Array.isArray(list) ? list : [];
+    // champ caché toujours en JSON propre (sans le marquer modifié)
+    var f = oaQ('.eqLogicAttr[data-l1key="configuration"][data-l2key="en_rules"]');
+    if (f) {
+        f.value = JSON.stringify(oaRules);
+    }
+    oaRulesRender();
+}
+
+/** Écrit les règles dans le champ caché (sauvegardé avec l'agent) */
+function oaRulesSave() {
+    var f = oaQ('.eqLogicAttr[data-l1key="configuration"][data-l2key="en_rules"]');
+    if (f) {
+        oaVal(f, JSON.stringify(oaRules));
+    }
+}
+
+function oaRuleField(i, key, label, placeholder, pickType) {
+    return '<div class="input-group input-group-sm" style="margin-top:3px">'
+        + '<span class="input-group-addon" style="min-width:70px"><b>' + label + '</b></span>'
+        + '<input class="form-control enRuleIn" data-i="' + i + '" data-k="' + key + '" value="' + oaEscAttr(oaRules[i][key] || '') + '" placeholder="' + oaEscAttr(placeholder) + '" />'
+        + '<span class="input-group-btn"><a class="btn btn-default enRuleBtn" data-act="pick" data-i="' + i + '" data-k="' + key + '" data-type="' + pickType + '" title="{{Ajouter une commande}}"><i class="fas fa-list-alt"></i></a></span>'
+        + '</div>';
+}
+
+function oaRulesRender() {
+    var box = oaQ('#div_enRules');
+    if (!box) {
+        return;
+    }
+    if (!oaRules.length) {
+        box.innerHTML = '<div class="alert alert-info">{{Aucune règle. Ajoute-en une, ou écris ce que tu veux à l\'IA ci-dessous.}}</div>';
+        return;
+    }
+    var h = '';
+    oaRules.forEach(function(r, i) {
+        var on = r.on == 1 || r.on === true;
+        h += '<div class="panel panel-default enRule" style="margin-bottom:8px;' + (on ? '' : 'opacity:.6') + '"><div class="panel-body" style="padding:8px">'
+            + '<div class="input-group input-group-sm">'
+            + '<span class="input-group-addon"><input type="checkbox" class="enRuleIn" data-i="' + i + '" data-k="on"' + (on ? ' checked' : '') + ' title="{{Active}}" /> ' + (i + 1) + '</span>'
+            + '<input class="form-control enRuleIn" data-i="' + i + '" data-k="nom" value="' + oaEscAttr(r.nom || '') + '" placeholder="{{Nom de la règle}}" />'
+            + '<span class="input-group-addon">{{depuis}}</span><input class="form-control enRuleIn" style="width:55px" data-i="' + i + '" data-k="duree" value="' + oaEscAttr(r.duree || '') + '" placeholder="0" /><span class="input-group-addon">min</span>'
+            + '<span class="input-group-addon"><label style="margin:0;font-weight:normal"><input type="checkbox" class="enRuleIn" data-i="' + i + '" data-k="prevenir"' + (r.prevenir == 1 ? ' checked' : '') + ' /> {{prévenir}}</label></span>'
+            + '<span class="input-group-btn">'
+            + '<a class="btn btn-default enRuleBtn" data-act="up" data-i="' + i + '" title="{{Monter (plus prioritaire)}}"><i class="fas fa-arrow-up"></i></a>'
+            + '<a class="btn btn-default enRuleBtn" data-act="down" data-i="' + i + '" title="{{Descendre}}"><i class="fas fa-arrow-down"></i></a>'
+            + '<a class="btn btn-default enRuleBtn" data-act="dup" data-i="' + i + '" title="{{Dupliquer}}"><i class="fas fa-copy"></i></a>'
+            + '<a class="btn btn-info enRuleBtn" data-act="test" data-i="' + i + '" title="{{Tester maintenant, sans rien faire}}"><i class="fas fa-play"></i> {{Tester}}</a>'
+            + '<a class="btn btn-danger enRuleBtn" data-act="del" data-i="' + i + '" title="{{Supprimer}}"><i class="fas fa-trash"></i></a>'
+            + '</span></div>'
+            + oaRuleField(i, 'si', 'SI', 'batterie_pleine ET surplus >= 600', 'info')
+            + oaRuleField(i, 'alors', 'ALORS', '#[Salle de bain][Chauffe-eau][Consigne]# = 65', 'action')
+            + oaRuleField(i, 'sinon', 'SINON', '{{facultatif}}', 'action')
+            + '<pre class="enRuleOut" data-i="' + i + '" style="display:none;margin:6px 0 0;white-space:pre-wrap"></pre>'
+            + '</div></div>';
+    });
+    box.innerHTML = h;
+}
+
+function oaRuleOut(i, text) {
+    var pre = oaQ('.enRuleOut[data-i="' + i + '"]');
+    if (pre) {
+        pre.style.display = text ? '' : 'none';
+        pre.textContent = text || '';
+    }
+}
+
+function oaRuleInsert(i, key, text) {
+    var input = oaQ('.enRuleIn[data-i="' + i + '"][data-k="' + key + '"]');
+    var cur = String(oaRules[i][key] || '');
+    var pos = input && typeof input.selectionStart === 'number' && document.activeElement === input ? input.selectionStart : cur.length;
+    var before = cur.slice(0, pos);
+    var sep = before !== '' && !/\s$/.test(before) ? ' ' : '';
+    oaRules[i][key] = before + sep + text + cur.slice(pos);
+    oaRulesSave();
+    oaRulesRender();
+}
+
+function oaRuleAction(act, i, btn) {
+    switch (act) {
+        case 'up':
+        case 'down':
+            var j = act === 'up' ? i - 1 : i + 1;
+            if (j < 0 || j >= oaRules.length) {
+                return;
+            }
+            var t = oaRules[i];
+            oaRules[i] = oaRules[j];
+            oaRules[j] = t;
+            break;
+        case 'dup':
+            oaRules.splice(i + 1, 0, JSON.parse(JSON.stringify(oaRules[i])));
+            oaRules[i + 1].nom = (oaRules[i + 1].nom || '') + ' (copie)';
+            break;
+        case 'del':
+            oaRules.splice(i, 1);
+            break;
+        case 'pick':
+            var k = btn.getAttribute('data-k');
+            jeedom.cmd.getSelectModal({cmd: {type: btn.getAttribute('data-type')}}, function(result) {
+                var sub = result.cmd && result.cmd.subType ? result.cmd.subType : '';
+                oaRuleInsert(i, k, result.human + (k !== 'si' && sub !== '' && sub !== 'other' ? ' = ' : ''));
+            });
+            return;
+        case 'test':
+            if (!oaAgentId()) {
+                oaAlert('{{Sauvegarde l\'agent d\'abord}}', 'warning');
+                return;
+            }
+            oaRuleOut(i, '{{Test en cours…}}');
+            oaAjax({action: 'energyTestRule', id: oaAgentId(), rule: JSON.stringify(oaRules[i])}, function(r) {
+                oaRuleOut(i, r === null ? '{{Erreur}}' : r);
+            });
+            return;
+        default:
+            return;
+    }
+    oaRulesSave();
+    oaRulesRender();
+}
+
+function oaRuleFromAi() {
+    var input = oaQ('#in_enRuleAi');
+    var text = input ? input.value.trim() : '';
+    if (!text) {
+        oaAlert('{{Écris ta consigne, ex. : l\'été garde 30 % de batterie pour la nuit}}', 'warning');
+        return;
+    }
+    if (!oaAgentId()) {
+        oaAlert('{{Sauvegarde l\'agent d\'abord}}', 'warning');
+        return;
+    }
+    var b = oaQ('#bt_enRuleAi');
+    if (b) {
+        b.classList.add('disabled');
+    }
+    oaAlert('{{L\'IA écrit la règle…}}');
+    oaAjax({action: 'energyRuleFromText', id: oaAgentId(), text: text}, function(r) {
+        if (b) {
+            b.classList.remove('disabled');
+        }
+        if (!r) {
+            return;
+        }
+        oaRules.push(r.rule);
+        oaRulesSave();
+        oaRulesRender();
+        var i = oaRules.length - 1;
+        var lines = [];
+        if (r.explication) {
+            lines.push(r.explication);
+        }
+        (r.errors || []).forEach(function(e) {
+            lines.push('❌ ' + e);
+        });
+        (r.warnings || []).forEach(function(w) {
+            lines.push('⚠️ ' + w);
+        });
+        lines.push('{{Vérifie, teste, puis sauvegarde l\'agent.}}');
+        oaRuleOut(i, lines.join('\n'));
+        if (input) {
+            input.value = '';
+        }
+        var last = oaQA('.enRule').pop();
+        if (last && last.scrollIntoView) {
+            last.scrollIntoView({block: 'center'});
+        }
+    });
+}
+
+function oaShowVars() {
+    var pre = oaQ('#pre_enVars');
+    if (!pre) {
+        return;
+    }
+    if (oaShown(pre) && pre.textContent !== '') {
+        oaToggle(pre, false);
+        return;
+    }
+    if (!oaAgentId()) {
+        oaAlert('{{Sauvegarde l\'agent d\'abord}}', 'warning');
+        return;
+    }
+    oaToggle(pre, true);
+    pre.textContent = '{{Calcul…}}';
+    oaAjax({action: 'energyVars', id: oaAgentId()}, function(r) {
+        if (!r) {
+            pre.textContent = '{{Erreur}}';
+            return;
+        }
+        var w = 0;
+        r.vars.forEach(function(v) {
+            w = Math.max(w, v.nom.length);
+        });
+        pre.textContent = r.vars.map(function(v) {
+            var val = String(v.valeur) + (v.unite ? ' ' + v.unite : '');
+            return (v.nom + '                              ').slice(0, w + 2) + (val + '            ').slice(0, 12) + v.description;
+        }).join('\n') + '\n\n' + r.aide;
+    });
+}
+
 /* ---------- Chargement d'un agent (appelé par Jeedom) ---------- */
 
 function printEqLogic(_eqLogic) {
@@ -439,6 +665,12 @@ function printEqLogic(_eqLogic) {
     }
     oaExposedInit(_eqLogic);
     oaCamsFromField(_eqLogic);
+    oaRulesLoad(_eqLogic);
+    var vars = oaQ('#pre_enVars');
+    if (vars) {
+        vars.style.display = 'none';
+        vars.textContent = '';
+    }
     var machOff = String((_eqLogic.configuration || {}).en_mach_off || '').split(',');
     oaQA('.enMach').forEach(function(c) {
         c.checked = machOff.indexOf(c.getAttribute('data-id')) === -1;
@@ -451,6 +683,18 @@ if (!window.__ollamaAgentEvents) {
     window.__ollamaAgentEvents = true;
 
     document.addEventListener('change', function(e) {
+        if (e.target && e.target.classList && e.target.classList.contains('enRuleIn')) {
+            var ri = parseInt(e.target.getAttribute('data-i'), 10);
+            var rk = e.target.getAttribute('data-k');
+            if (oaRules[ri]) {
+                oaRules[ri][rk] = e.target.type === 'checkbox' ? (e.target.checked ? 1 : 0) : e.target.value;
+                oaRulesSave();
+                if (rk === 'on') {
+                    oaRulesRender();
+                }
+            }
+            return;
+        }
         if (e.target && e.target.classList && e.target.classList.contains('intrCam')) {
             oaCamsToField();
         }
@@ -483,6 +727,23 @@ if (!window.__ollamaAgentEvents) {
         }
     });
 
+    document.addEventListener('input', function(e) {
+        if (e.target && e.target.classList && e.target.classList.contains('enRuleIn') && e.target.type !== 'checkbox') {
+            var ri = parseInt(e.target.getAttribute('data-i'), 10);
+            if (oaRules[ri]) {
+                oaRules[ri][e.target.getAttribute('data-k')] = e.target.value;
+                oaRulesSave();
+            }
+        }
+    });
+
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter' && e.target && e.target.id === 'in_enRuleAi') {
+            e.preventDefault();
+            oaRuleFromAi();
+        }
+    });
+
     document.addEventListener('keyup', function(e) {
         if (e.target && e.target.matches && e.target.matches('#in_searchExposedCmd')) {
             filterExposedCmds();
@@ -491,6 +752,11 @@ if (!window.__ollamaAgentEvents) {
 
     document.addEventListener('click', function(e) {
         var b = e.target && e.target.closest ? e.target.closest('a, button') : null;
+        if (b && b.classList.contains('enRuleBtn')) {
+            oaRuleAction(b.getAttribute('data-act'), parseInt(b.getAttribute('data-i'), 10), b);
+            e.preventDefault();
+            return;
+        }
         if (b && b.classList.contains('oaPick')) {
             var filter = {type: b.getAttribute('data-type')};
             if (b.getAttribute('data-subtype')) {
@@ -533,6 +799,17 @@ if (!window.__ollamaAgentEvents) {
                 break;
             case 'bt_selectImageCmd':
                 oaSelectCmd({type: 'info'}, oaQ('.eqLogicAttr[data-l1key="configuration"][data-l2key="image_source"]'));
+                break;
+            case 'bt_enRuleAdd':
+                oaRules.push({on: 1, nom: '', si: '', alors: '', sinon: '', duree: 0, prevenir: 0});
+                oaRulesSave();
+                oaRulesRender();
+                break;
+            case 'bt_enVars':
+                oaShowVars();
+                break;
+            case 'bt_enRuleAi':
+                oaRuleFromAi();
                 break;
             case 'bt_healthNow':
                 var pre = oaQ('#pre_healthResult');

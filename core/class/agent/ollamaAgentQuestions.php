@@ -99,12 +99,14 @@ trait ollamaAgentQuestions {
         $allowed = $this->getConfiguration('device_control', 0) == 1 ? $this->exposedActionIds() : [];
         $this->_actionMode = 'agir';
         $this->_autonomous = false;
+        $this->_approving = true;
         $done = [];
         foreach ($actions as $a) {
             $r = $this->executeToolCall((string)($a['tool'] ?? ''), (array)($a['args'] ?? []), $allowed);
             $this->journal('Validé : ' . ($a['desc'] ?? '') . ' → ' . $r);
             $done[] = ($a['desc'] ?? '') . ' : ' . self::shortValue($r, 120);
         }
+        $this->_approving = false;
         return 'C\'est fait :' . "\n- " . implode("\n- ", $done);
     }
 

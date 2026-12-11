@@ -18,7 +18,9 @@ require_once dirname(__FILE__) . '/agent/ollamaAgentRunner.php';
 require_once dirname(__FILE__) . '/agent/ollamaAgentEvents.php';
 require_once dirname(__FILE__) . '/agent/ollamaAgentQuestions.php';
 require_once dirname(__FILE__) . '/agent/ollamaAgentIntrusion.php';
+require_once dirname(__FILE__) . '/ollamaAgentRules.php';
 require_once dirname(__FILE__) . '/agent/ollamaAgentEnergy.php';
+require_once dirname(__FILE__) . '/agent/ollamaAgentEnergyRules.php';
 
 class ollamaAgent extends eqLogic {
 
@@ -38,6 +40,7 @@ class ollamaAgent extends eqLogic {
     use ollamaAgentQuestions;
     use ollamaAgentIntrusion;
     use ollamaAgentEnergy;
+    use ollamaAgentEnergyRules;
 
     /* ---------- Constantes ---------- */
 
@@ -304,7 +307,7 @@ class ollamaAgent extends eqLogic {
             self::watchdog();
             self::selfCheck();
             foreach (eqLogic::byType('ollamaAgent', true) as $eq) {
-                if ($eq->energyEnabled()) {
+                if ($eq->agentType() == 'energie') {
                     try {
                         $eq->energyTick();
                     } catch (Throwable $e) {
@@ -353,6 +356,10 @@ class ollamaAgent extends eqLogic {
         if ($this->agentType() == 'majordome' && trim((string)$this->getConfiguration('schedules', '')) === '' && $this->getConfiguration('routines_init', 0) != 1) {
             $this->setConfiguration('schedules', self::MAJORDOME_ROUTINES);
             $this->setConfiguration('routines_init', 1);
+        }
+        // un agent Énergie reçoit ses premières règles (reprises des anciens réglages, sinon des exemples)
+        if ($this->agentType() == 'energie' && $this->getConfiguration('en_rules_init', 0) != 1) {
+            $this->seedEnergyRules();
         }
     }
 
@@ -483,6 +490,16 @@ class ollamaAgent extends eqLogic {
                 }
             }
         }
+        if ($this->agentType() == 'energie') {
+            $this->energyEnsureCmds();
+        } else {
+            foreach (array_keys(self::energyInfoCmds()) as $var) {
+                $c = $this->getCmd(null, 'en_' . $var);
+                if (is_object($c)) {
+                    $c->remove();
+                }
+            }
+        }
         try {
             $this->syncEventListener();
             $this->syncIntrusionListener();
@@ -498,6 +515,7 @@ class ollamaAgent extends eqLogic {
             DB::Prepare('DELETE FROM `ollamaAgent_message` WHERE `eqLogic_id` = :id', ['id' => $this->getId()], DB::FETCH_TYPE_ROW);
             config::remove($this->notesKey(), 'ollamaAgent');
             config::remove($this->questionKey(), 'ollamaAgent');
+            config::remove('en_rules_state_' . $this->getId(), 'ollamaAgent');
             foreach (['onEvent', 'onIntrusion'] as $fn) {
                 $l = listener::byClassAndFunction('ollamaAgent', $fn, ['agent' => (int)$this->getId()]);
                 if (is_object($l)) {

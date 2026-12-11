@@ -36,7 +36,7 @@ class eqLogic {
     public function setEqType_name($v) { $this->eqType_name = $v; return $this; }
     public function getIsEnable() { return $this->isEnable; }
     public function setIsEnable($v) { $this->isEnable = $v; return $this; }
-    public function getConfiguration($k = '', $d = '') { return array_key_exists($k, $this->configuration) ? $this->configuration[$k] : $d; }
+    public function getConfiguration($k = '', $d = '') { if ($k === '') { return $this->configuration; } return array_key_exists($k, $this->configuration) ? $this->configuration[$k] : $d; }
     public function setConfiguration($k, $v) { $this->configuration[$k] = $v; return $this; }
     public function getCmd($type = null, $lid = null) {
         if ($lid !== null) { return $this->cmds[$lid] ?? null; }
@@ -80,7 +80,9 @@ class cmd {
         return $this;
     }
     public static function byId($id) { return self::$all[(int)$id] ?? null; }
-    public static function humanReadableToCmd($s) { return $s; }
+    public static function humanReadableToCmd($s) {
+        return preg_replace_callback('/#(\[[^#]+\])#/', function ($m) { foreach (self::$all as $c) { if ($c->getHumanName() === $m[1]) { return '#' . $c->id . '#'; } } return $m[0]; }, $s);
+    }
 
     /** Aide pour les tests : une commande d'un faux équipement */
     public static function fake($plugin, $eqName, $name, $type = 'action', $subType = 'other', $generic = '') {

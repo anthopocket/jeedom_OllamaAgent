@@ -89,6 +89,25 @@ try {
         ]);
     }
 
+    if (in_array(init('action'), ['energyVars', 'energyTestRule', 'energyRuleFromText'])) {
+        $eqLogic = ollamaAgent::byId(init('id'));
+        if (!is_object($eqLogic) || $eqLogic->getEqType_name() != 'ollamaAgent' || $eqLogic->agentType() != 'energie') {
+            throw new Exception(__('Agent Énergie introuvable (sauvegarde-le d\'abord)', __FILE__));
+        }
+        if (init('action') == 'energyVars') {
+            $out = [];
+            foreach ($eqLogic->energyVars() as $k => $v) {
+                $out[] = ['nom' => $k, 'valeur' => is_float($v['v']) ? round($v['v'], 2) : $v['v'], 'unite' => $v['u'], 'description' => $v['d']];
+            }
+            ajax::success(['vars' => $out, 'aide' => ollamaAgentRules::syntaxHelp()]);
+        }
+        if (init('action') == 'energyTestRule') {
+            $rule = json_decode((string)init('rule'), true);
+            ajax::success($eqLogic->testEnergyRule(is_array($rule) ? $rule : []));
+        }
+        ajax::success($eqLogic->ruleFromText((string)init('text')));
+    }
+
     if (init('action') == 'listCmds') {
         $plugins = json_decode((string)init('plugins', '[]'), true);
         $ids = json_decode((string)init('ids', '[]'), true);

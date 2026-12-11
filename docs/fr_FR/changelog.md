@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.12.0 (2026-12-11)
+- **Pilotage énergie modifiable par toi** :
+  - les calculs deviennent des **commandes info** de l'agent Énergie (surplus, batterie pleine vers, point bas cette nuit, achat prévu, jour de travail, présent, dernière décision…), mises à jour toutes les 5 min même sans pilotage, pour tes scénarios ;
+  - le chauffage et le surplus ne sont plus codés en dur : **règles « SI … ALORS … SINON … »** dans l'agent (ajouter, modifier, désactiver, dupliquer, monter/descendre, tester), avec variables, commandes Jeedom, calculs, « depuis N min », messages ; celle du dessus gagne ; les anciens réglages sont repris en règles ;
+  - **l'IA écrit une règle** à partir d'une phrase (bouton « Écrire avec l'IA », ou par message à l'agent avec validation oui / non) ;
+  - la voiture et les machines restent des briques réglables ; sûreté, anti-va-et-vient et journal restent dans le code.
+
 ## 2.11.1 (2026-12-11)
 - Voiture en journée : la maison et la batterie d'abord, la voiture ne prend que le reste. Le courant de la borne est réglé sur le surplus à chaque passage (ce qui part au réseau + ce que la voiture prend déjà), mis au minimum puis en pause si le soleil ne suffit plus. La batterie reste en marche. Le soir, quand la maison consomme peu : charge au courant maximal et batterie sur Off. Une charge lancée à la main en journée est elle aussi réglée sur le surplus.
 

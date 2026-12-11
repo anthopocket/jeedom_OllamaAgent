@@ -79,15 +79,33 @@ Une demande envoyée à un autre agent pendant que la vision travaille attend sa
 
 ## Pilotage énergie (agent Énergie)
 
-Partie « Pilotage énergie » de l'agent **Énergie**. Chaque règle s'active à part, pour pouvoir la changer sans toucher au reste.
+Le plugin fait les **calculs**, **tu écris les règles**, l'IA t'aide à les écrire.
 
-- **Mesures** : équipement Solcast global, charge batterie, puissance réseau (+ achat / − vente), consommation maison (son historique donne ta consommation habituelle), capacité de la batterie.
-- **Chauffage** : consigne PAC, consignes normale / surplus / absent, présence (« commande ; condition »), heure de retour les jours de travail.
-- **Voiture** : statut du connecteur OCPP, démarrer / arrêter la charge, courant de la borne, puissance de la voiture, commandes Off / On de la batterie (MultiPlus-II). En journée la voiture ne prend que le surplus (courant réglé à chaque passage, pause si le soleil ne suffit plus), la batterie reste en marche ; le soir, maison calme : charge pleine et batterie sur Off.
-- **Surplus** : consignes (`commande ; normale ; surplus`, ex. chauffe-eau) et charges (`marche ; arrêt ; W`, dans l'ordre de priorité).
-- **Machines hOn** : kWh et durée par défaut (ou un compteur pour apprendre), heure limite les jours de travail et de repos, mois d'hiver, jour de travail (« commande ; condition ») et zones OwnTracks de travail.
+**1. Les calculs, en commandes info** (toutes les 5 min, même sans pilotage) : *Surplus disponible*, *Achat réseau*, *Batterie pleine*, *Batterie pleine vers*, *Batterie au coucher du soleil*, *Batterie point bas cette nuit*, *Production restante aujourd'hui*, *Production prévue demain*, *Achat prévu d'ici minuit*, *Achat prévu cette nuit*, *Vente prévue d'ici minuit*, *Jour de travail*, *Présent*, *Retour proche*, *Dernière décision*. Utilisables dans tes scénarios, tuiles et designs.
 
-Le calcul est fait par le plugin ; l'IA ne fait qu'expliquer quand tu demandes (« comment va se passer la journée ? »). Les décisions sont dans le log `ollamaAgent_journal`.
+Mesures à régler : équipement Solcast global, charge batterie, puissance réseau (+ achat / − vente), consommation maison (son historique donne ta consommation habituelle), capacité de la batterie. Partie **Maison** : présence et retour (« commande ; condition »), heure de retour les jours de travail.
+
+**2. Les règles** (partie « Règles ») : `SI condition ALORS actions SINON actions`, vérifiées de haut en bas toutes les 5 min. Si deux règles pilotent la même commande, **celle du dessus gagne** : l'ordre fait la priorité.
+
+| | Exemples |
+|---|---|
+| Condition | `batterie_pleine ET surplus >= 600` · `NON present ET NON retour_proche` · `heure entre 11h et 15h` · `ete ET soc_nuit < 30` · `#[Maison][PAC][Mode]# = "Confort"` · `VRAI` |
+| Actions (séparées par `;`) | `#[Salle de bain][Chauffe-eau][Consigne]# = 65` (envoyée seulement si elle change, bornée au mini/maxi de la commande) · `#[Piscine][Pompe][On]#` (lancée quand la condition change) · `message "Batterie pleine à {pleine_a}"` · `journal "…"` · `rien` |
+
+- Calculs possibles : `+ - * /`, `min(a, b)`, `max(a, b)`, `arrondi(x)` ; heures en `14h30` ; unités `W`, `kW`, `%` acceptées.
+- **depuis N min** : la condition doit rester vraie N minutes avant d'agir (évite les nuages).
+- **prévenir** : message quand la règle agit.
+- **Tester** : ce que ferait la règle maintenant (valeurs lues, actions), sans rien faire. **Variables et valeurs actuelles** : la liste complète.
+- Garde-fous dans le code, pour toutes les règles : sûreté (alarme, caméras, portes, serrures, modes… refusés dès l'écriture), une même commande ne change pas plus souvent que « Entre deux consignes » (10 min), journal `ollamaAgent_journal`.
+- Les anciens réglages (chauffage, consignes et charges sur surplus) sont repris en règles à la mise à jour. Un nouvel agent reçoit des exemples désactivés.
+
+**3. L'IA t'aide** : écris ta consigne dans « Écrire avec l'IA » (« l'été garde 30 % de batterie pour la nuit ») : la règle est ajoutée en bas, vérifiée, à tester puis sauvegarder. Ou écris-la à l'agent par message : il te propose la règle et tu réponds oui ou non. L'IA ne pilote jamais seule.
+
+**Briques réglables** (trop fines pour une ligne) :
+- **Voiture (OCPP)** : en journée la voiture ne prend que le surplus (courant réglé à chaque passage, pause si le soleil ne suffit plus), la batterie reste en marche ; le soir, maison calme : charge pleine et batterie sur Off. Ses commandes ne sont pas touchées par les règles.
+- **Machines hOn** : meilleur créneau avant l'heure limite (jour de travail ou de repos) ; en hiver sans soleil, il te demande (oui / non = demain / une heure) ; consommation apprise par programme avec un compteur.
+
+Pour le point de la journée, demande-le à l'agent (« comment va se passer la journée ? ») : il lit les calculs et tes règles actives.
 
 ## Surveillance intrusion (agent Vision)
 

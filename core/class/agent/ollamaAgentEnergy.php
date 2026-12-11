@@ -1,7 +1,7 @@
 <?php
 /* Énergie (agent Énergie) : prévision calculée en code (Solcast + batterie + consommation habituelle),
- * puis pilotage dans l'ordre batterie > chauffage > surplus. L'IA ne fait qu'expliquer (rapports à la demande).
- * Chaque règle s'active à part dans l'agent, pour pouvoir l'améliorer sans toucher au reste. */
+ * deux briques réglables (voiture, machines hOn) et les règles que tu écris (ollamaAgentEnergyRules).
+ * L'IA ne fait qu'expliquer et proposer des règles. */
 
 trait ollamaAgentEnergy {
 
@@ -197,6 +197,14 @@ trait ollamaAgentEnergy {
         if (!empty($state)) {
             $l[] = '- Maintenant : ' . implode(', ', $state);
         }
+        $active = array_filter($this->energyRules(), function ($r) {
+            return $r['on'];
+        });
+        if (!empty($active)) {
+            $l[] = '- Règles actives (écrites par l\'utilisateur, de haut en bas) : ' . implode(' ; ', array_map(function ($r) {
+                return ($r['nom'] !== '' ? $r['nom'] . ' = ' : '') . ollamaAgentRules::text($r);
+            }, $active));
+        }
         $dec = trim((string)config::byKey('en_decisions_' . $this->getId(), 'ollamaAgent', ''));
         if ($dec !== '') {
             $l[] = '- Dernières décisions du pilotage : ' . $dec;
@@ -219,10 +227,14 @@ trait ollamaAgentEnergy {
 
     /**
      * Fait une action d'énergie : verrou de sûreté, anti-va-et-vient (pas deux changements de la même commande
-     * en moins de $minGap s), journal, et message si demandé. Retourne true si faite.
+     * en moins de $minGap s), journal, et message si demandé. Retourne true si faite, null si trop tôt, false sinon.
      */
     private function enAct($key, $opts, $why, $notify = false, $minGap = 600) {
         $c = $this->enCmd($key);
+        return is_object($c) ? $this->enActCmd($c, $opts, $why, $notify, $minGap) === true : false;
+    }
+
+    private function enActCmd($c, $opts, $why, $notify = false, $minGap = 600) {
         if (!is_object($c) || $c->getType() != 'action') {
             return false;
         }
@@ -233,7 +245,7 @@ trait ollamaAgentEnergy {
         $state = json_decode((string)config::byKey('en_act_' . $this->getId(), 'ollamaAgent', '{}'), true) ?: [];
         $id = (string)$c->getId();
         if (isset($state[$id]) && time() - $state[$id] < $minGap) {
-            return false;
+            return null;
         }
         try {
             $c->execCmd($opts);
@@ -247,36 +259,39 @@ trait ollamaAgentEnergy {
         $dec = array_slice(array_filter(explode(' | ', (string)config::byKey('en_decisions_' . $this->getId(), 'ollamaAgent', ''))), -4);
         $dec[] = date('H:i') . ' ' . $why;
         config::save('en_decisions_' . $this->getId(), implode(' | ', $dec), 'ollamaAgent');
+        $this->checkAndUpdateCmd('en_decision', date('H:i') . ' ' . $why);
         if ($notify && $this->getConfiguration('en_notify', 1) == 1) {
             $this->sendToUser('⚡ ' . $why);
         }
         return true;
     }
 
-    /** Une valeur de consigne (slider) : n'envoie que si elle change */
-    private function enSetpoint($key, $value, $why) {
-        $c = $this->enCmd($key);
-        if (!is_object($c)) {
-            return;
-        }
-        $mem = 'en_sp_' . $this->getId() . '_' . $c->getId();
-        if ((string)config::byKey($mem, 'ollamaAgent', '') === (string)$value) {
-            return;
-        }
-        if ($this->enAct($key, ['slider' => $value], $why . ' : ' . $value, false, 900)) {
-            config::save($mem, (string)$value, 'ollamaAgent');
-        }
-    }
-
+    /**
+     * Toutes les 5 minutes : calculs publiés en commandes info (toujours), puis, si le pilotage est actif,
+     * la brique voiture, les règles (de haut en bas), la brique machines.
+     */
     public function energyTick() {
+        if ($this->agentType() != 'energie') {
+            return;
+        }
+        $this->_enVars = null;
+        try {
+            $this->energyPublish($this->energyVars());
+        } catch (Throwable $e) {
+            log::add('ollamaAgent', 'warning', '[Énergie] Calculs : ' . $e->getMessage() . ' (' . basename($e->getFile()) . ':' . $e->getLine() . ')');
+        }
         if (!$this->energyEnabled()) {
             return;
         }
-        foreach (['enHeating', 'enCar', 'enSurplusSetpoints', 'enSurplusLoads', 'enMachines'] as $rule) {
+        if ($this->getConfiguration('en_rules_init', 0) != 1) {
+            $this->seedEnergyRules();
+            $this->save();
+        }
+        foreach (['enCar', 'runEnergyRules', 'enMachines'] as $step) {
             try {
-                $this->$rule();
+                $this->$step();
             } catch (Throwable $e) {
-                log::add('ollamaAgent', 'warning', '[Énergie] ' . $rule . ' : ' . $e->getMessage() . ' (' . basename($e->getFile()) . ':' . $e->getLine() . ')');
+                log::add('ollamaAgent', 'warning', '[Énergie] ' . $step . ' : ' . $e->getMessage() . ' (' . basename($e->getFile()) . ':' . $e->getLine() . ')');
             }
         }
     }
@@ -327,36 +342,7 @@ trait ollamaAgentEnergy {
         return strtotime(($day ?: date('Y-m-d')) . ' ' . sprintf('%02d:%02d', $m[1], $m[2] ?? 0));
     }
 
-    /* ---------- Règle 1 : chauffage (absence, préchauffage sur le surplus) ---------- */
-
-    private function enHeating() {
-        if ($this->getConfiguration('en_heat_enable', 0) != 1 || !is_object($this->enCmd('en_heat_cmd'))) {
-            return;
-        }
-        $normal = $this->enNum('en_heat_normal', 20);
-        $present = $this->isPresent();
-        $returnSoon = false;
-        if (!$present && $this->isWorkday()) {
-            $back = strtotime(date('Y-m-d') . ' ' . ((string)$this->getConfiguration('en_return_time', '17:30') ?: '17:30'));
-            $ahead = $this->enNum('en_heat_ahead', 60) * 60;
-            $returnSoon = time() >= $back - $ahead && time() <= $back + 3 * 3600;
-        }
-        $approach = $this->enCondition('en_approach');
-        if ($approach === true) {
-            $returnSoon = true;
-        }
-        if (!$present && !$returnSoon) {
-            $this->enSetpoint('en_heat_cmd', $this->enNum('en_heat_absent', 17), 'chauffage en absence');
-            return;
-        }
-        if ($this->getConfiguration('en_heat_preheat', 1) == 1 && $this->enSocFull() && $this->enSurplus() >= $this->enNum('en_preheat_export', 800)) {
-            $this->enSetpoint('en_heat_cmd', $this->enNum('en_heat_high', 21.5), 'préchauffage sur le surplus');
-            return;
-        }
-        $this->enSetpoint('en_heat_cmd', $normal, $returnSoon && !$present ? 'chauffage remonté avant ton retour' : 'chauffage normal');
-    }
-
-    /* ---------- Règle 2 : voiture (OCPP) ---------- */
+    /* ---------- Brique voiture (OCPP) ---------- */
 
     /**
      * Journée (soleil) : la maison et la batterie d'abord, la voiture ne prend que le reste :
@@ -487,64 +473,7 @@ trait ollamaAgentEnergy {
         return 0;
     }
 
-    /* ---------- Règle 3 : consignes sur le surplus (chauffe-eau…) ---------- */
-
-    /** Lignes « #commande slider# ; valeur normale ; valeur surplus » */
-    private function enSurplusSetpoints() {
-        $sunny = $this->enSocFull() && $this->enSurplus() >= $this->enNum('en_sp_export', 600);
-        foreach (preg_split('/\R/', (string)$this->getConfiguration('en_setpoints', '')) as $i => $line) {
-            $p = array_map('trim', explode(';', $line));
-            if (count($p) < 3 || $p[0] === '') {
-                continue;
-            }
-            $key = 'en_sp_line_' . $i;
-            $this->setConfiguration($key, $p[0]);
-            $this->enSetpoint($key, $sunny ? $p[2] : $p[1], $sunny ? 'consigne montée sur le surplus' : 'consigne normale');
-        }
-    }
-
-    /* ---------- Règle 4 : charges marche/arrêt sur le surplus (piscine, sèche-serviettes…) ---------- */
-
-    /** Lignes « #marche# ; #arrêt# ; puissance W », dans l'ordre de priorité */
-    private function enSurplusLoads() {
-        $lines = [];
-        foreach (preg_split('/\R/', (string)$this->getConfiguration('en_loads', '')) as $i => $line) {
-            $p = array_map('trim', explode(';', $line));
-            if (count($p) >= 3 && $p[0] !== '' && is_numeric($p[2])) {
-                $lines[$i] = $p;
-            }
-        }
-        if (empty($lines)) {
-            return;
-        }
-        $on = json_decode((string)config::byKey('en_loads_on_' . $this->getId(), 'ollamaAgent', '[]'), true) ?: [];
-        $surplus = $this->enSurplus();
-        $import = -$surplus;
-        // trop d'achat : on coupe la dernière charge allumée
-        if ($import > $this->enNum('en_import_tolerance', 300) && !empty($on)) {
-            $i = array_pop($on);
-            if (isset($lines[$i])) {
-                $this->setConfiguration('en_load_off_' . $i, $lines[$i][1]);
-                $this->enAct('en_load_off_' . $i, [], 'arrêt d\'une charge sur surplus (achat réseau)', false, 300);
-            }
-        } elseif ($this->enSocFull()) {
-            foreach ($lines as $i => $p) {
-                if (in_array($i, $on, true)) {
-                    continue;
-                }
-                if ($surplus >= (float)$p[2] + 100) {
-                    $this->setConfiguration('en_load_on_' . $i, $p[0]);
-                    if ($this->enAct('en_load_on_' . $i, [], 'charge lancée sur le surplus (' . $p[2] . ' W)', false, 600)) {
-                        $on[] = $i;
-                    }
-                }
-                break; // une à la fois : on attend la mesure suivante
-            }
-        }
-        config::save('en_loads_on_' . $this->getId(), json_encode(array_values($on)), 'ollamaAgent');
-    }
-
-    /* ---------- Règle 5 : machines hOn préparées ---------- */
+    /* ---------- Brique machines hOn préparées ---------- */
 
     public static function honMachines() {
         $out = [];

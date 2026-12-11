@@ -29,6 +29,10 @@ class H(http.server.BaseHTTPRequestHandler):
         body = json.loads(self.rfile.read(int(self.headers['Content-Length'])) or b'{}')
         open(LOG, 'a').write('POST ' + self.path + ' images=' + str(sum(len(m.get('images', [])) for m in body.get('messages', []))) + '\n')
         if self.path == '/api/chat':
+            last = (body.get('messages') or [{}])[-1].get('content', '')
+            if last.startswith('Consigne :'):
+                rule = {'nom': 'Été : batterie pour la nuit', 'si': 'ete ET soc_nuit < 30', 'alors': '#[Test][Chauffe-eau][Consigne]# = 50', 'sinon': '', 'duree': 0, 'explication': 'Baisse le chauffe-eau si la batterie risque de manquer la nuit.'}
+                return self.send(200, json.dumps({'message': {'role': 'assistant', 'content': json.dumps(rule)}, 'done': True}).encode())
             v = open(VERDICT_FILE).read().split(';')[0].strip()
             text = {'INTRUSION': 'INTRUSION : un homme en capuche force la porte du garage.', 'RAS': 'RAS : un chat passe.', 'DOUTE': 'DOUTE : silhouette floue près du portail.'}[v]
             lines = [json.dumps({'message': {'role': 'assistant', 'content': text}, 'done': False}), json.dumps({'message': {'role': 'assistant', 'content': ''}, 'done': True})]

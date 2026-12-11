@@ -386,11 +386,11 @@ $eqLogics = eqLogic::byType($plugin->getId());
                         <legend><i class="fas fa-solar-panel"></i> {{Pilotage énergie}}</legend>
                         <div class="form-group">
                             <label class="col-sm-3 control-label">{{Activer}}</label>
-                            <div class="col-sm-8"><label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="en_enable" /> {{Toutes les 5 min : batterie > chauffage > surplus. Les calculs sont faits par le plugin, l'IA explique quand tu demandes.}}</label></div>
+                            <div class="col-sm-8"><label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="en_enable" /> {{Toutes les 5 min : la brique voiture, tes règles (de haut en bas), puis la brique machines. Sans cocher, les calculs sont quand même publiés en commandes info (Surplus disponible, Batterie pleine vers…) pour tes scénarios.}}</label></div>
                         </div>
                         <div class="form-group">
                             <label class="col-sm-3 control-label">{{Me prévenir}}</label>
-                            <div class="col-sm-8"><label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="en_notify" checked /> {{Message quand il lance la voiture ou une machine (le reste va dans le journal)}}</label></div>
+                            <div class="col-sm-8"><label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="en_notify" checked /> {{Message quand il lance la voiture ou une machine (pour une règle : case « prévenir » de la règle)}}</label></div>
                         </div>
                         <legend><i class="fas fa-chart-line"></i> {{Mesures et prévision}}</legend>
                         <div class="form-group">
@@ -458,27 +458,7 @@ $eqLogics = eqLogic::byType($plugin->getId());
                             <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{mini}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_soc_min_default" placeholder="20" /><span class="input-group-addon">%</span></div></div>
                             <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{pleine à}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_soc_full" placeholder="95" /><span class="input-group-addon">%</span></div></div>
                         </div>
-                        <legend><i class="fas fa-thermometer-half"></i> {{Chauffage}}</legend>
-                        <div class="form-group">
-                            <label class="col-sm-3 control-label">{{Piloter le chauffage}}</label>
-                            <div class="col-sm-8"><label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="en_heat_enable" /> {{Préchauffe sur le surplus, baisse en ton absence, remonte avant ton retour}}</label></div>
-                        </div>
-                        <div class="form-group">
-                            <label class="col-sm-3 control-label">{{Consigne PAC}}
-                            </label>
-                            <div class="col-sm-6">
-                                <div class="input-group">
-                                    <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_heat_cmd" placeholder="" />
-                                    <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_heat_cmd" data-type="action" data-subtype="slider" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="form-group">
-                            <label class="col-sm-3 control-label">{{Consignes (°C)}}</label>
-                            <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{normale}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_heat_normal" placeholder="20" /><span class="input-group-addon">°C</span></div></div>
-                            <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{surplus}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_heat_high" placeholder="21.5" /><span class="input-group-addon">°C</span></div></div>
-                            <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{absent}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_heat_absent" placeholder="17" /><span class="input-group-addon">°C</span></div></div>
-                        </div>
+                        <legend><i class="fas fa-home"></i> {{Maison}}</legend>
                         <div class="form-group">
                             <label class="col-sm-3 control-label">{{Présence}}
                                 <sup><i class="fas fa-question-circle tooltips" title="{{« commande ; condition » vraie quand tu es là, ex. #[Famille][GEO][Présence]# ; =1}}"></i></sup>
@@ -504,11 +484,29 @@ $eqLogics = eqLogic::byType($plugin->getId());
                         <div class="form-group">
                             <label class="col-sm-3 control-label">{{Retour les jours de travail}}</label>
                             <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{vers}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_return_time" placeholder="17:30" /></div></div>
-                            <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{remonter}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_heat_ahead" placeholder="60" /><span class="input-group-addon">min avant</span></div></div>
+                            <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{retour_proche}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_heat_ahead" placeholder="60" /><span class="input-group-addon">min avant</span></div></div>
+                        </div>
+                        <legend><i class="fas fa-list-ol"></i> {{Règles}}</legend>
+                        <input type="hidden" class="eqLogicAttr" data-l1key="configuration" data-l2key="en_rules" />
+                        <div class="col-sm-offset-1 col-sm-10">
+                            <div class="help-block">{{SI condition ALORS actions SINON actions, vérifiées toutes les 5 min de haut en bas : si deux règles pilotent la même commande, celle du dessus gagne. Une consigne (#commande# = 65) n'est envoyée que si elle change ; une commande seule (#commande#) ou un message partent quand la condition change. Le bouton liste ajoute une commande dans le champ. « Tester » montre ce que ferait la règle maintenant, sans rien faire.}}</div>
+                            <div id="div_enRules"></div>
+                            <div style="margin:8px 0">
+                                <a id="bt_enRuleAdd" class="btn btn-success btn-sm"><i class="fas fa-plus"></i> {{Ajouter une règle}}</a>
+                                <a id="bt_enVars" class="btn btn-default btn-sm"><i class="fas fa-calculator"></i> {{Variables et valeurs actuelles}}</a>
+                            </div>
+                            <pre id="pre_enVars" style="display:none;white-space:pre-wrap"></pre>
+                            <div class="input-group">
+                                <input id="in_enRuleAi" class="form-control" placeholder="{{Écrire avec l'IA, ex. : l'été garde 30 % de batterie pour la nuit}}" />
+                                <span class="input-group-btn"><a id="bt_enRuleAi" class="btn btn-primary"><i class="fas fa-magic"></i> {{Proposer la règle}}</a></span>
+                            </div>
+                            <div class="help-block">{{L'IA ajoute la règle en bas : vérifie-la, teste-la, puis sauvegarde l'agent. Tu peux aussi l'écrire à l'agent par message (« @Énergie l'été garde 30 % de batterie pour la nuit ») : il te la propose et tu réponds oui ou non.}}</div>
                         </div>
                         <div class="form-group">
-                            <label class="col-sm-3 control-label">{{Préchauffage}}</label>
-                            <div class="col-sm-8"><label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="en_heat_preheat" checked /> {{Monter la consigne quand la batterie est pleine et qu'il y a du surplus}}</label></div>
+                            <label class="col-sm-3 control-label">{{Entre deux consignes}}
+                                <sup><i class="fas fa-question-circle tooltips" title="{{Anti-va-et-vient : une même commande ne change pas plus souvent.}}"></i></sup>
+                            </label>
+                            <div class="col-sm-2"><div class="input-group"><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_rule_gap" placeholder="10" /><span class="input-group-addon">min</span></div></div>
                         </div>
                         <legend><i class="fas fa-car"></i> {{Voiture (OCPP)}}</legend>
                         <div class="form-group">
@@ -595,31 +593,6 @@ $eqLogics = eqLogic::byType($plugin->getId());
                             <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{maxi}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_ev_max_a" placeholder="16" /><span class="input-group-addon">A</span></div></div>
                             <div class="col-sm-2"><div class="input-group"><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_ev_volts" placeholder="230" /><span class="input-group-addon">V</span></div></div>
                         </div>
-                        <legend><i class="fas fa-sun"></i> {{Surplus}}</legend>
-                        <div class="form-group">
-                            <label class="col-sm-3 control-label">{{Consignes sur surplus}}
-                                <sup><i class="fas fa-question-circle tooltips" title="{{Une ligne par consigne : commande slider ; valeur normale ; valeur sur surplus. Ex. chauffe-eau.}}"></i></sup>
-                            </label>
-                            <div class="col-sm-6"><div class="input-group">
-                                <textarea class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_setpoints" rows="2" placeholder="#[Salle de bain][Chauffe-eau][Consigne]# ; 55 ; 65"></textarea>
-                                <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_setpoints" data-type="action" data-subtype="slider" data-mode="append"><i class="fas fa-plus"></i></a></span>
-                            </div></div>
-                        </div>
-                        <div class="form-group">
-                            <label class="col-sm-3 control-label">{{Charges sur surplus}}
-                                <sup><i class="fas fa-question-circle tooltips" title="{{Une ligne par appareil, dans l'ordre de priorité : commande marche ; commande arrêt ; puissance en W. Ex. piscine, sèche-serviettes. Une à la fois ; coupées si on achète au réseau.}}"></i></sup>
-                            </label>
-                            <div class="col-sm-6"><div class="input-group">
-                                <textarea class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_loads" rows="3" placeholder="#[Piscine][Pompe][On]# ; #[Piscine][Pompe][Off]# ; 800"></textarea>
-                                <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_loads" data-type="action" data-mode="append"><i class="fas fa-plus"></i></a></span>
-                            </div></div>
-                        </div>
-                        <div class="form-group">
-                            <label class="col-sm-3 control-label">{{Seuils}}</label>
-                            <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{consignes ≥}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_sp_export" placeholder="600" /><span class="input-group-addon">W</span></div></div>
-                            <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{préchauffage ≥}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_preheat_export" placeholder="800" /><span class="input-group-addon">W</span></div></div>
-                            <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{achat toléré}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_import_tolerance" placeholder="300" /><span class="input-group-addon">W</span></div></div>
-                        </div>
                         <legend><i class="fas fa-tshirt"></i> {{Machines hOn}}</legend>
                         <div class="form-group">
                             <label class="col-sm-3 control-label">{{Piloter les machines}}</label>
@@ -671,7 +644,7 @@ $eqLogics = eqLogic::byType($plugin->getId());
                             <label class="col-sm-3 control-label">{{Zones de travail}}</label>
                             <div class="col-sm-4"><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_work_zones" placeholder="Airbus,Agence" /></div>
                         </div>
-                        <div class="col-sm-offset-3 col-sm-8 help-block">{{Chaque action passe le verrou de sûreté, jamais deux changements de la même commande en moins de 10 min. Décisions dans le log ollamaAgent_journal. Pour le point de la journée, demande-le à l'agent (« comment va se passer la journée ? »).}}</div>
+                        <div class="col-sm-offset-3 col-sm-8 help-block">{{Chaque action passe le verrou de sûreté (alarme, caméras, portes… jamais). Décisions dans le log ollamaAgent_journal et la commande Dernière décision. Pour le point de la journée, demande-le à l'agent (« comment va se passer la journée ? »).}}</div>
                         </div>
                         <div class="typeOnly" data-types="general,majordome">
                         <legend><i class="fas fa-bolt"></i> {{Événements et autonomie}}</legend>

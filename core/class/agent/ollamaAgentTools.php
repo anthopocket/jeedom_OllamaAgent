@@ -96,7 +96,17 @@ trait ollamaAgentTools {
             $tools[] = self::tool('repas_gouts', 'Goûts enregistrés dans le plugin repas : je n\'aime pas (avec remplaçant), j\'adore, et ce que l\'IA du plugin a noté.');
         }
         if ($this->hasFeature('energy')) {
-            $tools[] = self::tool('energie_prevision', 'Prévision énergie calculée par le plugin : production solaire prévue, batterie pleine à quelle heure, point bas cette nuit, achat et surplus, heures de soleil, dernières décisions du pilotage. À lire avant de parler de la journée énergie.');
+            $tools[] = self::tool('energie_prevision', 'Prévision énergie calculée par le plugin : production solaire prévue, batterie pleine à quelle heure, point bas cette nuit, achat et surplus, heures de soleil, règles actives, dernières décisions du pilotage. À lire avant de parler de la journée énergie.');
+        }
+        if ($this->agentType() == 'energie') {
+            $tools[] = self::tool('regles_energie', 'Aide pour écrire une règle d\'énergie : syntaxe, variables avec leur valeur actuelle, commandes Jeedom connues, règles actuelles. À lire avant proposer_regle.');
+            $tools[] = self::tool('proposer_regle', 'Propose UNE règle de pilotage (SI condition ALORS actions SINON actions) quand l\'utilisateur donne une consigne durable (« l\'été garde 30 % de batterie pour la nuit »). Elle est vérifiée puis proposée à l\'utilisateur, qui répond oui ou non. Lis regles_energie avant.', [
+                'nom' => ['type' => 'string', 'description' => 'Titre court'],
+                'si' => ['type' => 'string', 'description' => 'Condition, ex. ete ET soc_nuit < 30'],
+                'alors' => ['type' => 'string', 'description' => 'Actions séparées par ; ex. #[Salle de bain][Chauffe-eau][Consigne]# = 55'],
+                'sinon' => ['type' => 'string', 'description' => 'Actions quand la condition est fausse (facultatif)'],
+                'duree' => ['type' => 'integer', 'description' => 'Minutes pendant lesquelles la condition doit rester vraie avant d\'agir (0 = tout de suite)'],
+            ], ['si', 'alors']);
         }
         if ($this->hasFeature('agenda')) {
             $tools[] = self::tool('lire_agenda', 'Lit l\'agenda (évènements par moment de la journée, couverts, maison vide) entre deux dates.', [
@@ -300,6 +310,12 @@ trait ollamaAgentTools {
                     return $this->energyEnabled() ? $this->energyMachineAction($args) : 'Pilotage énergie non actif.';
                 case 'energie_prevision':
                     return $this->hasFeature('energy') ? $this->energyText() : 'Prévision énergie non autorisée.';
+                case 'regles_energie':
+                    return $this->agentType() == 'energie' ? $this->rulesAiHelp() : 'Seul l\'agent Énergie a des règles.';
+                case 'proposer_regle':
+                    return $this->energyRulePropose($args);
+                case 'energy_rule_add':
+                    return $this->agentType() == 'energie' ? $this->energyRuleAdd($args) : 'Seul l\'agent Énergie a des règles.';
                 case 'ajouter_agenda':
                     if (!$this->hasFeature('agenda')) {
                         return 'Agenda non autorisé.';
@@ -412,6 +428,9 @@ trait ollamaAgentTools {
         if ($this->hasFeature('agenda')) {
             $can[] = "Agenda : {\"faire\":\"agenda\",\"nom\":\"Foot\",\"date\":\"AAAA-MM-JJ\",\"moment\":\"matin|midi|après-midi|soir|journée\",\"effet\":\"info|absent|dehors|couverts\",\"couverts\":-1} (absent = maison vide ; dehors = repas pris dehors ; couverts = en plus ou en moins pour les repas)";
         }
+        if ($this->agentType() == 'energie') {
+            $can[] = "Règle d'énergie (seulement pour une consigne durable ; elle sera proposée à l'utilisateur, qui répond oui ou non) : {\"faire\":\"regle\",\"nom\":\"…\",\"si\":\"…\",\"alors\":\"…\",\"sinon\":\"\",\"duree\":0}\n" . $this->rulesAiHelp();
+        }
         if ($this->memoryEnabled() && $this->notesWritable()) {
             $can[] = "Mémoire : {\"faire\":\"retenir\",\"texte\":\"…\"} ou {\"faire\":\"oublier\",\"numero\":2}";
         }
@@ -460,6 +479,8 @@ trait ollamaAgentTools {
                 $r = $this->executeToolCall('ajouter_agenda', $a, $allowedActionIds);
             } elseif ($faire === 'retenir') {
                 $r = $this->executeToolCall('retenir', $a, $allowedActionIds);
+            } elseif ($faire === 'regle') {
+                $r = $this->executeToolCall('proposer_regle', $a, $allowedActionIds);
             } elseif ($faire === 'oublier') {
                 $r = $this->executeToolCall('oublier_note', $a, $allowedActionIds);
             } else {
