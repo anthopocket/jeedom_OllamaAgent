@@ -10,12 +10,15 @@ Les erreurs vont dans <dossier>/error.txt. Tout s'arrête au bout de 15 min.
 Usage : python3 claude_login.py <dossier_de_travail> <dossier_home_claude> <programme_claude>
 """
 
+import fcntl
 import os
 import pty
 import re
 import select
 import signal
+import struct
 import sys
+import termios
 import time
 
 URL_RE = re.compile(r'\x1b\]8;[^;]*;(https://[^\x07\x1b]+)')
@@ -30,6 +33,36 @@ def write(path, text):
     with open(tmp, 'w') as fh:
         fh.write(text)
     os.replace(tmp, path)
+
+
+TOKEN_CHARS = re.compile(r'[A-Za-z0-9_\-]+')
+
+
+def find_tokens(clean):
+    """Jetons complets du texte affiché. Si le jeton est coupé en fin de ligne, on recolle
+    la ligne suivante quand elle n'est faite que de caractères de jeton."""
+    out = []
+    lines = clean.replace('\r', '').split('\n')
+    for i, line in enumerate(lines):
+        pos = line.find('sk-ant-oat01-')
+        if pos < 0:
+            continue
+        m = TOKEN_CHARS.match(line, pos)
+        tok = m.group(0)
+        complete = m.end() < len(line.rstrip()) or i + 1 < len(lines)
+        if m.end() >= len(line.rstrip()):
+            j = i + 1
+            while j < len(lines):
+                nxt = lines[j].strip()
+                if nxt and TOKEN_CHARS.fullmatch(nxt):
+                    tok += nxt
+                    j += 1
+                    continue
+                break
+            complete = j < len(lines)
+        if complete and len(tok) >= 40:
+            out.append(tok)
+    return out
 
 
 def main():
@@ -48,6 +81,11 @@ def main():
 
     pid, fd = pty.fork()
     if pid == 0:
+        # terminal très large : sinon le jeton est coupé sur deux lignes (80 colonnes par défaut)
+        try:
+            fcntl.ioctl(0, termios.TIOCSWINSZ, struct.pack('HHHH', 50, 1000, 0, 0))
+        except OSError:
+            pass
         env = dict(os.environ, HOME=home, TERM='xterm-256color', BROWSER='true', COLUMNS='4000', LINES='50',
                    DISABLE_AUTOUPDATER='1', PATH=home + '/.local/bin:/usr/local/bin:/usr/bin:/bin')
         env.pop('ANTHROPIC_API_KEY', None)
@@ -83,9 +121,9 @@ def main():
                     # le jeton peut arriver en plusieurs morceaux : on ne le garde que lorsqu'il est
                     # suivi d'autre chose (fin de ligne, texte), et on prend le plus long vu
                     clean = ANSI_RE.sub('', raw)
-                    for m in TOKEN_RE.finditer(clean):
-                        if m.end() < len(clean) and len(m.group(1)) > len(token_seen):
-                            token_seen = m.group(1)
+                    for tok in find_tokens(clean):
+                        if len(tok) > len(token_seen):
+                            token_seen = tok
                     if token_seen and token_at == 0.0:
                         token_at = time.time()
                     low = ANSI_RE.sub('', raw[-3000:]).lower()
