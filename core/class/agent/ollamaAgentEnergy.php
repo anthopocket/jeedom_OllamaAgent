@@ -356,38 +356,124 @@ trait ollamaAgentEnergy {
         $this->enSetpoint('en_heat_cmd', $normal, $returnSoon && !$present ? 'chauffage remonté avant ton retour' : 'chauffage normal');
     }
 
-    /* ---------- Règle 2 : voiture (OCPP) + batterie Off pendant la charge ---------- */
+    /* ---------- Règle 2 : voiture (OCPP) ---------- */
 
+    /**
+     * Journée (soleil) : la maison et la batterie d'abord, la voiture ne prend que le reste :
+     * courant de la borne réglé sur le surplus à chaque passage, charge arrêtée s'il ne suffit plus. Batterie en marche.
+     * Soir : quand la maison consomme peu, charge au courant maximal et batterie sur Off pendant la charge.
+     */
     private function enCar() {
         if ($this->getConfiguration('en_ev_enable', 0) != 1) {
             return;
         }
         $status = mb_strtolower((string)$this->enRead('en_ev_status'));
         $charging = $status === 'charging';
-        $plugged = in_array($status, ['preparing', 'suspendedev', 'suspendedevse', 'finishing'], true);
-        $battOff = config::byKey('en_batt_off_' . $this->getId(), 'ollamaAgent', 0) == 1;
-        // batterie : Off pendant la charge de la voiture, remise comme avant ensuite
-        if ($charging && !$battOff) {
-            if ($this->enAct('en_batt_off_cmd', [], 'batterie mise sur Off pendant la charge de la voiture', false, 0)) {
-                config::save('en_batt_off_' . $this->getId(), 1, 'ollamaAgent');
-            }
-        } elseif (!$charging && $battOff) {
-            if ($this->enAct('en_batt_on_cmd', [], 'batterie remise en marche (fin de charge de la voiture)', false, 0)) {
-                config::save('en_batt_off_' . $this->getId(), 0, 'ollamaAgent');
-            }
-        }
-        if (!$plugged || $status === 'finishing') {
+        $plugged = in_array($status, ['preparing', 'suspendedev', 'suspendedevse'], true);
+        $modeKey = 'en_ev_mode_' . $this->getId();
+        $mode = (string)config::byKey($modeKey, 'ollamaAgent', '');
+        $hour = (int)date('Gi', $this->enNow());
+        $evening = $this->hm('en_ev_evening', '20:30');
+        $isEvening = $hour >= $evening || $hour < 600;
+        $load = $this->enRead('en_load');
+        $lowLoad = $load !== null && (float)$load <= $this->enNum('en_ev_low_load', 1200);
+        $volts = $this->enNum('en_ev_volts', 230);
+        $minA = $this->enNum('en_ev_min_a', 6);
+        $maxA = $this->enNum('en_ev_max_a', 16);
+        // ce que la voiture peut prendre sans toucher à la maison ni à la batterie : ce qui part au réseau + ce qu'elle prend déjà
+        $carW = (float)($this->enRead('en_ev_power') ?? 0);
+        $availW = $carW + $this->enSurplus();
+
+        if (!$charging && !$plugged) {
+            $this->enBattery(false);
+            config::save($modeKey, '', 'ollamaAgent');
             return;
         }
-        // démarrer : en journée s'il y a du soleil, sinon le soir quand la maison consomme peu
-        $load = $this->enRead('en_load');
-        $hour = (int)date('Gi');
-        $evening = $this->hm('en_ev_evening', '20:30');
-        $sunOk = $this->enSocFull() && $this->enSurplus() >= $this->enNum('en_ev_min_export', 1400);
-        $lowLoad = $load !== null && (float)$load <= $this->enNum('en_ev_low_load', 1200);
-        $nightOk = ($hour >= $evening || $hour < 600) && $lowLoad;
-        if ($sunOk || $nightOk) {
-            $this->enAct('en_ev_start', [], 'charge de la voiture lancée (' . ($sunOk ? 'soleil' : 'maison au calme, soir') . ')', true, 1800);
+        if ($charging) {
+            if ($mode === '') {
+                // charge lancée à la main (ou par la borne) : en journée on la règle sur le surplus
+                $mode = $isEvening ? 'night' : 'sun';
+                config::save($modeKey, $mode, 'ollamaAgent');
+            }
+            if ($mode === 'sun' && $isEvening && $lowLoad) {
+                $mode = 'night';
+                config::save($modeKey, $mode, 'ollamaAgent');
+                $this->journal('Énergie : la charge solaire de la voiture continue en charge du soir');
+            }
+            if ($mode === 'night') {
+                $this->enBattery(true);
+                $this->enCurrent($maxA, 'courant maximal (charge du soir)');
+                return;
+            }
+            // charge solaire : courant sur le surplus, arrêt s'il ne suffit plus deux passages de suite
+            $this->enBattery(false);
+            $amps = floor($availW / $volts);
+            $lowKey = 'en_ev_low_' . $this->getId();
+            if ($amps < $minA) {
+                $n = (int)config::byKey($lowKey, 'ollamaAgent', 0) + 1;
+                config::save($lowKey, $n, 'ollamaAgent');
+                if ($n >= 2) {
+                    $this->enAct('en_ev_stop', [], 'charge de la voiture en pause (plus assez de soleil, la maison et la batterie d\'abord)', true, 600);
+                    config::save($lowKey, 0, 'ollamaAgent');
+                    config::save($modeKey, '', 'ollamaAgent');
+                } else {
+                    $this->enCurrent($minA, 'courant minimal (soleil en baisse)');
+                }
+                return;
+            }
+            config::save($lowKey, 0, 'ollamaAgent');
+            $this->enCurrent(min($maxA, $amps), 'courant réglé sur le surplus (' . round($availW) . ' W)');
+            return;
+        }
+        // branchée, pas en charge : soir calme, ou soleil en trop une fois la batterie pleine
+        if ($isEvening && $lowLoad) {
+            if ($this->enAct('en_ev_start', [], 'charge de la voiture lancée (maison au calme, soir)', true, 1800)) {
+                config::save($modeKey, 'night', 'ollamaAgent');
+            }
+            return;
+        }
+        if ($this->enSocFull() && $availW >= max($this->enNum('en_ev_min_export', 1400), $minA * $volts)) {
+            $this->enCurrent(min($maxA, floor($availW / $volts)), 'courant de départ sur le surplus');
+            if ($this->enAct('en_ev_start', [], 'charge de la voiture lancée sur le surplus (maison et batterie servies d\'abord)', true, 1800)) {
+                config::save($modeKey, 'sun', 'ollamaAgent');
+            }
+        }
+    }
+
+    /** Heure de référence (réglable pour les tests) */
+    private function enNow() {
+        $t = (int)config::byKey('en_test_now', 'ollamaAgent', 0);
+        return $t > 0 ? $t : time();
+    }
+
+    /** Batterie sur Off (true) ou remise en marche (false), seulement si l'état change */
+    private function enBattery($off) {
+        $key = 'en_batt_off_' . $this->getId();
+        $isOff = config::byKey($key, 'ollamaAgent', 0) == 1;
+        if ($off && !$isOff) {
+            if ($this->enAct('en_batt_off_cmd', [], 'batterie mise sur Off pendant la charge du soir de la voiture', false, 0)) {
+                config::save($key, 1, 'ollamaAgent');
+            }
+        } elseif (!$off && $isOff) {
+            if ($this->enAct('en_batt_on_cmd', [], 'batterie remise en marche', false, 0)) {
+                config::save($key, 0, 'ollamaAgent');
+            }
+        }
+    }
+
+    /** Courant de la borne : envoyé seulement s'il change d'au moins 1 A */
+    private function enCurrent($amps, $why) {
+        $c = $this->enCmd('en_ev_current');
+        if (!is_object($c)) {
+            return;
+        }
+        $amps = (int)$amps;
+        $mem = 'en_ev_a_' . $this->getId();
+        if ((int)config::byKey($mem, 'ollamaAgent', -1) === $amps) {
+            return;
+        }
+        if ($this->enAct('en_ev_current', ['slider' => $amps], $why . ' : ' . $amps . ' A', false, 0)) {
+            config::save($mem, $amps, 'ollamaAgent');
         }
     }
 

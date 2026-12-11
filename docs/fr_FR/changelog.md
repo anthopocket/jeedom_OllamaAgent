@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.11.1 (2026-12-11)
+- Voiture en journée : la maison et la batterie d'abord, la voiture ne prend que le reste. Le courant de la borne est réglé sur le surplus à chaque passage (ce qui part au réseau + ce que la voiture prend déjà), mis au minimum puis en pause si le soleil ne suffit plus. La batterie reste en marche. Le soir, quand la maison consomme peu : charge au courant maximal et batterie sur Off. Une charge lancée à la main en journée est elle aussi réglée sur le surplus.
+
 ## 2.11.0 (2026-12-11)
 - **Pilotage énergie** (agent Énergie), sans enerSol : prévision calculée en code (Solcast heure par heure + batterie + consommation habituelle des 14 derniers jours) : batterie pleine à quelle heure, point bas cette nuit, achat et surplus, heures de soleil. Ordre : batterie > chauffage > surplus. Toutes les 5 min :
   - **Chauffage** : préchauffage sur le surplus, consigne d'absence, remontée avant ton retour les jours de travail ;

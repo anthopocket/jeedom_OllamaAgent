@@ -44,26 +44,53 @@ foreach (['agent_type' => 'energie', 'en_enable' => 1, 'en_soc' => tag($soc), 'e
           'en_ev_enable' => 1, 'en_ev_status' => tag($evStatus), 'en_ev_start' => tag($evStart), 'en_batt_off_cmd' => tag($battOff), 'en_batt_on_cmd' => tag($battOn),
           'en_setpoints' => tag($wh) . ' ; 55 ; 65', 'en_loads' => tag($poolOn) . ' ; ' . tag($poolOff) . ' ; 800'] as $k => $v) { $a->setConfiguration($k, $v); }
 $a->save();
+config::save('en_test_now', strtotime('today 12:00'), 'ollamaAgent');
+$evCur = cmd::fake('ocpp', 'Borne', 'Courant borne', 'action', 'slider');
+$evStop = cmd::fake('ocpp', 'Borne', 'Arrêter charge');
+$evPow = info('mymodbus', 'Compteur borne', 'Puissance', 0);
+$a->setConfiguration('en_ev_current', tag($evCur)); $a->setConfiguration('en_ev_stop', tag($evStop)); $a->setConfiguration('en_ev_power', tag($evPow));
 $a->energyTick();
 check('préchauffage sur le surplus (21,5)', ($heat->executed[0]['slider'] ?? null) == 21.5, json_encode($heat->executed));
-check('voiture lancée au soleil', count($evStart->executed) == 1);
+check('voiture lancée sur le surplus (midi)', count($evStart->executed) == 1);
+check('courant de départ = surplus (1600 W → 6 A)', ($evCur->executed[0]['slider'] ?? null) == 6, json_encode($evCur->executed));
 check('chauffe-eau monté sur le surplus (65)', ($wh->executed[0]['slider'] ?? null) == 65);
-check('pompe piscine lancée sur le surplus', count($poolOn->executed) == 1);
 check('message pour la voiture', (bool)preg_grep('/voiture lancée/', array_column($send->executed, 'message')));
 
+$evStatus->value = 'Charging'; $evPow->value = 1400; $grid->value = -900;
+$a->energyTick();
+check('journée : la batterie reste en marche', count($battOff->executed) == 0);
+check('journée : courant monté sur le surplus (2300 W → 10 A)', end($evCur->executed)['slider'] == 10, json_encode(end($evCur->executed)));
+$grid->value = 600; // la maison a besoin de plus : on achète 600 W
+$a->energyTick();
+check('soleil en baisse : courant minimal d\'abord', end($evCur->executed)['slider'] == 6 && count($evStop->executed) == 0);
+$a->energyTick();
+check('toujours pas assez : charge en pause (maison et batterie d\'abord)', count($evStop->executed) == 1);
+
+config::save('en_test_now', strtotime('today 21:00'), 'ollamaAgent');
+config::$c = array_filter(config::$c, function ($k) { return strpos($k, 'en_act_') === false; }, ARRAY_FILTER_USE_KEY);
+$evStatus->value = 'Preparing'; $grid->value = 300; $loadC->value = 600;
+$a->energyTick();
+check('soir, maison calme : charge lancée', count($evStart->executed) == 2);
 $evStatus->value = 'Charging';
 $a->energyTick();
-check('pendant la charge : batterie sur Off', count($battOff->executed) == 1);
+check('soir : batterie sur Off pendant la charge', count($battOff->executed) == 1);
+check('soir : courant maximal (16 A)', end($evCur->executed)['slider'] == 16);
 $a->energyTick();
 check('batterie Off une seule fois', count($battOff->executed) == 1);
 $evStatus->value = 'Available';
 $a->energyTick();
 check('fin de charge : batterie remise en marche', count($battOn->executed) == 1);
+config::save('en_test_now', 0, 'ollamaAgent');
+$grid->value = -1600; $soc->value = 98;
+config::$c = array_filter(config::$c, function ($k) { return strpos($k, 'en_act_') === false; }, ARRAY_FILTER_USE_KEY);
+$a->energyTick();
+check('pompe piscine lancée sur le surplus', count($poolOn->executed) >= 1);
+$poolOffBefore = count($poolOff->executed);
 
 $grid->value = 900; // 900 W achetés
 config::$c = array_filter(config::$c, function ($k) { return strpos($k, 'en_act_') === false; }, ARRAY_FILTER_USE_KEY); // pas d'attente anti-va-et-vient pour le test
 $a->energyTick();
-check('achat réseau : la pompe piscine est coupée', count($poolOff->executed) == 1);
+check('achat réseau : la pompe piscine est coupée', count($poolOff->executed) == $poolOffBefore + 1);
 check('plus de surplus : chauffe-eau remis à 55', end($wh->executed)['slider'] == 55);
 check('plus de surplus : chauffage normal (20)', end($heat->executed)['slider'] == 20);
 

@@ -83,7 +83,7 @@ Partie « Pilotage énergie » de l'agent **Énergie**. Chaque règle s'active �
 
 - **Mesures** : équipement Solcast global, charge batterie, puissance réseau (+ achat / − vente), consommation maison (son historique donne ta consommation habituelle), capacité de la batterie.
 - **Chauffage** : consigne PAC, consignes normale / surplus / absent, présence (« commande ; condition »), heure de retour les jours de travail.
-- **Voiture** : statut du connecteur OCPP, démarrer la charge, commandes Off / On de la batterie (MultiPlus-II), conditions (soleil, soir, maison calme).
+- **Voiture** : statut du connecteur OCPP, démarrer / arrêter la charge, courant de la borne, puissance de la voiture, commandes Off / On de la batterie (MultiPlus-II). En journée la voiture ne prend que le surplus (courant réglé à chaque passage, pause si le soleil ne suffit plus), la batterie reste en marche ; le soir, maison calme : charge pleine et batterie sur Off.
 - **Surplus** : consignes (`commande ; normale ; surplus`, ex. chauffe-eau) et charges (`marche ; arrêt ; W`, dans l'ordre de priorité).
 - **Machines hOn** : kWh et durée par défaut (ou un compteur pour apprendre), heure limite les jours de travail et de repos, mois d'hiver, jour de travail (« commande ; condition ») et zones OwnTracks de travail.
 
