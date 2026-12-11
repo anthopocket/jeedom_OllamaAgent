@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2.7.0 (2026-12-11)
+- Agent repas : le régime et le plan diététique sont lus à chaque demande dans le plugin repas (jamais recopiés) : dans les infos données à Claude et avec le nouvel outil `repas_regime` pour Ollama. Les demandes du plugin repas lui-même ne les reçoivent pas en double.
 - Le plugin s'appelle désormais **Majord'IA** (seul le nom affiché change : l'identifiant reste ollamaAgent, rien à refaire).
 - Nouveau moteur **Claude** à côté d'Ollama, avec l'abonnement Claude Pro/Max (Claude Code en mode `claude -p`, jeton `claude setup-token`), au choix par agent : Ollama, Claude ou Auto (Claude sauf mot sensible).
 - Claude ne fait que répondre : aucun outil, il ne lit rien et n'agit sur rien. L'agent lui donne les infos (commandes cochées, plugins autorisés, repas, agenda 14 jours, notes, mémoire).

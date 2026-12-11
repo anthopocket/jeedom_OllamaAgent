@@ -654,7 +654,8 @@ class ollamaAgent extends eqLogic {
         $add = function ($title, $text) use (&$parts) {
             $text = trim((string)$text);
             if ($text !== '') {
-                $parts[] = '--- ' . $title . ' ---' . "\n" . mb_substr($text, 0, 5000);
+                // le régime et le plan passent en entier (règles à respecter), le reste est limité
+                $parts[] = '--- ' . $title . ' ---' . "\n" . mb_substr($text, 0, strpos($title, 'RÉGIME') === 0 ? 20000 : 5000);
             }
         };
         if (!$alreadyInjected) {
@@ -664,6 +665,7 @@ class ollamaAgent extends eqLogic {
         }
         if ($this->repasEnabled()) {
             $repas = [
+                'RÉGIME ET PLAN DIÉTÉTIQUE (plugin repas, à respecter)' => ['repas_regime', []],
                 'REPAS DU JOUR' => ['repas_jour', []],
                 'MENU DE LA SEMAINE' => ['repas_semaine', ['decalage' => 0]],
                 'LISTE DE COURSES' => ['repas_courses', ['decalage' => 0]],
@@ -1632,6 +1634,7 @@ class ollamaAgent extends eqLogic {
             $tools[] = self::tool('etat_jeedom', 'Donne l\'état complet de Jeedom : équipements Zigbee, Z-Wave, Bluetooth et IP hors ligne, serveurs, démons, piles faibles, signal radio, erreurs des logs.');
         }
         if ($this->repasEnabled()) {
+            $tools[] = self::tool('repas_regime', 'Régime et plan diététique du plugin repas (règles, quantités par repas, aliments autorisés, sauces maison) : à lire et respecter avant de proposer ou modifier un repas.');
             $tools[] = self::tool('repas_jour', 'Repas d\'un jour (plugin repas) : collations, midi et soir, couverts, gamelles, ingrédients, préparation et calories de la journée.', [
                 'date' => ['type' => 'string', 'description' => 'Date AAAA-MM-JJ (défaut : aujourd\'hui)'],
             ]);
@@ -1855,6 +1858,8 @@ class ollamaAgent extends eqLogic {
                     return 'Outils repas non disponibles (plugin repas absent ou non autorisé).';
                 }
                 switch ($toolName) {
+                    case 'repas_regime':
+                        return ollamaAgentRepas::regime();
                     case 'repas_jour':
                         return ollamaAgentRepas::jour($args['date'] ?? '');
                     case 'repas_semaine':

@@ -33,6 +33,20 @@ class ollamaAgentRepas {
         return $ts ? date('Y-m-d', $ts) : date('Y-m-d');
     }
 
+    /**
+     * Régime et plan diététique, lus à chaque fois dans le plugin repas (jamais recopiés ici) :
+     * le même texte que repas envoie à l'IA pour ses propositions (régime, plan, sauces maison, ce qu'il a retenu).
+     */
+    public static function regime() {
+        if (class_exists('repasClaude') && method_exists('repasClaude', 'consignes')) {
+            return trim((string)repasClaude::consignes(true));
+        }
+        if (class_exists('repasClaude') && method_exists('repasClaude', 'regime') && method_exists('repasClaude', 'planTexte')) {
+            return trim("RÉGIME ALIMENTAIRE À RESPECTER\n" . repasClaude::regime() . "\n\n" . repasClaude::planTexte());
+        }
+        return 'Régime et plan non disponibles (plugin repas trop ancien).';
+    }
+
     public static function label($jour) {
         $ts = strtotime($jour . ' 12:00:00');
         return self::JOURS[(int)date('N', $ts)] . ' ' . date('d/m', $ts);
