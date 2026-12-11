@@ -1,0 +1,95 @@
+<?php
+/* Faux cœur Jeedom, juste ce qu'il faut pour charger et tester le plugin hors Jeedom (tests/run.sh). */
+
+class config {
+    public static $c = [];
+    public static function byKey($k, $p = 'core', $d = '') { return array_key_exists($p . '::' . $k, self::$c) ? self::$c[$p . '::' . $k] : $d; }
+    public static function save($k, $v, $p = 'core') { self::$c[$p . '::' . $k] = $v; }
+    public static function remove($k, $p = 'core') { unset(self::$c[$p . '::' . $k]); }
+}
+class log {
+    public static $lines = [];
+    public static function add($p, $l, $m) { self::$lines[] = "[$l] $m"; }
+    public static function getPathToLog($n) { return '/tmp/jt_' . $n . '.log'; }
+    public static function remove($n) {}
+}
+class message { public static $list = []; public static function add($p, $m) { self::$list[] = $m; } }
+class cache { public static $c = []; public static function set($k, $v) { self::$c[$k] = $v; } public static function byKey($k) { return new class(self::$c[$k] ?? null) { function __construct(public $v) {} function getValue($d = '') { return $this->v ?? $d; } }; } }
+class jeedom { public static function getTmpFolder($p) { $d = '/tmp/jt_tmp_' . $p; @mkdir($d, 0777, true); return $d; } public static function version() { return '4.6.2'; } }
+class plugin { public static function byId($id) { return new class { function isActive() { return 1; } }; } public static function listPlugin() { return []; } }
+class DB { const FETCH_TYPE_ROW = 0; const FETCH_TYPE_ALL = 1; public static $rows = []; public static function Prepare($q, $p = [], $t = 0) { return $t ? [] : null; } }
+class history { public static function all() { return []; } }
+class jeeObject { public static function all() { return []; } public static function getGlobalSummary() { return []; } }
+class ajax {}
+function __($t, $f = '') { return $t; }
+
+class eqLogic {
+    public static $all = [];
+    protected $id; protected $name = ''; protected $eqType_name = ''; protected $isEnable = 1; protected $configuration = [];
+    public $cmds = [];
+    public function getId() { return $this->id; }
+    public function setId($v) { $this->id = $v; return $this; }
+    public function getName() { return $this->name; }
+    public function setName($v) { $this->name = $v; return $this; }
+    public function getHumanName() { return '[Test][' . $this->name . ']'; }
+    public function getEqType_name() { return $this->eqType_name; }
+    public function setEqType_name($v) { $this->eqType_name = $v; return $this; }
+    public function getIsEnable() { return $this->isEnable; }
+    public function setIsEnable($v) { $this->isEnable = $v; return $this; }
+    public function getConfiguration($k = '', $d = '') { return array_key_exists($k, $this->configuration) ? $this->configuration[$k] : $d; }
+    public function setConfiguration($k, $v) { $this->configuration[$k] = $v; return $this; }
+    public function getCmd($type = null, $lid = null) {
+        if ($lid !== null) { return $this->cmds[$lid] ?? null; }
+        return array_values(array_filter($this->cmds, function ($c) use ($type) { return $type === null || $c->getType() == $type; }));
+    }
+    public function checkAndUpdateCmd($lid, $v) { if (isset($this->cmds[$lid])) { $this->cmds[$lid]->value = $v; return true; } return false; }
+    public function save($direct = false) { if (method_exists($this, 'preSave')) { $this->preSave(); } if (!$this->id) { $this->id = count(self::$all) + 100; } self::$all[$this->id] = $this; if (method_exists($this, 'postSave')) { $this->postSave(); } return $this; }
+    public static function byId($id, $t = '') { return self::$all[(int)$id] ?? null; }
+    public static function byType($t, $onlyEnable = false) { return array_values(array_filter(self::$all, function ($e) use ($t, $onlyEnable) { return $e->getEqType_name() == $t && (!$onlyEnable || $e->getIsEnable()); })); }
+}
+class cmd {
+    public static $all = [];
+    public $id; public $name = ''; public $logicalId = ''; public $type = 'info'; public $subType = 'string'; public $generic = ''; public $configuration = []; public $display = []; public $value = null; public $eq = null; public $executed = []; public $unite = '';
+    public function getId() { return $this->id; }
+    public function getName() { return $this->name; }
+    public function setName($v) { $this->name = $v; return $this; }
+    public function getLogicalId() { return $this->logicalId; }
+    public function setLogicalId($v) { $this->logicalId = $v; return $this; }
+    public function getType() { return $this->type; }
+    public function setType($v) { $this->type = $v; return $this; }
+    public function getSubType() { return $this->subType; }
+    public function setSubType($v) { $this->subType = $v; return $this; }
+    public function getGeneric_type() { return $this->generic; }
+    public function getConfiguration($k = '', $d = '') { return $this->configuration[$k] ?? $d; }
+    public function setConfiguration($k, $v) { $this->configuration[$k] = $v; return $this; }
+    public function setDisplay($k, $v) { $this->display[$k] = $v; return $this; }
+    public function setIsVisible($v) { return $this; }
+    public function setEqLogic_id($id) { $this->eq = eqLogic::byId($id); return $this; }
+    public function getEqLogic() { return $this->eq; }
+    public function getHumanName() { return (is_object($this->eq) ? $this->eq->getHumanName() : '') . '[' . $this->name . ']'; }
+    public function getUnite() { return $this->unite; }
+    public function setUnite($u) { $this->unite = $u; return $this; }
+    public function execCmd($o = []) { if ($this->type == 'action') { $this->executed[] = $o; return null; } return $this->value; }
+    public function getValueDate() { return date('Y-m-d H:i:s'); }
+    public function getCollectDate() { return date('Y-m-d H:i:s'); }
+    public function remove() { if ($this->eq) { unset($this->eq->cmds[$this->logicalId]); } }
+    public function save() {
+        if (!$this->id) { $this->id = count(self::$all) + 1000; }
+        self::$all[$this->id] = $this;
+        if ($this->eq && $this->logicalId !== '') { $this->eq->cmds[$this->logicalId] = $this; }
+        return $this;
+    }
+    public static function byId($id) { return self::$all[(int)$id] ?? null; }
+    public static function humanReadableToCmd($s) { return $s; }
+
+    /** Aide pour les tests : une commande d'un faux équipement */
+    public static function fake($plugin, $eqName, $name, $type = 'action', $subType = 'other', $generic = '') {
+        $eq = new eqLogic();
+        $eq->setEqType_name($plugin)->setName($eqName)->setIsEnable(1);
+        $eq->save();
+        $c = new cmd();
+        $c->eq = $eq; $c->name = $name; $c->type = $type; $c->subType = $subType; $c->generic = $generic;
+        $c->save();
+        return $c;
+    }
+}

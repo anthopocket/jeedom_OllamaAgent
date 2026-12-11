@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2.8.0 (2026-12-11)
+- Code découpé en briques (`core/class/agent/`, une par domaine), sans changement de fonctionnement, et banc de test hors Jeedom (`tests/run.sh`).
 - Nouveau type d'agent **Majordome (chef d'orchestre)** : lit tout ce qu'on coche (comme Général), pilote les actions cochées, agent par défaut de la messagerie. À la création, rythme de base programmé (briefing du matin en semaine et le week-end, courses le vendredi midi, bilan du soir), modifiable.
 - **Sûreté de la maison** : aucun agent ne peut agir sur l'alarme, les caméras, l'interphone, les modes, serrures, portail, garage, sirènes, VPN/SSH (contrôlé dans le code, même si la commande est cochée). Liste perso en plus dans la configuration.
 - **Claude peut agir** : il demande ses actions dans un bloc, l'agent les vérifie (actions cochées, sûreté) et les exécute : commandes cochées, ajout dans l'agenda (couverts, maison vide, repas dehors), notes.

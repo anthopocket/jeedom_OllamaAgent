@@ -1,0 +1,538 @@
+<?php
+/* Déroulement d'une demande : appel direct (autres plugins), file d'attente, choix du moteur, boucle d'outils, réponse et envoi */
+
+trait ollamaAgentRunner {
+
+    /**
+     * Appel direct (équivalent AI Task / appel programmatique depuis un autre plugin ou scénario).
+     * Supporte prompt, instruction système, modèle, image locale, format JSON structuré et options Ollama (num_ctx, think, etc.).
+     */
+    /** Pour les autres plugins : moteur qui répondra pour cet agent (ex. « Claude (sonnet) » ou « Ollama ») */
+    public static function engineLabel($agentId, $prompt = '') {
+        $agent = self::byId((int)$agentId);
+        if (!is_object($agent)) {
+            return 'Ollama';
+        }
+        $eng = ollamaAgentClaude::engineFor($agent, $prompt, false);
+        return $eng['engine'] == 'claude' ? 'Claude (' . ollamaAgentClaude::model() . ')' : 'Ollama';
+    }
+
+    public static function askDirect($prompt, $customSystemPrompt = '', $model = '', $imagePath = '', $options = []) {
+        if (empty($model)) {
+            $model = 'qwen2.5vl:7b';
+        }
+        // Appel d'un autre plugin (ex. repas) pour un agent précis : on respecte son « Moteur IA »
+        $caller = '';
+        foreach (debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 3) as $f) {
+            if (!empty($f['class']) && $f['class'] !== __CLASS__) {
+                $caller = $f['class'] . '::' . ($f['function'] ?? '?');
+                break;
+            }
+        }
+        log::add('ollamaAgent', 'info', '[askDirect] Appel' . ($caller !== '' ? ' de ' . $caller : '') . ' | agent=' . (!empty($options['agent']) ? '#' . (int)$options['agent'] : 'aucun') . ' | modèle Ollama=' . $model . ' | demande ' . round(strlen((string)$prompt) / 1024, 1) . ' Ko' . (trim((string)$imagePath) !== '' ? ' + image' : '') . (!empty($options['format']) ? ' | format JSON' : ''));
+        $agent = !empty($options['agent']) ? self::byId((int)$options['agent']) : null;
+        if (!empty($options['agent']) && !is_object($agent)) {
+            log::add('ollamaAgent', 'warning', '[askDirect] Agent #' . (int)$options['agent'] . ' introuvable : réponse par Ollama');
+        } elseif (empty($options['agent'])) {
+            log::add('ollamaAgent', 'info', '[askDirect] Pas d\'agent indiqué par le plugin appelant : réponse par Ollama (le Moteur IA d\'un agent ne s\'applique pas)');
+        } elseif ($agent->getIsEnable() != 1) {
+            log::add('ollamaAgent', 'info', '[askDirect] Agent ' . $agent->getName() . ' désactivé : son Moteur IA s\'applique quand même');
+        }
+        if (is_object($agent) && $agent->getEqType_name() == 'ollamaAgent') {
+            $eng = ollamaAgentClaude::engineFor($agent, $prompt, trim((string)$imagePath) !== '');
+            log::add('ollamaAgent', 'info', '[askDirect] Agent ' . $agent->getName() . ' : ' . ($eng['engine'] == 'claude' ? 'Claude (' . ollamaAgentClaude::model() . ')' : 'Ollama (' . $model . ')') . ' — ' . $eng['why']);
+            if ($eng['engine'] == 'claude') {
+                $msgs = [];
+                $sys = trim((string)$customSystemPrompt);
+                if ($sys === '') {
+                    $sys = trim((string)$agent->getConfiguration('system_prompt', ''));
+                }
+                if ($sys !== '') {
+                    $msgs[] = ['role' => 'system', 'content' => ollamaAgentData::maskSecrets($sys)];
+                }
+                $msgs[] = ['role' => 'user', 'content' => ollamaAgentData::maskSecrets((string)$prompt)];
+                $payload = ['messages' => $msgs];
+                if (!empty($options['format'])) {
+                    $payload['format'] = $options['format'];
+                }
+                $timeout = (!empty($options['timeout']) && (int)$options['timeout'] > 0) ? (int)$options['timeout'] : 300;
+                $agent->checkAndUpdateCmd('moteur', 'Claude');
+                $res = ollamaAgentClaude::chat($payload, $timeout);
+                if ($res['ok']) {
+                    $content = trim((string)$res['data']['message']['content']);
+                    log::add('ollamaAgent', 'info', '[askDirect] Réponse Claude (' . mb_strlen($content) . ' caractères)');
+                    return $content;
+                }
+                if (!empty($res['stopped']) || !ollamaAgentClaude::fallbackToOllama()) {
+                    return 'Erreur Claude : ' . $res['error'];
+                }
+                log::add('ollamaAgent', 'warning', '[askDirect] ' . $res['error'] . ' — secours Ollama (' . $model . ')');
+                $agent->checkAndUpdateCmd('moteur', 'Ollama (secours)');
+            } else {
+                $agent->checkAndUpdateCmd('moteur', 'Ollama');
+            }
+        }
+
+        $messages = [];
+        if (!empty($customSystemPrompt)) {
+            $messages[] = ['role' => 'system', 'content' => $customSystemPrompt];
+        }
+
+        $userMessage = ['role' => 'user', 'content' => $prompt];
+        if (!empty($imagePath)) {
+            if (file_exists($imagePath)) {
+                $imageData = file_get_contents($imagePath);
+                if ($imageData !== false) {
+                    $userMessage['images'] = [base64_encode($imageData)];
+                    log::add('ollamaAgent', 'debug', '[askDirect] Image encodée en Base64 : ' . $imagePath . ' (' . strlen($imageData) . ' octets)');
+                } else {
+                    log::add('ollamaAgent', 'error', '[askDirect] Impossible de lire le fichier image : ' . $imagePath);
+                }
+            } else {
+                log::add('ollamaAgent', 'warning', '[askDirect] Fichier image introuvable : ' . $imagePath);
+            }
+        }
+        $messages[] = $userMessage;
+
+        $payload = [
+            'model' => $model,
+            'messages' => $messages,
+            'stream' => false
+        ];
+        if (!empty($options['format'])) {
+            $payload['format'] = $options['format'];
+        }
+        if (isset($options['think']) && $options['think'] !== '') {
+            $payload['think'] = (bool)$options['think'];
+        }
+        if (!empty($options['num_ctx']) && (int)$options['num_ctx'] > 0) {
+            $payload['options'] = ['num_ctx' => (int)$options['num_ctx']];
+        }
+        $timeout = (!empty($options['timeout']) && (int)$options['timeout'] > 0) ? (int)$options['timeout'] : 300;
+
+        log::add('ollamaAgent', 'info', '[askDirect] Envoi à Ollama (' . $model . ')');
+        $res = self::chatOllama($payload, $timeout);
+        if (!$res['ok']) {
+            log::add('ollamaAgent', 'warning', '[askDirect] ' . $res['error']);
+            return $res['error'];
+        }
+        if (!isset($res['data']['message']['content'])) {
+            return "Aucune réponse reçue d'Ollama.";
+        }
+        $content = trim($res['data']['message']['content']);
+        log::add('ollamaAgent', 'info', '[askDirect] Réponse générée (' . mb_strlen($content) . ' caractères)');
+        return $content;
+    }
+
+    public function triggerAsyncRequest($prompt, $imagePath = '', $memoryPrompt = null) {
+        log::add('ollamaAgent', 'info', '[Agent ' . $this->getName() . ' #' . $this->getId() . '] Nouvelle demande reçue : ' . mb_substr($prompt, 0, 120));
+        $this->checkAndUpdateCmd('statut', 'Analyse en cours...');
+
+        $worker = dirname(__FILE__) . '/../../php/worker.php';
+        $phpBin = defined('PHP_BINARY') && !empty(PHP_BINARY) ? PHP_BINARY : 'php';
+        $cmd = escapeshellcmd($phpBin) . ' ' . escapeshellarg($worker) . ' ' . escapeshellarg($this->getId()) . ' ' . escapeshellarg(base64_encode($prompt)) . ' ' . escapeshellarg(base64_encode((string)$imagePath)) . ' ' . escapeshellarg(base64_encode($memoryPrompt === null ? $prompt : (string)$memoryPrompt)) . ' >> ' . escapeshellarg(log::getPathToLog('ollamaAgent')) . ' 2>&1 &';
+
+        log::add('ollamaAgent', 'debug', '[triggerAsyncRequest] Lancement commande : ' . $cmd);
+        $output = [];
+        $retVar = 0;
+        exec($cmd, $output, $retVar);
+        if ($retVar !== 0) {
+            log::add('ollamaAgent', 'error', '[triggerAsyncRequest] Code retour exec non nul : ' . $retVar);
+        }
+    }
+
+    public function processOllamaRequest($prompt, $imagePath = '', $memoryPrompt = null, $context = []) {
+        $flag = null;
+        if ($this->isPriority()) {
+            // posé AVANT d'attendre le verrou : les autres agents s'arrêtent tout de suite
+            $flag = self::tmpDir() . '/priority_' . $this->getId() . '_' . getmypid() . '.flag';
+            @touch($flag);
+        }
+        $lock = @fopen($this->lockFile(), 'c');
+        if ($lock) {
+            flock($lock, LOCK_EX);
+        }
+        try {
+            $this->runOllamaRequest($prompt, $imagePath, $memoryPrompt === null ? $prompt : $memoryPrompt, is_array($context) ? $context : []);
+        } finally {
+            if ($lock) {
+                flock($lock, LOCK_UN);
+                fclose($lock);
+            }
+            if ($flag) {
+                @unlink($flag);
+            }
+        }
+    }
+
+    private function runOllamaRequest($prompt, $imagePath, $memoryPrompt, $context = []) {
+        $tStart = microtime(true);
+        $model = $this->getConfiguration('model', 'qwen2.5vl:7b');
+        if (trim($model) === '') {
+            $model = 'qwen2.5vl:7b';
+        }
+        $systemPrompt = $this->getConfiguration('system_prompt', '');
+        $includeLogs = $this->getConfiguration('include_logs', 0);
+        $deviceControl = $this->getConfiguration('device_control', 0);
+        $jsonFormat = $this->getConfiguration('json_format', 0);
+        $disableThink = $this->getConfiguration('disable_think', 0);
+        $numCtx = (int)$this->getConfiguration('num_ctx', 0);
+        $timeout = (int)$this->getConfiguration('timeout', 300);
+        if ($timeout <= 0) {
+            $timeout = 300;
+        }
+
+        log::add('ollamaAgent', 'debug', '[processOllamaRequest] Agent=' . $this->getName() . ' | modèle=' . $model . ' | deviceControl=' . $deviceControl);
+
+        $contextParts = [];
+        if (!empty($systemPrompt)) {
+            $contextParts[] = $systemPrompt;
+        }
+        $contextParts[] = self::dateContext();
+        if (!empty($this->allowedPlugins()) || $this->isFullRead() || !empty($this->exposedInfoIds())) {
+            $contextParts[] = 'Outils : pour plusieurs commandes, mets tous les IDs dans un seul appel (ids). « Depuis quand » → duree_etat.' . ($this->hasFeature('history') ? ' Une période (hier, cette semaine, ce mois) → lire_historique avec du/au, et regroupement par jour pour comparer les jours.' : '');
+        }
+        $outputFields = $this->parseOutputs();
+        if (!empty($outputFields)) {
+            $contextParts[] = $this->outputsContext($outputFields);
+        }
+        if ($this->memoryEnabled()) {
+            $nc = $this->notesContext();
+            if ($nc !== '') {
+                $contextParts[] = $nc;
+            }
+        }
+
+        $selectedInfoIds = $this->exposedInfoIds();
+        if (!empty($selectedInfoIds)) {
+            $contextParts[] = "\n--- ÉTAT ACTUEL DES ÉQUIPEMENTS JEEDOM ---";
+            $seen = [];
+            foreach ($selectedInfoIds as $id) {
+                $cmd = cmd::byId(trim($id));
+                if (is_object($cmd) && $cmd->getType() == 'info') {
+                    $why = ollamaAgentData::unusableReason($cmd);
+                    $contextParts[] = self::cmdLine($cmd) . ($why !== null ? ' [' . $why . ', valeur peut-être périmée]' : '');
+                    $cl = self::eqCommentLine($cmd->getEqLogic(), $seen);
+                    if ($cl !== null) {
+                        $contextParts[] = $cl;
+                    }
+                }
+            }
+        }
+
+        if ($includeLogs == 1) {
+            $errors = self::logErrors(24);
+            $contextParts[] = "\n--- ERREURS DES LOGS JEEDOM (24 h) ---";
+            if (empty($errors)) {
+                $contextParts[] = 'Aucune erreur.';
+            }
+            foreach (array_slice($errors, 0, 10, true) as $log => $e) {
+                $contextParts[] = '- ' . $log . ' : ' . $e['count'] . ' erreur(s), dernière : ' . $e['last'];
+            }
+        }
+
+        $injected = false;
+        if ($this->getConfiguration('inject_plugins', 0) == 1) {
+            $ctx = $this->injectedContext();
+            if ($ctx !== '') {
+                $contextParts[] = "\n--- ÉTAT DES PLUGINS ---\n" . $ctx;
+            }
+            $injected = true;
+        }
+
+        $selectedActionIds = $deviceControl == 1 ? $this->exposedActionIds() : [];
+
+        $tools = $this->buildReadTools();
+        if ($deviceControl == 1) {
+            $tools = array_merge($tools, $this->buildActionTools($selectedActionIds));
+        }
+
+        $messages = [['role' => 'system', 'content' => ollamaAgentData::maskSecrets(implode("\n", $contextParts))]];
+        if ($this->memoryEnabled()) {
+            foreach ($this->getHistory() as $ex) {
+                $messages[] = ['role' => 'user', 'content' => (string)$ex['user']];
+                $messages[] = ['role' => 'assistant', 'content' => (string)$ex['assistant']];
+            }
+        }
+        $userMessage = ['role' => 'user', 'content' => $prompt];
+        $imageFile = '';
+        if (trim((string)$imagePath) === '' && $this->agentType() == 'vision') {
+            $imagePath = $this->getConfiguration('image_source', '');
+        }
+        if (trim((string)$imagePath) !== '') {
+            $imageData = $this->loadImage($imagePath);
+            if ($imageData !== null) {
+                $userMessage['images'] = [base64_encode($imageData)];
+                $imageFile = self::tmpDir() . '/image_' . $this->getId() . '.jpg';
+                @file_put_contents($imageFile, $imageData);
+            } elseif ($this->agentType() == 'vision') {
+                $this->finishRequest('Erreur : image introuvable ou illisible (' . $imagePath . ')', true, $imageFile, $tStart, $context);
+                return;
+            }
+        }
+        $messages[] = $userMessage;
+
+        // Moteur : Claude (cloud) pour le non sensible, Ollama (local) pour les images et le sensible
+        $eng = ollamaAgentClaude::engineFor($this, $prompt, isset($userMessage['images']));
+        $useClaude = $eng['engine'] === 'claude';
+        log::add('ollamaAgent', 'info', '[Agent ' . $this->getName() . '] Moteur : ' . ($useClaude ? 'Claude (' . ollamaAgentClaude::model() . ')' : 'Ollama (' . $model . ')') . ' — ' . $eng['why']);
+        $this->checkAndUpdateCmd('moteur', $useClaude ? 'Claude' : 'Ollama');
+        $allTools = $tools;
+        $usedFallback = false; // secours Ollama : la vision finit, est déchargée, puis rechargée à la fin
+        if ($useClaude) {
+            // Claude ne lit rien et n'agit sur rien : l'agent lui donne les infos, Claude répond
+            $tools = [];
+            $dossier = $this->claudeDossier($injected);
+            $dossier .= $this->claudeActionsCatalog($selectedActionIds);
+            if ($dossier !== '') {
+                $messages[0]['content'] .= "\n\n--- DONNÉES FOURNIES PAR JEEDOM (tu n'as pas d'autre accès) ---\n" . ollamaAgentData::maskSecrets($dossier);
+            }
+            log::add('ollamaAgent', 'debug', '[Agent ' . $this->getName() . '] Dossier pour Claude : ' . round(strlen($dossier) / 1024, 1) . ' Ko');
+        }
+
+        // Boucle d'outils
+        $maxTurns = (int)$this->getConfiguration('max_turns', 8);
+        if ($maxTurns <= 0) {
+            $maxTurns = 8;
+        }
+        $reply = '';
+        $isError = false;
+        $retriedWithoutTools = false;
+        $actions = [];
+        $interruptible = $this->interruptible();
+        $interruptions = 0;
+
+        for ($turn = 0; $turn < $maxTurns; $turn++) {
+            if (!$useClaude && $interruptible && self::priorityActive()) {
+                $this->checkAndUpdateCmd('statut', 'En attente (agent prioritaire)');
+                self::waitPriority();
+                $this->checkAndUpdateCmd('statut', 'Analyse en cours...');
+            }
+            $payload = ['model' => $model, 'messages' => $messages, 'stream' => false];
+            if (!empty($tools)) {
+                $payload['tools'] = $tools;
+            }
+            if ($jsonFormat == 1) {
+                $payload['format'] = 'json';
+            }
+            if ($disableThink == 1) {
+                $payload['think'] = false;
+            }
+            if ($numCtx > 0) {
+                $payload['options'] = ['num_ctx' => $numCtx];
+            }
+            if ($this->getConfiguration('cpu_only', 0) == 1) {
+                $payload['options']['num_gpu'] = 0;
+            }
+            $keepAlive = $this->keepAliveDuring();
+            if ($keepAlive !== null) {
+                $payload['keep_alive'] = $keepAlive;
+            }
+
+            $ctxChars = strlen(json_encode($payload['messages'], JSON_UNESCAPED_UNICODE)) + (isset($payload['tools']) ? strlen(json_encode($payload['tools'], JSON_UNESCAPED_UNICODE)) : 0);
+            $ctxTokens = (int)round($ctxChars / 3.2);
+            $ctxMax = $numCtx > 0 ? $numCtx : 4096;
+            if (!$useClaude && $ctxTokens > $ctxMax * 0.85) {
+                log::add('ollamaAgent', 'warning', '[Agent ' . $this->getName() . '] Contexte d\'environ ' . $ctxTokens . ' tokens pour num_ctx=' . ($numCtx > 0 ? $numCtx : 'défaut Ollama (4096)') . ' : le début risque d\'être coupé. Augmente num_ctx ou réduis les plugins/infos exposés.');
+            }
+
+            if ($useClaude) {
+                $res = ollamaAgentClaude::chat($payload, $timeout);
+                if (ollamaAgentClaude::isFallbackError($res) && ollamaAgentClaude::fallbackToOllama()) {
+                    log::add('ollamaAgent', 'warning', '[Agent ' . $this->getName() . '] ' . $res['error'] . ' — bascule sur Ollama (' . $model . ')');
+                    $useClaude = false;
+                    $usedFallback = true;
+                    $tools = $allTools;
+                    $this->checkAndUpdateCmd('moteur', 'Ollama (secours)');
+                    $this->prepareFallback($model);
+                    $turn--;
+                    continue;
+                }
+            } else {
+                $res = self::chatOllama($payload, $timeout, $interruptible);
+            }
+
+            if (!empty($res['interrupted']) && $interruptions < 10) {
+                $interruptions++;
+                $this->checkAndUpdateCmd('statut', 'En pause (agent prioritaire)');
+                self::waitPriority();
+                log::add('ollamaAgent', 'info', '[Agent ' . $this->getName() . '] Reprise après l\'agent prioritaire (' . $interruptions . ')');
+                $this->checkAndUpdateCmd('statut', 'Analyse en cours...');
+                $turn--;
+                continue;
+            }
+
+            // Modèle sans support des outils (ex. qwen2.5vl) : on relance sans outils, avec l'état des plugins injecté
+            if (!$res['ok'] && $res['http'] == 400 && !empty($tools) && !$retriedWithoutTools && stripos($res['raw'], 'support') !== false && stripos($res['raw'], 'tool') !== false) {
+                log::add('ollamaAgent', 'warning', '[processOllamaRequest] Le modèle ' . $model . ' ne gère pas les outils : relance sans outils (lecture seule par contexte, pas d\'agenda ni d\'actions).');
+                $tools = [];
+                $retriedWithoutTools = true;
+                if (!$injected) {
+                    $ctx = $this->injectedContext();
+                    if ($ctx !== '') {
+                        $messages[0]['content'] .= "\n\n--- ÉTAT DES PLUGINS ---\n" . $ctx;
+                    }
+                    $injected = true;
+                }
+                $turn--;
+                continue;
+            }
+            if (!$res['ok']) {
+                $reply = $res['error'];
+                $isError = true;
+                break;
+            }
+            $data = $res['data'];
+            if (!isset($data['message'])) {
+                $reply = "Aucune réponse reçue d'Ollama.";
+                $isError = true;
+                break;
+            }
+
+            $assistantMsg = $data['message'];
+            unset($assistantMsg['thinking']);
+            $messages[] = $assistantMsg;
+
+            if (!empty($assistantMsg['tool_calls']) && is_array($assistantMsg['tool_calls'])) {
+                foreach ($assistantMsg['tool_calls'] as $call) {
+                    $fnName = $call['function']['name'] ?? '';
+                    $fnArgs = $call['function']['arguments'] ?? [];
+                    if (is_string($fnArgs)) {
+                        $decodedArgs = json_decode($fnArgs, true);
+                        $fnArgs = is_array($decodedArgs) ? $decodedArgs : [];
+                    }
+                    $toolResult = ollamaAgentData::maskSecrets((string)$this->executeToolCall($fnName, $fnArgs, $selectedActionIds));
+                    if (in_array($fnName, ['ajouter_agenda', 'retenir', 'oublier_note'], true) || strpos($fnName, 'exec_cmd_') === 0) {
+                        $actions[] = self::shortValue($toolResult, 200);
+                    }
+                    $toolMsg = ['role' => 'tool', 'tool_name' => $fnName, 'content' => $toolResult];
+                    if (!empty($call['id'])) {
+                        $toolMsg['tool_call_id'] = (string)$call['id'];
+                    }
+                    $messages[] = $toolMsg;
+                }
+                if ($turn == $maxTurns - 1) {
+                    $reply = 'Trop d\'appels d\'outils sans réponse finale (limite ' . $maxTurns . ').';
+                    $isError = true;
+                }
+                continue;
+            }
+
+            $reply = trim($assistantMsg['content'] ?? '');
+            if ($useClaude && $reply !== '') {
+                list($reply, $done) = $this->runClaudeActions($reply, $selectedActionIds);
+                $actions = array_merge($actions, $done);
+                if (!empty($done)) {
+                    $reply .= "\n(Fait : " . implode(' ; ', $done) . ')';
+                }
+            }
+            if ($reply === '') {
+                $reply = "Aucune réponse reçue d'Ollama.";
+                $isError = true;
+            }
+            break;
+        }
+
+        if (!$isError && $this->memoryEnabled()) {
+            $this->saveExchange($memoryPrompt, $reply . (empty($actions) || $useClaude ? '' : "\n(Fait : " . implode(' ; ', $actions) . ')'));
+        }
+        if (!$isError && !empty($outputFields)) {
+            $this->checkAndUpdateCmd('statut', 'Lecture des sorties...');
+            $data = $this->extractOutputs($outputFields, $prompt, $reply, $model, $timeout, $useClaude, $usedFallback);
+            if (is_array($data)) {
+                $this->applyOutputs($outputFields, $data);
+            }
+        }
+        $this->finishRequest($reply, $isError, $imageFile, $tStart, $context);
+        // « Décharger juste après » : une seule fois, quand toute la demande est finie
+        if ($usedFallback || (!$useClaude && $this->keepAlive() === 0)) {
+            self::unloadModel($model);
+        }
+        // cet agent a pu faire sortir un modèle permanent (ex. vision) de la carte graphique : on le recharge
+        if ($this->keepAlive() !== -1) {
+            self::warmPermanentModels();
+        }
+        log::add('ollamaAgent', 'info', '[processOllamaRequest] Commandes Réponse & Statut mises à jour (statut=' . ($isError ? 'Erreur' : 'Prêt') . ')');
+    }
+
+    private function finishRequest($reply, $isError, $imageFile, $tStart, $context = []) {
+        $verdict = null;
+        if ($this->agentType() == 'vision') {
+            $v = self::parseVerdict($reply, $isError);
+            $verdict = $v['verdict'];
+            // description et binaires d'abord, Verdict en dernier (déclencheur conseillé) : le scénario lit des valeurs à jour
+            $this->checkAndUpdateCmd('description', $v['description']);
+            $this->checkAndUpdateCmd('intrusion', $verdict == 'INTRUSION' ? 1 : 0);
+            $this->checkAndUpdateCmd('fausse_alarme', $verdict == 'RAS' ? 1 : 0);
+            $this->checkAndUpdateCmd('verdict', $verdict);
+            log::add('ollamaAgent', 'info', '[Vision] Verdict ' . $verdict . ' : ' . $v['description']);
+        }
+        $duree = round(microtime(true) - $tStart, 1);
+        $this->checkAndUpdateCmd('duree', $duree);
+        $this->checkAndUpdateCmd('reponse', $reply);
+        $this->checkAndUpdateCmd('statut', $isError ? 'Erreur' : 'Prêt');
+        log::add('ollamaAgent', 'info', '[Agent ' . $this->getName() . '] Réponse en ' . $duree . ' s (statut=' . ($isError ? 'Erreur' : 'Prêt') . ')');
+        $viaMessaging = isset($context['reply_to']);
+        if ($viaMessaging) {
+            $msgText = $isError ? 'Désolé, je n\'ai pas pu répondre. ' . preg_replace('/^Erreur Ollama\s*:\s*/u', '', $reply) : $reply;
+            ollamaAgentMessaging::sendReply($msgText, (string)$context['reply_to'], $this->getName());
+        }
+        // pas de double envoi si la commande d'envoi de l'agent est celle de la messagerie
+        $notifyCmd = self::cmdFromConfig($this->getConfiguration('notify_cmd', ''));
+        if (!$viaMessaging || !is_object($notifyCmd) || (string)$notifyCmd->getId() !== ollamaAgentMessaging::replyCmdId()) {
+            $this->notify($reply, $isError, $verdict, $imageFile);
+        }
+    }
+
+    /** Envoie la réponse à la commande de notification choisie (Telegram, Pushover, Alexa…) */
+    private function notify($reply, $isError, $verdict, $imageFile) {
+        $cmd = self::cmdFromConfig($this->getConfiguration('notify_cmd', ''));
+        if (!is_object($cmd) || $cmd->getType() != 'action') {
+            return;
+        }
+        if ($isError && $this->getConfiguration('notify_no_errors', 0) == 1) {
+            return;
+        }
+        if ($verdict == 'RAS' && $this->getConfiguration('notify_ras', 0) != 1) {
+            return;
+        }
+        $options = ['title' => $this->getName() . ($verdict !== null ? ' : ' . $verdict : ''), 'message' => $reply];
+        if ($imageFile !== '' && is_file($imageFile) && $this->getConfiguration('notify_no_image', 0) != 1) {
+            $options['files'] = [$imageFile];
+        }
+        try {
+            $cmd->execCmd($options);
+            log::add('ollamaAgent', 'debug', '[Notification] Envoyée via #' . $cmd->getId() . '#');
+        } catch (Throwable $e) {
+            log::add('ollamaAgent', 'warning', '[Notification] ' . $e->getMessage());
+        }
+    }
+
+    /** Lignes « HH:MM;jours;demande » — jours : * (tous), 1-5 (lun→ven), 6,7 (week-end) */
+    public function parseSchedules() {
+        $out = [];
+        foreach (preg_split('/\R/', (string)$this->getConfiguration('schedules', '')) as $line) {
+            $line = trim($line);
+            if ($line === '' || $line[0] == '#') {
+                continue;
+            }
+            $p = explode(';', $line, 3);
+            if (count($p) < 3 || !preg_match('/^(\d{1,2}):(\d{2})$/', trim($p[0]), $t) || trim($p[2]) === '') {
+                continue;
+            }
+            $days = [];
+            $spec = str_replace(' ', '', trim($p[1]));
+            foreach (explode(',', $spec === '' ? '*' : $spec) as $part) {
+                if ($part == '*') {
+                    $days = range(1, 7);
+                } elseif (preg_match('/^([1-7])-([1-7])$/', $part, $r)) {
+                    $days = array_merge($days, range((int)$r[1], (int)$r[2]));
+                } elseif (preg_match('/^[1-7]$/', $part)) {
+                    $days[] = (int)$part;
+                }
+            }
+            $out[] = ['time' => sprintf('%02d:%02d', $t[1], $t[2]), 'days' => array_values(array_unique($days)), 'prompt' => trim($p[2])];
+        }
+        return $out;
+    }
+}

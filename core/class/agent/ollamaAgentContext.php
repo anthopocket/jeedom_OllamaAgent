@@ -1,0 +1,259 @@
+<?php
+/* Lecture de Jeedom pour l'IA : commandes cochées, plugins, dossier donné à Claude */
+
+trait ollamaAgentContext {
+
+    public static function dateContext() {
+        $jours = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+        $week = (int)date('W');
+        return 'Date et heure actuelles : ' . $jours[(int)date('w')] . ' ' . date('d/m/Y H:i') . ' (' . date('Y-m-d') . '), semaine ISO ' . $week . ' (' . ($week % 2 == 0 ? 'paire' : 'impaire') . ').';
+    }
+
+    /** Commandes à afficher dans l'onglet « Infos & Actions exposées » (chargées à la demande) */
+    public static function listCmdsForUi($plugins, $ids) {
+        $rows = [];
+        $seen = [];
+        $add = function ($eq, $cmd) use (&$rows, &$seen) {
+            if (isset($seen[$cmd->getId()])) {
+                return;
+            }
+            $seen[$cmd->getId()] = true;
+            $obj = $eq->getObject();
+            $val = '';
+            if ($cmd->getType() == 'info') {
+                $v = $cmd->execCmd();
+                $val = mb_substr(is_array($v) ? json_encode($v) : (string)$v, 0, 80) . ($cmd->getUnite() !== '' ? ' ' . $cmd->getUnite() : '');
+            }
+            $rows[] = [
+                'id' => (string)$cmd->getId(),
+                'type' => $cmd->getType(),
+                'subType' => $cmd->getSubType(),
+                'plugin' => $eq->getEqType_name(),
+                'object' => is_object($obj) ? $obj->getName() : 'Aucun',
+                'eq' => $eq->getName(),
+                'name' => $cmd->getName(),
+                'value' => $val,
+            ];
+        };
+        foreach ($plugins as $p) {
+            foreach (eqLogic::byType((string)$p) as $eq) {
+                foreach ($eq->getCmd() as $cmd) {
+                    $add($eq, $cmd);
+                }
+            }
+        }
+        foreach ($ids as $id) {
+            $cmd = cmd::byId((int)$id);
+            if (is_object($cmd) && is_object($cmd->getEqLogic())) {
+                $add($cmd->getEqLogic(), $cmd);
+            }
+        }
+        return $rows;
+    }
+
+    private static function shortValue($val, $max = 300) {
+        if (is_array($val) || is_object($val)) {
+            $val = json_encode($val, JSON_UNESCAPED_UNICODE);
+        }
+        $val = trim(preg_replace('/\s+/', ' ', strip_tags((string)$val)));
+        if (mb_strlen($val) > $max) {
+            $val = mb_substr($val, 0, $max) . '…';
+        }
+        return $val;
+    }
+
+    /** Commentaire de l'équipement (champ « Commentaire » de Jeedom), sur une ligne */
+    public static function eqComment($eq) {
+        if (!is_object($eq) || !method_exists($eq, 'getComment')) {
+            return '';
+        }
+        $c = trim(preg_replace('/\s+/', ' ', strip_tags((string)$eq->getComment())));
+        return mb_strlen($c) > 400 ? mb_substr($c, 0, 400) . '…' : $c;
+    }
+
+    /**
+     * Ligne « commentaire » d'un équipement, une seule fois par équipement :
+     * $seen garde les équipements déjà expliqués dans ce texte.
+     */
+    private static function eqCommentLine($eq, &$seen, $indent = '  ') {
+        if (!is_object($eq) || isset($seen[$eq->getId()])) {
+            return null;
+        }
+        $seen[$eq->getId()] = true;
+        $c = self::eqComment($eq);
+        return $c === '' ? null : $indent . '(À savoir sur ' . $eq->getHumanName() . ' : ' . $c . ')';
+    }
+
+    private static function cmdLine($cmd, $max = 300) {
+        $eq = $cmd->getEqLogic();
+        $eqName = is_object($eq) ? $eq->getHumanName() : '';
+        $val = ollamaAgentData::isSecretName($cmd->getName()) ? '***' : self::shortValue($cmd->execCmd(), $max);
+        $unit = $cmd->getUnite();
+        $date = $cmd->getValueDate();
+        return '- #' . $cmd->getId() . ' ' . $eqName . '[' . $cmd->getName() . '] = ' . $val . ($unit !== '' ? ' ' . $unit : '') . ($date ? ' (' . date('d/m H:i', strtotime($date)) . ')' : '');
+    }
+
+    private static function fold($t) {
+        $t = mb_strtolower((string)$t);
+        return strtr($t, ['à' => 'a', 'â' => 'a', 'é' => 'e', 'è' => 'e', 'ê' => 'e', 'ë' => 'e', 'î' => 'i', 'ï' => 'i', 'ô' => 'o', 'ù' => 'u', 'û' => 'u', 'ç' => 'c']);
+    }
+
+    /** Un mot du filtre correspond-il ? (avec ses équivalents français / anglais) */
+    private static function filterMatch($word, $hay) {
+        $alts = self::FILTER_SYNONYMS[$word] ?? [$word];
+        foreach ($alts as $a) {
+            if (mb_strpos($hay, $a) !== false) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Commandes info d'un plugin, groupées par équipement et compactes (taille limitée pour
+     * ne pas déborder le contexte du modèle). $filtre = mots à chercher (équipement ou commande).
+     */
+    public static function dumpPlugin($pluginId, $maxCmds = 60, $filtre = '', $maxChars = 6000) {
+        $eqs = eqLogic::byType($pluginId, true);
+        if (!is_array($eqs) || count($eqs) == 0) {
+            return "Plugin {$pluginId} : aucun équipement actif.";
+        }
+        $words = array_values(array_filter(preg_split('/\s+/', self::fold(trim((string)$filtre)))));
+        $lines = ["Plugin {$pluginId}" . (!empty($words) ? ' (filtre : ' . implode(' ', $words) . ')' : '') . ' — #id = numéro de commande pour lire_commande / lire_historique :'];
+        $n = 0;
+        $skipped = 0;
+        $chars = 0;
+        foreach ($eqs as $eq) {
+            $eqLines = [];
+            $eqName = self::fold($eq->getName());
+            foreach ($eq->getCmd('info') as $cmd) {
+                if (!empty($words)) {
+                    $hay = $eqName . ' ' . self::fold($cmd->getName() . ' ' . $cmd->getLogicalId() . ' ' . $cmd->getUnite());
+                    foreach ($words as $w) {
+                        if (!self::filterMatch($w, $hay)) {
+                            continue 2;
+                        }
+                    }
+                } elseif ($cmd->getIsVisible() != 1) {
+                    continue; // sans filtre : seulement les commandes visibles
+                }
+                $val = $cmd->execCmd();
+                if ($val === '' || $val === null) {
+                    continue;
+                }
+                if ($n >= $maxCmds || $chars > $maxChars) {
+                    $skipped++;
+                    continue;
+                }
+                $unit = $cmd->getUnite();
+                $l = '  #' . $cmd->getId() . ' ' . $cmd->getName() . ' = ' . self::shortValue($val, 120) . ($unit !== '' ? ' ' . $unit : '');
+                $eqLines[] = $l;
+                $chars += strlen($l);
+                $n++;
+            }
+            if (!empty($eqLines)) {
+                $lines[] = '- ' . $eq->getHumanName() . ' :';
+                $c = self::eqComment($eq);
+                if ($c !== '') {
+                    $lines[] = '  (À savoir : ' . $c . ')';
+                }
+                $lines = array_merge($lines, $eqLines);
+            }
+        }
+        if ($n == 0 && !empty($words)) {
+            // rien trouvé : on donne les noms disponibles pour que le modèle choisisse un meilleur filtre
+            $names = [];
+            foreach ($eqs as $eq) {
+                foreach ($eq->getCmd('info') as $cmd) {
+                    if ($cmd->getIsVisible() == 1) {
+                        $names[$cmd->getName()] = true;
+                    }
+                }
+            }
+            $list = implode(', ', array_slice(array_keys($names), 0, 80));
+            return "Plugin {$pluginId} : aucune commande ne correspond à « " . implode(' ', $words) . " ». Noms des commandes disponibles : " . $list . '. Relance lire_plugin avec un de ces mots comme filtre.';
+        }
+        if ($n == 0) {
+            return "Plugin {$pluginId} : aucune commande visible avec une valeur.";
+        }
+        if ($skipped > 0) {
+            $lines[] = "… {$skipped} autre(s) commande(s) non affichée(s) : relance lire_plugin avec un filtre (ex. batterie, production, consommation).";
+        }
+        return implode("\n", $lines);
+    }
+
+    private function injectedContext() {
+        $parts = [];
+        foreach ($this->allowedPlugins() as $pluginId) {
+            $parts[] = self::dumpPlugin($pluginId, 40, '', 3000);
+        }
+        if ($this->repasEnabled()) {
+            try {
+                $parts[] = '--- REPAS ---' . "\n" . ollamaAgentRepas::resume();
+            } catch (Throwable $e) {
+                log::add('ollamaAgent', 'warning', '[Repas] ' . $e->getMessage());
+            }
+        }
+        if ($this->hasFeature('health')) {
+            $health = self::getHealth();
+            $parts[] = '--- SANTÉ JEEDOM ---' . "\n" . self::healthText($health, false);
+        }
+        return implode("\n\n", $parts);
+    }
+
+    /**
+     * Dossier préparé par l'agent pour Claude : Claude ne lit rien dans Jeedom,
+     * c'est le plugin qui lui donne les infos (plugins autorisés, repas, agenda).
+     * La santé de Jeedom (IP, serveurs) n'est jamais envoyée.
+     */
+    private function claudeDossier($alreadyInjected) {
+        $parts = [];
+        $add = function ($title, $text) use (&$parts) {
+            $text = trim((string)$text);
+            if ($text !== '') {
+                // le régime et le plan passent en entier (règles à respecter), le reste est limité
+                $parts[] = '--- ' . $title . ' ---' . "\n" . mb_substr($text, 0, strpos($title, 'RÉGIME') === 0 ? 20000 : 5000);
+            }
+        };
+        if (!$alreadyInjected) {
+            foreach ($this->allowedPlugins() as $pluginId) {
+                $parts[] = self::dumpPlugin($pluginId, 40, '', 3000);
+            }
+        }
+        if ($this->repasEnabled()) {
+            $repas = [
+                'RÉGIME ET PLAN DIÉTÉTIQUE (plugin repas, à respecter)' => ['repas_regime', []],
+                'REPAS DU JOUR' => ['repas_jour', []],
+                'MENU DE LA SEMAINE' => ['repas_semaine', ['decalage' => 0]],
+                'LISTE DE COURSES' => ['repas_courses', ['decalage' => 0]],
+                'FRIGO / CONGÉLATEUR / PLACARD' => ['repas_frigo', []],
+                'GOÛTS' => ['repas_gouts', []],
+                'RECETTES DU CARNET (aimées d\'abord)' => ['repas_recettes', []],
+            ];
+            foreach ($repas as $title => $t) {
+                $add($title, $this->executeToolCall($t[0], $t[1], []));
+            }
+        }
+        if ($this->hasFeature('agenda')) {
+            $add('AGENDA (14 prochains jours)', self::agendaRead('today', '+14 days'));
+        }
+        return implode("\n\n", $parts);
+    }
+
+    private static function cmdFromConfig($value) {
+        $value = trim((string)$value);
+        if ($value === '') {
+            return null;
+        }
+        if (preg_match('/^#?(\d+)#?$/', $value, $m)) {
+            $cmd = cmd::byId($m[1]);
+            return is_object($cmd) ? $cmd : null;
+        }
+        $id = str_replace('#', '', cmd::humanReadableToCmd($value));
+        if (ctype_digit($id)) {
+            $cmd = cmd::byId($id);
+            return is_object($cmd) ? $cmd : null;
+        }
+        return null;
+    }
+}
