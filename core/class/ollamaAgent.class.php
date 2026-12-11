@@ -64,9 +64,55 @@ class ollamaAgent extends eqLogic {
      * Appel direct (équivalent AI Task / appel programmatique depuis un autre plugin ou scénario).
      * Supporte prompt, instruction système, modèle, image locale, format JSON structuré et options Ollama (num_ctx, think, etc.).
      */
+    /** Pour les autres plugins : moteur qui répondra pour cet agent (ex. « Claude (sonnet) » ou « Ollama ») */
+    public static function engineLabel($agentId, $prompt = '') {
+        $agent = self::byId((int)$agentId);
+        if (!is_object($agent)) {
+            return 'Ollama';
+        }
+        $eng = ollamaAgentClaude::engineFor($agent, $prompt, false);
+        return $eng['engine'] == 'claude' ? 'Claude (' . ollamaAgentClaude::model() . ')' : 'Ollama';
+    }
+
     public static function askDirect($prompt, $customSystemPrompt = '', $model = '', $imagePath = '', $options = []) {
         if (empty($model)) {
             $model = 'qwen2.5vl:7b';
+        }
+        // Appel d'un autre plugin (ex. repas) pour un agent précis : on respecte son « Moteur IA »
+        $agent = !empty($options['agent']) ? self::byId((int)$options['agent']) : null;
+        if (is_object($agent) && $agent->getEqType_name() == 'ollamaAgent') {
+            $eng = ollamaAgentClaude::engineFor($agent, $prompt, trim((string)$imagePath) !== '');
+            log::add('ollamaAgent', 'info', '[askDirect] Agent ' . $agent->getName() . ' : ' . ($eng['engine'] == 'claude' ? 'Claude (' . ollamaAgentClaude::model() . ')' : 'Ollama (' . $model . ')') . ' — ' . $eng['why']);
+            if ($eng['engine'] == 'claude') {
+                $msgs = [];
+                $sys = trim((string)$customSystemPrompt);
+                if ($sys === '') {
+                    $sys = trim((string)$agent->getConfiguration('system_prompt', ''));
+                }
+                if ($sys !== '') {
+                    $msgs[] = ['role' => 'system', 'content' => ollamaAgentData::maskSecrets($sys)];
+                }
+                $msgs[] = ['role' => 'user', 'content' => ollamaAgentData::maskSecrets((string)$prompt)];
+                $payload = ['messages' => $msgs];
+                if (!empty($options['format'])) {
+                    $payload['format'] = $options['format'];
+                }
+                $timeout = (!empty($options['timeout']) && (int)$options['timeout'] > 0) ? (int)$options['timeout'] : 300;
+                $agent->checkAndUpdateCmd('moteur', 'Claude');
+                $res = ollamaAgentClaude::chat($payload, $timeout);
+                if ($res['ok']) {
+                    $content = trim((string)$res['data']['message']['content']);
+                    log::add('ollamaAgent', 'info', '[askDirect] Réponse Claude (' . mb_strlen($content) . ' caractères)');
+                    return $content;
+                }
+                if (!ollamaAgentClaude::fallbackToOllama()) {
+                    return 'Erreur Claude : ' . $res['error'];
+                }
+                log::add('ollamaAgent', 'warning', '[askDirect] ' . $res['error'] . ' — secours Ollama (' . $model . ')');
+                $agent->checkAndUpdateCmd('moteur', 'Ollama (secours)');
+            } else {
+                $agent->checkAndUpdateCmd('moteur', 'Ollama');
+            }
         }
 
         $messages = [];
