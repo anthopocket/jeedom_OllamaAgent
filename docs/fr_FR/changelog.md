@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.11.0 (2026-12-11)
+- **Pilotage énergie** (agent Énergie), sans enerSol : prévision calculée en code (Solcast heure par heure + batterie + consommation habituelle des 14 derniers jours) : batterie pleine à quelle heure, point bas cette nuit, achat et surplus, heures de soleil. Ordre : batterie > chauffage > surplus. Toutes les 5 min :
+  - **Chauffage** : préchauffage sur le surplus, consigne d'absence, remontée avant ton retour les jours de travail ;
+  - **Voiture (OCPP)** : charge au soleil en journée, sinon le soir quand la maison consomme peu ; **batterie sur Off** (MultiPlus-II) pendant la charge, remise en marche ensuite ;
+  - **Consignes sur surplus** (chauffe-eau…) et **charges marche/arrêt** (piscine, sèche-serviettes…), une à la fois, coupées si on achète au réseau ;
+  - **Machines hOn** préparées : meilleur créneau avant l'heure limite (jour de travail ou de repos via Réveils / zones OwnTracks) ; **en hiver sans soleil, il demande** : oui (lancer), non (demain) ou une heure ; consommation apprise par programme avec un compteur.
+- Rapports seulement à la demande : l'agent Énergie (et le Majordome si « énergie » est coché) lit la prévision calculée. Le briefing du majordome ne parle plus d'énergie.
+- Anti-va-et-vient (10 min par commande), verrou de sûreté, journal des décisions.
+
 ## 2.10.0 (2026-12-11)
 - **Surveillance intrusion** (agent Vision) : quand l'alarme est armée (commandes au choix, ex. Risco P1/P2 Armé, total ou partiel), chaque détection Frigate (personne, voiture… au choix) est analysée sur l'image **encadrée par Frigate**.
   - Fausse alerte : rien n'est envoyé, noté dans le journal.

@@ -1,0 +1,111 @@
+<?php
+/* Tests de la brique Énergie : calcul, puis chaque règle de pilotage avec de fausses commandes */
+require_once getenv('JT_ROOT') . '/plugins/ollamaAgent/core/class/ollamaAgent.class.php';
+$ok = 0; $ko = 0;
+function check($label, $cond, $detail = '') { global $ok, $ko; if ($cond) { $ok++; echo "  ok   $label\n"; } else { $ko++; echo "  ÉCHEC $label" . ($detail !== '' ? " → $detail" : '') . "\n"; } }
+function info($plugin, $eqName, $name, $value) { $c = cmd::fake($plugin, $eqName, $name, 'info', 'numeric'); $c->value = $value; return $c; }
+function tag($c) { return '#' . $c->getId() . '#'; }
+
+echo "Calcul de la journée\n";
+$day = strtotime('today');
+$pv = [];
+foreach ([9 => 300, 10 => 900, 11 => 1500, 12 => 2000, 13 => 2000, 14 => 1500, 15 => 900, 16 => 300] as $h => $wh) { $pv[$day + $h * 3600] = $wh; }
+$load = array_fill(0, 24, 400);
+$sim = ollamaAgent::simulateEnergy(30, 10, 20, $pv, $load, $day + 8 * 3600);
+check('la batterie se remplit au soleil', $sim['soc_sunset'] > 30, json_encode(array_slice($sim, 1)));
+check('production du jour comptée', abs($sim['pv_today'] - 9.4) < 0.01, $sim['pv_today']);
+check('jamais sous le minimum de la batterie', min(array_column($sim['rows'], 'soc')) >= 20 - 0.01);
+$heavy = ollamaAgent::simulateEnergy(30, 10, 20, $pv, array_fill(0, 24, 700), $day + 8 * 3600);
+check('achat réseau la nuit quand la batterie est au minimum', $heavy['import_night'] > 0 && $heavy['soc_min_night'] <= 20.01, json_encode(array_slice($heavy, 1)));
+check('maison sobre : la batterie tient la nuit, pas d\'achat', $sim['import_night'] == 0);
+$big = ollamaAgent::simulateEnergy(90, 10, 20, $pv, $load, $day + 8 * 3600);
+check('batterie presque pleine : pleine vers midi, puis surplus vendu', $big['full_at'] !== null && $big['export_today'] > 2, json_encode(['full' => date('H:i', (int)$big['full_at']), 'exp' => $big['export_today']]));
+$slot = ollamaAgent::bestMachineSlot($big['rows'], 1.0, 2, $day + 18 * 3600, $day + 8 * 3600);
+check('machine : premier créneau où le soleil couvre le cycle', $slot['ok'] && (int)date('G', $slot['start']) >= 11 && (int)date('G', $slot['start']) <= 13, date('H:i', (int)$slot['start']));
+$slot2 = ollamaAgent::bestMachineSlot($sim['rows'], 3.0, 2, $day + 18 * 3600, $day + 8 * 3600);
+check('machine : pas assez de soleil → pas de créneau', !$slot2['ok']);
+
+echo "Agent Énergie\n";
+$soc = info('victron', 'Batterie', 'Charge', 98);
+$grid = info('victron', 'GX', 'Grid power', -1600); // 1600 W vendus
+$loadC = info('victron', 'GX', 'AC loads', 600);
+$heat = cmd::fake('virtual', 'PAC', 'Consigne', 'action', 'slider');
+$presence = info('owntracks', 'GEO', 'Présence', 1);
+$evStatus = cmd::fake('ocpp', 'Borne', 'Statut connecteur', 'info', 'string'); $evStatus->value = 'Preparing';
+$evStart = cmd::fake('ocpp', 'Borne', 'Démarrer charge');
+$battOff = cmd::fake('victron', 'MultiPlus-II', 'Mode Off');
+$battOn = cmd::fake('victron', 'MultiPlus-II', 'Mode On');
+$wh = cmd::fake('virtual', 'Chauffe-eau', 'Consigne', 'action', 'slider');
+$poolOn = cmd::fake('virtual', 'Pompe piscine', 'On'); $poolOff = cmd::fake('virtual', 'Pompe piscine', 'Off');
+$send = cmd::fake('jeewhatsapp', 'WhatsApp', 'Envoyer', 'action', 'message');
+$a = new ollamaAgent(); $a->setEqType_name('ollamaAgent')->setName('Énergie')->setIsEnable(1);
+foreach (['agent_type' => 'energie', 'en_enable' => 1, 'en_soc' => tag($soc), 'en_grid' => tag($grid), 'en_load' => tag($loadC), 'notify_cmd' => tag($send),
+          'en_heat_enable' => 1, 'en_heat_cmd' => tag($heat), 'en_presence' => tag($presence) . ' ; =1', 'en_return_time' => '17:30',
+          'en_ev_enable' => 1, 'en_ev_status' => tag($evStatus), 'en_ev_start' => tag($evStart), 'en_batt_off_cmd' => tag($battOff), 'en_batt_on_cmd' => tag($battOn),
+          'en_setpoints' => tag($wh) . ' ; 55 ; 65', 'en_loads' => tag($poolOn) . ' ; ' . tag($poolOff) . ' ; 800'] as $k => $v) { $a->setConfiguration($k, $v); }
+$a->save();
+$a->energyTick();
+check('préchauffage sur le surplus (21,5)', ($heat->executed[0]['slider'] ?? null) == 21.5, json_encode($heat->executed));
+check('voiture lancée au soleil', count($evStart->executed) == 1);
+check('chauffe-eau monté sur le surplus (65)', ($wh->executed[0]['slider'] ?? null) == 65);
+check('pompe piscine lancée sur le surplus', count($poolOn->executed) == 1);
+check('message pour la voiture', (bool)preg_grep('/voiture lancée/', array_column($send->executed, 'message')));
+
+$evStatus->value = 'Charging';
+$a->energyTick();
+check('pendant la charge : batterie sur Off', count($battOff->executed) == 1);
+$a->energyTick();
+check('batterie Off une seule fois', count($battOff->executed) == 1);
+$evStatus->value = 'Available';
+$a->energyTick();
+check('fin de charge : batterie remise en marche', count($battOn->executed) == 1);
+
+$grid->value = 900; // 900 W achetés
+config::$c = array_filter(config::$c, function ($k) { return strpos($k, 'en_act_') === false; }, ARRAY_FILTER_USE_KEY); // pas d'attente anti-va-et-vient pour le test
+$a->energyTick();
+check('achat réseau : la pompe piscine est coupée', count($poolOff->executed) == 1);
+check('plus de surplus : chauffe-eau remis à 55', end($wh->executed)['slider'] == 55);
+check('plus de surplus : chauffage normal (20)', end($heat->executed)['slider'] == 20);
+
+$presence->value = 0;
+config::$c = array_filter(config::$c, function ($k) { return strpos($k, 'en_act_') === false; }, ARRAY_FILTER_USE_KEY);
+$a->setConfiguration('en_return_time', date('H:i', time() + 5 * 3600));
+$a->energyTick();
+check('absent : chauffage en absence (17)', end($heat->executed)['slider'] == 17, json_encode(end($heat->executed)));
+config::$c = array_filter(config::$c, function ($k) { return strpos($k, 'en_act_') === false; }, ARRAY_FILTER_USE_KEY);
+$a->setConfiguration('en_return_time', date('H:i', time() + 30 * 60));
+$a->setConfiguration('en_workday', tag($presence) . ' ; =0'); // force « jour de travail » pour le test
+$a->energyTick();
+check('retour dans moins d\'1 h : chauffage remonté (20)', end($heat->executed)['slider'] == 20, json_encode(end($heat->executed)));
+
+echo "Machines hOn\n";
+$m = new eqLogic(); $m->setEqType_name('hon')->setName('Lave-linge')->setIsEnable(1); $m->save();
+$mk = function ($eq, $lid, $type, $val = null) { $c = new cmd(); $c->eq = $eq; $c->logicalId = $lid; $c->name = $lid; $c->type = $type; $c->value = $val; $c->save(); return $c; };
+$remote = $mk($m, 'remoteCtrValid', 'info', 1);
+$start = $mk($m, 'start_selected', 'action');
+$mk($m, 'prCodeTranslated', 'info', 'Coton 40');
+$a->setConfiguration('en_mach_enable', 1);
+$a->setConfiguration('en_solcast_eq', 0); // pas de Solcast : pas de soleil prévu
+$a->setConfiguration('en_winter_months', (string)date('n'));
+$a->setConfiguration('en_deadline_work', '23:59'); $a->setConfiguration('en_deadline_off', '23:59');
+$send->executed = [];
+$a->energyTick();
+check('hiver sans soleil : il te demande', count($start->executed) == 0 && (bool)preg_grep('/pas assez de soleil/', array_column($send->executed, 'message')), json_encode(array_column($send->executed, 'message')));
+$ans = ollamaAgent::answerQuestion('non');
+check('« non » : déplacée à demain', $ans !== null && strpos($ans[1], 'demain') !== false && count($start->executed) == 0, $ans[1] ?? '');
+$a->energyTick();
+check('demain pas encore arrivé : rien', count($start->executed) == 0);
+config::save('en_mach_' . $a->getId() . '_' . $m->getId(), '{}', 'ollamaAgent');
+$a->energyTick();
+ollamaAgent::answerQuestion('oui');
+check('« oui » : lancée quand même', count($start->executed) == 1);
+$remote->value = 0; $a->energyTick();
+check('machine plus en contrôle distant : état remis à zéro', config::byKey('en_mach_' . $a->getId() . '_' . $m->getId(), 'ollamaAgent') == '[]');
+
+echo "Prévision pour l'IA\n";
+$txt = $a->energyText();
+check('texte de prévision lisible', strpos($txt, 'Batterie pleine vers') !== false && strpos($txt, 'Point le plus bas cette nuit') !== false);
+check('l\'agent Énergie lit la prévision', $a->hasFeature('energy'));
+
+echo "\n$ok réussi(s), $ko échec(s)\n";
+exit($ko ? 1 : 0);

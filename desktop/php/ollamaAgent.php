@@ -382,6 +382,264 @@ $eqLogics = eqLogic::byType($plugin->getId());
                             </div>
                         </div>
                         </div>
+                        <div class="typeOnly" data-types="energie">
+                        <legend><i class="fas fa-solar-panel"></i> {{Pilotage énergie}}</legend>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Activer}}</label>
+                            <div class="col-sm-8"><label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="en_enable" /> {{Toutes les 5 min : batterie > chauffage > surplus. Les calculs sont faits par le plugin, l'IA explique quand tu demandes.}}</label></div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Me prévenir}}</label>
+                            <div class="col-sm-8"><label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="en_notify" checked /> {{Message quand il lance la voiture ou une machine (le reste va dans le journal)}}</label></div>
+                        </div>
+                        <legend><i class="fas fa-chart-line"></i> {{Mesures et prévision}}</legend>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Prévision Solcast}}</label>
+                            <div class="col-sm-4">
+                                <select class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_solcast_eq">
+                                    <option value="">{{Aucune}}</option>
+                                    <?php
+                                    if (class_exists('eqLogic')) {
+                                        foreach (eqLogic::byType('solcast') as $oaSc) {
+                                            echo '<option value="' . $oaSc->getId() . '">' . htmlspecialchars($oaSc->getHumanName()) . '</option>';
+                                        }
+                                    }
+                                    ?>
+                                </select>
+                            </div>
+                            <div class="col-sm-4 help-block">{{Choisis l'équipement global (heure par heure aujourd'hui + total de demain).}}</div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Charge batterie (%)}}
+                            </label>
+                            <div class="col-sm-6">
+                                <div class="input-group">
+                                    <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_soc" placeholder="#[Batterie Victron][Batterie LG Resu][Charge]#" />
+                                    <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_soc" data-type="info" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{SoC minimum (%)}}
+                                <sup><i class="fas fa-question-circle tooltips" title="{{Ex. ESS min SoC limit. Vide = valeur ci-dessous.}}"></i></sup>
+                            </label>
+                            <div class="col-sm-6">
+                                <div class="input-group">
+                                    <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_soc_min" placeholder="" />
+                                    <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_soc_min" data-type="info" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Puissance réseau (W)}}
+                                <sup><i class="fas fa-question-circle tooltips" title="{{Positive = achat, négative = vente (ex. Victron Grid power L1).}}"></i></sup>
+                            </label>
+                            <div class="col-sm-6">
+                                <div class="input-group">
+                                    <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_grid" placeholder="" />
+                                    <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_grid" data-type="info" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Consommation maison (W)}}
+                                <sup><i class="fas fa-question-circle tooltips" title="{{Ex. Victron AC loads. Son historique (14 jours) donne ta consommation habituelle heure par heure.}}"></i></sup>
+                            </label>
+                            <div class="col-sm-6">
+                                <div class="input-group">
+                                    <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_load" placeholder="" />
+                                    <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_load" data-type="info" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Batterie}}</label>
+                            <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{capacité}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_batt_kwh" placeholder="9.8" /><span class="input-group-addon">kWh</span></div></div>
+                            <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{mini}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_soc_min_default" placeholder="20" /><span class="input-group-addon">%</span></div></div>
+                            <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{pleine à}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_soc_full" placeholder="95" /><span class="input-group-addon">%</span></div></div>
+                        </div>
+                        <legend><i class="fas fa-thermometer-half"></i> {{Chauffage}}</legend>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Piloter le chauffage}}</label>
+                            <div class="col-sm-8"><label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="en_heat_enable" /> {{Préchauffe sur le surplus, baisse en ton absence, remonte avant ton retour}}</label></div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Consigne PAC}}
+                            </label>
+                            <div class="col-sm-6">
+                                <div class="input-group">
+                                    <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_heat_cmd" placeholder="" />
+                                    <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_heat_cmd" data-type="action" data-subtype="slider" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Consignes (°C)}}</label>
+                            <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{normale}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_heat_normal" placeholder="20" /><span class="input-group-addon">°C</span></div></div>
+                            <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{surplus}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_heat_high" placeholder="21.5" /><span class="input-group-addon">°C</span></div></div>
+                            <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{absent}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_heat_absent" placeholder="17" /><span class="input-group-addon">°C</span></div></div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Présence}}
+                                <sup><i class="fas fa-question-circle tooltips" title="{{« commande ; condition » vraie quand tu es là, ex. #[Famille][GEO][Présence]# ; =1}}"></i></sup>
+                            </label>
+                            <div class="col-sm-6">
+                                <div class="input-group">
+                                    <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_presence" placeholder="" />
+                                    <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_presence" data-type="info" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Retour proche}}
+                                <sup><i class="fas fa-question-circle tooltips" title="{{Facultatif : « commande ; condition », ex. zone OwnTracks Approche ; =1}}"></i></sup>
+                            </label>
+                            <div class="col-sm-6">
+                                <div class="input-group">
+                                    <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_approach" placeholder="" />
+                                    <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_approach" data-type="info" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Retour les jours de travail}}</label>
+                            <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{vers}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_return_time" placeholder="17:30" /></div></div>
+                            <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{remonter}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_heat_ahead" placeholder="60" /><span class="input-group-addon">min avant</span></div></div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Préchauffage}}</label>
+                            <div class="col-sm-8"><label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="en_heat_preheat" checked /> {{Monter la consigne quand la batterie est pleine et qu'il y a du surplus}}</label></div>
+                        </div>
+                        <legend><i class="fas fa-car"></i> {{Voiture (OCPP)}}</legend>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Piloter la borne}}</label>
+                            <div class="col-sm-8"><label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="en_ev_enable" /> {{Charge au soleil en journée, sinon le soir quand la maison consomme peu ; batterie sur Off pendant la charge}}</label></div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Statut connecteur}}
+                            </label>
+                            <div class="col-sm-6">
+                                <div class="input-group">
+                                    <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_ev_status" placeholder="#[Énergie][Borne de recharge][Statut connecteur]#" />
+                                    <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_ev_status" data-type="info" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Démarrer la charge}}
+                            </label>
+                            <div class="col-sm-6">
+                                <div class="input-group">
+                                    <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_ev_start" placeholder="" />
+                                    <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_ev_start" data-type="action" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Batterie sur Off}}
+                                <sup><i class="fas fa-question-circle tooltips" title="{{Commande du MultiPlus-II qui arrête la batterie pendant la charge de la voiture.}}"></i></sup>
+                            </label>
+                            <div class="col-sm-6">
+                                <div class="input-group">
+                                    <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_batt_off_cmd" placeholder="" />
+                                    <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_batt_off_cmd" data-type="action" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Batterie remise en marche}}
+                            </label>
+                            <div class="col-sm-6">
+                                <div class="input-group">
+                                    <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_batt_on_cmd" placeholder="" />
+                                    <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_batt_on_cmd" data-type="action" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Conditions}}</label>
+                            <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{soleil ≥}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_ev_min_export" placeholder="1400" /><span class="input-group-addon">W</span></div></div>
+                            <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{soir après}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_ev_evening" placeholder="20:30" /></div></div>
+                            <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{maison ≤}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_ev_low_load" placeholder="1200" /><span class="input-group-addon">W</span></div></div>
+                        </div>
+                        <legend><i class="fas fa-sun"></i> {{Surplus}}</legend>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Consignes sur surplus}}
+                                <sup><i class="fas fa-question-circle tooltips" title="{{Une ligne par consigne : commande slider ; valeur normale ; valeur sur surplus. Ex. chauffe-eau.}}"></i></sup>
+                            </label>
+                            <div class="col-sm-6"><div class="input-group">
+                                <textarea class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_setpoints" rows="2" placeholder="#[Salle de bain][Chauffe-eau][Consigne]# ; 55 ; 65"></textarea>
+                                <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_setpoints" data-type="action" data-subtype="slider" data-mode="append"><i class="fas fa-plus"></i></a></span>
+                            </div></div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Charges sur surplus}}
+                                <sup><i class="fas fa-question-circle tooltips" title="{{Une ligne par appareil, dans l'ordre de priorité : commande marche ; commande arrêt ; puissance en W. Ex. piscine, sèche-serviettes. Une à la fois ; coupées si on achète au réseau.}}"></i></sup>
+                            </label>
+                            <div class="col-sm-6"><div class="input-group">
+                                <textarea class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_loads" rows="3" placeholder="#[Piscine][Pompe][On]# ; #[Piscine][Pompe][Off]# ; 800"></textarea>
+                                <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_loads" data-type="action" data-mode="append"><i class="fas fa-plus"></i></a></span>
+                            </div></div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Seuils}}</label>
+                            <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{consignes ≥}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_sp_export" placeholder="600" /><span class="input-group-addon">W</span></div></div>
+                            <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{préchauffage ≥}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_preheat_export" placeholder="800" /><span class="input-group-addon">W</span></div></div>
+                            <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{achat toléré}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_import_tolerance" placeholder="300" /><span class="input-group-addon">W</span></div></div>
+                        </div>
+                        <legend><i class="fas fa-tshirt"></i> {{Machines hOn}}</legend>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Piloter les machines}}</label>
+                            <div class="col-sm-8"><label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="en_mach_enable" /> {{Une machine préparée (contrôle à distance) part au meilleur créneau avant l'heure limite ; en hiver sans soleil, il te demande}}</label></div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Machines}}</label>
+                            <div class="col-sm-8">
+                                <input type="hidden" class="eqLogicAttr" data-l1key="configuration" data-l2key="en_mach_off" />
+                                <?php
+                                foreach (ollamaAgent::honMachines() as $oaMid => $oaM) {
+                                    echo '<div class="form-group"><label class="checkbox-inline col-sm-3"><input type="checkbox" class="enMach" data-id="' . $oaMid . '" checked /> ' . htmlspecialchars($oaM->getName()) . '</label>'
+                                        . '<div class="col-sm-2"><div class="input-group"><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_mach_kwh_' . $oaMid . '" placeholder="1.0" /><span class="input-group-addon">kWh</span></div></div>'
+                                        . '<div class="col-sm-2"><div class="input-group"><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_mach_hours_' . $oaMid . '" placeholder="2" /><span class="input-group-addon">h</span></div></div>'
+                                        . '<div class="col-sm-5"><div class="input-group"><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_mach_meter_' . $oaMid . '" placeholder="{{Compteur (index) pour apprendre}}" /><span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_mach_meter_' . $oaMid . '" data-type="info" data-mode="set"><i class="fas fa-list-alt"></i></a></span></div></div></div>';
+                                }
+                                ?>
+                                <span class="help-block">{{kWh et durée par défaut ; avec un compteur, il apprend la vraie consommation de chaque programme.}}</span>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Heure limite de fin}}</label>
+                            <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{travail}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_deadline_work" placeholder="17:30" /></div></div>
+                            <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{repos}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_deadline_off" placeholder="20:00" /></div></div>
+                            <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{hiver (mois)}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_winter_months" placeholder="11,12,1,2" /></div></div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Jour de travail si}}
+                                <sup><i class="fas fa-question-circle tooltips" title="{{« commande ; condition », ex. #[Réveil][Origine]# ; =semaine. Sinon lundi-vendredi.}}"></i></sup>
+                            </label>
+                            <div class="col-sm-6">
+                                <div class="input-group">
+                                    <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_workday" placeholder="" />
+                                    <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_workday" data-type="info" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Zone OwnTracks}}
+                            </label>
+                            <div class="col-sm-6">
+                                <div class="input-group">
+                                    <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_zone" placeholder="#[Famille][GEO][Zone]#" />
+                                    <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_zone" data-type="info" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Zones de travail}}</label>
+                            <div class="col-sm-4"><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_work_zones" placeholder="Airbus,Agence" /></div>
+                        </div>
+                        <div class="col-sm-offset-3 col-sm-8 help-block">{{Chaque action passe le verrou de sûreté, jamais deux changements de la même commande en moins de 10 min. Décisions dans le log ollamaAgent_journal. Pour le point de la journée, demande-le à l'agent (« comment va se passer la journée ? »).}}</div>
+                        </div>
                         <div class="typeOnly" data-types="general,majordome">
                         <legend><i class="fas fa-bolt"></i> {{Événements et autonomie}}</legend>
                         <div class="form-group">

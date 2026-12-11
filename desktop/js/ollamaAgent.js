@@ -439,6 +439,10 @@ function printEqLogic(_eqLogic) {
     }
     oaExposedInit(_eqLogic);
     oaCamsFromField(_eqLogic);
+    var machOff = String((_eqLogic.configuration || {}).en_mach_off || '').split(',');
+    oaQA('.enMach').forEach(function(c) {
+        c.checked = machOff.indexOf(c.getAttribute('data-id')) === -1;
+    });
 }
 
 /* ---------- Événements (posés une seule fois : Jeedom recharge ce script à chaque ouverture) ---------- */
@@ -449,6 +453,15 @@ if (!window.__ollamaAgentEvents) {
     document.addEventListener('change', function(e) {
         if (e.target && e.target.classList && e.target.classList.contains('intrCam')) {
             oaCamsToField();
+        }
+        if (e.target && e.target.classList && e.target.classList.contains('enMach')) {
+            var off = [];
+            oaQA('.enMach').forEach(function(c) {
+                if (!c.checked) {
+                    off.push(c.getAttribute('data-id'));
+                }
+            });
+            oaVal(oaQ('.eqLogicAttr[data-l2key="en_mach_off"]'), off.join(','));
         }
         var t = e.target;
         if (!t || !t.closest) {
@@ -478,6 +491,18 @@ if (!window.__ollamaAgentEvents) {
 
     document.addEventListener('click', function(e) {
         var b = e.target && e.target.closest ? e.target.closest('a, button') : null;
+        if (b && b.classList.contains('oaPick')) {
+            var filter = {type: b.getAttribute('data-type')};
+            if (b.getAttribute('data-subtype')) {
+                filter.subType = b.getAttribute('data-subtype');
+            }
+            if (b.getAttribute('data-mode') === 'append') {
+                oaAppendCmd(filter, b.getAttribute('data-key'));
+            } else {
+                oaSelectCmd(filter, oaQ('.eqLogicAttr[data-l1key="configuration"][data-l2key="' + b.getAttribute('data-key') + '"]'));
+            }
+            return;
+        }
         if (!b || !b.id) {
             return;
         }

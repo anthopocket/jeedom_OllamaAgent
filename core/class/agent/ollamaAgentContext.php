@@ -237,6 +237,13 @@ trait ollamaAgentContext {
         if ($this->hasFeature('agenda')) {
             $add('AGENDA (14 prochains jours)', self::agendaRead('today', '+14 days'));
         }
+        if ($this->hasFeature('energy')) {
+            try {
+                $add('ÉNERGIE : PRÉVISION CALCULÉE', $this->energyText());
+            } catch (Throwable $e) {
+                log::add('ollamaAgent', 'warning', '[Énergie] ' . $e->getMessage());
+            }
+        }
         return implode("\n\n", $parts);
     }
 

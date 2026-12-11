@@ -10,6 +10,8 @@ for f in $(find "$HERE/core" "$HERE/plugin_info" "$HERE/desktop/php" -name '*.ph
 echo "  ok"
 JT_ROOT="$ROOT" php "$HERE/tests/tests.php"
 rc=$?
+echo "Énergie"
+JT_ROOT="$ROOT" php "$HERE/tests/test_energy.php" || rc=1
 echo "Intrusion (faux Frigate + faux Ollama)"
 PORT=$((20000 + RANDOM % 20000))
 python3 "$HERE/tests/mock_frigate_ollama.py" $PORT "$ROOT/verdict" "$ROOT/mock.log" & MOCK=$!

@@ -9,9 +9,9 @@ trait ollamaAgentQuestions {
     }
 
     /** Pose une question (le texte part avec la réponse de l'agent) ; $actions = actions mises de côté */
-    public function askQuestion($text, $actions) {
+    public function askQuestion($text, $actions, $onNo = []) {
         $minutes = max(5, (int)$this->getConfiguration('question_timeout', 120));
-        $q = ['text' => $text, 'actions' => array_values($actions), 'created' => time(), 'expires' => time() + $minutes * 60, 'run_at' => 0];
+        $q = ['text' => $text, 'actions' => array_values($actions), 'on_no' => array_values($onNo), 'created' => time(), 'expires' => time() + $minutes * 60, 'run_at' => 0];
         config::save($this->questionKey(), json_encode($q, JSON_UNESCAPED_UNICODE), 'ollamaAgent');
         $this->journal('Question posée (valable ' . $minutes . ' min) : ' . str_replace("\n", ' ', $text));
     }
@@ -76,6 +76,10 @@ trait ollamaAgentQuestions {
         list($eq, $q) = $best;
         if ($parsed[0] === 'non') {
             config::remove($eq->questionKey(), 'ollamaAgent');
+            if (!empty($q['on_no'])) {
+                $eq->journal('Réponse non.');
+                return [$eq, $eq->runApprovedActions($q['on_no'])];
+            }
             $eq->journal('Réponse non : rien n\'a été fait.');
             return [$eq, 'D\'accord, je ne fais rien.'];
         }

@@ -95,6 +95,9 @@ trait ollamaAgentTools {
             ], ['id']);
             $tools[] = self::tool('repas_gouts', 'Goûts enregistrés dans le plugin repas : je n\'aime pas (avec remplaçant), j\'adore, et ce que l\'IA du plugin a noté.');
         }
+        if ($this->hasFeature('energy')) {
+            $tools[] = self::tool('energie_prevision', 'Prévision énergie calculée par le plugin : production solaire prévue, batterie pleine à quelle heure, point bas cette nuit, achat et surplus, heures de soleil, dernières décisions du pilotage. À lire avant de parler de la journée énergie.');
+        }
         if ($this->hasFeature('agenda')) {
             $tools[] = self::tool('lire_agenda', 'Lit l\'agenda (évènements par moment de la journée, couverts, maison vide) entre deux dates.', [
                 'du' => ['type' => 'string', 'description' => 'Date de début AAAA-MM-JJ'],
@@ -293,6 +296,10 @@ trait ollamaAgentTools {
                     return self::healthText(self::getHealth(), true, true);
                 case 'lire_agenda':
                     return $this->hasFeature('agenda') ? self::agendaRead($args['du'] ?? 'today', $args['au'] ?? '+6 days') : 'Agenda non autorisé.';
+                case 'energy_machine':
+                    return $this->energyEnabled() ? $this->energyMachineAction($args) : 'Pilotage énergie non actif.';
+                case 'energie_prevision':
+                    return $this->hasFeature('energy') ? $this->energyText() : 'Prévision énergie non autorisée.';
                 case 'ajouter_agenda':
                     if (!$this->hasFeature('agenda')) {
                         return 'Agenda non autorisé.';

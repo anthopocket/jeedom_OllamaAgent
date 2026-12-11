@@ -18,6 +18,7 @@ require_once dirname(__FILE__) . '/agent/ollamaAgentRunner.php';
 require_once dirname(__FILE__) . '/agent/ollamaAgentEvents.php';
 require_once dirname(__FILE__) . '/agent/ollamaAgentQuestions.php';
 require_once dirname(__FILE__) . '/agent/ollamaAgentIntrusion.php';
+require_once dirname(__FILE__) . '/agent/ollamaAgentEnergy.php';
 
 class ollamaAgent extends eqLogic {
 
@@ -36,6 +37,7 @@ class ollamaAgent extends eqLogic {
     use ollamaAgentEvents;
     use ollamaAgentQuestions;
     use ollamaAgentIntrusion;
+    use ollamaAgentEnergy;
 
     /* ---------- Constantes ---------- */
 
@@ -77,7 +79,7 @@ class ollamaAgent extends eqLogic {
     /* Outils de chaque type (general = selon les cases cochées) */
     const TYPE_FEATURES = [
         'repas' => ['repas'],
-        'energie' => ['plugins', 'history'],
+        'energie' => ['plugins', 'history', 'energy'],
         'agenda' => ['agenda'],
         'surveillance' => ['health'],
         'vision' => [],
@@ -131,10 +133,10 @@ class ollamaAgent extends eqLogic {
     ];
 
     /** Rendez-vous du majordome proposés à la création (modifiables ou supprimables ensuite) */
-    const MAJORDOME_ROUTINES = "07:00;1-5;Briefing du matin : agenda du jour, repas du jour, conseil énergie (soleil, batterie, quand lancer les machines). Court.\n"
-        . "08:30;6,7;Briefing du week-end : agenda, repas, conseil énergie. Court.\n"
+    const MAJORDOME_ROUTINES = "07:00;1-5;Briefing du matin : agenda du jour et repas du jour. Court.\n"
+        . "08:30;6,7;Briefing du week-end : agenda et repas. Court.\n"
         . "12:00;5;Liste de courses de la semaine, rangée par rayon, avant les courses de cet après-midi.\n"
-        . "20:30;*;Bilan du soir : ce qui est prévu demain (agenda, repas), alertes de Jeedom à traiter. Ajuste ce qui doit l'être. Court.";
+        . "20:30;*;Bilan du soir : ce qui est prévu demain (agenda, repas), alertes de Jeedom à traiter. Court.";
 
     const MAX_NOTES = 40;
 
@@ -179,6 +181,8 @@ class ollamaAgent extends eqLogic {
                 return $this->getConfiguration('health_enable', 0) == 1;
             case 'history':
                 return $this->getConfiguration('history_tool', 1) == 1;
+            case 'energy':
+                return $this->getConfiguration('energy_enable', 0) == 1;
             case 'full_read':
                 return $this->getConfiguration('full_read', 0) == 1;
             case 'plugins':
@@ -299,6 +303,15 @@ class ollamaAgent extends eqLogic {
         try {
             self::watchdog();
             self::selfCheck();
+            foreach (eqLogic::byType('ollamaAgent', true) as $eq) {
+                if ($eq->energyEnabled()) {
+                    try {
+                        $eq->energyTick();
+                    } catch (Throwable $e) {
+                        log::add('ollamaAgent', 'warning', '[Énergie] ' . $e->getMessage());
+                    }
+                }
+            }
             self::warmPermanentModels();
             $hasHealth = false;
             foreach (eqLogic::byType('ollamaAgent', true) as $eq) {

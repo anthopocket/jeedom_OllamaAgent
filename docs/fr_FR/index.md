@@ -77,6 +77,18 @@ Coche « Agent prioritaire » sur l'agent Vision. Quand il démarre :
 
 Une demande envoyée à un autre agent pendant que la vision travaille attend sa fin (statut « En attente (agent prioritaire) »).
 
+## Pilotage énergie (agent Énergie)
+
+Partie « Pilotage énergie » de l'agent **Énergie**. Chaque règle s'active à part, pour pouvoir la changer sans toucher au reste.
+
+- **Mesures** : équipement Solcast global, charge batterie, puissance réseau (+ achat / − vente), consommation maison (son historique donne ta consommation habituelle), capacité de la batterie.
+- **Chauffage** : consigne PAC, consignes normale / surplus / absent, présence (« commande ; condition »), heure de retour les jours de travail.
+- **Voiture** : statut du connecteur OCPP, démarrer la charge, commandes Off / On de la batterie (MultiPlus-II), conditions (soleil, soir, maison calme).
+- **Surplus** : consignes (`commande ; normale ; surplus`, ex. chauffe-eau) et charges (`marche ; arrêt ; W`, dans l'ordre de priorité).
+- **Machines hOn** : kWh et durée par défaut (ou un compteur pour apprendre), heure limite les jours de travail et de repos, mois d'hiver, jour de travail (« commande ; condition ») et zones OwnTracks de travail.
+
+Le calcul est fait par le plugin ; l'IA ne fait qu'expliquer quand tu demandes (« comment va se passer la journée ? »). Les décisions sont dans le log `ollamaAgent_journal`.
+
 ## Surveillance intrusion (agent Vision)
 
 Dans l'agent **Vision**, partie « Surveillance intrusion » :
