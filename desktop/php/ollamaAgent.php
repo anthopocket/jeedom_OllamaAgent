@@ -45,10 +45,10 @@ $eqLogics = eqLogic::byType($plugin->getId());
         <ul class="nav nav-tabs" role="tablist">
             <li role="presentation"><a href="#" class="eqLogicAction" data-action="returnToThumbnailDisplay"><i class="fas fa-arrow-circle-left"></i></a></li>
             <li role="presentation" class="active"><a href="#eqlogictab" role="tab" data-toggle="tab"><i class="fas fa-tachometer-alt"></i> {{Agent IA}}</a></li>
-            <li role="presentation" class="typeOnly" data-types="general,repas,energie,agenda,surveillance"><a href="#memorytab" role="tab" data-toggle="tab"><i class="fas fa-memory"></i> {{Mémoire}}</a></li>
+            <li role="presentation" class="typeOnly" data-types="general,majordome,repas,energie,agenda,surveillance"><a href="#memorytab" role="tab" data-toggle="tab"><i class="fas fa-memory"></i> {{Mémoire}}</a></li>
             <li role="presentation"><a href="#sendtab" role="tab" data-toggle="tab"><i class="fas fa-paper-plane"></i> {{Sorties, envoi & programmation}}</a></li>
-            <li role="presentation" class="typeOnly" data-types="general,repas,energie,agenda"><a href="#pluginstab" role="tab" data-toggle="tab"><i class="fas fa-puzzle-piece"></i> {{Plugins & outils}}</a></li>
-            <li role="presentation" class="typeOnly" data-types="general,surveillance"><a href="#healthtab" role="tab" data-toggle="tab"><i class="fas fa-heartbeat"></i> {{Surveillance}}</a></li>
+            <li role="presentation" class="typeOnly" data-types="general,majordome,repas,energie,agenda"><a href="#pluginstab" role="tab" data-toggle="tab"><i class="fas fa-puzzle-piece"></i> {{Plugins & outils}}</a></li>
+            <li role="presentation" class="typeOnly" data-types="general,majordome,surveillance"><a href="#healthtab" role="tab" data-toggle="tab"><i class="fas fa-heartbeat"></i> {{Surveillance}}</a></li>
             <li role="presentation"><a href="#exposedtab" role="tab" data-toggle="tab"><i class="fas fa-check-square"></i> {{Infos & Actions exposées}}</a></li>
             <li role="presentation"><a href="#commandtab" role="tab" data-toggle="tab"><i class="fas fa-list"></i> {{Commandes de l'agent}}</a></li>
         </ul>
@@ -88,6 +88,7 @@ $eqLogics = eqLogic::byType($plugin->getId());
                             <div class="col-sm-4">
                                 <select class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="agent_type" id="sel_agentType">
                                     <option value="general">{{Général (outils au choix)}}</option>
+                                    <option value="majordome">{{Majordome (chef d'orchestre)}}</option>
                                     <option value="repas">{{Repas}}</option>
                                     <option value="energie">{{Énergie}}</option>
                                     <option value="agenda">{{Agenda}}</option>
@@ -230,7 +231,7 @@ $eqLogics = eqLogic::byType($plugin->getId());
             <div role="tabpanel" class="tab-pane" id="sendtab">
                 <form class="form-horizontal">
                     <fieldset>
-                        <div class="typeOnly" data-types="general,repas,energie,agenda,surveillance">
+                        <div class="typeOnly" data-types="general,majordome,repas,energie,agenda,surveillance">
                         <legend><i class="fab fa-whatsapp"></i> {{Messagerie}}</legend>
                         <div class="form-group">
                             <label class="col-sm-3 control-label">{{Répond sur la messagerie}}</label>
@@ -255,7 +256,7 @@ $eqLogics = eqLogic::byType($plugin->getId());
                             </div>
                         </div>
                         </div>
-                        <div class="typeOnly" data-types="general,repas,energie,agenda,surveillance">
+                        <div class="typeOnly" data-types="general,majordome,repas,energie,agenda,surveillance">
                         <legend><i class="fas fa-table"></i> {{Sorties structurées}}</legend>
                         <div class="form-group">
                             <label class="col-sm-3 control-label">{{Champs}}
@@ -284,10 +285,10 @@ $eqLogics = eqLogic::byType($plugin->getId());
                             <div class="col-sm-8">
                                 <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="notify_no_errors" /> {{Ne pas envoyer les erreurs}}</label>
                                 <label class="checkbox-inline typeOnly" data-types="vision"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="notify_ras" /> {{Envoyer aussi les RAS (fausses alarmes)}}</label>
-                                <label class="checkbox-inline typeOnly" data-types="general,vision"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="notify_no_image" /> {{Sans l'image}}</label>
+                                <label class="checkbox-inline typeOnly" data-types="general,majordome,vision"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="notify_no_image" /> {{Sans l'image}}</label>
                             </div>
                         </div>
-                        <div class="typeOnly" data-types="general,repas,energie,agenda,surveillance">
+                        <div class="typeOnly" data-types="general,majordome,repas,energie,agenda,surveillance">
                         <legend><i class="fas fa-clock"></i> {{Demandes programmées}}</legend>
                         <div class="form-group">
                             <label class="col-sm-3 control-label">{{Programmation}}
@@ -364,7 +365,7 @@ $eqLogics = eqLogic::byType($plugin->getId());
             <div role="tabpanel" class="tab-pane" id="pluginstab">
                 <form class="form-horizontal">
                     <fieldset>
-                        <div class="typeOnly" data-types="general">
+                        <div class="typeOnly" data-types="general,majordome">
                         <legend><i class="fas fa-book-reader"></i> {{Lecture de Jeedom}}</legend>
                         <div class="form-group">
                             <label class="col-sm-3 control-label">{{Lecture totale}}</label>
@@ -372,7 +373,7 @@ $eqLogics = eqLogic::byType($plugin->getId());
                                 <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="full_read" /> {{L'agent peut lire n'importe quelle commande info de Jeedom (outils chercher_commandes, lire_plugin sur tous les plugins). Lecture seule : aucune action.}}</label>
                             </div>
                         </div>
-                        <div class="form-group typeOnly" data-types="general">
+                        <div class="form-group typeOnly" data-types="general,majordome">
                             <label class="col-sm-3 control-label">{{Historique}}</label>
                             <div class="col-sm-8">
                                 <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="history_tool" checked /> {{Outil lire_historique (statistiques, min / max avec l'heure, tendance, regroupement par jour…)}}</label>
@@ -385,7 +386,7 @@ $eqLogics = eqLogic::byType($plugin->getId());
                                 <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="inject_plugins" /> {{Envoie directement l'état des plugins cochés à chaque demande (utile pour un modèle sans outils ; plus lent). Automatique si le modèle refuse les outils.}}</label>
                             </div>
                         </div>
-                        <div class="typeOnly" data-types="general,energie">
+                        <div class="typeOnly" data-types="general,majordome,energie">
                         <legend><i class="fas fa-puzzle-piece"></i> {{Plugins lisibles par l'agent (outil lire_plugin)}}</legend>
                         <div class="typeOnly alert alert-info" data-types="energie">{{Coche tes plugins d'énergie (enerSol, Solcast, Victron…). L'agent Énergie lit leurs commandes et leur historique.}}</div>
                         <div style="max-height: 320px; overflow-y: auto; border: 1px solid #ddd; padding: 10px; margin-bottom: 15px;">
@@ -424,10 +425,10 @@ $eqLogics = eqLogic::byType($plugin->getId());
                             </table>
                         </div>
                         </div>
-                        <div class="typeOnly" data-types="general,repas">
+                        <div class="typeOnly" data-types="general,majordome,repas">
                         <legend><i class="fas fa-utensils"></i> {{Repas}}</legend>
                         <div class="typeOnly alert alert-info" data-types="repas">{{Agent Repas : repas du jour, menu de la semaine, courses, frigo, carnet de recettes et goûts du plugin repas (lecture seule).}}</div>
-                        <div class="form-group typeOnly" data-types="general">
+                        <div class="form-group typeOnly" data-types="general,majordome">
                             <label class="col-sm-3 control-label">{{Outils repas}}</label>
                             <div class="col-sm-8">
                                 <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="repas_enable" /> {{Lecture du plugin repas : repas du jour, menu de la semaine, courses, frigo, carnet de recettes, goûts (lecture seule)}}</label>
@@ -435,10 +436,10 @@ $eqLogics = eqLogic::byType($plugin->getId());
                             </div>
                         </div>
                         </div>
-                        <div class="typeOnly" data-types="general,agenda">
+                        <div class="typeOnly" data-types="general,majordome,agenda">
                         <legend><i class="fas fa-calendar-alt"></i> {{Agenda}}</legend>
                         <div class="typeOnly alert alert-info" data-types="agenda">{{Agent Agenda : envoie par exemple « ajoute foot jeudi soir et Mamie dimanche midi » dans Demande. L'agent ajoute une ligne par évènement.}}</div>
-                        <div class="form-group typeOnly" data-types="general">
+                        <div class="form-group typeOnly" data-types="general,majordome">
                             <label class="col-sm-3 control-label">{{Lire et ajouter dans l'agenda}}</label>
                             <div class="col-sm-8">
                                 <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="agenda_enable" /> {{Outils lire_agenda et ajouter_agenda (ex. « ajoute foot jeudi soir et restau samedi midi »)}}</label>
@@ -464,7 +465,7 @@ $eqLogics = eqLogic::byType($plugin->getId());
                 <form class="form-horizontal">
                     <fieldset>
                         <legend><i class="fas fa-heartbeat"></i> {{Surveillance de Jeedom}}</legend>
-                        <div class="form-group typeOnly" data-types="general">
+                        <div class="form-group typeOnly" data-types="general,majordome">
                             <label class="col-sm-3 control-label">{{Activer sur cet agent}}</label>
                             <div class="col-sm-8">
                                 <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="health_enable" /> {{Crée les commandes Santé (mises à jour toutes les 5 min) et l'outil etat_jeedom. Sauvegarder pour créer les commandes.}}</label>

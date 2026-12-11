@@ -32,6 +32,7 @@ class ollamaAgent extends eqLogic {
     /* Types d'agent : un agent par type de plugin ou pour la surveillance */
     const AGENT_TYPES = [
         'general' => ['Général', 'fas fa-brain'],
+        'majordome' => ['Majordome (chef d\'orchestre)', 'fas fa-user-tie'],
         'repas' => ['Repas', 'fas fa-utensils'],
         'energie' => ['Énergie', 'fas fa-solar-panel'],
         'agenda' => ['Agenda', 'fas fa-calendar-alt'],
@@ -380,7 +381,7 @@ class ollamaAgent extends eqLogic {
      */
     public function hasFeature($f) {
         $type = $this->agentType();
-        if ($type != 'general') {
+        if ($type != 'general' && $type != 'majordome') {
             return in_array($f, self::TYPE_FEATURES[$type], true);
         }
         switch ($f) {
@@ -676,6 +677,87 @@ class ollamaAgent extends eqLogic {
     }
 
     /**
+     * Claude n'a pas d'outils : il écrit les actions voulues dans un bloc ```actions,
+     * l'agent les vérifie (liste cochée, sûreté) puis les exécute lui-même.
+     */
+    private function claudeActionsCatalog($allowedActionIds) {
+        $l = [];
+        foreach ($allowedActionIds as $id) {
+            $cmd = cmd::byId(trim($id));
+            if (!is_object($cmd) || $cmd->getType() != 'action' || ollamaAgentData::safetyReason($cmd) !== null) {
+                continue;
+            }
+            $sub = $cmd->getSubType();
+            $how = ['other' => 'sans valeur', 'slider' => 'valeur numérique', 'message' => 'valeur = texte du message', 'color' => 'valeur = couleur #rrggbb', 'select' => 'valeur parmi : ' . implode(', ', array_column(array_slice(ollamaAgentData::listChoices($cmd), 0, 20), 'value'))][$sub] ?? 'sans valeur';
+            $l[] = '- commande ' . $cmd->getId() . ' : ' . $cmd->getHumanName() . ' (' . $how . ')';
+        }
+        $can = [];
+        if (!empty($l)) {
+            $can[] = "Commandes Jeedom que tu peux lancer :\n" . implode("\n", $l);
+        }
+        if ($this->hasFeature('agenda')) {
+            $can[] = "Agenda : {\"faire\":\"agenda\",\"nom\":\"Foot\",\"date\":\"AAAA-MM-JJ\",\"moment\":\"matin|midi|après-midi|soir|journée\",\"effet\":\"info|absent|dehors|couverts\",\"couverts\":-1} (absent = maison vide ; dehors = repas pris dehors ; couverts = en plus ou en moins pour les repas)";
+        }
+        if ($this->memoryEnabled() && $this->notesWritable()) {
+            $can[] = "Mémoire : {\"faire\":\"retenir\",\"texte\":\"…\"} ou {\"faire\":\"oublier\",\"numero\":2}";
+        }
+        if (empty($can)) {
+            return '';
+        }
+        return "\n--- TES ACTIONS ---\n"
+            . "Tu ne peux agir qu'avec la liste ci-dessous. Tu n'as jamais le droit d'agir sur la sûreté de la maison (alarme, caméras, portes, serrures, modes).\n"
+            . implode("\n", $can) . "\n"
+            . "Pour agir, termine ta réponse par un bloc :\n```actions\n[{\"faire\":\"commande\",\"id\":123,\"valeur\":\"…\"}]\n```\n"
+            . "N'agis que si c'est demandé ou clairement utile, et dis en une phrase ce que tu fais. Sans action, pas de bloc.";
+    }
+
+    /** Exécute le bloc ```actions de la réponse de Claude ; renvoie [réponse sans le bloc, comptes rendus] */
+    private function runClaudeActions($reply, $allowedActionIds) {
+        if (!preg_match('/```actions\s*(.*?)```/s', $reply, $m)) {
+            return [$reply, []];
+        }
+        $clean = trim(str_replace($m[0], '', $reply));
+        $list = json_decode(trim($m[1]), true);
+        if (!is_array($list)) {
+            log::add('ollamaAgent', 'warning', '[Claude] Bloc actions illisible : ' . mb_substr($m[1], 0, 200));
+            return [$clean, ['actions illisibles, rien n\'a été fait']];
+        }
+        if (isset($list['faire'])) {
+            $list = [$list];
+        }
+        $done = [];
+        foreach (array_slice($list, 0, 10) as $a) {
+            if (!is_array($a)) {
+                continue;
+            }
+            $faire = (string)($a['faire'] ?? '');
+            if ($faire === 'commande') {
+                $id = (int)($a['id'] ?? 0);
+                $cmd = cmd::byId($id);
+                $args = [];
+                if (is_object($cmd) && isset($a['valeur'])) {
+                    $k = ['slider' => 'slider', 'message' => 'message', 'color' => 'color', 'select' => 'select'][$cmd->getSubType()] ?? null;
+                    if ($k !== null) {
+                        $args[$k] = $a['valeur'];
+                    }
+                }
+                $r = $this->executeToolCall('exec_cmd_' . $id, $args, $allowedActionIds);
+            } elseif ($faire === 'agenda') {
+                $r = $this->executeToolCall('ajouter_agenda', $a, $allowedActionIds);
+            } elseif ($faire === 'retenir') {
+                $r = $this->executeToolCall('retenir', $a, $allowedActionIds);
+            } elseif ($faire === 'oublier') {
+                $r = $this->executeToolCall('oublier_note', $a, $allowedActionIds);
+            } else {
+                $r = 'Action inconnue : ' . $faire;
+            }
+            log::add('ollamaAgent', 'info', '[Claude] Action ' . json_encode($a, JSON_UNESCAPED_UNICODE) . ' → ' . $r);
+            $done[] = self::shortValue($r, 200);
+        }
+        return [$clean, $done];
+    }
+
+    /**
      * Dossier préparé par l'agent pour Claude : Claude ne lit rien dans Jeedom,
      * c'est le plugin qui lui donne les infos (plugins autorisés, repas, agenda).
      * La santé de Jeedom (IP, serveurs) n'est jamais envoyée.
@@ -886,6 +968,101 @@ class ollamaAgent extends eqLogic {
     }
 
     /** Tâche de fond des 5 minutes : modèles permanents + surveillance (jamais deux en même temps) */
+    /* ============================================================
+     * Fiabilité : le majordome se surveille lui-même
+     * ============================================================ */
+
+    /** Alerte (message Jeedom + envoi du majordome), une fois par jour et par sujet */
+    public static function selfAlert($key, $text) {
+        $k = 'alert_' . $key;
+        if (config::byKey($k, 'ollamaAgent', '') == date('Y-m-d')) {
+            return;
+        }
+        config::save($k, date('Y-m-d'), 'ollamaAgent');
+        log::add('ollamaAgent', 'warning', '[Surveillance de l\'agent] ' . $text);
+        message::add('ollamaAgent', "Majord'IA : " . $text);
+        foreach (eqLogic::byType('ollamaAgent', true) as $eq) {
+            if ($eq->agentType() != 'majordome') {
+                continue;
+            }
+            $cmd = self::cmdFromConfig($eq->getConfiguration('notify_cmd', ''));
+            if (is_object($cmd) && $cmd->getType() == 'action') {
+                try {
+                    $cmd->execCmd(['message' => "Majord'IA : " . $text]);
+                } catch (Throwable $e) {
+                }
+                break;
+            }
+        }
+    }
+
+    /** Une demande bloquée (processus disparu) ne doit jamais laisser l'agent muet */
+    public static function watchdog() {
+        foreach (eqLogic::byType('ollamaAgent', true) as $eq) {
+            $st = $eq->getCmd(null, 'statut');
+            if (!is_object($st)) {
+                continue;
+            }
+            $val = (string)$st->execCmd();
+            if (!preg_match('/^(Analyse en cours|En attente|En pause|Lecture des sorties)/u', $val)) {
+                continue;
+            }
+            $since = strtotime((string)$st->getValueDate());
+            $max = max(900, 3 * (int)$eq->getConfiguration('timeout', 300));
+            if (!$since || time() - $since < $max) {
+                continue;
+            }
+            $out = [];
+            exec('pgrep -f ' . escapeshellarg('worker.php ' . $eq->getId() . ' ') . ' 2>/dev/null', $out);
+            if (!empty($out)) {
+                continue; // la demande tourne encore
+            }
+            $msg = 'Erreur : la demande est restée bloquée plus de ' . round($max / 60) . ' min sans réponse, elle a été abandonnée.';
+            $eq->checkAndUpdateCmd('reponse', $msg);
+            $eq->checkAndUpdateCmd('statut', 'Erreur');
+            self::selfAlert('bloque_' . $eq->getId(), 'agent ' . $eq->getName() . ' bloqué, demande abandonnée.');
+        }
+    }
+
+    /** Contrôles toutes les heures : Claude (jeton, erreurs) et Ollama (joignable) */
+    public static function selfCheck() {
+        if ((int)date('i') >= 5) {
+            return;
+        }
+        $useClaude = false;
+        $useOllama = false;
+        foreach (eqLogic::byType('ollamaAgent', true) as $eq) {
+            $e = (string)$eq->getConfiguration('engine', 'ollama');
+            if ($e == 'claude' || $e == 'auto') {
+                $useClaude = true;
+            }
+            if ($e != 'claude' || in_array($eq->agentType(), ['vision', 'surveillance'], true) || ollamaAgentClaude::fallbackToOllama()) {
+                $useOllama = true;
+            }
+        }
+        if ($useClaude) {
+            if (!ollamaAgentClaude::installed()) {
+                self::selfAlert('claude_install', 'Claude Code n\'est pas installé : relance les dépendances du plugin.');
+            } elseif (ollamaAgentClaude::token() === '') {
+                self::selfAlert('claude_token', 'pas de jeton Claude : clique sur « Connecter mon abonnement Claude » dans la configuration.');
+            }
+            $d = (string)config::byKey('claude_token_date', 'ollamaAgent', '');
+            if ($d !== '' && time() - strtotime($d) > 330 * 86400) {
+                self::selfAlert('claude_expire', 'le jeton Claude a été créé le ' . date('d/m/Y', strtotime($d)) . ' et expire bientôt (1 an) : reconnecte ton abonnement.');
+            }
+            if ((int)config::byKey('claude_fail_count', 'ollamaAgent', 0) >= 3) {
+                self::selfAlert('claude_erreurs', 'Claude échoue depuis plusieurs demandes (dernière erreur ' . config::byKey('claude_last_error', 'ollamaAgent', '?') . ').');
+            }
+        }
+        if ($useOllama) {
+            $n = self::loadedModels() === null ? (int)config::byKey('ollama_down', 'ollamaAgent', 0) + 1 : 0;
+            config::save('ollama_down', $n, 'ollamaAgent');
+            if ($n >= 2) {
+                self::selfAlert('ollama', 'Ollama ne répond plus (' . config::byKey('ollama_url', 'ollamaAgent', '') . ') depuis au moins 1 h.');
+            }
+        }
+    }
+
     public static function maintenance() {
         $lock = @fopen(self::tmpDir() . '/maintenance.lock', 'c');
         if ($lock && !flock($lock, LOCK_EX | LOCK_NB)) {
@@ -894,6 +1071,8 @@ class ollamaAgent extends eqLogic {
             return;
         }
         try {
+            self::watchdog();
+            self::selfCheck();
             self::warmPermanentModels();
             $hasHealth = false;
             foreach (eqLogic::byType('ollamaAgent', true) as $eq) {
@@ -1656,7 +1835,7 @@ class ollamaAgent extends eqLogic {
                 ], ['ids']);
             }
         }
-        if ($this->agentType() == 'general' || $this->isFullRead()) {
+        if (in_array($this->agentType(), ['general', 'majordome'], true) || $this->isFullRead()) {
             $tools[] = self::tool('resume_pieces', 'Résumé de chaque pièce Jeedom (température, lumières allumées, ouvertures, mouvements, puissance… selon les résumés configurés).', [
                 'piece' => ['type' => 'string', 'description' => 'Optionnel : nom de la pièce (ex. salon). Vide = toute la maison'],
             ]);
@@ -1712,6 +1891,9 @@ class ollamaAgent extends eqLogic {
             $cmd = cmd::byId(trim($cmdId));
             if (!is_object($cmd) || $cmd->getType() != 'action') {
                 continue;
+            }
+            if (ollamaAgentData::safetyReason($cmd) !== null) {
+                continue; // jamais proposée à l'IA
             }
             $eqName = is_object($cmd->getEqLogic()) ? $cmd->getEqLogic()->getHumanName() : '';
             $properties = [];
@@ -1876,7 +2058,7 @@ class ollamaAgent extends eqLogic {
                     }
                     return empty($out) ? 'Aucun ID de commande donné.' : implode("\n", $out);
                 case 'resume_pieces':
-                    return ($this->agentType() == 'general' || $this->isFullRead()) ? ollamaAgentData::roomsText($args['piece'] ?? '') : 'Résumés des pièces non autorisés.';
+                    return (in_array($this->agentType(), ['general', 'majordome'], true) || $this->isFullRead()) ? ollamaAgentData::roomsText($args['piece'] ?? '') : 'Résumés des pièces non autorisés.';
                 case 'etat_jeedom':
                     return self::healthText(self::getHealth(), true, true);
                 case 'lire_agenda':
@@ -1923,6 +2105,11 @@ class ollamaAgent extends eqLogic {
         $cmd = cmd::byId($cmdId);
         if (!is_object($cmd) || $cmd->getType() != 'action') {
             return "Commande action #{$cmdId}# introuvable.";
+        }
+        $safety = ollamaAgentData::safetyReason($cmd);
+        if ($safety !== null) {
+            log::add('ollamaAgent', 'warning', "[Sûreté] #{$cmdId}# ({$cmd->getHumanName()}) refusée : " . $safety);
+            return "Commande #{$cmdId}# refusée : l'IA n'a pas le droit d'agir sur la sûreté de la maison (" . $safety . ').';
         }
         $why = ollamaAgentData::unusableReason($cmd);
         if ($why !== null) {
@@ -1975,6 +2162,20 @@ class ollamaAgent extends eqLogic {
             $cmd->save();
         }
         return $cmd;
+    }
+
+    /** Rendez-vous du majordome proposés à la création (modifiables ou supprimables ensuite) */
+    const MAJORDOME_ROUTINES = "07:00;1-5;Briefing du matin : agenda du jour, repas du jour, conseil énergie (soleil, batterie, quand lancer les machines). Court.\n"
+        . "08:30;6,7;Briefing du week-end : agenda, repas, conseil énergie. Court.\n"
+        . "12:00;5;Liste de courses de la semaine, rangée par rayon, avant les courses de cet après-midi.\n"
+        . "20:30;*;Bilan du soir : ce qui est prévu demain (agenda, repas), alertes de Jeedom à traiter. Ajuste ce qui doit l'être. Court.";
+
+    public function preSave() {
+        // un nouveau majordome reçoit son rythme de base (une seule fois)
+        if ($this->agentType() == 'majordome' && trim((string)$this->getConfiguration('schedules', '')) === '' && $this->getConfiguration('routines_init', 0) != 1) {
+            $this->setConfiguration('schedules', self::MAJORDOME_ROUTINES);
+            $this->setConfiguration('routines_init', 1);
+        }
     }
 
     public function postSave() {
@@ -2918,6 +3119,7 @@ class ollamaAgent extends eqLogic {
             // Claude ne lit rien et n'agit sur rien : l'agent lui donne les infos, Claude répond
             $tools = [];
             $dossier = $this->claudeDossier($injected);
+            $dossier .= $this->claudeActionsCatalog($selectedActionIds);
             if ($dossier !== '') {
                 $messages[0]['content'] .= "\n\n--- DONNÉES FOURNIES PAR JEEDOM (tu n'as pas d'autre accès) ---\n" . ollamaAgentData::maskSecrets($dossier);
             }
@@ -3053,6 +3255,13 @@ class ollamaAgent extends eqLogic {
             }
 
             $reply = trim($assistantMsg['content'] ?? '');
+            if ($useClaude && $reply !== '') {
+                list($reply, $done) = $this->runClaudeActions($reply, $selectedActionIds);
+                $actions = array_merge($actions, $done);
+                if (!empty($done)) {
+                    $reply .= "\n(Fait : " . implode(' ; ', $done) . ')';
+                }
+            }
             if ($reply === '') {
                 $reply = "Aucune réponse reçue d'Ollama.";
                 $isError = true;
@@ -3061,7 +3270,7 @@ class ollamaAgent extends eqLogic {
         }
 
         if (!$isError && $this->memoryEnabled()) {
-            $this->saveExchange($memoryPrompt, $reply . (empty($actions) ? '' : "\n(Fait : " . implode(' ; ', $actions) . ')'));
+            $this->saveExchange($memoryPrompt, $reply . (empty($actions) || $useClaude ? '' : "\n(Fait : " . implode(' ; ', $actions) . ')'));
         }
         if (!$isError && !empty($outputFields)) {
             $this->checkAndUpdateCmd('statut', 'Lecture des sorties...');

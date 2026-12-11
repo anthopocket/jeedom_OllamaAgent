@@ -46,6 +46,58 @@ class ollamaAgentData {
      * ============================================================ */
 
     /** null si la commande est utilisable, sinon la raison (plugin désactivé, équipement désactivé…) */
+    /* ---------- Sûreté de la maison : aucune IA n'y touche, jamais ---------- */
+
+    /** Plugins de sûreté : alarme, caméras, interphone (ouverture de porte), modes de la maison, accès à distance */
+    const SAFETY_PLUGINS = ['risco', 'frigate', 'camera', 'hikinterphone', 'mode', 'alarm', 'openvpn', 'networks', 'sshmanager'];
+    /** Types génériques de sûreté (début du nom) */
+    const SAFETY_GENERIC = ['ALARM_', 'LOCK_', 'SIREN_', 'CAMERA_', 'GB_', 'BARRIER_', 'GARAGE_', 'MODE_', 'PRESENCE', 'SMOKE', 'FLOOD', 'GAS', 'SABOTAGE'];
+    /** Mots dans le nom (pièce, équipement ou commande) */
+    const SAFETY_WORDS = 'alarme|alarm|sirene|serrure|verrou|gache|portail|porte de garage|garage door|camera|interphone|portier|securite|surete|intrusion|detecteur|detection|armement|armer|desarmer|mode maison|vpn|ssh';
+
+    /** Raison pour laquelle cette commande touche à la sûreté de la maison, ou null */
+    public static function safetyReason($cmd) {
+        if (!is_object($cmd)) {
+            return null;
+        }
+        $eq = $cmd->getEqLogic();
+        $plugin = is_object($eq) ? strtolower((string)$eq->getEqType_name()) : '';
+        if (in_array($plugin, self::SAFETY_PLUGINS, true)) {
+            return 'plugin ' . $plugin . ' (sûreté de la maison)';
+        }
+        $gt = strtoupper((string)$cmd->getGeneric_type());
+        foreach (self::SAFETY_GENERIC as $g) {
+            if ($gt !== '' && strpos($gt, $g) === 0) {
+                return 'type ' . $gt . ' (sûreté de la maison)';
+            }
+        }
+        $name = self::foldText((is_object($eq) ? $eq->getHumanName() : '') . ' ' . $cmd->getName());
+        if (preg_match('/\b(' . self::SAFETY_WORDS . ')/u', $name, $m)) {
+            return '« ' . $m[1] . ' » (sûreté de la maison)';
+        }
+        // liste perso (configuration du plugin) : ID de commandes, d'équipements ou mots
+        foreach (preg_split('/[,;\n]+/', (string)config::byKey('safety_extra', 'ollamaAgent', '')) as $x) {
+            $x = trim($x);
+            if ($x === '') {
+                continue;
+            }
+            $id = trim($x, '#');
+            if (ctype_digit($id) && ((string)$cmd->getId() === $id || (is_object($eq) && (string)$eq->getId() === $id))) {
+                return 'liste de sûreté perso (#' . $id . '#)';
+            }
+            if (!ctype_digit($id) && strpos($name, self::foldText($x)) !== false) {
+                return 'liste de sûreté perso (« ' . $x . ' »)';
+            }
+        }
+        return null;
+    }
+
+    private static function foldText($t) {
+        $t = mb_strtolower((string)$t);
+        $t = strtr($t, ['é' => 'e', 'è' => 'e', 'ê' => 'e', 'ë' => 'e', 'à' => 'a', 'â' => 'a', 'î' => 'i', 'ï' => 'i', 'ô' => 'o', 'û' => 'u', 'ù' => 'u', 'ç' => 'c', '[' => ' ', ']' => ' ']);
+        return $t;
+    }
+
     public static function unusableReason($cmd) {
         if (!is_object($cmd)) {
             return 'commande introuvable';

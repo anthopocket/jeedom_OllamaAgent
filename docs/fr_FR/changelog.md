@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.8.0 (2026-12-11)
+- Nouveau type d'agent **Majordome (chef d'orchestre)** : lit tout ce qu'on coche (comme Général), pilote les actions cochées, agent par défaut de la messagerie. À la création, rythme de base programmé (briefing du matin en semaine et le week-end, courses le vendredi midi, bilan du soir), modifiable.
+- **Sûreté de la maison** : aucun agent ne peut agir sur l'alarme, les caméras, l'interphone, les modes, serrures, portail, garage, sirènes, VPN/SSH (contrôlé dans le code, même si la commande est cochée). Liste perso en plus dans la configuration.
+- **Claude peut agir** : il demande ses actions dans un bloc, l'agent les vérifie (actions cochées, sûreté) et les exécute : commandes cochées, ajout dans l'agenda (couverts, maison vide, repas dehors), notes.
+- **Fiabilité** : une demande bloquée est abandonnée avec un message d'erreur (jamais de silence) ; contrôle toutes les heures de Claude (installé, jeton, jeton bientôt expiré, erreurs à répétition) et d'Ollama (joignable) ; alerte par message Jeedom et par l'envoi du majordome, une fois par jour.
+
 ## 2.7.0 (2026-12-11)
 - Commandes adaptées au type d'agent : boutons prêts à l'emploi (Repas : Menu du jour, Liste de courses, Idée pour ce soir ; Énergie : Conseil du jour, Bilan d'hier ; Agenda : Ma semaine), question modifiable dans l'agent. Vision : plus de Moteur utilisé, Nouvelle conversation ni Mémoire ; Surveillance : plus de Moteur utilisé.
 - Demande : l'image peut venir de l'option « files » (comme pour WhatsApp, utilisé par le scénario Sonnette) ; un titre qui n'est pas une image (ex. « Sonnette ») est ignoré au lieu de faire échouer l'analyse.

@@ -333,6 +333,7 @@ function oaExposedInit(_eqLogic) {
 
 var OLLAMA_AGENT_HELP = {
     general: 'Tous les outils, selon les cases cochées dans les onglets.',
+    majordome: 'Chef d\'orchestre : lit tout ce que tu coches, pilote les actions cochées (jamais la sûreté : alarme, caméras, portes…), rythme de base programmé (briefing, courses, bilan). Agent par défaut de la messagerie.',
     repas: 'Outils du plugin repas uniquement : jour, semaine, courses, frigo, recettes, goûts.',
     energie: 'Lecture et historique des plugins cochés (enerSol, Solcast, Victron…).',
     agenda: 'Lire l\'agenda et y ajouter des lignes à partir d\'un message.',

@@ -89,6 +89,18 @@ if (!isConnect('admin')) {
             </div>
         </div>
 
+        <legend><i class="fas fa-shield-alt"></i> {{Sûreté de la maison}}</legend>
+        <div class="alert alert-warning col-lg-offset-4 col-lg-6">{{Aucun agent (Ollama ou Claude) ne peut agir sur la sûreté de la maison, même si la commande est cochée : alarme (Risco), caméras (Frigate), interphone et ouverture de porte (Hikdoor), modes de la maison, serrures, portail, garage, sirènes, accès à distance (VPN, SSH). Ces commandes ne lui sont jamais proposées et sont refusées si elle les demande.}}</div>
+        <div class="clearfix"></div>
+        <div class="form-group">
+            <label class="col-lg-4 control-label">{{Autres éléments protégés}}
+                <sup><i class="fas fa-question-circle tooltips" title="{{En plus de la liste ci-dessus : ID de commandes ou d'équipements (#123#), ou mots du nom (ex. volet RDC, chaudière), séparés par des virgules.}}"></i></sup>
+            </label>
+            <div class="col-lg-6">
+                <input class="configKey form-control" data-l1key="safety_extra" placeholder="#1234#, #567#, chaudière" />
+            </div>
+        </div>
+
         <legend><i class="fab fa-whatsapp"></i> {{Messagerie (jeeWhatsapp, Telegram…)}}</legend>
         <div class="form-group">
             <label class="col-lg-4 control-label">{{Répondre aux messages reçus}}</label>

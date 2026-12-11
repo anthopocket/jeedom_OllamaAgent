@@ -297,6 +297,12 @@ class ollamaAgentClaude {
         }
         log::add('ollamaAgent', 'debug', '[Claude] Demande modèle=' . self::model() . ' taille=' . round((strlen($system) + strlen($prompt)) / 1024, 1) . ' Ko');
         $r = self::run($system, $prompt, $timeout);
+        if (empty($r['stopped'])) {
+            config::save('claude_fail_count', $r['ok'] ? 0 : (int)config::byKey('claude_fail_count', 'ollamaAgent', 0) + 1, 'ollamaAgent');
+            if (!$r['ok']) {
+                config::save('claude_last_error', date('d/m H:i') . ' : ' . mb_substr($r['error'], 0, 200), 'ollamaAgent');
+            }
+        }
         if (!$r['ok']) {
             $res['error'] = $r['error'];
             $res['timeout'] = strpos($r['error'], 'pas répondu') !== false;
@@ -383,6 +389,8 @@ class ollamaAgentClaude {
                     throw new Exception('Jeton incomplet (' . strlen($token) . ' caractères) : recommence la connexion.');
                 }
                 config::save('claude_token', $token, 'ollamaAgent');
+                config::save('claude_token_date', date('Y-m-d'), 'ollamaAgent');
+                config::save('claude_fail_count', 0, 'ollamaAgent');
                 $masked = substr($token, 0, 14) . '…' . substr($token, -4);
                 log::add('ollamaAgent', 'info', '[Claude] Connexion : jeton enregistré (' . $masked . ')');
                 // le jeton complet remplit le champ masqué : un « Sauvegarder » ensuite ne l'efface pas

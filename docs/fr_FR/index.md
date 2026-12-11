@@ -2,6 +2,20 @@
 
 Agent IA local (Ollama) pour Jeedom. Un scénario envoie une question avec la commande **Demande**. La réponse arrive dans **Réponse** et **Statut** passe à `Prêt`.
 
+## Majordome (chef d'orchestre)
+
+Type d'agent **Majordome** : il lit tout ce que tu coches (plugins, repas, agenda, énergie, historique), répond sur la messagerie quand aucun agent n'est nommé, et **pilote** :
+
+- les commandes action cochées (onglet Infos & Actions exposées, case « Contrôle des équipements ») ;
+- l'agenda : un événement avec un effet (couverts en plus ou en moins, repas dehors, maison vide), que le plugin repas prend en compte ;
+- ses notes.
+
+**Rythme** : à la création, il reçoit des rendez-vous (onglet Sorties, envoi & programmation) : briefing du matin (7 h en semaine, 8 h 30 le week-end), liste de courses le vendredi à midi, bilan du soir à 20 h 30. Règle la **commande d'envoi** (WhatsApp) pour les recevoir.
+
+**Sûreté de la maison** : aucun agent, majordome compris, ne peut agir sur l'alarme, les caméras, l'interphone (ouverture de porte), les modes, serrures, portail, garage, sirènes ni l'accès à distance (VPN, SSH). C'est vérifié dans le code à chaque action, même si la commande est cochée. Tu peux protéger d'autres éléments dans la configuration (« Autres éléments protégés »).
+
+**Fiabilité** : une demande bloquée est abandonnée avec un message d'erreur ; toutes les heures, Majord'IA vérifie Claude (installé, jeton, expiration, erreurs) et Ollama (joignable) et te prévient une fois par jour s'il y a un souci.
+
 ## Claude + Ollama : qui fait quoi
 
 Chaque agent a un **Moteur IA** (onglet de l'agent) :

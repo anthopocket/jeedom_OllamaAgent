@@ -307,9 +307,12 @@ class ollamaAgentMessaging {
         if ($id !== '' && isset($agents[$id])) {
             return $agents[$id];
         }
-        foreach ($agents as $eq) {
-            if ($eq->agentType() == 'general') {
-                return $eq;
+        // le majordome d'abord, sinon un agent général
+        foreach (['majordome', 'general'] as $type) {
+            foreach ($agents as $eq) {
+                if ($eq->agentType() == $type) {
+                    return $eq;
+                }
             }
         }
         return reset($agents);
