@@ -17,7 +17,7 @@ Restent **toujours sur Ollama**, quel que soit le choix : toute demande avec une
 ### Mise en route
 
 1. Configuration du plugin → **Dépendances → Relancer** : installe Claude Code dans le dossier du plugin (installateur officiel, sans Node.js).
-2. Lance `claude setup-token` sur un PC où Claude Code est installé (ou en SSH sur Jeedom, commande donnée dans la configuration), connecte-toi avec ton compte Claude, puis colle le jeton dans **Jeton Claude**.
+2. Clique sur **Connecter mon abonnement Claude** : la page de connexion Claude s'ouvre. Connecte-toi avec ton compte Pro/Max et autorise l'accès, puis colle le code affiché dans la case apparue dans Jeedom et **Valider le code**. Le jeton est enregistré tout seul (valable environ un an). Détail en cas de souci : log `ollamaAgent_login`. Coller à la main un jeton obtenu avec `claude setup-token` sur ton PC reste possible.
 3. Choisis le **Modèle** (`sonnet` conseillé, `haiku` moins cher, `opus`), puis **Tester Claude**.
 
 Depuis le 15 juin 2026, l'usage de `claude -p` ne compte plus dans les limites de l'abonnement : il passe sur le crédit mensuel « Agent SDK » de l'abonnement (20 $ par mois pour Pro, décompté au tarif API). Le coût estimé de chaque réponse est écrit dans le log (debug).

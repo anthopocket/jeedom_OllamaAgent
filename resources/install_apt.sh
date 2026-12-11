@@ -12,8 +12,9 @@ echo "*** Installation de Claude Code dans $HOME_DIR ***"
 mkdir -p "$HOME_DIR" "$BASE/work"
 echo 10 > "$PROGRESS_FILE"
 
-if ! command -v curl >/dev/null 2>&1; then
-    apt-get update && apt-get install -y curl
+# curl pour l'installateur, python3 pour le bouton « Connecter mon abonnement Claude »
+if ! command -v curl >/dev/null 2>&1 || ! command -v python3 >/dev/null 2>&1; then
+    apt-get update && apt-get install -y curl python3
 fi
 echo 20 > "$PROGRESS_FILE"
 

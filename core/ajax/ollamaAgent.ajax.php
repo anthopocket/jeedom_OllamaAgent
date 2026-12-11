@@ -48,6 +48,14 @@ try {
         ajax::success('Connexion réussie ! Modèles disponibles : <b>' . htmlspecialchars($modelsList) . '</b>');
     }
 
+    if (init('action') == 'claudeLoginStart') {
+        ajax::success(['url' => ollamaAgentClaude::loginStart()]);
+    }
+
+    if (init('action') == 'claudeLoginCode') {
+        ajax::success(ollamaAgentClaude::loginCode(init('code')));
+    }
+
     if (init('action') == 'testClaude') {
         ajax::success(ollamaAgentClaude::test((string)init('token'), (string)init('model')));
     }

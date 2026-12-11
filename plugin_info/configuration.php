@@ -24,11 +24,26 @@ if (!isConnect('admin')) {
         </div>
 
         <legend><i class="fas fa-cloud"></i> {{Claude (abonnement Pro/Max, pour ce qui n'est pas sensible)}}</legend>
-        <div class="alert alert-info col-lg-offset-4 col-lg-6">{{1) Installe les dépendances du plugin (Claude Code). 2) Sur un PC avec Claude Code (ou en SSH sur Jeedom : sudo -u www-data HOME=/var/www/html/plugins/ollamaAgent/data/claude/home /var/www/html/plugins/ollamaAgent/data/claude/home/.local/bin/claude setup-token), lance « claude setup-token », connecte-toi avec ton compte Claude et colle ici le jeton obtenu. Claude ne fait que répondre : il ne lit rien et n'agit sur rien dans Jeedom, l'agent lui donne les infos.}}</div>
+        <div class="alert alert-info col-lg-offset-4 col-lg-6">{{1) Installe les dépendances du plugin (Claude Code). 2) Clique sur « Connecter mon abonnement Claude », connecte-toi avec ton compte, puis colle ici le code affiché : le jeton est enregistré tout seul. Claude ne fait que répondre : il ne lit rien et n'agit sur rien dans Jeedom, l'agent lui donne les infos.}}</div>
         <div class="clearfix"></div>
         <div class="form-group">
+            <label class="col-lg-4 control-label">{{Compte Claude}}</label>
+            <div class="col-lg-6">
+                <a class="btn btn-primary" id="bt_claudeLogin"><i class="fas fa-link"></i> {{Connecter mon abonnement Claude}}</a>
+                <div id="div_claudeLoginStep2" style="display:none;margin-top:10px;">
+                    <p>{{1. Ouvre ce lien et connecte-toi :}} <a id="a_claudeLoginUrl" target="_blank" rel="noopener">{{page de connexion Claude}}</a></p>
+                    <p>{{2. Colle le code affiché après la connexion :}}</p>
+                    <div class="input-group">
+                        <input type="text" class="form-control" id="in_claudeLoginCode" placeholder="{{code}}" />
+                        <span class="input-group-btn"><a class="btn btn-success" id="bt_claudeLoginCode"><i class="fas fa-check"></i> {{Valider le code}}</a></span>
+                    </div>
+                </div>
+                <div id="div_claudeLoginMsg" style="margin-top:8px;"></div>
+            </div>
+        </div>
+        <div class="form-group">
             <label class="col-lg-4 control-label">{{Jeton Claude (setup-token)}}
-                <sup><i class="fas fa-question-circle tooltips" title="{{Jeton longue durée de ton abonnement (sk-ant-oat…). L'usage passe sur le crédit mensuel « Agent SDK » de l'abonnement.}}"></i></sup>
+                <sup><i class="fas fa-question-circle tooltips" title="{{Rempli tout seul par le bouton « Connecter mon abonnement Claude » (ou colle un jeton obtenu avec claude setup-token sur ton PC). L'usage passe sur le crédit mensuel « Agent SDK » de l'abonnement.}}"></i></sup>
             </label>
             <div class="col-lg-4">
                 <input type="password" autocomplete="new-password" class="configKey form-control" id="in_claudeToken" data-l1key="claude_token" placeholder="sk-ant-oat01-..." />
@@ -298,6 +313,65 @@ domUtils(function() {
         });
     });
 
+    var claudeAjax = function(data, ok) {
+        var msg = root.querySelector('#div_claudeLoginMsg');
+        domUtils.ajax({
+            type: 'POST',
+            url: 'plugins/ollamaAgent/core/ajax/ollamaAgent.ajax.php',
+            data: data,
+            dataType: 'json',
+            global: false,
+            error: function(request, status, error) {
+                msg.innerHTML = '';
+                var sp = document.createElement('span');
+                sp.className = 'label label-danger';
+                sp.textContent = 'Erreur Ajax : ' + error;
+                msg.appendChild(sp);
+            },
+            success: function(d) {
+                if (d.state != 'ok') {
+                    msg.innerHTML = '';
+                    var sp = document.createElement('span');
+                    sp.className = 'label label-danger';
+                    sp.textContent = d.result;
+                    msg.appendChild(sp);
+                    return;
+                }
+                ok(d.result);
+            }
+        });
+    };
+    var btl = root.querySelector('#bt_claudeLogin');
+    if (btl) {
+        btl.addEventListener('click', function(e) {
+            e.preventDefault();
+            root.querySelector('#div_claudeLoginMsg').innerHTML = '<i class="fas fa-spinner fa-spin"></i> {{Préparation du lien…}}';
+            claudeAjax({action: 'claudeLoginStart'}, function(r) {
+                root.querySelector('#a_claudeLoginUrl').setAttribute('href', r.url);
+                root.querySelector('#div_claudeLoginStep2').style.display = '';
+                root.querySelector('#div_claudeLoginMsg').innerHTML = '';
+                window.open(r.url, '_blank');
+            });
+        });
+    }
+    var btlc = root.querySelector('#bt_claudeLoginCode');
+    if (btlc) {
+        btlc.addEventListener('click', function(e) {
+            e.preventDefault();
+            var msg = root.querySelector('#div_claudeLoginMsg');
+            msg.innerHTML = '<i class="fas fa-spinner fa-spin"></i> {{Vérification du code…}}';
+            claudeAjax({action: 'claudeLoginCode', code: root.querySelector('#in_claudeLoginCode').value}, function(r) {
+                root.querySelector('#div_claudeLoginStep2').style.display = 'none';
+                root.querySelector('#in_claudeLoginCode').value = '';
+                root.querySelector('#in_claudeToken').value = r.token;
+                msg.innerHTML = '';
+                var sp = document.createElement('span');
+                sp.className = 'label label-success';
+                sp.textContent = '{{Abonnement Claude connecté, jeton enregistré}} (' + r.masked + ')';
+                msg.appendChild(sp);
+            });
+        });
+    }
     var btc = root.querySelector('#bt_testClaude');
     if (btc) {
         btc.addEventListener('click', function(e) {

@@ -298,6 +298,83 @@ class ollamaAgentClaude {
         return $res;
     }
 
+    /* ------------------------------------------------------------
+     * Connexion à l'abonnement depuis la configuration (bouton)
+     * ------------------------------------------------------------ */
+
+    private static function loginDir() {
+        return self::baseDir() . '/login';
+    }
+
+    /** Lance « claude setup-token » sur le Jeedom et renvoie le lien de connexion */
+    public static function loginStart() {
+        if (!self::installed()) {
+            throw new Exception('Claude Code n\'est pas installé : relance d\'abord les dépendances du plugin.');
+        }
+        $dir = self::loginDir();
+        if (!is_dir($dir)) {
+            @mkdir($dir, 0770, true);
+        }
+        if (is_file($dir . '/pid')) {
+            $old = (int)trim((string)file_get_contents($dir . '/pid'));
+            if ($old > 1) {
+                if (function_exists('posix_kill')) {
+                    @posix_kill($old, 9);
+                } else {
+                    exec('kill -9 ' . $old . ' 2>/dev/null');
+                }
+            }
+        }
+        foreach (['url.txt', 'code.txt', 'token.txt', 'error.txt', 'pid'] as $f) {
+            @unlink($dir . '/' . $f);
+        }
+        $script = realpath(dirname(__FILE__) . '/../../resources/claude_login.py');
+        $cmd = 'nohup python3 ' . escapeshellarg($script) . ' ' . escapeshellarg($dir) . ' ' . escapeshellarg(self::homeDir()) . ' '
+            . escapeshellarg(self::binary()) . ' >> ' . escapeshellarg(log::getPathToLog('ollamaAgent_login')) . ' 2>&1 &';
+        exec($cmd);
+        for ($i = 0; $i < 60; $i++) {
+            usleep(500000);
+            if (is_file($dir . '/url.txt')) {
+                log::add('ollamaAgent', 'info', '[Claude] Connexion : lien de connexion prêt');
+                return trim((string)file_get_contents($dir . '/url.txt'));
+            }
+            if (is_file($dir . '/error.txt')) {
+                throw new Exception(trim((string)file_get_contents($dir . '/error.txt')));
+            }
+        }
+        throw new Exception('Le lien de connexion n\'est pas apparu (voir le log ollamaAgent_login).');
+    }
+
+    /** Transmet le code collé, récupère et enregistre le jeton */
+    public static function loginCode($code) {
+        $dir = self::loginDir();
+        $code = trim((string)$code);
+        if ($code === '') {
+            throw new Exception('Code vide.');
+        }
+        if (!is_file($dir . '/url.txt')) {
+            throw new Exception('Connexion non démarrée : clique d\'abord sur « Connecter mon abonnement Claude ».');
+        }
+        file_put_contents($dir . '/code.txt', $code);
+        for ($i = 0; $i < 90; $i++) {
+            usleep(500000);
+            if (is_file($dir . '/token.txt')) {
+                $token = trim((string)file_get_contents($dir . '/token.txt'));
+                @unlink($dir . '/token.txt');
+                @unlink($dir . '/url.txt');
+                config::save('claude_token', $token, 'ollamaAgent');
+                $masked = substr($token, 0, 14) . '…' . substr($token, -4);
+                log::add('ollamaAgent', 'info', '[Claude] Connexion : jeton enregistré (' . $masked . ')');
+                // le jeton complet remplit le champ masqué : un « Sauvegarder » ensuite ne l'efface pas
+                return ['masked' => $masked, 'token' => $token];
+            }
+            if (is_file($dir . '/error.txt')) {
+                throw new Exception(trim((string)file_get_contents($dir . '/error.txt')));
+            }
+        }
+        throw new Exception('Pas de réponse de Claude (voir le log ollamaAgent_login).');
+    }
+
     /** Toute erreur de Claude permet le secours Ollama */
     public static function isFallbackError($res) {
         return empty($res['ok']);
