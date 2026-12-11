@@ -57,6 +57,8 @@ def main():
     raw = ''
     url = None
     code_sent = False
+    token_seen = ''
+    token_at = 0.0
     t0 = time.time()
     try:
         while time.time() - t0 < TIMEOUT_S:
@@ -67,6 +69,9 @@ def main():
                 except OSError:
                     data = b''
                 if not data:
+                    if token_seen:
+                        write(os.path.join(work, 'token.txt'), token_seen)
+                        return
                     break
                 raw += data.decode('utf-8', 'replace')
                 if url is None:
@@ -75,14 +80,22 @@ def main():
                         url = m.group(1)
                         write(os.path.join(work, 'url.txt'), url)
                 if code_sent:
-                    m = TOKEN_RE.search(ANSI_RE.sub('', raw).replace('\r', '').replace('\n', ''))
-                    if m:
-                        write(os.path.join(work, 'token.txt'), m.group(1))
-                        return
+                    # le jeton peut arriver en plusieurs morceaux : on ne le garde que lorsqu'il est
+                    # suivi d'autre chose (fin de ligne, texte), et on prend le plus long vu
+                    clean = ANSI_RE.sub('', raw)
+                    for m in TOKEN_RE.finditer(clean):
+                        if m.end() < len(clean) and len(m.group(1)) > len(token_seen):
+                            token_seen = m.group(1)
+                    if token_seen and token_at == 0.0:
+                        token_at = time.time()
                     low = ANSI_RE.sub('', raw[-3000:]).lower()
-                    if 'invalid' in low or 'error' in low or 'failed' in low:
+                    if not token_seen and ('invalid' in low or 'error' in low or 'failed' in low):
                         write(os.path.join(work, 'error.txt'), 'code refusé ou expiré : recommence la connexion')
                         return
+            # on laisse encore 1,5 s à l'affichage pour être sûr d'avoir le jeton entier
+            if token_seen and time.time() - token_at > 1.5:
+                write(os.path.join(work, 'token.txt'), token_seen)
+                return
             code_file = os.path.join(work, 'code.txt')
             if url and not code_sent and os.path.exists(code_file):
                 with open(code_file) as fh:

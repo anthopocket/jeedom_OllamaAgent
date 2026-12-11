@@ -362,6 +362,9 @@ class ollamaAgentClaude {
                 $token = trim((string)file_get_contents($dir . '/token.txt'));
                 @unlink($dir . '/token.txt');
                 @unlink($dir . '/url.txt');
+                if (strlen($token) < 80) {
+                    throw new Exception('Jeton incomplet (' . strlen($token) . ' caractères) : recommence la connexion.');
+                }
                 config::save('claude_token', $token, 'ollamaAgent');
                 $masked = substr($token, 0, 14) . '…' . substr($token, -4);
                 log::add('ollamaAgent', 'info', '[Claude] Connexion : jeton enregistré (' . $masked . ')');
