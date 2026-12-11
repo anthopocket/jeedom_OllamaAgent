@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.10.0 (2026-12-11)
+- **Surveillance intrusion** (agent Vision) : quand l'alarme est armée (commandes au choix, ex. Risco P1/P2 Armé, total ou partiel), chaque détection Frigate (personne, voiture… au choix) est analysée sur l'image **encadrée par Frigate**.
+  - Fausse alerte : rien n'est envoyé, noté dans le journal.
+  - Doute : photo + verdict sur WhatsApp.
+  - Intrusion : photo + verdict, lumières choisies, annonce Alexa, puis **suivi** toutes les 15 s des caméras qui voient quelqu'un, jusqu'au désarmement (10 min au plus).
+  - Toutes les caméras Frigate sont trouvées seules (une nouvelle caméra est surveillée d'office, décochable). L'alarme n'est jamais touchée ; les lumières passent le verrou de sûreté.
+- Remplace le scénario « Notif détection Frigate (toutes caméras) ».
+
 ## 2.9.0 (2026-12-11)
 - **Événements** (Majordome et Général) : l'agent se réveille quand une commande change (ex. alarme armée, présence OwnTracks), avec une condition (=1, >20, =Absent…) et une consigne. Temps de repos réglable entre deux réveils.
 - **Autonomie** pour ce que personne n'a demandé (événements, demandes programmées) : Proposer (il demande avant d'agir), Agir et prévenir, ou Observer. Quand tu lui écris toi-même, il agit directement.

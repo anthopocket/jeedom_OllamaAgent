@@ -77,6 +77,19 @@ Coche « Agent prioritaire » sur l'agent Vision. Quand il démarre :
 
 Une demande envoyée à un autre agent pendant que la vision travaille attend sa fin (statut « En attente (agent prioritaire) »).
 
+## Surveillance intrusion (agent Vision)
+
+Dans l'agent **Vision**, partie « Surveillance intrusion » :
+
+1. **Activer**, puis **Alarme armée si** : les commandes qui valent 1 quand l'alarme est armée (ex. Risco *P1 Armé*, *P2 Armé*, *P1 Armé partiel*, *P2 Armé partiel*). Lecture seulement.
+2. **Caméras** : toutes les caméras Frigate sont listées (nom et serveur lus dans leur commande SNAPSHOT LIVE) ; une nouvelle caméra est surveillée d'office.
+3. **Objets** : `person,car` par défaut.
+4. **Lumières** à allumer et **annonce Alexa** en cas d'intrusion ; **commande d'envoi** de l'agent = WhatsApp « Envoyer un média » (photos).
+
+Déroulement : détection Frigate → image de l'évènement **avec le cadre** de Frigate → analyse par l'agent Vision (Ollama, local) → RAS : journal seulement ; DOUTE : photo + verdict ; INTRUSION : photo + verdict, lumières, annonce, puis suivi toutes les 15 s jusqu'au désarmement (10 min au plus), avec « plus personne de visible » après 1 min sans détection.
+
+Le prompt de l'agent Vision doit faire commencer la réponse par INTRUSION, RAS ou DOUTE (voir Agent Vision). Ce réglage remplace le scénario « Notif détection Frigate (toutes caméras) », à laisser désactivé.
+
 ## Agent Vision
 
 À choisir comme type d'agent. Il n'a besoin d'aucun réglage de priorité, de mémoire ou de modèle : il est prioritaire, sans mémoire, et son modèle reste toujours chargé.

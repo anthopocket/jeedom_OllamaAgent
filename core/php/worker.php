@@ -28,6 +28,16 @@ if ($eqLogicId === 'maintenance') {
     exit(0);
 }
 
+// Détection Frigate pendant que l'alarme est armée : analyse, alerte, suivi
+if ($eqLogicId === 'intrusion') {
+    try {
+        ollamaAgent::runIntrusion($context['agent'] ?? 0, $context['cam'] ?? 0);
+    } catch (Throwable $e) {
+        log::add('ollamaAgent', 'error', '[Worker] Intrusion : ' . $e->getMessage() . ' (' . $e->getFile() . ':' . $e->getLine() . ')');
+    }
+    exit(0);
+}
+
 // Message reçu par la messagerie : tri vers le bon agent puis réponse à l'expéditeur
 if ($eqLogicId === 'route') {
     try {

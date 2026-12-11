@@ -17,6 +17,7 @@ require_once dirname(__FILE__) . '/agent/ollamaAgentOutputs.php';
 require_once dirname(__FILE__) . '/agent/ollamaAgentRunner.php';
 require_once dirname(__FILE__) . '/agent/ollamaAgentEvents.php';
 require_once dirname(__FILE__) . '/agent/ollamaAgentQuestions.php';
+require_once dirname(__FILE__) . '/agent/ollamaAgentIntrusion.php';
 
 class ollamaAgent extends eqLogic {
 
@@ -34,6 +35,7 @@ class ollamaAgent extends eqLogic {
     use ollamaAgentRunner;
     use ollamaAgentEvents;
     use ollamaAgentQuestions;
+    use ollamaAgentIntrusion;
 
     /* ---------- Constantes ---------- */
 
@@ -275,6 +277,7 @@ class ollamaAgent extends eqLogic {
         foreach (eqLogic::byType('ollamaAgent') as $eq) {
             try {
                 $eq->syncEventListener();
+                $eq->syncIntrusionListener();
             } catch (Throwable $e) {
                 log::add('ollamaAgent', 'warning', '[Événements] ' . $e->getMessage());
             }
@@ -469,6 +472,7 @@ class ollamaAgent extends eqLogic {
         }
         try {
             $this->syncEventListener();
+            $this->syncIntrusionListener();
         } catch (Throwable $e) {
             log::add('ollamaAgent', 'warning', '[Événements] ' . $e->getMessage());
         }
@@ -481,9 +485,11 @@ class ollamaAgent extends eqLogic {
             DB::Prepare('DELETE FROM `ollamaAgent_message` WHERE `eqLogic_id` = :id', ['id' => $this->getId()], DB::FETCH_TYPE_ROW);
             config::remove($this->notesKey(), 'ollamaAgent');
             config::remove($this->questionKey(), 'ollamaAgent');
-            $l = listener::byClassAndFunction('ollamaAgent', 'onEvent', ['agent' => (int)$this->getId()]);
-            if (is_object($l)) {
-                $l->remove();
+            foreach (['onEvent', 'onIntrusion'] as $fn) {
+                $l = listener::byClassAndFunction('ollamaAgent', $fn, ['agent' => (int)$this->getId()]);
+                if (is_object($l)) {
+                    $l->remove();
+                }
             }
         } catch (Throwable $e) {
             log::add('ollamaAgent', 'warning', '[Mémoire] Nettoyage à la suppression : ' . $e->getMessage());

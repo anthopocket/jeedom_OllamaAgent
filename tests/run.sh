@@ -1,6 +1,5 @@
 #!/bin/bash
 # Lance les tests hors Jeedom : faux cœur Jeedom dans un dossier temporaire, plugin relié dedans.
-set -e
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
 ROOT="$(mktemp -d)"
 mkdir -p "$ROOT/core/php" "$ROOT/plugins"
@@ -11,5 +10,11 @@ for f in $(find "$HERE/core" "$HERE/plugin_info" "$HERE/desktop/php" -name '*.ph
 echo "  ok"
 JT_ROOT="$ROOT" php "$HERE/tests/tests.php"
 rc=$?
+echo "Intrusion (faux Frigate + faux Ollama)"
+PORT=$((20000 + RANDOM % 20000))
+python3 "$HERE/tests/mock_frigate_ollama.py" $PORT "$ROOT/verdict" "$ROOT/mock.log" & MOCK=$!
+sleep 1
+JT_ROOT="$ROOT" MOCK_PORT=$PORT VERDICT_FILE="$ROOT/verdict" ARMED_FILE="$ROOT/armed" MOCK_LOG="$ROOT/mock.log" php "$HERE/tests/test_intrusion.php" || rc=1
+kill $MOCK 2>/dev/null
 rm -rf "$ROOT"
 exit $rc

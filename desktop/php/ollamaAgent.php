@@ -131,6 +131,88 @@ $eqLogics = eqLogic::byType($plugin->getId());
                                 </div>
                                 <div class="col-sm-6 help-block">{{L'image est réduite avant l'analyse : plus petite = plus rapide. 0 = taille d'origine.}}</div>
                             </div>
+                            <legend><i class="fas fa-user-secret"></i> {{Surveillance intrusion (Frigate + alarme)}}</legend>
+                            <div class="form-group">
+                                <label class="col-sm-3 control-label">{{Activer}}</label>
+                                <div class="col-sm-8">
+                                    <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="intr_enable" /> {{Quand l'alarme est armée, chaque détection Frigate est analysée sur l'image encadrée par Frigate}}</label>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="col-sm-3 control-label">{{Alarme armée si}}
+                                    <sup><i class="fas fa-question-circle tooltips" title="{{Commandes info qui valent 1 quand l'alarme est armée (ex. P1 Armé, P2 Armé, P1 Armé partiel, P2 Armé partiel). Une seule à 1 suffit. Lecture seulement : Majord'IA n'agit jamais sur l'alarme.}}"></i></sup>
+                                </label>
+                                <div class="col-sm-6">
+                                    <div class="input-group">
+                                        <textarea class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="intr_armed" rows="2" placeholder="#[Sécurité][Centrale Risco][P1 Armé]#"></textarea>
+                                        <span class="input-group-btn"><a class="btn btn-default" id="bt_intrArmed" title="{{Ajouter une commande}}"><i class="fas fa-plus"></i></a></span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="col-sm-3 control-label">{{Caméras surveillées}}
+                                    <sup><i class="fas fa-question-circle tooltips" title="{{Toutes les caméras Frigate de Jeedom. Une nouvelle caméra est surveillée d'office ; décoche celles à ignorer.}}"></i></sup>
+                                </label>
+                                <div class="col-sm-8">
+                                    <input type="hidden" class="eqLogicAttr" data-l1key="configuration" data-l2key="intr_cams_off" />
+                                    <?php
+                                    $oaCams = ollamaAgent::frigateCameras();
+                                    if (empty($oaCams)) {
+                                        echo '<span class="help-block">{{Aucune caméra Frigate trouvée.}}</span>';
+                                    }
+                                    foreach ($oaCams as $oaId => $oaCam) {
+                                        echo '<label class="checkbox-inline"><input type="checkbox" class="intrCam" data-id="' . $oaId . '" checked /> ' . htmlspecialchars($oaCam['eq']->getName()) . ' <small>(' . htmlspecialchars($oaCam['name']) . ')</small></label>';
+                                    }
+                                    ?>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="col-sm-3 control-label">{{Objets à analyser}}</label>
+                                <div class="col-sm-3">
+                                    <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="intr_objects" placeholder="person,car" />
+                                </div>
+                                <div class="col-sm-5 help-block">{{Noms Frigate séparés par des virgules (person, car, bicycle, motorcycle…). Les autres sont ignorés.}}</div>
+                            </div>
+                            <div class="form-group">
+                                <label class="col-sm-3 control-label">{{En cas d'intrusion : lumières}}</label>
+                                <div class="col-sm-6">
+                                    <div class="input-group">
+                                        <textarea class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="intr_lights" rows="2" placeholder="#[Extérieur][Projecteur][On]#"></textarea>
+                                        <span class="input-group-btn"><a class="btn btn-default" id="bt_intrLights" title="{{Ajouter une commande}}"><i class="fas fa-plus"></i></a></span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="col-sm-3 control-label">{{Annonce Alexa}}</label>
+                                <div class="col-sm-3">
+                                    <div class="input-group">
+                                        <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="intr_alexa_cmd" placeholder="{{Commande « parler »}}" />
+                                        <span class="input-group-btn"><a class="btn btn-default" id="bt_intrAlexa"><i class="fas fa-list-alt"></i></a></span>
+                                    </div>
+                                </div>
+                                <div class="col-sm-4">
+                                    <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="intr_alexa_text" placeholder="{{Attention, vous êtes filmé. Le propriétaire est prévenu.}}" />
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="col-sm-3 control-label">{{Messages texte}}
+                                    <sup><i class="fas fa-question-circle tooltips" title="{{Les photos partent par la commande d'envoi de l'agent (onglet Sorties, envoi & programmation, ex. WhatsApp « Envoyer un média »). Mets ici la commande pour les messages sans photo, si elle est différente.}}"></i></sup>
+                                </label>
+                                <div class="col-sm-4">
+                                    <div class="input-group">
+                                        <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="intr_text_cmd" placeholder="{{Vide = commande d'envoi de l'agent}}" />
+                                        <span class="input-group-btn"><a class="btn btn-default" id="bt_intrText"><i class="fas fa-list-alt"></i></a></span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="col-sm-3 control-label">{{Suivi}}</label>
+                                <div class="col-sm-8">
+                                    <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="intr_follow" checked /> {{Après une intrusion : photo analysée toutes les 15 s des caméras qui voient quelqu'un, jusqu'au désarmement (10 min au plus)}}</label>
+                                </div>
+                            </div>
+                            <div class="alert alert-info col-sm-offset-3 col-sm-8">{{Fausse alerte : rien n'est envoyé, c'est noté dans le log ollamaAgent_journal. Intrusion ou doute : la photo encadrée et le verdict partent par la commande d'envoi. Intrusion : lumières, annonce, suivi. L'alarme elle-même n'est jamais touchée.}}</div>
+                            <div class="clearfix"></div>
                             <div class="alert alert-info col-sm-offset-3 col-sm-8">{{La réponse doit commencer par INTRUSION, RAS ou DOUTE (voir le prompt). Le plugin remplit les commandes Verdict, Intrusion, Fausse alarme et Description. Mémoire coupée, agent prioritaire et modèle toujours chargé d'office.}}</div>
                         </div>
                         <?php foreach (ollamaAgent::TYPE_PRESETS as $ptype => $plist) { ?>

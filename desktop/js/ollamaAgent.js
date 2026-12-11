@@ -63,6 +63,34 @@ function oaAjax(data, onSuccess) {
 }
 
 /** Choix d'une commande Jeedom dans la fenêtre standard, résultat écrit dans le champ */
+/** Ajoute une commande choisie à une liste (une par ligne) */
+function oaAppendCmd(filter, key) {
+    var target = oaQ('.eqLogicAttr[data-l1key="configuration"][data-l2key="' + key + '"]');
+    jeedom.cmd.getSelectModal({cmd: filter}, function(result) {
+        var cur = String(oaVal(target) || '').trim();
+        oaVal(target, (cur !== '' ? cur + '\n' : '') + result.human);
+    });
+}
+
+/** Caméras surveillées : les cases décochées vont dans intr_cams_off */
+function oaCamsFromField(_eqLogic) {
+    var raw = _eqLogic && _eqLogic.configuration && _eqLogic.configuration.intr_cams_off !== undefined ? _eqLogic.configuration.intr_cams_off : oaVal(oaQ('.eqLogicAttr[data-l2key="intr_cams_off"]'));
+    var off = String(raw || '').split(',');
+    oaQA('.intrCam').forEach(function(c) {
+        c.checked = off.indexOf(c.getAttribute('data-id')) === -1;
+    });
+}
+
+function oaCamsToField() {
+    var off = [];
+    oaQA('.intrCam').forEach(function(c) {
+        if (!c.checked) {
+            off.push(c.getAttribute('data-id'));
+        }
+    });
+    oaVal(oaQ('.eqLogicAttr[data-l2key="intr_cams_off"]'), off.join(','));
+}
+
 function oaSelectCmd(filter, target) {
     jeedom.cmd.getSelectModal({cmd: filter}, function(result) {
         oaVal(target, result.human);
@@ -410,6 +438,7 @@ function printEqLogic(_eqLogic) {
         ollamaAgentMemory('getMemory', {});
     }
     oaExposedInit(_eqLogic);
+    oaCamsFromField(_eqLogic);
 }
 
 /* ---------- Événements (posés une seule fois : Jeedom recharge ce script à chaque ouverture) ---------- */
@@ -418,6 +447,9 @@ if (!window.__ollamaAgentEvents) {
     window.__ollamaAgentEvents = true;
 
     document.addEventListener('change', function(e) {
+        if (e.target && e.target.classList && e.target.classList.contains('intrCam')) {
+            oaCamsToField();
+        }
         var t = e.target;
         if (!t || !t.closest) {
             return;
@@ -461,6 +493,18 @@ if (!window.__ollamaAgentEvents) {
                 break;
             case 'bt_selectNotifyCmd':
                 oaSelectCmd({type: 'action', subType: 'message'}, oaQ('.eqLogicAttr[data-l1key="configuration"][data-l2key="notify_cmd"]'));
+                break;
+            case 'bt_intrArmed':
+                oaAppendCmd({type: 'info'}, 'intr_armed');
+                break;
+            case 'bt_intrLights':
+                oaAppendCmd({type: 'action'}, 'intr_lights');
+                break;
+            case 'bt_intrAlexa':
+                oaSelectCmd({type: 'action', subType: 'message'}, oaQ('.eqLogicAttr[data-l1key="configuration"][data-l2key="intr_alexa_cmd"]'));
+                break;
+            case 'bt_intrText':
+                oaSelectCmd({type: 'action', subType: 'message'}, oaQ('.eqLogicAttr[data-l1key="configuration"][data-l2key="intr_text_cmd"]'));
                 break;
             case 'bt_selectImageCmd':
                 oaSelectCmd({type: 'info'}, oaQ('.eqLogicAttr[data-l1key="configuration"][data-l2key="image_source"]'));

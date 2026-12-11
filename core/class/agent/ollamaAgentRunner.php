@@ -481,6 +481,9 @@ trait ollamaAgentRunner {
             $msgText = $isError ? 'Désolé, je n\'ai pas pu répondre. ' . preg_replace('/^Erreur Ollama\s*:\s*/u', '', $reply) : $reply;
             ollamaAgentMessaging::sendReply($msgText, (string)$context['reply_to'], $this->getName());
         }
+        if (!empty($context['no_notify'])) {
+            return; // l'appelant (intrusion) envoie lui-même
+        }
         // pas de double envoi si la commande d'envoi de l'agent est celle de la messagerie
         $notifyCmd = self::cmdFromConfig($this->getConfiguration('notify_cmd', ''));
         if (!$viaMessaging || !is_object($notifyCmd) || (string)$notifyCmd->getId() !== ollamaAgentMessaging::replyCmdId()) {
