@@ -50,7 +50,7 @@ if (!is_object($eqLogic)) {
 }
 
 try {
-    $eqLogic->processOllamaRequest($prompt, $imagePath, $memoryPrompt);
+    $eqLogic->processOllamaRequest($prompt, $imagePath, $memoryPrompt, $context);
     log::add('ollamaAgent', 'debug', '[Worker] Terminé pour eqLogicId=' . $eqLogicId);
 } catch (Throwable $e) {
     log::add('ollamaAgent', 'error', '[Worker] Exception : ' . $e->getMessage() . ' (' . $e->getFile() . ':' . $e->getLine() . ')');

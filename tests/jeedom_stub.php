@@ -93,3 +93,11 @@ class cmd {
         return $c;
     }
 }
+class listener {
+    public static $all = [];
+    private $class; private $function; private $option = []; private $events = [];
+    public static function byClassAndFunction($c, $f, $o = '') { foreach (self::$all as $l) { if ($l->class == $c && $l->function == $f && ($o === '' || $l->option == $o)) { return $l; } } return null; }
+    public function setClass($c) { $this->class = $c; } public function setFunction($f) { $this->function = $f; } public function setOption($o) { $this->option = $o; }
+    public function getEvent() { return $this->events; } public function emptyEvent() { $this->events = []; } public function addEvent($id) { $this->events[] = '#' . $id . '#'; }
+    public function save() { if (!in_array($this, self::$all, true)) { self::$all[] = $this; } } public function remove() { self::$all = array_values(array_filter(self::$all, function ($l) { return $l !== $this; })); }
+}

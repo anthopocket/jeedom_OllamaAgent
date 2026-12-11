@@ -16,6 +16,21 @@ Type d'agent **Majordome** : il lit tout ce que tu coches (plugins, repas, agend
 
 **Fiabilité** : une demande bloquée est abandonnée avec un message d'erreur ; toutes les heures, Majord'IA vérifie Claude (installé, jeton, expiration, erreurs) et Ollama (joignable) et te prévient une fois par jour s'il y a un souci.
 
+## Événements, autonomie et questions
+
+Onglet **Sorties, envoi & programmation** d'un agent Majordome ou Général :
+
+- **Événements surveillés** : une ligne par événement, `commande ; condition ; consigne`. Exemple : `#[Sécurité][Alarme][État]# ; =1 ; Je pars : éteins les lumières allumées et baisse le chauffage`. Condition vide = tout changement ; sinon `=1`, `!=0`, `>20`, `<15`, `=Absent`.
+- **Autonomie** (pour les événements et les demandes programmées) :
+  - *Proposer* : il t'envoie « Je propose : … » ; tu réponds **oui**, **non** ou une heure (**18h**) sur WhatsApp, sans mot d'appel ;
+  - *Agir et prévenir* : il agit puis t'envoie le compte rendu ;
+  - *Observer* : il note seulement ce qu'il ferait.
+  Quand tu lui écris toi-même, il agit directement.
+- **Limites** : actions par heure (10), temps de repos entre deux réveils du même événement (10 min), durée de validité d'une question (120 min). Une même action n'est jamais refaite dans les 15 minutes.
+- **Journal** : chaque décision est écrite dans le log `ollamaAgent_journal`.
+
+La sûreté de la maison reste hors d'atteinte : une action sur l'alarme, les caméras, les portes… n'est ni faite, ni proposée.
+
 ## Claude + Ollama : qui fait quoi
 
 Chaque agent a un **Moteur IA** (onglet de l'agent) :

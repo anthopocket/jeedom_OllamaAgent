@@ -1,0 +1,245 @@
+<?php
+/* Événements et autonomie : l'agent se réveille quand une commande change, puis observe, propose ou agit,
+ * dans des limites fixées en code (nombre d'actions par heure, anti-répétition, temps de repos). */
+
+trait ollamaAgentEvents {
+
+    /** Mode d'action de la demande en cours : agir | proposer | observer (propriétés « _ » : jamais enregistrées en base) */
+    private $_actionMode = 'agir';
+    private $_pendingActions = [];
+    private $_autonomous = false;
+
+    /* ---------- Réglages ---------- */
+
+    /** Niveau d'autonomie pour les demandes que personne n'a tapées (événements, programmation) */
+    public function autonomy() {
+        $a = (string)$this->getConfiguration('autonomy', 'proposer');
+        return in_array($a, ['observer', 'proposer', 'agir'], true) ? $a : 'proposer';
+    }
+
+    /**
+     * Événements surveillés, une ligne par événement : commande ; condition ; consigne
+     * Condition : vide (tout changement), =1, !=0, >20, <15, ou un texte (=Absent).
+     */
+    public function parseTriggers() {
+        $out = [];
+        foreach (preg_split('/\R/', (string)$this->getConfiguration('triggers', '')) as $i => $line) {
+            $line = trim($line);
+            if ($line === '' || $line[0] == '/' || strpos($line, '//') === 0) {
+                continue;
+            }
+            $p = array_map('trim', explode(';', $line, 3));
+            $cmd = self::cmdFromConfig($p[0]);
+            if (!is_object($cmd) || $cmd->getType() != 'info') {
+                continue;
+            }
+            $out[] = ['index' => $i, 'cmd' => $cmd, 'cond' => $p[1] ?? '', 'consigne' => $p[2] ?? ''];
+        }
+        return $out;
+    }
+
+    /** La valeur remplit-elle la condition ? */
+    public static function conditionMet($cond, $value) {
+        $cond = trim((string)$cond);
+        if ($cond === '') {
+            return true;
+        }
+        if (!preg_match('/^(!=|>=|<=|=|>|<)\s*(.*)$/u', $cond, $m)) {
+            return false;
+        }
+        $a = trim((string)$value);
+        $b = trim($m[2]);
+        $num = is_numeric($a) && is_numeric($b);
+        switch ($m[1]) {
+            case '=':
+                return $num ? (float)$a == (float)$b : mb_strtolower($a) === mb_strtolower($b);
+            case '!=':
+                return $num ? (float)$a != (float)$b : mb_strtolower($a) !== mb_strtolower($b);
+            case '>':
+                return $num && (float)$a > (float)$b;
+            case '<':
+                return $num && (float)$a < (float)$b;
+            case '>=':
+                return $num && (float)$a >= (float)$b;
+            case '<=':
+                return $num && (float)$a <= (float)$b;
+        }
+        return false;
+    }
+
+    /* ---------- Écoute des commandes (listener Jeedom) ---------- */
+
+    /** Met l'écoute Jeedom en accord avec les événements de l'agent */
+    public function syncEventListener() {
+        $listener = listener::byClassAndFunction('ollamaAgent', 'onEvent', ['agent' => (int)$this->getId()]);
+        $ids = [];
+        if ($this->getIsEnable()) {
+            foreach ($this->parseTriggers() as $t) {
+                $ids[(string)$t['cmd']->getId()] = true;
+            }
+        }
+        if (empty($ids)) {
+            if (is_object($listener)) {
+                $listener->remove();
+            }
+            return;
+        }
+        $want = array_map(function ($id) {
+            return '#' . $id . '#';
+        }, array_keys($ids));
+        if (is_object($listener)) {
+            $have = (array)$listener->getEvent();
+            sort($have);
+            $w = $want;
+            sort($w);
+            if ($have == $w) {
+                return;
+            }
+        } else {
+            $listener = new listener();
+            $listener->setClass('ollamaAgent');
+            $listener->setFunction('onEvent');
+            $listener->setOption(['agent' => (int)$this->getId()]);
+        }
+        $listener->emptyEvent();
+        foreach (array_keys($ids) as $id) {
+            $listener->addEvent($id);
+        }
+        $listener->save();
+        log::add('ollamaAgent', 'info', '[Événements] ' . $this->getName() . ' écoute ' . count($ids) . ' commande(s)');
+    }
+
+    /** Appelée par Jeedom quand une commande écoutée change */
+    public static function onEvent($_option) {
+        $eq = self::byId((int)($_option['agent'] ?? 0));
+        if (!is_object($eq) || !$eq->getIsEnable()) {
+            return;
+        }
+        $cmdId = (string)($_option['event_id'] ?? '');
+        $value = $_option['value'] ?? null;
+        foreach ($eq->parseTriggers() as $t) {
+            if ((string)$t['cmd']->getId() !== $cmdId) {
+                continue;
+            }
+            if ($value === null) {
+                $value = $t['cmd']->execCmd();
+            }
+            if (!self::conditionMet($t['cond'], $value)) {
+                continue;
+            }
+            $key = 'trig_' . $eq->getId() . '_' . $t['index'];
+            $cool = max(0, (int)$eq->getConfiguration('trigger_cooldown', 10)) * 60;
+            $last = (int)config::byKey($key, 'ollamaAgent', 0);
+            $name = $t['cmd']->getHumanName();
+            if (time() - $last < $cool) {
+                $eq->journal('Événement ignoré (repos de ' . ($cool / 60) . ' min) : ' . $name . ' = ' . $value);
+                continue;
+            }
+            config::save($key, time(), 'ollamaAgent');
+            $eq->journal('Événement : ' . $name . ' = ' . $value . ($t['consigne'] !== '' ? ' → ' . $t['consigne'] : ''));
+            $prompt = 'Événement à ' . date('H:i') . ' : ' . $name . ' vaut maintenant « ' . $value . ' ».'
+                . "\n" . ($t['consigne'] !== '' ? 'Consigne : ' . $t['consigne'] : 'Regarde l\'état de la maison et fais ce qu\'il faut.')
+                . "\nAgis seulement si c'est utile, puis dis en une ou deux phrases ce que tu as fait ou proposé.";
+            $eq->triggerAsyncRequest($prompt, '', 'Événement : ' . $name . ' = ' . $value, ['source' => 'event']);
+        }
+    }
+
+    /* ---------- Mode d'action et limites ---------- */
+
+    /** Début de demande : agir si quelqu'un l'a tapée, sinon selon le niveau d'autonomie */
+    private function startActionMode($context) {
+        $source = (string)($context['source'] ?? '');
+        $this->_autonomous = in_array($source, ['event', 'schedule'], true);
+        $this->_actionMode = $this->_autonomous ? $this->autonomy() : 'agir';
+        $this->_pendingActions = [];
+    }
+
+    private static function isActionTool($toolName) {
+        return $toolName === 'ajouter_agenda' || strpos($toolName, 'exec_cmd_') === 0;
+    }
+
+    /** Texte court d'une action, pour la question et le journal */
+    private function describeAction($toolName, $args) {
+        if ($toolName === 'ajouter_agenda') {
+            $effet = (string)($args['effet'] ?? '');
+            return 'agenda : ' . ($args['nom'] ?? '?') . ' le ' . ($args['date'] ?? '?') . ' ' . ($args['moment'] ?? '') . ($effet !== '' && $effet !== 'info' ? ' (' . $effet . ')' : '');
+        }
+        $cmd = cmd::byId((int)substr($toolName, 9));
+        $v = '';
+        foreach (['slider', 'select', 'message', 'color'] as $k) {
+            if (isset($args[$k])) {
+                $v = ' → ' . self::shortValue($args[$k], 60);
+            }
+        }
+        return (is_object($cmd) ? $cmd->getHumanName() : $toolName) . $v;
+    }
+
+    /**
+     * Avant une action : en mode proposer ou observer, elle est mise de côté au lieu d'être faite.
+     * En mode agir (demande autonome), limites : nombre par heure et pas deux fois la même de suite.
+     * Retourne null si l'action peut se faire, sinon le texte à renvoyer au modèle.
+     */
+    private function gateAction($toolName, $args) {
+        if (!self::isActionTool($toolName)) {
+            return null;
+        }
+        $desc = $this->describeAction($toolName, $args);
+        if ($this->_actionMode === 'proposer' || $this->_actionMode === 'observer') {
+            $this->_pendingActions[] = ['tool' => $toolName, 'args' => $args, 'desc' => $desc];
+            $this->journal(($this->_actionMode === 'proposer' ? 'Proposé : ' : 'Aurait fait : ') . $desc);
+            return $this->_actionMode === 'proposer'
+                ? 'Action notée, elle sera proposée à l\'utilisateur pour validation : ' . $desc
+                : 'Mode observation : action notée, pas exécutée : ' . $desc;
+        }
+        if (!$this->_autonomous) {
+            return null;
+        }
+        $now = time();
+        $key = md5($toolName . json_encode($args));
+        $last = json_decode((string)config::byKey('act_last_' . $this->getId(), 'ollamaAgent', '{}'), true) ?: [];
+        if (isset($last[$key]) && $now - $last[$key] < 900) {
+            $this->journal('Refusé (déjà fait il y a moins de 15 min) : ' . $desc);
+            return 'Action déjà faite il y a moins de 15 minutes, pas refaite : ' . $desc;
+        }
+        $count = json_decode((string)config::byKey('act_count_' . $this->getId(), 'ollamaAgent', '{}'), true) ?: [];
+        if (($count['h'] ?? '') !== date('YmdH')) {
+            $count = ['h' => date('YmdH'), 'n' => 0];
+        }
+        $max = max(1, (int)$this->getConfiguration('max_actions_hour', 10));
+        if ($count['n'] >= $max) {
+            $this->journal('Refusé (limite de ' . $max . ' actions par heure) : ' . $desc);
+            return 'Limite de ' . $max . ' actions par heure atteinte, action non faite : ' . $desc;
+        }
+        $count['n']++;
+        config::save('act_count_' . $this->getId(), json_encode($count), 'ollamaAgent');
+        $last = array_filter($last, function ($t) use ($now) {
+            return $now - $t < 900;
+        });
+        $last[$key] = $now;
+        config::save('act_last_' . $this->getId(), json_encode($last), 'ollamaAgent');
+        $this->journal('Fait : ' . $desc);
+        return null;
+    }
+
+    /** Fin de demande : en mode proposer, la question part avec la réponse */
+    private function finishActionMode($reply) {
+        if (empty($this->_pendingActions)) {
+            return $reply;
+        }
+        $lines = array_map(function ($a) {
+            return '- ' . $a['desc'];
+        }, $this->_pendingActions);
+        if ($this->_actionMode === 'observer') {
+            return $reply . "\n\n(Mode observation, je n'ai rien fait. J'aurais fait :\n" . implode("\n", $lines) . ')';
+        }
+        $this->askQuestion("Je propose :\n" . implode("\n", $lines), $this->_pendingActions);
+        return $reply . "\n\nJe propose :\n" . implode("\n", $lines) . "\nRéponds « oui » pour valider, « non » pour annuler, ou une heure (ex. « 18h ») pour le faire plus tard.";
+    }
+
+    /* ---------- Journal des décisions ---------- */
+
+    /** Journal lisible dans Analyse → Logs → ollamaAgent_journal */
+    public function journal($text) {
+        log::add('ollamaAgent_journal', 'info', '[' . $this->getName() . '] ' . $text);
+    }
+}

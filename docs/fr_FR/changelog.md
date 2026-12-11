@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.9.0 (2026-12-11)
+- **Événements** (Majordome et Général) : l'agent se réveille quand une commande change (ex. alarme armée, présence OwnTracks), avec une condition (=1, >20, =Absent…) et une consigne. Temps de repos réglable entre deux réveils.
+- **Autonomie** pour ce que personne n'a demandé (événements, demandes programmées) : Proposer (il demande avant d'agir), Agir et prévenir, ou Observer. Quand tu lui écris toi-même, il agit directement.
+- **Questions par la messagerie** : « Je propose : … » ; tu réponds oui, non ou une heure (« 18h ») sans mot d'appel. Les actions sont revérifiées (liste cochée, sûreté) au moment de les faire. Question valable 2 h par défaut.
+- **Limites** en code : nombre d'actions par heure, jamais la même action deux fois en 15 min.
+- **Journal** des décisions : log `ollamaAgent_journal` (événements, propositions, réponses, actions faites ou refusées).
+
 ## 2.8.0 (2026-12-11)
 - Code découpé en briques (`core/class/agent/`, une par domaine), sans changement de fonctionnement, et banc de test hors Jeedom (`tests/run.sh`).
 - Nouveau type d'agent **Majordome (chef d'orchestre)** : lit tout ce qu'on coche (comme Général), pilote les actions cochées, agent par défaut de la messagerie. À la création, rythme de base programmé (briefing du matin en semaine et le week-end, courses le vendredi midi, bilan du soir), modifiable.

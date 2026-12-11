@@ -390,6 +390,13 @@ class ollamaAgentMessaging {
             log::add('ollamaAgent', 'warning', '[Messagerie] Expéditeur non autorisé, message ignoré. Pour l\'autoriser, ajoute dans « Expéditeurs autorisés » : ' . ($sender !== '' ? $sender : '(expéditeur inconnu)') . ($profile !== '' ? ' ou ' . $profile : ''));
             return;
         }
+        // réponse à une question en attente (« Je propose… ») : oui, non ou une heure, sans mot d'appel
+        $answer = ollamaAgent::answerQuestion($text);
+        if ($answer !== null) {
+            log::add('ollamaAgent', 'info', '[Messagerie] Réponse à la question de ' . $answer[0]->getName() . ' : ' . $text);
+            self::sendReply($answer[1], $sender, $answer[0]->getName());
+            return;
+        }
         $agents = self::agents();
         if (empty($agents)) {
             log::add('ollamaAgent', 'warning', '[Messagerie] Aucun agent n\'a « Répond sur la messagerie » coché.');

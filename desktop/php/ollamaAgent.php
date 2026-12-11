@@ -300,6 +300,37 @@ $eqLogics = eqLogic::byType($plugin->getId());
                             </div>
                         </div>
                         </div>
+                        <div class="typeOnly" data-types="general,majordome">
+                        <legend><i class="fas fa-bolt"></i> {{Événements et autonomie}}</legend>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Événements surveillés}}
+                                <sup><i class="fas fa-question-circle tooltips" title="{{Une ligne par événement : commande info ; condition ; consigne. Condition vide = tout changement, sinon =1, !=0, >20, <15 ou =Absent. Lignes commençant par // ignorées.}}"></i></sup>
+                            </label>
+                            <div class="col-sm-7">
+                                <textarea class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="triggers" rows="4" placeholder="#[Sécurité][Alarme][État]# ; =1 ; Je pars : éteins les lumières allumées et baisse le chauffage&#10;#[Famille][GEO][Présence]# ; =1 ; Je rentre : prépare la maison"></textarea>
+                                <span class="help-block">{{L'agent se réveille quand la commande change et que la condition est remplie. Lire l'alarme est permis, agir dessus jamais.}}</span>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Autonomie}}
+                                <sup><i class="fas fa-question-circle tooltips" title="{{Pour ce que personne n'a demandé (événements, demandes programmées). Quand tu lui écris toi-même, il agit directement.}}"></i></sup>
+                            </label>
+                            <div class="col-sm-4">
+                                <select class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="autonomy">
+                                    <option value="proposer">{{Proposer : il te demande avant d'agir (oui / non / une heure)}}</option>
+                                    <option value="agir">{{Agir et prévenir : il agit puis t'envoie le compte rendu}}</option>
+                                    <option value="observer">{{Observer : il note ce qu'il ferait, sans rien faire}}</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Limites}}</label>
+                            <div class="col-sm-2"><div class="input-group"><input type="number" class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="max_actions_hour" placeholder="10" /><span class="input-group-addon">{{actions / h}}</span></div></div>
+                            <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{repos}}</span><input type="number" class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="trigger_cooldown" placeholder="10" /><span class="input-group-addon">min</span></div></div>
+                            <div class="col-sm-3"><div class="input-group"><span class="input-group-addon">{{question valable}}</span><input type="number" class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="question_timeout" placeholder="120" /><span class="input-group-addon">min</span></div></div>
+                        </div>
+                        <div class="col-sm-offset-3 col-sm-8 help-block">{{Une même action n'est jamais refaite dans les 15 minutes. Les décisions sont écrites dans le log ollamaAgent_journal. Les réponses oui / non / « 18h » arrivent par la messagerie, sans mot d'appel.}}</div>
+                        </div>
                     </fieldset>
                 </form>
             </div>

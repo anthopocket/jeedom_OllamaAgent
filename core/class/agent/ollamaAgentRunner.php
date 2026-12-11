@@ -124,13 +124,13 @@ trait ollamaAgentRunner {
         return $content;
     }
 
-    public function triggerAsyncRequest($prompt, $imagePath = '', $memoryPrompt = null) {
+    public function triggerAsyncRequest($prompt, $imagePath = '', $memoryPrompt = null, $context = []) {
         log::add('ollamaAgent', 'info', '[Agent ' . $this->getName() . ' #' . $this->getId() . '] Nouvelle demande reçue : ' . mb_substr($prompt, 0, 120));
         $this->checkAndUpdateCmd('statut', 'Analyse en cours...');
 
         $worker = dirname(__FILE__) . '/../../php/worker.php';
         $phpBin = defined('PHP_BINARY') && !empty(PHP_BINARY) ? PHP_BINARY : 'php';
-        $cmd = escapeshellcmd($phpBin) . ' ' . escapeshellarg($worker) . ' ' . escapeshellarg($this->getId()) . ' ' . escapeshellarg(base64_encode($prompt)) . ' ' . escapeshellarg(base64_encode((string)$imagePath)) . ' ' . escapeshellarg(base64_encode($memoryPrompt === null ? $prompt : (string)$memoryPrompt)) . ' >> ' . escapeshellarg(log::getPathToLog('ollamaAgent')) . ' 2>&1 &';
+        $cmd = escapeshellcmd($phpBin) . ' ' . escapeshellarg($worker) . ' ' . escapeshellarg($this->getId()) . ' ' . escapeshellarg(base64_encode($prompt)) . ' ' . escapeshellarg(base64_encode((string)$imagePath)) . ' ' . escapeshellarg(base64_encode($memoryPrompt === null ? $prompt : (string)$memoryPrompt)) . ' ' . escapeshellarg(base64_encode(json_encode(is_array($context) ? $context : []))) . ' >> ' . escapeshellarg(log::getPathToLog('ollamaAgent')) . ' 2>&1 &';
 
         log::add('ollamaAgent', 'debug', '[triggerAsyncRequest] Lancement commande : ' . $cmd);
         $output = [];
@@ -166,6 +166,7 @@ trait ollamaAgentRunner {
     }
 
     private function runOllamaRequest($prompt, $imagePath, $memoryPrompt, $context = []) {
+        $this->startActionMode($context);
         $tStart = microtime(true);
         $model = $this->getConfiguration('model', 'qwen2.5vl:7b');
         if (trim($model) === '') {
@@ -433,6 +434,9 @@ trait ollamaAgentRunner {
             break;
         }
 
+        if (!$isError) {
+            $reply = $this->finishActionMode($reply);
+        }
         if (!$isError && $this->memoryEnabled()) {
             $this->saveExchange($memoryPrompt, $reply . (empty($actions) || $useClaude ? '' : "\n(Fait : " . implode(' ; ', $actions) . ')'));
         }

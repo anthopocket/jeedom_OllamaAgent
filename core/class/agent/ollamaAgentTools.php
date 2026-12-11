@@ -294,7 +294,11 @@ trait ollamaAgentTools {
                 case 'lire_agenda':
                     return $this->hasFeature('agenda') ? self::agendaRead($args['du'] ?? 'today', $args['au'] ?? '+6 days') : 'Agenda non autorisé.';
                 case 'ajouter_agenda':
-                    return $this->hasFeature('agenda') ? $this->agendaAdd($args) : 'Agenda non autorisé.';
+                    if (!$this->hasFeature('agenda')) {
+                        return 'Agenda non autorisé.';
+                    }
+                    $gate = $this->gateAction($toolName, $args);
+                    return $gate !== null ? $gate : $this->agendaAdd($args);
             }
             if (strpos($toolName, 'repas_') === 0) {
                 if (!$this->repasEnabled()) {
@@ -371,6 +375,10 @@ trait ollamaAgentTools {
             }
         }
         log::add('ollamaAgent', 'info', "[ToolCall] Exécution commande action #{$cmdId}# ({$cmd->getName()}) avec options=" . json_encode($options));
+        $gate = $this->gateAction($toolName, $options);
+        if ($gate !== null) {
+            return $gate;
+        }
         $cmd->execCmd($options);
         return "Commande #{$cmdId}# exécutée avec succès.";
     }

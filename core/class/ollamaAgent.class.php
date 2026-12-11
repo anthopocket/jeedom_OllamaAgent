@@ -15,6 +15,8 @@ require_once dirname(__FILE__) . '/agent/ollamaAgentMemory.php';
 require_once dirname(__FILE__) . '/agent/ollamaAgentVision.php';
 require_once dirname(__FILE__) . '/agent/ollamaAgentOutputs.php';
 require_once dirname(__FILE__) . '/agent/ollamaAgentRunner.php';
+require_once dirname(__FILE__) . '/agent/ollamaAgentEvents.php';
+require_once dirname(__FILE__) . '/agent/ollamaAgentQuestions.php';
 
 class ollamaAgent extends eqLogic {
 
@@ -30,6 +32,8 @@ class ollamaAgent extends eqLogic {
     use ollamaAgentVision;
     use ollamaAgentOutputs;
     use ollamaAgentRunner;
+    use ollamaAgentEvents;
+    use ollamaAgentQuestions;
 
     /* ---------- Constantes ---------- */
 
@@ -268,6 +272,13 @@ class ollamaAgent extends eqLogic {
         } catch (Throwable $e) {
             log::add('ollamaAgent', 'warning', '[Messagerie] ' . $e->getMessage());
         }
+        foreach (eqLogic::byType('ollamaAgent') as $eq) {
+            try {
+                $eq->syncEventListener();
+            } catch (Throwable $e) {
+                log::add('ollamaAgent', 'warning', '[Événements] ' . $e->getMessage());
+            }
+        }
         // pings, tests de ports et préchargement des modèles peuvent être longs :
         // en arrière-plan, pour ne pas retarder les tâches des autres plugins
         $worker = dirname(__FILE__) . '/../php/worker.php';
@@ -456,6 +467,11 @@ class ollamaAgent extends eqLogic {
                 }
             }
         }
+        try {
+            $this->syncEventListener();
+        } catch (Throwable $e) {
+            log::add('ollamaAgent', 'warning', '[Événements] ' . $e->getMessage());
+        }
     }
 
     /** Suppression de l'agent : sa conversation et ses notes partent avec lui */
@@ -464,6 +480,11 @@ class ollamaAgent extends eqLogic {
             self::ensureTable();
             DB::Prepare('DELETE FROM `ollamaAgent_message` WHERE `eqLogic_id` = :id', ['id' => $this->getId()], DB::FETCH_TYPE_ROW);
             config::remove($this->notesKey(), 'ollamaAgent');
+            config::remove($this->questionKey(), 'ollamaAgent');
+            $l = listener::byClassAndFunction('ollamaAgent', 'onEvent', ['agent' => (int)$this->getId()]);
+            if (is_object($l)) {
+                $l->remove();
+            }
         } catch (Throwable $e) {
             log::add('ollamaAgent', 'warning', '[Mémoire] Nettoyage à la suppression : ' . $e->getMessage());
         }
@@ -476,9 +497,15 @@ class ollamaAgent extends eqLogic {
             foreach ($eq->parseSchedules() as $sch) {
                 if ($sch['time'] == $now && in_array($day, $sch['days'], true)) {
                     log::add('ollamaAgent', 'info', '[Programmation] ' . $eq->getName() . ' à ' . $now . ' : ' . $sch['prompt']);
-                    $eq->triggerAsyncRequest($sch['prompt']);
+                    $eq->journal('Rendez-vous de ' . $now . ' : ' . $sch['prompt']);
+                    $eq->triggerAsyncRequest($sch['prompt'], '', null, ['source' => 'schedule']);
                 }
             }
+        }
+        try {
+            self::runDueQuestions();
+        } catch (Throwable $e) {
+            log::add('ollamaAgent', 'warning', '[Questions] ' . $e->getMessage());
         }
     }
 }
