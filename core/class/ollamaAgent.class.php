@@ -79,7 +79,22 @@ class ollamaAgent extends eqLogic {
             $model = 'qwen2.5vl:7b';
         }
         // Appel d'un autre plugin (ex. repas) pour un agent précis : on respecte son « Moteur IA »
+        $caller = '';
+        foreach (debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 3) as $f) {
+            if (!empty($f['class']) && $f['class'] !== __CLASS__) {
+                $caller = $f['class'] . '::' . ($f['function'] ?? '?');
+                break;
+            }
+        }
+        log::add('ollamaAgent', 'info', '[askDirect] Appel' . ($caller !== '' ? ' de ' . $caller : '') . ' | agent=' . (!empty($options['agent']) ? '#' . (int)$options['agent'] : 'aucun') . ' | modèle Ollama=' . $model . ' | demande ' . round(strlen((string)$prompt) / 1024, 1) . ' Ko' . (trim((string)$imagePath) !== '' ? ' + image' : '') . (!empty($options['format']) ? ' | format JSON' : ''));
         $agent = !empty($options['agent']) ? self::byId((int)$options['agent']) : null;
+        if (!empty($options['agent']) && !is_object($agent)) {
+            log::add('ollamaAgent', 'warning', '[askDirect] Agent #' . (int)$options['agent'] . ' introuvable : réponse par Ollama');
+        } elseif (empty($options['agent'])) {
+            log::add('ollamaAgent', 'info', '[askDirect] Pas d\'agent indiqué par le plugin appelant : réponse par Ollama (le Moteur IA d\'un agent ne s\'applique pas)');
+        } elseif ($agent->getIsEnable() != 1) {
+            log::add('ollamaAgent', 'info', '[askDirect] Agent ' . $agent->getName() . ' désactivé : son Moteur IA s\'applique quand même');
+        }
         if (is_object($agent) && $agent->getEqType_name() == 'ollamaAgent') {
             $eng = ollamaAgentClaude::engineFor($agent, $prompt, trim((string)$imagePath) !== '');
             log::add('ollamaAgent', 'info', '[askDirect] Agent ' . $agent->getName() . ' : ' . ($eng['engine'] == 'claude' ? 'Claude (' . ollamaAgentClaude::model() . ')' : 'Ollama (' . $model . ')') . ' — ' . $eng['why']);
@@ -152,8 +167,10 @@ class ollamaAgent extends eqLogic {
         }
         $timeout = (!empty($options['timeout']) && (int)$options['timeout'] > 0) ? (int)$options['timeout'] : 300;
 
+        log::add('ollamaAgent', 'info', '[askDirect] Envoi à Ollama (' . $model . ')');
         $res = self::chatOllama($payload, $timeout);
         if (!$res['ok']) {
+            log::add('ollamaAgent', 'warning', '[askDirect] ' . $res['error']);
             return $res['error'];
         }
         if (!isset($res['data']['message']['content'])) {

@@ -197,6 +197,7 @@ class ollamaAgentClaude {
             'DISABLE_ERROR_REPORTING' => '1',
             'CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC' => '1',
         ];
+        log::add('ollamaAgent', 'debug', '[Claude] Lancement de Claude Code : ' . self::binary() . ' | modèle=' . $model . ' | jeton ' . substr($token, 0, 14) . '…' . substr($token, -4) . ' (' . strlen($token) . ' car.) | instructions ' . round(strlen($system) / 1024, 1) . ' Ko | demande ' . round(strlen($prompt) / 1024, 1) . ' Ko | délai max ' . (int)$timeout . ' s');
         $t0 = microtime(true);
         $proc = proc_open($cmd, [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, $work, $env);
         if (!is_resource($proc)) {
@@ -241,7 +242,8 @@ class ollamaAgentClaude {
         }
         fclose($pipes[1]);
         fclose($pipes[2]);
-        proc_close($proc);
+        $exit = proc_close($proc);
+        log::add('ollamaAgent', 'debug', '[Claude] Claude Code terminé en ' . round(microtime(true) - $t0, 1) . ' s, code ' . $exit . ($timedOut ? ' (arrêté : délai dépassé)' : '') . ', sortie ' . strlen($stdout) . ' octets' . (trim($stderr) !== '' ? ', erreurs : ' . mb_substr(ollamaAgentData::maskSecrets(trim($stderr)), 0, 300) : ''));
         @unlink($sysFile);
         $out['seconds'] = round(microtime(true) - $t0, 1);
 
@@ -256,6 +258,9 @@ class ollamaAgentClaude {
             return $out;
         }
         $out['cost'] = (float)($j['total_cost_usd'] ?? 0);
+        if (!empty($j['is_error'])) {
+            log::add('ollamaAgent', 'debug', '[Claude] Erreur renvoyée : ' . ($j['api_error_status'] ?? '') . ' ' . ($j['api_error_type'] ?? '') . ' ' . mb_substr((string)($j['result'] ?? ''), 0, 200));
+        }
         $text = trim((string)($j['result'] ?? ''));
         if (!empty($j['is_error']) || ($j['subtype'] ?? 'success') !== 'success' || $text === '') {
             $out['error'] = 'Claude : ' . mb_substr($text !== '' ? $text : (string)($j['subtype'] ?? 'erreur'), 0, 300);
