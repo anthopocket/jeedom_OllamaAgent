@@ -1,7 +1,7 @@
 {
     "id": "ollamaAgent",
-    "name": "Agent Ollama",
-    "description": "Agent IA Ollama (local) et Claude (cloud) pour Jeedom : questions par commandes, lecture des plugins (repas, énergie…), ajout dans l'agenda par message, surveillance de Jeedom (Zigbee, Z-Wave, IP, serveurs, démons, piles), pilotage des commandes cochées.",
+    "name": "Majord'IA",
+    "description": "Majord'IA, le majordome IA de la maison : Ollama (local) et Claude (abonnement) pour Jeedom : questions par commandes, lecture des plugins (repas, énergie…), ajout dans l'agenda par message, surveillance de Jeedom (Zigbee, Z-Wave, IP, serveurs, démons, piles), pilotage des commandes cochées.",
     "licence": "AGPL",
     "author": "Perso",
     "require": "4.4",

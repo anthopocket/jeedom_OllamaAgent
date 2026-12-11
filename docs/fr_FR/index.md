@@ -1,4 +1,4 @@
-# Agent Ollama (ollamaAgent)
+# Majord'IA (id technique : ollamaAgent)
 
 Agent IA local (Ollama) pour Jeedom. Un scénario envoie une question avec la commande **Demande**. La réponse arrive dans **Réponse** et **Statut** passe à `Prêt`.
 
