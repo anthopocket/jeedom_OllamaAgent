@@ -5,7 +5,7 @@
 - Claude ne fait que répondre : aucun outil, il ne lit rien et n'agit sur rien. L'agent lui donne les infos (commandes cochées, plugins autorisés, repas, agenda 14 jours, notes, mémoire).
 - Images, Vision et Surveillance toujours sur Ollama (local).
 - Secours : si Claude ne répond pas, la demande repart sur Ollama ; la vision en cours finit, est déchargée le temps du secours, puis rechargée.
-- Dépendances : installation de Claude Code dans le dossier du plugin (seulement utile si un agent utilise Claude). Configuration : jeton, modèle, mots sensibles, bouton « Tester Claude ». Nouvelle commande info « Moteur utilisé ».
+- Dépendances : installation de Claude Code dans le dossier du plugin (en www-data, l'installateur refuse root) (seulement utile si un agent utilise Claude). Configuration : jeton, modèle, mots sensibles, bouton « Tester Claude ». Nouvelle commande info « Moteur utilisé ».
 
 ## 2.6.0 (2026-11-28)
 - `lire_historique` donne de vraies statistiques : minimum et maximum avec leur heure, moyenne pondérée dans le temps, dernière valeur, tendance par heure, énergie en kWh pour une puissance en W, écart pour un compteur (kWh, m³).

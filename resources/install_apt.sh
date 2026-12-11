@@ -18,9 +18,18 @@ fi
 echo 20 > "$PROGRESS_FILE"
 
 # installateur officiel (programme autonome, sans Node.js)
-export HOME="$HOME_DIR"
-curl -fsSL https://claude.ai/install.sh -o "$BASE/install.sh" && bash "$BASE/install.sh"
+# Il refuse d'être lancé en root : on l'exécute en www-data (l'utilisateur de Jeedom),
+# avec le dossier du plugin comme « home ».
+chown -R www-data:www-data "$BASE"
+curl -fsSL https://claude.ai/install.sh -o "$BASE/install.sh"
 RC=$?
+if [ $RC -eq 0 ]; then
+    chown www-data:www-data "$BASE/install.sh"
+    cd "$BASE"
+    sudo -u www-data env -i HOME="$HOME_DIR" PATH="/usr/local/bin:/usr/bin:/bin" LANG=C.UTF-8 \
+        DISABLE_AUTOUPDATER=1 CLAUDE_INSTALL_ALLOW_SUDO=1 bash "$BASE/install.sh"
+    RC=$?
+fi
 rm -f "$BASE/install.sh"
 echo 80 > "$PROGRESS_FILE"
 
@@ -33,7 +42,7 @@ if [ $RC -ne 0 ] || [ ! -x "$HOME_DIR/.local/bin/claude" ]; then
     rm -f "$PROGRESS_FILE"
     exit 1
 fi
-sudo -u www-data HOME="$HOME_DIR" DISABLE_AUTOUPDATER=1 "$HOME_DIR/.local/bin/claude" --version
+sudo -u www-data env -i HOME="$HOME_DIR" PATH="/usr/local/bin:/usr/bin:/bin" DISABLE_AUTOUPDATER=1 "$HOME_DIR/.local/bin/claude" --version
 echo 100 > "$PROGRESS_FILE"
 echo "*** Claude Code installé ***"
 rm -f "$PROGRESS_FILE"
