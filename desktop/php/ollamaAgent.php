@@ -97,6 +97,19 @@ $eqLogics = eqLogic::byType($plugin->getId());
                             </div>
                             <div class="col-sm-5 help-block" id="div_agentTypeHelp"></div>
                         </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Moteur IA}}
+                                <sup><i class="fas fa-question-circle tooltips" title="{{Claude (ton abonnement) : répond seulement, sans rien lire ni piloter dans Jeedom ; l'agent lui donne les infos (commandes cochées, plugins autorisés, repas, agenda). Meilleur pour les repas, l'énergie, l'agenda. Les images, la vision et la surveillance restent toujours sur Ollama (local), même si Claude est choisi. Le modèle Ollama ci-dessous sert aussi de secours si Claude ne répond pas.}}"></i></sup>
+                            </label>
+                            <div class="col-sm-4">
+                                <select class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="engine">
+                                    <option value="ollama">{{Ollama (local) — tout reste à la maison}}</option>
+                                    <option value="claude">{{Claude (abonnement) — répond seulement, sauf images}}</option>
+                                    <option value="auto">{{Auto — Claude, sauf image ou mot sensible}}</option>
+                                </select>
+                            </div>
+                            <div class="col-sm-5 help-block">{{Jeton, dépendances et mots sensibles : configuration du plugin.}}</div>
+                        </div>
                         <div class="typeOnly" data-types="vision">
                             <legend><i class="fas fa-eye"></i> {{Image à analyser}}</legend>
                             <div class="form-group">

@@ -3,6 +3,7 @@ require_once dirname(__FILE__) . '/../../../../core/php/core.inc.php';
 require_once dirname(__FILE__) . '/ollamaAgentRepas.php';
 require_once dirname(__FILE__) . '/ollamaAgentMessaging.php';
 require_once dirname(__FILE__) . '/ollamaAgentData.php';
+require_once dirname(__FILE__) . '/ollamaAgentClaude.php';
 
 class ollamaAgent extends eqLogic {
 
@@ -540,6 +541,72 @@ class ollamaAgent extends eqLogic {
     }
 
     /** Le contexte injecté directement (modèles sans outils, ou option cochée) */
+    /**
+     * Secours Ollama quand Claude ne répond pas : on laisse finir la vision en cours,
+     * on décharge les modèles « toujours chargés » de la carte graphique pour faire de la place.
+     * Ils sont rechargés à la fin de la demande (warmPermanentModels).
+     */
+    private function prepareFallback($model) {
+        if (self::priorityActive()) {
+            $this->checkAndUpdateCmd('statut', 'Secours Ollama : attente de la vision');
+            self::waitPriority();
+        }
+        // agent réglé « Calcul sur le processeur » : pas besoin de libérer la carte
+        foreach ($this->getConfiguration('cpu_only', 0) == 1 ? [] : self::permanentModels() as $m => $cpuOnly) {
+            if (!$cpuOnly && $m !== $model) {
+                log::add('ollamaAgent', 'info', '[Secours] Déchargement de ' . $m . ' pour laisser la carte à ' . $model);
+                self::unloadModel($m);
+            }
+        }
+        $this->checkAndUpdateCmd('statut', 'Analyse en cours (secours Ollama)...');
+    }
+
+    /* Dépendances : Claude Code (seulement si un agent utilise Claude) */
+    public static function dependancy_info() {
+        return ollamaAgentClaude::dependancyInfo();
+    }
+
+    public static function dependancy_install() {
+        return ollamaAgentClaude::dependancyInstall();
+    }
+
+    /**
+     * Dossier préparé par l'agent pour Claude : Claude ne lit rien dans Jeedom,
+     * c'est le plugin qui lui donne les infos (plugins autorisés, repas, agenda).
+     * La santé de Jeedom (IP, serveurs) n'est jamais envoyée.
+     */
+    private function claudeDossier($alreadyInjected) {
+        $parts = [];
+        $add = function ($title, $text) use (&$parts) {
+            $text = trim((string)$text);
+            if ($text !== '') {
+                $parts[] = '--- ' . $title . ' ---' . "\n" . mb_substr($text, 0, 5000);
+            }
+        };
+        if (!$alreadyInjected) {
+            foreach ($this->allowedPlugins() as $pluginId) {
+                $parts[] = self::dumpPlugin($pluginId, 40, '', 3000);
+            }
+        }
+        if ($this->repasEnabled()) {
+            $repas = [
+                'REPAS DU JOUR' => ['repas_jour', []],
+                'MENU DE LA SEMAINE' => ['repas_semaine', ['decalage' => 0]],
+                'LISTE DE COURSES' => ['repas_courses', ['decalage' => 0]],
+                'FRIGO / CONGÉLATEUR / PLACARD' => ['repas_frigo', []],
+                'GOÛTS' => ['repas_gouts', []],
+                'RECETTES DU CARNET (aimées d\'abord)' => ['repas_recettes', []],
+            ];
+            foreach ($repas as $title => $t) {
+                $add($title, $this->executeToolCall($t[0], $t[1], []));
+            }
+        }
+        if ($this->hasFeature('agenda')) {
+            $add('AGENDA (14 prochains jours)', self::agendaRead('today', '+14 days'));
+        }
+        return implode("\n\n", $parts);
+    }
+
     private function injectedContext() {
         $parts = [];
         foreach ($this->allowedPlugins() as $pluginId) {
@@ -1808,6 +1875,7 @@ class ollamaAgent extends eqLogic {
             $rep->save();
         }
         $this->ensureCmd('statut', 'Statut', 'info', 'string');
+        $this->ensureCmd('moteur', 'Moteur utilisé', 'info', 'string', 0);
         $duree = $this->ensureCmd('duree', 'Durée dernière réponse', 'info', 'numeric', 0);
         if ($duree->getUnite() != 's') {
             $duree->setUnite('s');
@@ -2310,7 +2378,7 @@ class ollamaAgent extends eqLogic {
     }
 
     /** 2e demande, sans outils et au format imposé : remplit les champs à partir de la réponse */
-    private function extractOutputs($fields, $prompt, $reply, $model, $timeout) {
+    private function extractOutputs($fields, $prompt, $reply, $model, $timeout, $useClaude = false, &$usedFallback = false) {
         $desc = [];
         foreach ($fields as $slug => $f) {
             $t = $f['type'] == 'liste' ? 'une valeur parmi : ' . implode(', ', $f['values']) : ($f['type'] == 'binaire' ? '1 = oui, 0 = non' : $f['type']);
@@ -2334,7 +2402,17 @@ class ollamaAgent extends eqLogic {
         if ($keepAlive !== null) {
             $payload['keep_alive'] = $keepAlive;
         }
-        for ($try = 0; $try < 5; $try++) {
+        if ($useClaude) {
+            $res = ollamaAgentClaude::chat($payload, $timeout);
+            if (ollamaAgentClaude::isFallbackError($res) && ollamaAgentClaude::fallbackToOllama()) {
+                $useClaude = false;
+                if (!$usedFallback) {
+                    $usedFallback = true;
+                    $this->prepareFallback($model);
+                }
+            }
+        }
+        for ($try = 0; !$useClaude && $try < 5; $try++) {
             $res = self::chatOllama($payload, $timeout, $this->interruptible());
             if (!empty($res['interrupted'])) {
                 self::waitPriority();
@@ -2636,6 +2714,23 @@ class ollamaAgent extends eqLogic {
         }
         $messages[] = $userMessage;
 
+        // Moteur : Claude (cloud) pour le non sensible, Ollama (local) pour les images et le sensible
+        $eng = ollamaAgentClaude::engineFor($this, $prompt, isset($userMessage['images']));
+        $useClaude = $eng['engine'] === 'claude';
+        log::add('ollamaAgent', 'info', '[Agent ' . $this->getName() . '] Moteur : ' . ($useClaude ? 'Claude (' . ollamaAgentClaude::model() . ')' : 'Ollama (' . $model . ')') . ' — ' . $eng['why']);
+        $this->checkAndUpdateCmd('moteur', $useClaude ? 'Claude' : 'Ollama');
+        $allTools = $tools;
+        $usedFallback = false; // secours Ollama : la vision finit, est déchargée, puis rechargée à la fin
+        if ($useClaude) {
+            // Claude ne lit rien et n'agit sur rien : l'agent lui donne les infos, Claude répond
+            $tools = [];
+            $dossier = $this->claudeDossier($injected);
+            if ($dossier !== '') {
+                $messages[0]['content'] .= "\n\n--- DONNÉES FOURNIES PAR JEEDOM (tu n'as pas d'autre accès) ---\n" . ollamaAgentData::maskSecrets($dossier);
+            }
+            log::add('ollamaAgent', 'debug', '[Agent ' . $this->getName() . '] Dossier pour Claude : ' . round(strlen($dossier) / 1024, 1) . ' Ko');
+        }
+
         // Boucle d'outils
         $maxTurns = (int)$this->getConfiguration('max_turns', 8);
         if ($maxTurns <= 0) {
@@ -2649,7 +2744,7 @@ class ollamaAgent extends eqLogic {
         $interruptions = 0;
 
         for ($turn = 0; $turn < $maxTurns; $turn++) {
-            if ($interruptible && self::priorityActive()) {
+            if (!$useClaude && $interruptible && self::priorityActive()) {
                 $this->checkAndUpdateCmd('statut', 'En attente (agent prioritaire)');
                 self::waitPriority();
                 $this->checkAndUpdateCmd('statut', 'Analyse en cours...');
@@ -2678,11 +2773,25 @@ class ollamaAgent extends eqLogic {
             $ctxChars = strlen(json_encode($payload['messages'], JSON_UNESCAPED_UNICODE)) + (isset($payload['tools']) ? strlen(json_encode($payload['tools'], JSON_UNESCAPED_UNICODE)) : 0);
             $ctxTokens = (int)round($ctxChars / 3.2);
             $ctxMax = $numCtx > 0 ? $numCtx : 4096;
-            if ($ctxTokens > $ctxMax * 0.85) {
+            if (!$useClaude && $ctxTokens > $ctxMax * 0.85) {
                 log::add('ollamaAgent', 'warning', '[Agent ' . $this->getName() . '] Contexte d\'environ ' . $ctxTokens . ' tokens pour num_ctx=' . ($numCtx > 0 ? $numCtx : 'défaut Ollama (4096)') . ' : le début risque d\'être coupé. Augmente num_ctx ou réduis les plugins/infos exposés.');
             }
 
-            $res = self::chatOllama($payload, $timeout, $interruptible);
+            if ($useClaude) {
+                $res = ollamaAgentClaude::chat($payload, $timeout);
+                if (ollamaAgentClaude::isFallbackError($res) && ollamaAgentClaude::fallbackToOllama()) {
+                    log::add('ollamaAgent', 'warning', '[Agent ' . $this->getName() . '] ' . $res['error'] . ' — bascule sur Ollama (' . $model . ')');
+                    $useClaude = false;
+                    $usedFallback = true;
+                    $tools = $allTools;
+                    $this->checkAndUpdateCmd('moteur', 'Ollama (secours)');
+                    $this->prepareFallback($model);
+                    $turn--;
+                    continue;
+                }
+            } else {
+                $res = self::chatOllama($payload, $timeout, $interruptible);
+            }
 
             if (!empty($res['interrupted']) && $interruptions < 10) {
                 $interruptions++;
@@ -2737,7 +2846,11 @@ class ollamaAgent extends eqLogic {
                     if (in_array($fnName, ['ajouter_agenda', 'retenir', 'oublier_note'], true) || strpos($fnName, 'exec_cmd_') === 0) {
                         $actions[] = self::shortValue($toolResult, 200);
                     }
-                    $messages[] = ['role' => 'tool', 'tool_name' => $fnName, 'content' => $toolResult];
+                    $toolMsg = ['role' => 'tool', 'tool_name' => $fnName, 'content' => $toolResult];
+                    if (!empty($call['id'])) {
+                        $toolMsg['tool_call_id'] = (string)$call['id'];
+                    }
+                    $messages[] = $toolMsg;
                 }
                 if ($turn == $maxTurns - 1) {
                     $reply = 'Trop d\'appels d\'outils sans réponse finale (limite ' . $maxTurns . ').';
@@ -2759,14 +2872,14 @@ class ollamaAgent extends eqLogic {
         }
         if (!$isError && !empty($outputFields)) {
             $this->checkAndUpdateCmd('statut', 'Lecture des sorties...');
-            $data = $this->extractOutputs($outputFields, $prompt, $reply, $model, $timeout);
+            $data = $this->extractOutputs($outputFields, $prompt, $reply, $model, $timeout, $useClaude, $usedFallback);
             if (is_array($data)) {
                 $this->applyOutputs($outputFields, $data);
             }
         }
         $this->finishRequest($reply, $isError, $imageFile, $tStart, $context);
         // « Décharger juste après » : une seule fois, quand toute la demande est finie
-        if ($this->keepAlive() === 0) {
+        if ($usedFallback || (!$useClaude && $this->keepAlive() === 0)) {
             self::unloadModel($model);
         }
         // cet agent a pu faire sortir un modèle permanent (ex. vision) de la carte graphique : on le recharge

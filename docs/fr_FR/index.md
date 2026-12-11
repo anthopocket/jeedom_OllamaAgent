@@ -2,6 +2,30 @@
 
 Agent IA local (Ollama) pour Jeedom. Un scénario envoie une question avec la commande **Demande**. La réponse arrive dans **Réponse** et **Statut** passe à `Prêt`.
 
+## Claude + Ollama : qui fait quoi
+
+Chaque agent a un **Moteur IA** (onglet de l'agent) :
+
+- **Ollama (local)** : tout reste à la maison (par défaut).
+- **Claude** : l'agent répond avec Claude, via ton abonnement Claude Pro/Max.
+- **Auto** : Claude, sauf si la demande contient un mot sensible (liste dans la configuration du plugin) ou si l'agent ajoute les logs Jeedom au contexte.
+
+**Claude ne fait que répondre.** Il ne lit rien et n'agit sur rien dans Jeedom (aucun outil) : avant chaque demande, l'agent lui donne les infos — états des commandes cochées, plugins autorisés, repas (jour, semaine, courses, frigo, goûts, recettes), agenda des 14 prochains jours, notes et mémoire. Les actions restent à tes scénarios et à l'agent. La santé de Jeedom (IP, serveurs) n'est jamais envoyée.
+
+Restent **toujours sur Ollama**, quel que soit le choix : toute demande avec une image, les agents Vision et Surveillance. Les mots de passe, tokens et clés restent masqués (***) avant l'envoi.
+
+### Mise en route
+
+1. Configuration du plugin → **Dépendances → Relancer** : installe Claude Code dans le dossier du plugin (installateur officiel, sans Node.js).
+2. Lance `claude setup-token` sur un PC où Claude Code est installé (ou en SSH sur Jeedom, commande donnée dans la configuration), connecte-toi avec ton compte Claude, puis colle le jeton dans **Jeton Claude**.
+3. Choisis le **Modèle** (`sonnet` conseillé, `haiku` moins cher, `opus`), puis **Tester Claude**.
+
+Depuis le 15 juin 2026, l'usage de `claude -p` ne compte plus dans les limites de l'abonnement : il passe sur le crédit mensuel « Agent SDK » de l'abonnement (20 $ par mois pour Pro, décompté au tarif API). Le coût estimé de chaque réponse est écrit dans le log (debug).
+
+**Secours Ollama** : si Claude ne répond pas (internet, crédit épuisé, panne), la demande repart sur le modèle Ollama de l'agent, sur la carte graphique : si la vision est en cours on la laisse finir, puis on la décharge, le modèle de secours répond, il est déchargé et la vision est rechargée ; une nouvelle alerte vision passe toujours devant. La commande info **Moteur utilisé** indique Claude, Ollama ou Ollama (secours).
+
+Attention : avec Claude, tout ce que l'agent lui donne (commandes cochées, plugins, repas, agenda, notes, mémoire) part chez Anthropic.
+
 ## Garder la vision rapide
 
 Une carte graphique de 16 Go ne peut pas garder tous les modèles chargés en même temps.

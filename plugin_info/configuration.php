@@ -23,6 +23,47 @@ if (!isConnect('admin')) {
             <div class="col-lg-6" id="div_ollamaTestResult"></div>
         </div>
 
+        <legend><i class="fas fa-cloud"></i> {{Claude (abonnement Pro/Max, pour ce qui n'est pas sensible)}}</legend>
+        <div class="alert alert-info col-lg-offset-4 col-lg-6">{{1) Installe les dépendances du plugin (Claude Code). 2) Sur un PC avec Claude Code (ou en SSH sur Jeedom : sudo -u www-data HOME=/var/www/html/plugins/ollamaAgent/data/claude/home /var/www/html/plugins/ollamaAgent/data/claude/home/.local/bin/claude setup-token), lance « claude setup-token », connecte-toi avec ton compte Claude et colle ici le jeton obtenu. Claude ne fait que répondre : il ne lit rien et n'agit sur rien dans Jeedom, l'agent lui donne les infos.}}</div>
+        <div class="clearfix"></div>
+        <div class="form-group">
+            <label class="col-lg-4 control-label">{{Jeton Claude (setup-token)}}
+                <sup><i class="fas fa-question-circle tooltips" title="{{Jeton longue durée de ton abonnement (sk-ant-oat…). L'usage passe sur le crédit mensuel « Agent SDK » de l'abonnement.}}"></i></sup>
+            </label>
+            <div class="col-lg-4">
+                <input type="password" autocomplete="new-password" class="configKey form-control" id="in_claudeToken" data-l1key="claude_token" placeholder="sk-ant-oat01-..." />
+            </div>
+            <div class="col-lg-4">
+                <a class="btn btn-info" id="bt_testClaude"><i class="fas fa-vial"></i> {{Tester Claude}}</a>
+            </div>
+        </div>
+        <div class="form-group">
+            <label class="col-lg-4 control-label"></label>
+            <div class="col-lg-6" id="div_claudeTestResult"></div>
+        </div>
+        <div class="form-group">
+            <label class="col-lg-4 control-label">{{Modèle Claude}}</label>
+            <div class="col-lg-3">
+                <input class="configKey form-control" id="in_claudeModel" data-l1key="claude_model" placeholder="sonnet" />
+            </div>
+            <div class="col-lg-5 help-block">{{sonnet (conseillé), haiku (moins cher, plus rapide) ou opus.}}</div>
+        </div>
+        <div class="form-group">
+            <label class="col-lg-4 control-label">{{Secours Ollama}}</label>
+            <div class="col-lg-6">
+                <input type="checkbox" class="configKey" data-l1key="claude_fallback" checked />
+                <span class="help-block">{{Si Claude ne répond pas (pas d'internet, quota, panne), la demande repart sur le modèle Ollama de l'agent, sur la carte graphique : la vision en cours finit, est déchargée, puis rechargée juste après la réponse.}}</span>
+            </div>
+        </div>
+        <div class="form-group">
+            <label class="col-lg-4 control-label">{{Mots sensibles (mode Auto)}}
+                <sup><i class="fas fa-question-circle tooltips" title="{{Séparés par des virgules. En mode Auto, une demande qui contient l'un de ces mots reste sur Ollama. Les images, la vision et la surveillance restent toujours en local.}}"></i></sup>
+            </label>
+            <div class="col-lg-6">
+                <input class="configKey form-control" data-l1key="claude_sensitive_words" placeholder="alarme,caméra,camera,intrusion,présence,presence,absent,code,mot de passe,adresse,santé,médecin" />
+            </div>
+        </div>
+
         <legend><i class="fab fa-whatsapp"></i> {{Messagerie (jeeWhatsapp, Telegram…)}}</legend>
         <div class="form-group">
             <label class="col-lg-4 control-label">{{Répondre aux messages reçus}}</label>
@@ -257,6 +298,35 @@ domUtils(function() {
         });
     });
 
+    var btc = root.querySelector('#bt_testClaude');
+    if (btc) {
+        btc.addEventListener('click', function(e) {
+            e.preventDefault();
+            var out = root.querySelector('#div_claudeTestResult');
+            out.innerHTML = '<span class="label label-warning"><i class="fas fa-spinner fa-spin"></i> {{Test en cours...}}</span>';
+            var show = function(ok, text) {
+                var div = document.createElement('div');
+                div.className = 'alert ' + (ok ? 'alert-success' : 'alert-danger');
+                div.style.marginTop = '5px';
+                div.textContent = text;
+                out.empty();
+                out.appendChild(div);
+            };
+            domUtils.ajax({
+                type: 'POST',
+                url: 'plugins/ollamaAgent/core/ajax/ollamaAgent.ajax.php',
+                data: {action: 'testClaude', token: root.querySelector('#in_claudeToken').jeeValue(), model: root.querySelector('#in_claudeModel').jeeValue()},
+                dataType: 'json',
+                global: false,
+                error: function(request, status, error) {
+                    show(false, 'Erreur Ajax : ' + error);
+                },
+                success: function(data) {
+                    show(data.state == 'ok', data.result);
+                }
+            });
+        });
+    }
     var bt = root.querySelector('#bt_testOllama');
     if (bt) {
         bt.addEventListener('click', function(e) {

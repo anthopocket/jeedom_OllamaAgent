@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.7.0 (2026-12-11)
+- Nouveau moteur **Claude** à côté d'Ollama, avec l'abonnement Claude Pro/Max (Claude Code en mode `claude -p`, jeton `claude setup-token`), au choix par agent : Ollama, Claude ou Auto (Claude sauf mot sensible).
+- Claude ne fait que répondre : aucun outil, il ne lit rien et n'agit sur rien. L'agent lui donne les infos (commandes cochées, plugins autorisés, repas, agenda 14 jours, notes, mémoire).
+- Images, Vision et Surveillance toujours sur Ollama (local).
+- Secours : si Claude ne répond pas, la demande repart sur Ollama ; la vision en cours finit, est déchargée le temps du secours, puis rechargée.
+- Dépendances : installation de Claude Code dans le dossier du plugin (seulement utile si un agent utilise Claude). Configuration : jeton, modèle, mots sensibles, bouton « Tester Claude ». Nouvelle commande info « Moteur utilisé ».
+
 ## 2.6.0 (2026-11-28)
 - `lire_historique` donne de vraies statistiques : minimum et maximum avec leur heure, moyenne pondérée dans le temps, dernière valeur, tendance par heure, énergie en kWh pour une puissance en W, écart pour un compteur (kWh, m³).
 - Périodes au choix : `heures`, ou `du` / `au` (« hier », « début du mois », « il y a 3 jours », « 28/11 08:00 »…). Regroupement par heure, jour, semaine ou mois (moyenne, somme, min, max, ou écart d'index = consommation du jour).

@@ -48,6 +48,10 @@ try {
         ajax::success('Connexion réussie ! Modèles disponibles : <b>' . htmlspecialchars($modelsList) . '</b>');
     }
 
+    if (init('action') == 'testClaude') {
+        ajax::success(ollamaAgentClaude::test((string)init('token'), (string)init('model')));
+    }
+
     if (in_array(init('action'), ['getMemory', 'saveNotes', 'clearConversation'])) {
         $eqLogic = ollamaAgent::byId(init('id'));
         if (!is_object($eqLogic) || $eqLogic->getEqType_name() != 'ollamaAgent') {
