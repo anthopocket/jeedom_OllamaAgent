@@ -120,7 +120,7 @@ class ollamaAgent extends eqLogic {
                     log::add('ollamaAgent', 'info', '[askDirect] Réponse Claude (' . mb_strlen($content) . ' caractères)');
                     return $content;
                 }
-                if (!ollamaAgentClaude::fallbackToOllama()) {
+                if (!empty($res['stopped']) || !ollamaAgentClaude::fallbackToOllama()) {
                     return 'Erreur Claude : ' . $res['error'];
                 }
                 log::add('ollamaAgent', 'warning', '[askDirect] ' . $res['error'] . ' — secours Ollama (' . $model . ')');
@@ -221,19 +221,24 @@ class ollamaAgent extends eqLogic {
             }
             return strlen($chunk);
         });
-        if ($interruptible) {
-            // un agent prioritaire (vision) démarre : on coupe la connexion, Ollama arrête alors la génération
-            $lastCheck = 0.0;
-            curl_setopt($ch, CURLOPT_NOPROGRESS, false);
-            curl_setopt($ch, CURLOPT_PROGRESSFUNCTION, function () use (&$lastCheck) {
-                $now = microtime(true);
-                if ($now - $lastCheck < 0.25) {
-                    return 0;
-                }
-                $lastCheck = $now;
-                return self::priorityActive() ? 1 : 0;
-            });
-        }
+        // coupure de la connexion (Ollama arrête alors la génération) :
+        //  - bouton « Arrêter les demandes en cours » (toujours)
+        //  - un agent prioritaire (vision) démarre (demandes interruptibles seulement)
+        $lastCheck = 0.0;
+        $stopped = false;
+        curl_setopt($ch, CURLOPT_NOPROGRESS, false);
+        curl_setopt($ch, CURLOPT_PROGRESSFUNCTION, function () use (&$lastCheck, &$stopped, $interruptible, $t0) {
+            $now = microtime(true);
+            if ($now - $lastCheck < 0.25) {
+                return 0;
+            }
+            $lastCheck = $now;
+            if (self::stopRequested($t0)) {
+                $stopped = true;
+                return 1;
+            }
+            return ($interruptible && self::priorityActive()) ? 1 : 0;
+        });
         curl_exec($ch);
         $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $curlErrno = curl_errno($ch);
@@ -243,7 +248,13 @@ class ollamaAgent extends eqLogic {
             self::streamLine($state['buf'], $state);
         }
 
-        $res = ['ok' => false, 'data' => null, 'error' => '', 'http' => $httpCode, 'raw' => $state['raw'], 'interrupted' => false, 'timeout' => false];
+        $res = ['ok' => false, 'data' => null, 'error' => '', 'http' => $httpCode, 'raw' => $state['raw'], 'interrupted' => false, 'timeout' => false, 'stopped' => false];
+        if ($stopped) {
+            log::add('ollamaAgent', 'info', '[chatOllama] Demande arrêtée (bouton Arrêter)');
+            $res['stopped'] = true;
+            $res['error'] = 'Erreur : demande arrêtée (bouton Arrêter)';
+            return $res;
+        }
         if ($interruptible && $curlErrno == 42) {
             log::add('ollamaAgent', 'info', '[chatOllama] Demande interrompue : un agent prioritaire passe devant.');
             $res['interrupted'] = true;
@@ -2237,6 +2248,62 @@ class ollamaAgent extends eqLogic {
     }
 
     /** Un agent prioritaire est-il en train de travailler ? (marqueurs de plus de 5 min ignorés) */
+    /* Bouton « Arrêter les demandes en cours » : les demandes commencées avant l'appui s'arrêtent */
+    public static function stopFile() {
+        return self::tmpDir() . '/stop.flag';
+    }
+
+    public static function stopRequested($since) {
+        $f = self::stopFile();
+        if (!is_file($f)) {
+            return false;
+        }
+        return (float)trim((string)@file_get_contents($f)) >= (float)$since;
+    }
+
+    /** Arrête tout : demandes Ollama et Claude en cours (agents et autres plugins), modèles déchargés */
+    public static function stopAll() {
+        @file_put_contents(self::stopFile(), (string)microtime(true));
+        $killed = 0;
+        foreach (['plugins/ollamaAgent/core/php/worker.php', 'ollamaAgent/data/claude/home/.local'] as $pattern) {
+            $out = [];
+            exec('pgrep -f ' . escapeshellarg($pattern) . ' 2>/dev/null', $out);
+            foreach ($out as $pid) {
+                $pid = (int)$pid;
+                if ($pid > 1 && $pid != getmypid()) {
+                    if (function_exists('posix_kill')) {
+                        @posix_kill($pid, 9);
+                    } else {
+                        exec('kill -9 ' . $pid . ' 2>/dev/null');
+                    }
+                    $killed++;
+                }
+            }
+        }
+        foreach (glob(self::tmpDir() . '/priority_*.flag') ?: [] as $f) {
+            @unlink($f);
+        }
+        sleep(1); // laisse les demandes des autres plugins (repas…) voir l'arrêt et couper Ollama
+        $unloaded = self::unloadAll();
+        foreach (eqLogic::byType('ollamaAgent') as $eq) {
+            $eq->checkAndUpdateCmd('statut', 'Arrêté');
+        }
+        log::add('ollamaAgent', 'info', '[Arrêt] Bouton Arrêter : ' . $killed . ' processus arrêté(s), modèles déchargés : ' . (empty($unloaded) ? 'aucun' : implode(', ', $unloaded)));
+        return 'Demandes arrêtées (' . $killed . ' processus). Modèles déchargés : ' . (empty($unloaded) ? 'aucun' : implode(', ', $unloaded)) . '.';
+    }
+
+    /** Décharge tous les modèles chargés dans Ollama ; renvoie leurs noms */
+    public static function unloadAll() {
+        $loaded = self::loadedModels();
+        if (!is_array($loaded)) {
+            throw new Exception('Ollama injoignable');
+        }
+        foreach (array_keys($loaded) as $m) {
+            self::unloadModel($m);
+        }
+        return array_keys($loaded);
+    }
+
     public static function priorityActive() {
         foreach (glob(self::tmpDir() . '/priority_*.flag') ?: [] as $f) {
             $mt = @filemtime($f);

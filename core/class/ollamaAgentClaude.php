@@ -212,6 +212,7 @@ class ollamaAgentClaude {
         $stdout = '';
         $stderr = '';
         $timedOut = false;
+        $stopped = false;
         while (true) {
             $r = [$pipes[1], $pipes[2]];
             $w = null;
@@ -232,6 +233,11 @@ class ollamaAgentClaude {
                 $stderr .= (string)stream_get_contents($pipes[2]);
                 break;
             }
+            if (ollamaAgent::stopRequested($t0)) {
+                $stopped = true;
+                proc_terminate($proc, 9);
+                break;
+            }
             if (microtime(true) - $t0 > max(30, (int)$timeout)) {
                 $timedOut = true;
                 proc_terminate($proc, 2);
@@ -247,6 +253,11 @@ class ollamaAgentClaude {
         @unlink($sysFile);
         $out['seconds'] = round(microtime(true) - $t0, 1);
 
+        if ($stopped) {
+            $out['error'] = 'demande arrêtée (bouton Arrêter)';
+            $out['stopped'] = true;
+            return $out;
+        }
         if ($timedOut) {
             $out['error'] = 'Claude n\'a pas répondu en ' . (int)$timeout . ' s';
             return $out;
@@ -289,6 +300,7 @@ class ollamaAgentClaude {
         if (!$r['ok']) {
             $res['error'] = $r['error'];
             $res['timeout'] = strpos($r['error'], 'pas répondu') !== false;
+            $res['stopped'] = !empty($r['stopped']);
             log::add('ollamaAgent', 'error', '[Claude] ' . $r['error']);
             return $res;
         }
@@ -385,7 +397,7 @@ class ollamaAgentClaude {
 
     /** Toute erreur de Claude permet le secours Ollama */
     public static function isFallbackError($res) {
-        return empty($res['ok']);
+        return empty($res['ok']) && empty($res['stopped']);
     }
 
     /** Bouton « Tester Claude » de la configuration */

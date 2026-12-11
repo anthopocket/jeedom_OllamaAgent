@@ -48,6 +48,15 @@ try {
         ajax::success('Connexion réussie ! Modèles disponibles : <b>' . htmlspecialchars($modelsList) . '</b>');
     }
 
+    if (init('action') == 'stopAll') {
+        ajax::success(ollamaAgent::stopAll());
+    }
+
+    if (init('action') == 'unloadAll') {
+        $m = ollamaAgent::unloadAll();
+        ajax::success('Modèles déchargés : ' . (empty($m) ? 'aucun (rien n\'était chargé)' : implode(', ', $m)) . '.');
+    }
+
     if (init('action') == 'claudeLoginStart') {
         ajax::success(['url' => ollamaAgentClaude::loginStart()]);
     }

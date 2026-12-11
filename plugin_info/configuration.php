@@ -22,6 +22,16 @@ if (!isConnect('admin')) {
             <label class="col-lg-4 control-label"></label>
             <div class="col-lg-6" id="div_ollamaTestResult"></div>
         </div>
+        <div class="form-group">
+            <label class="col-lg-4 control-label">{{Arrêt}}
+                <sup><i class="fas fa-question-circle tooltips" title="{{Arrêter : coupe toutes les demandes en cours (agents, plugin repas…), Ollama et Claude, puis décharge les modèles. Décharger : libère la carte graphique sans arrêter les demandes.}}"></i></sup>
+            </label>
+            <div class="col-lg-6">
+                <a class="btn btn-danger" id="bt_stopAll"><i class="fas fa-stop"></i> {{Arrêter les demandes en cours}}</a>
+                <a class="btn btn-warning" id="bt_unloadAll"><i class="fas fa-eject"></i> {{Décharger les modèles}}</a>
+                <div id="div_stopResult" style="margin-top:5px;"></div>
+            </div>
+        </div>
 
         <legend><i class="fas fa-cloud"></i> {{Claude (abonnement Pro/Max, pour ce qui n'est pas sensible)}}</legend>
         <div class="alert alert-info col-lg-offset-4 col-lg-6">{{1) Installe les dépendances du plugin (Claude Code). 2) Clique sur « Connecter mon abonnement Claude », connecte-toi avec ton compte, puis colle ici le code affiché : le jeton est enregistré tout seul. Claude ne fait que répondre : il ne lit rien et n'agit sur rien dans Jeedom, l'agent lui donne les infos.}}</div>
@@ -370,6 +380,45 @@ domUtils(function() {
                 sp.textContent = '{{Abonnement Claude connecté, jeton enregistré}} (' + r.masked + ')';
                 msg.appendChild(sp);
             });
+        });
+    }
+    var stopAction = function(action, label) {
+        var out = root.querySelector('#div_stopResult');
+        out.innerHTML = '<span class="label label-warning"><i class="fas fa-spinner fa-spin"></i> ' + label + '</span>';
+        domUtils.ajax({
+            type: 'POST',
+            url: 'plugins/ollamaAgent/core/ajax/ollamaAgent.ajax.php',
+            data: {action: action},
+            dataType: 'json',
+            global: false,
+            error: function(request, status, error) {
+                out.innerHTML = '';
+                var d = document.createElement('div');
+                d.className = 'alert alert-danger';
+                d.textContent = 'Erreur Ajax : ' + error;
+                out.appendChild(d);
+            },
+            success: function(data) {
+                out.innerHTML = '';
+                var d = document.createElement('div');
+                d.className = 'alert ' + (data.state == 'ok' ? 'alert-success' : 'alert-danger');
+                d.textContent = data.result;
+                out.appendChild(d);
+            }
+        });
+    };
+    var bts = root.querySelector('#bt_stopAll');
+    if (bts) {
+        bts.addEventListener('click', function(e) {
+            e.preventDefault();
+            stopAction('stopAll', '{{Arrêt en cours…}}');
+        });
+    }
+    var btu = root.querySelector('#bt_unloadAll');
+    if (btu) {
+        btu.addEventListener('click', function(e) {
+            e.preventDefault();
+            stopAction('unloadAll', '{{Déchargement…}}');
         });
     }
     var btc = root.querySelector('#bt_testClaude');

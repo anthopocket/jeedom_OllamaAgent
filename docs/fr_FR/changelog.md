@@ -4,6 +4,7 @@
 - Nouveau moteur **Claude** à côté d'Ollama, avec l'abonnement Claude Pro/Max (Claude Code en mode `claude -p`, jeton `claude setup-token`), au choix par agent : Ollama, Claude ou Auto (Claude sauf mot sensible).
 - Claude ne fait que répondre : aucun outil, il ne lit rien et n'agit sur rien. L'agent lui donne les infos (commandes cochées, plugins autorisés, repas, agenda 14 jours, notes, mémoire).
 - Images, Vision et Surveillance toujours sur Ollama (local).
+- Configuration, partie Ollama : boutons « Arrêter les demandes en cours » (coupe toutes les demandes Ollama et Claude, y compris celles du plugin repas, sans secours, puis décharge les modèles) et « Décharger les modèles » (libère la carte graphique).
 - Appels des autres plugins (`askDirect`, ex. plugin repas) : avec l'option `agent` (ID de l'agent), le Moteur IA de cet agent est respecté (Claude, Auto ou Ollama, avec secours).
 - Secours : si Claude ne répond pas, la demande repart sur Ollama ; la vision en cours finit, est déchargée le temps du secours, puis rechargée.
 - Dépendances : installation de Claude Code dans le dossier du plugin (en www-data, l'installateur refuse root) (seulement utile si un agent utilise Claude). Configuration : bouton « Connecter mon abonnement Claude » (lien de connexion, on colle le code, le jeton s'enregistre tout seul), modèle, mots sensibles, bouton « Tester Claude ». Nouvelle commande info « Moteur utilisé ».
