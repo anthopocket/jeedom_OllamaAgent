@@ -1,6 +1,8 @@
 # Changelog
 
 ## 2.7.0 (2026-12-11)
+- Commandes adaptées au type d'agent : boutons prêts à l'emploi (Repas : Menu du jour, Liste de courses, Idée pour ce soir ; Énergie : Conseil du jour, Bilan d'hier ; Agenda : Ma semaine), question modifiable dans l'agent. Vision : plus de Moteur utilisé, Nouvelle conversation ni Mémoire ; Surveillance : plus de Moteur utilisé.
+- Demande : l'image peut venir de l'option « files » (comme pour WhatsApp, utilisé par le scénario Sonnette) ; un titre qui n'est pas une image (ex. « Sonnette ») est ignoré au lieu de faire échouer l'analyse.
 - Agent repas : le régime et le plan diététique sont lus à chaque demande dans le plugin repas (jamais recopiés) : dans les infos données à Claude et avec le nouvel outil `repas_regime` pour Ollama. Les demandes du plugin repas lui-même ne les reçoivent pas en double.
 - Le plugin s'appelle désormais **Majord'IA** (seul le nom affiché change : l'identifiant reste ollamaAgent, rien à refaire).
 - Nouveau moteur **Claude** à côté d'Ollama, avec l'abonnement Claude Pro/Max (Claude Code en mode `claude -p`, jeton `claude setup-token`), au choix par agent : Ollama, Claude ou Auto (Claude sauf mot sensible).

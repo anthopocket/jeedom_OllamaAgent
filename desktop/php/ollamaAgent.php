@@ -132,6 +132,20 @@ $eqLogics = eqLogic::byType($plugin->getId());
                             </div>
                             <div class="alert alert-info col-sm-offset-3 col-sm-8">{{La réponse doit commencer par INTRUSION, RAS ou DOUTE (voir le prompt). Le plugin remplit les commandes Verdict, Intrusion, Fausse alarme et Description. Mémoire coupée, agent prioritaire et modèle toujours chargé d'office.}}</div>
                         </div>
+                        <?php foreach (ollamaAgent::TYPE_PRESETS as $ptype => $plist) { ?>
+                        <div class="typeOnly" data-types="<?php echo $ptype; ?>">
+                            <legend><i class="fas fa-hand-pointer"></i> {{Boutons prêts à l'emploi}}</legend>
+                            <div class="col-sm-offset-3 col-sm-8 help-block">{{Chaque bouton est une commande action de l'agent qui pose cette question ; la réponse arrive dans « Réponse ». Vide = question par défaut.}}</div>
+                            <?php foreach ($plist as $plid => $pdef) { ?>
+                            <div class="form-group">
+                                <label class="col-sm-3 control-label"><?php echo htmlspecialchars($pdef[0]); ?></label>
+                                <div class="col-sm-6">
+                                    <input type="text" class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="<?php echo $plid; ?>" placeholder="<?php echo htmlspecialchars($pdef[1]); ?>" />
+                                </div>
+                            </div>
+                            <?php } ?>
+                        </div>
+                        <?php } ?>
                         <legend><i class="fas fa-sliders-h"></i> {{Paramètres Ollama (style Home Assistant)}}</legend>
                         <div class="form-group">
                             <label class="col-sm-3 control-label">{{Modèle Ollama}}</label>

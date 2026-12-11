@@ -48,6 +48,37 @@ class ollamaAgent extends eqLogic {
         'vision' => [],
     ];
 
+    /* Boutons prêts à l'emploi par type d'agent : logicalId => [nom, question par défaut] (question modifiable dans l'agent) */
+    const TYPE_PRESETS = [
+        'repas' => [
+            'preset_menu_jour' => ['Menu du jour', 'Quel est le menu d\'aujourd\'hui (midi et soir), avec les calories de la journée ?'],
+            'preset_courses' => ['Liste de courses', 'Donne la liste de courses de la semaine, rangée par rayon, seulement ce qu\'il reste à acheter.'],
+            'preset_ce_soir' => ['Idée pour ce soir', 'Propose une idée pour ce soir avec ce qu\'il reste au frigo, en respectant le régime et le plan.'],
+        ],
+        'energie' => [
+            'preset_conseil' => ['Conseil du jour', 'Donne un conseil court pour l\'énergie aujourd\'hui : production solaire prévue, batterie, quand lancer les machines.'],
+            'preset_bilan_hier' => ['Bilan d\'hier', 'Fais un bilan court de l\'énergie d\'hier : production, consommation, achat au réseau, batterie.'],
+        ],
+        'agenda' => [
+            'preset_semaine' => ['Ma semaine', 'Qu\'est-ce qui est prévu dans l\'agenda cette semaine ?'],
+        ],
+    ];
+
+    /** Commandes inutiles selon le type d'agent (retirées à la sauvegarde) */
+    const TYPE_NO_CMDS = [
+        'vision' => ['moteur', 'nouvelle_conversation', 'memoire_echanges'],
+        'surveillance' => ['moteur'],
+    ];
+
+    public function presetQuestion($lid) {
+        $def = self::TYPE_PRESETS[$this->agentType()][$lid] ?? null;
+        if ($def === null) {
+            return '';
+        }
+        $q = trim((string)$this->getConfiguration($lid, ''));
+        return $q !== '' ? $q : $def[1];
+    }
+
     const CAT_LABELS = [
         'zigbee' => 'Zigbee',
         'zwave' => 'Z-Wave',
@@ -1954,7 +1985,10 @@ class ollamaAgent extends eqLogic {
             $rep->save();
         }
         $this->ensureCmd('statut', 'Statut', 'info', 'string');
-        $this->ensureCmd('moteur', 'Moteur utilisé', 'info', 'string', 0);
+        $noCmds = self::TYPE_NO_CMDS[$this->agentType()] ?? [];
+        if (!in_array('moteur', $noCmds, true)) {
+            $this->ensureCmd('moteur', 'Moteur utilisé', 'info', 'string', 0);
+        }
         $duree = $this->ensureCmd('duree', 'Durée dernière réponse', 'info', 'numeric', 0);
         if ($duree->getUnite() != 's') {
             $duree->setUnite('s');
@@ -2019,8 +2053,28 @@ class ollamaAgent extends eqLogic {
                 }
             }
         }
-        $this->ensureCmd('nouvelle_conversation', 'Nouvelle conversation', 'action', 'other');
-        $this->ensureCmd('memoire_echanges', 'Mémoire - échanges', 'info', 'numeric', 0);
+        if (!in_array('nouvelle_conversation', $noCmds, true)) {
+            $this->ensureCmd('nouvelle_conversation', 'Nouvelle conversation', 'action', 'other');
+        }
+        if (!in_array('memoire_echanges', $noCmds, true)) {
+            $this->ensureCmd('memoire_echanges', 'Mémoire - échanges', 'info', 'numeric', 0);
+        }
+        foreach ($noCmds as $lid) {
+            $c = $this->getCmd(null, $lid);
+            if (is_object($c)) {
+                $c->remove();
+            }
+        }
+        // boutons prêts à l'emploi du type ; ceux d'un autre type sont retirés
+        $presets = self::TYPE_PRESETS[$this->agentType()] ?? [];
+        foreach ($presets as $lid => $def) {
+            $this->ensureCmd($lid, $def[0], 'action', 'other');
+        }
+        foreach ($this->getCmd('action') as $c) {
+            if (strpos($c->getLogicalId(), 'preset_') === 0 && !isset($presets[$c->getLogicalId()])) {
+                $c->remove();
+            }
+        }
         $demande = $this->getCmd(null, 'demande');
         if (!is_object($demande)) {
             $demande = $this->ensureCmd('demande', 'Demande', 'action', 'message');
@@ -3036,7 +3090,24 @@ class ollamaAgentCmd extends cmd {
         switch ($this->getLogicalId()) {
             case 'demande':
                 $prompt = $_options['message'] ?? '';
-                $imagePath = $_options['title'] ?? '';
+                // image : option « files » (scénarios, comme pour WhatsApp), sinon le titre s'il ressemble à une image
+                $imagePath = '';
+                $files = $_options['files'] ?? [];
+                if (is_string($files)) {
+                    $files = [$files];
+                }
+                foreach ((array)$files as $f) {
+                    if (trim((string)$f) !== '') {
+                        $imagePath = trim((string)$f);
+                        break;
+                    }
+                }
+                $title = trim((string)($_options['title'] ?? ''));
+                if ($imagePath === '' && $title !== '' && preg_match('~^(https?://|/|#.+#$)|\.(jpe?g|png|webp|gif)$~i', $title)) {
+                    $imagePath = $title;
+                } elseif ($title !== '' && $imagePath === '') {
+                    log::add('ollamaAgent', 'debug', '[ollamaAgentCmd::execute] Titre « ' . $title . ' » ignoré (ce n\'est pas une image)');
+                }
                 if (empty($prompt) && empty($imagePath)) {
                     log::add('ollamaAgent', 'warning', '[ollamaAgentCmd::execute] Demande vide ignorée.');
                     return;
@@ -3054,6 +3125,14 @@ class ollamaAgentCmd extends cmd {
                 break;
             case 'nouvelle_conversation':
                 $eqLogic->clearHistory();
+                break;
+            default:
+                if (strpos($this->getLogicalId(), 'preset_') === 0) {
+                    $q = $eqLogic->presetQuestion($this->getLogicalId());
+                    if ($q !== '') {
+                        $eqLogic->triggerAsyncRequest($q);
+                    }
+                }
                 break;
             case 'rafraichir_sante':
                 ollamaAgent::refreshHealth();
