@@ -2284,7 +2284,11 @@ class ollamaAgent extends eqLogic {
             @unlink($f);
         }
         sleep(1); // laisse les demandes des autres plugins (repas…) voir l'arrêt et couper Ollama
-        $unloaded = self::unloadAll();
+        try {
+            $unloaded = self::unloadAll();
+        } catch (Exception $e) {
+            $unloaded = ['(Ollama injoignable)'];
+        }
         foreach (eqLogic::byType('ollamaAgent') as $eq) {
             $eq->checkAndUpdateCmd('statut', 'Arrêté');
         }
