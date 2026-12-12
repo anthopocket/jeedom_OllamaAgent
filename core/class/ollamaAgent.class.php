@@ -26,6 +26,7 @@ require_once dirname(__FILE__) . '/agent/ollamaAgentEnergyLearn.php';
 require_once dirname(__FILE__) . '/agent/ollamaAgentSetup.php';
 require_once dirname(__FILE__) . '/agent/ollamaAgentRealtime.php';
 require_once dirname(__FILE__) . '/agent/ollamaAgentDevices.php';
+require_once dirname(__FILE__) . '/agent/ollamaAgentAdvice.php';
 
 class ollamaAgent extends eqLogic {
 
@@ -50,6 +51,7 @@ class ollamaAgent extends eqLogic {
     use ollamaAgentSetup;
     use ollamaAgentRealtime;
     use ollamaAgentDevices;
+    use ollamaAgentAdvice;
 
     /* ---------- Constantes ---------- */
 
@@ -604,6 +606,11 @@ class ollamaAgent extends eqLogic {
                     $eq->triggerAsyncRequest($sch['prompt'], '', null, ['source' => 'schedule']);
                 }
             }
+            try {
+                $eq->adviceTick();
+            } catch (Throwable $e) {
+                log::add('ollamaAgent', 'warning', '[Conseil] ' . $e->getMessage());
+            }
         }
         try {
             self::runDueQuestions();
@@ -657,6 +664,10 @@ class ollamaAgentCmd extends cmd {
                 $eqLogic->clearHistory();
                 break;
             default:
+                if ($this->getLogicalId() === 'preset_conseil' && $eqLogic->agentType() == 'energie') {
+                    $eqLogic->adviceRequest('preset');
+                    break;
+                }
                 if (strpos($this->getLogicalId(), 'preset_') === 0) {
                     $q = $eqLogic->presetQuestion($this->getLogicalId());
                     if ($q !== '') {

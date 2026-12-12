@@ -129,6 +129,19 @@ check('mode piloter : PAC remise en marche', count($soff->executed) == 1);
 foreach (['en_th_temp' => tag($tc), 'en_th_ext' => tag($ec), 'en_th_pmax' => 2000] as $k => $v) { $c->setConfiguration($k, $v); }
 check('maison apprise avec la seule carte Chauffage (marche = state 0)', strpos($c->learnHouse(), 'marche/arrêt') !== false && abs($c->thermalModel()['k'] - 0.05) < 0.01);
 
+echo "Conseil IA (dossier)\n";
+$c->setConfiguration('en_follow', tag($st) . "\n" . tag($tc) . "\n" . tag($pres));
+$dos = $c->adviceDossier();
+check('dossier : prévision, habitudes, historiques', strpos($dos, 'PRÉVISION') !== false && strpos($dos, 'HABITUDES') !== false && strpos($dos, 'HISTORIQUES') !== false, mb_substr($dos, 0, 300));
+check('historique résumé par heure (semaine / week-end) et hier', strpos($dos, 'moyenne par heure en semaine') !== false && strpos($dos, 'hier :') !== false, $dos);
+check('sens de l\'état PAC expliqué à l\'IA', strpos($dos, '0 = chauffage en marche, 1 = chauffage arrêté') !== false);
+check('commande sans historique signalée', strpos($dos, 'pas d\'historique') !== false);
+check('habitude repérée sur l\'état de la PAC', (bool)preg_grep('/state\] passe à 0 \(chauffage en marche\) vers 6h00/', $c->habitFacts()), json_encode($c->habitFacts(), JSON_UNESCAPED_UNICODE));
+check('consigne : propose, n\'invente pas, confort d\'abord', strpos(ollamaAgent::adviceInstruction(), 'n\'en invente pas') !== false && strpos(ollamaAgent::adviceInstruction(), 'confort') !== false);
+$c->setConfiguration('en_advice_time', date('H:i', time() + 3600));
+$c->adviceTick();
+check('conseil du matin : pas avant l\'heure', config::byKey('en_advice_date_' . $c->getId(), 'ollamaAgent', '') === '');
+
 echo "Majordome version simple\n";
 $mj = new ollamaAgent(); $mj->setEqType_name('ollamaAgent')->setName('Majordome 2')->setIsEnable(1);
 foreach (['agent_type' => 'majordome', 'hm_depart_lights' => 1, 'hm_alarm_lights' => 1] as $k => $v) { $mj->setConfiguration($k, $v); }

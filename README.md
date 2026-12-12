@@ -11,7 +11,7 @@ Le majordome IA de la maison pour Jeedom : Ollama en local et Claude avec l'abon
   - `ollamaAgentContext` : lecture de Jeedom pour l'IA, dossier donné à Claude ;
   - `ollamaAgentMemory`, `ollamaAgentAgenda`, `ollamaAgentOutputs`, `ollamaAgentVision`, `ollamaAgentHealth` ;
   - `ollamaAgentControl` : priorité de la vision, bouton Arrêter ; `ollamaAgentReliability` : l'agent se surveille ;
-  - `ollamaAgentEnergy` : calculs énergie, briques voiture et machines ; `ollamaAgentEnergyRules` : variables, commandes info, règles écrites par l'utilisateur, propositions de l'IA ; `ollamaAgentEnergyLearn` : apprentissage de la maison et des habitudes ; `ollamaAgentSetup` : « Trouver mes commandes », règles types ; `ollamaAgentRealtime` : démon temps réel (écoute, regroupement, verrou) ; `ollamaAgentDevices` : cartes appareils → règles en phrases, mode Observe / Pilote.
+  - `ollamaAgentEnergy` : calculs énergie, briques voiture et machines ; `ollamaAgentEnergyRules` : variables, commandes info, règles écrites par l'utilisateur, propositions de l'IA ; `ollamaAgentEnergyLearn` : apprentissage de la maison et des habitudes ; `ollamaAgentSetup` : « Trouver mes commandes », règles types ; `ollamaAgentRealtime` : démon temps réel (écoute, regroupement, verrou) ; `ollamaAgentDevices` : cartes appareils → règles en phrases, mode Observe / Pilote ; `ollamaAgentAdvice` : dossier (historiques, habitudes, prévision) et conseil IA.
 - `core/php/daemon.php` : démon temps réel (event::changes).
 - `core/class/ollamaAgentLearn.php` : calculs d'apprentissage (modèle de la maison, habitudes), purs.
 - `core/class/ollamaAgentRules.php` : moteur des règles « SI … ALORS … SINON … » (lecture et calcul purs, sans eval).

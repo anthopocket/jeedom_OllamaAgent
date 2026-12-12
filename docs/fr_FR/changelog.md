@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.19.0 (2026-12-12)
+- **Agent Énergie : conseil IA** (le pilotage passe en option) :
+  - **Ce que l'IA doit suivre** : une liste de commandes ; l'agent résume leur historique sur 14 jours (moyenne par heure en semaine et le week-end, hier heure par heure, 7 derniers jours) et repère les habitudes ;
+  - **Conseil de l'IA** chaque matin à l'heure choisie (et « Conseil du jour », un message à l'agent ou le bouton) : avec la prévision calculée, l'IA propose les décisions de la journée ; l'agent ne pilote rien ;
+  - **Voir ce que l'agent envoie à l'IA** : le dossier complet, lisible ;
+  - le pilotage (appareils, règles, mode) reste disponible en cochant « Piloter les appareils ».
+
 ## 2.18.0 (2026-12-12)
 - **Agent Énergie et Majordome en version simple** :
   - **Mes appareils** : des cartes avec quelques réglages (chauffage marche/arrêt, chauffe-eau, voiture, machines hOn, piscine, message de la nuit ; pour le Majordome : lumières au départ, à l'armement de l'alarme, lumière au retour). L'agent écrit lui-même les règles ;

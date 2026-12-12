@@ -359,6 +359,9 @@ trait ollamaAgentEnergyRules {
         $this->setEnergyRules($rules);
         $this->setConfiguration('en_rules_init', 1);
         $this->setConfiguration('en_rules_v2', 1);
+        if (trim((string)$this->getConfiguration('en_advice_time', '')) === '') {
+            $this->setConfiguration('en_advice_time', '07:00');
+        }
     }
 
     /** Premières règles du Majordome : départs, retours, alarme (exemples désactivés) */

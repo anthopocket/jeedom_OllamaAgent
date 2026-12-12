@@ -77,7 +77,15 @@ Coche « Agent prioritaire » sur l'agent Vision. Quand il démarre :
 
 Une demande envoyée à un autre agent pendant que la vision travaille attend sa fin (statut « En attente (agent prioritaire) »).
 
-## Pilotage énergie (agent Énergie)
+## Agent Énergie : le conseil de l'IA
+
+1. **L'essentiel** : Solcast, batterie, réseau, conso, capacité, présence (« Trouver mes commandes »).
+2. **Ce que l'IA doit suivre** : tes commandes importantes (elles doivent être **historisées**). L'agent résume 14 jours d'historique et repère tes habitudes.
+3. **Conseil de l'IA** : chaque matin à l'heure choisie, l'IA propose les décisions de la journée (machines, chauffe-eau, chauffage, voiture, ce qu'il vaut mieux éviter), à partir de la prévision calculée par l'agent. Aussi avec « Conseil du jour », un message à l'agent ou le bouton. **« Voir ce que l'agent envoie à l'IA »** montre le dossier. L'agent ne pilote rien : tu décides.
+
+Pour que l'agent agisse lui-même plus tard : coche **Piloter les appareils** (ci-dessous).
+
+## Pilotage énergie (option « Piloter les appareils »)
 
 **Pour démarrer** : 1. *L'essentiel* → **Trouver mes commandes**, vérifie ; 2. *Mes appareils* → coche et remplis chaque carte (chauffage, chauffe-eau, voiture, machines, piscine) ; sauvegarde ; 3. *Ce que fait l'agent* → tes règles en phrases et **Que ferais-tu maintenant ?** ; 4. *Mode* → **Observe** quelques jours (le journal `ollamaAgent_journal` dit ce qu'il aurait fait), puis **Pilote**. Tout ce qui suit (variables, règles libres, apprentissage) est dans *Réglages avancés* : utile seulement pour aller plus loin.
 

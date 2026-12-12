@@ -455,7 +455,37 @@ $eqLogics = eqLogic::byType($plugin->getId());
                                 </div>
                             </div>
                         </div>
-                        <legend><i class="fas fa-plug"></i> {{2. Mes appareils}}</legend>
+                        <div class="typeOnly" data-types="energie">
+                        <legend><i class="fas fa-history"></i> {{2. Ce que l'IA doit suivre}}</legend>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Commandes suivies}}
+                                <sup><i class="fas fa-question-circle tooltips" title="{{Batterie, réseau, conso, PAC, températures, présence, chauffe-eau, voiture… L'agent résume leur historique sur 14 jours (elles doivent être historisées) et repère tes habitudes. « Trouver mes commandes » remplit la liste.}}"></i></sup>
+                            </label>
+                            <div class="col-sm-6">
+                                <div class="input-group">
+                                    <textarea class="eqLogicAttr form-control" rows="6" data-l1key="configuration" data-l2key="en_follow"></textarea>
+                                    <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_follow" data-type="info" data-mode="append"><i class="fas fa-plus"></i></a></span>
+                                </div>
+                            </div>
+                        </div>
+                        <legend><i class="fas fa-lightbulb"></i> {{3. Conseil de l'IA}}</legend>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Chaque matin à}}
+                                <sup><i class="fas fa-question-circle tooltips" title="{{L'IA propose les décisions de la journée (machines, chauffe-eau, chauffage, voiture…), envoyées par la commande de notification de l'agent. Vide = seulement quand tu demandes (« Conseil du jour » ou un message à l'agent).}}"></i></sup>
+                            </label>
+                            <div class="col-sm-2"><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_advice_time" placeholder="07:00" /></div>
+                            <div class="col-sm-5">
+                                <a id="bt_enAdvice" class="btn btn-primary btn-sm"><i class="fas fa-lightbulb"></i> {{Demander un conseil maintenant}}</a>
+                                <a id="bt_enDossier" class="btn btn-default btn-sm"><i class="fas fa-folder-open"></i> {{Voir ce que l'agent envoie à l'IA}}</a>
+                            </div>
+                        </div>
+                        <div class="col-sm-offset-1 col-sm-10"><pre id="pre_enDossier" style="display:none;white-space:pre-wrap;max-height:400px;overflow:auto"></pre>
+                            <div class="help-block">{{L'agent ne pilote rien : il prépare le dossier (prévision, habitudes, historiques), l'IA propose, tu décides. La réponse arrive dans la commande Réponse et par la notification de l'agent.}}</div>
+                        </div>
+                        <div class="form-group"><div class="col-sm-offset-1 col-sm-10"><label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr oaHasCb" data-l1key="configuration" data-l2key="en_has_pilot" /> <b>{{Piloter les appareils}}</b> {{(plus tard : l'agent agit lui-même)}}</label></div></div>
+                        </div>
+                        <div class="oaPilot">
+                        <legend><i class="fas fa-plug"></i> {{Mes appareils}}</legend>
                         <div class="col-sm-offset-1 col-sm-10">
                         <div class="panel panel-default typeOnly" data-types="energie" style="margin-bottom:10px">
                             <div class="panel-heading"><label style="margin:0;cursor:pointer"><input type="checkbox" class="eqLogicAttr oaHasCb" data-l1key="configuration" data-l2key="en_has_heat" /> <i class="fas fa-fire"></i> {{Chauffage (marche / arrêt)}}</label></div>
@@ -745,12 +775,12 @@ $eqLogics = eqLogic::byType($plugin->getId());
                         </div>
                         </div>
                         <div class="form-group typeOnly" data-types="energie"><div class="col-sm-offset-1 col-sm-10"><label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="en_night_msg" checked /> {{🌙 Me prévenir à 18h si la batterie ne tiendra pas la nuit}}</label></div></div>
-                        <legend><i class="fas fa-eye"></i> {{3. Ce que fait l'agent}} <a id="bt_enPreview" class="btn btn-primary btn-xs pull-right"><i class="fas fa-question-circle"></i> {{Que ferais-tu maintenant ?}}</a></legend>
+                        <legend><i class="fas fa-eye"></i> {{Ce que fait l'agent}} <a id="bt_enPreview" class="btn btn-primary btn-xs pull-right"><i class="fas fa-question-circle"></i> {{Que ferais-tu maintenant ?}}</a></legend>
                         <div class="col-sm-offset-1 col-sm-10">
                             <div class="help-block">{{Les règles écrites à partir de tes appareils, en phrases. Sauvegarde, puis « Que ferais-tu maintenant ? » montre ce que chacune ferait à l'instant.}}</div>
                             <div id="div_enPreview"></div>
                         </div>
-                        <legend><i class="fas fa-play-circle"></i> {{4. Mode}}</legend>
+                        <legend><i class="fas fa-play-circle"></i> {{Mode}}</legend>
                         <div class="form-group">
                             <label class="col-sm-3 control-label">{{L'agent}}</label>
                             <div class="col-sm-6">
@@ -934,6 +964,7 @@ $eqLogics = eqLogic::byType($plugin->getId());
                             <div class="help-block">{{Chaque nuit, l'agent cherche ce que tu refais (à la même heure, ou en partant / en rentrant), selon les seuils ci-dessus. Rien n'est appliqué : « Ajouter » met la règle dans la liste ci-dessus (à sauvegarder), « Ignorer » ne la proposera plus.}}</div>
                             <div id="div_enHabits"></div>
                             <a id="bt_enHabitsNow" class="btn btn-default btn-sm"><i class="fas fa-search"></i> {{Chercher maintenant}}</a>
+                        </div>
                         </div>
                         </div>
                         <div class="col-sm-offset-3 col-sm-8 help-block">{{Chaque action passe le verrou de sûreté (alarme, caméras, portes… jamais). Décisions dans le log ollamaAgent_journal et la commande Dernière décision. Pour le point de la journée, demande-le à l'agent (« comment va se passer la journée ? »).}}</div>

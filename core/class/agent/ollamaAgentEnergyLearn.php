@@ -286,7 +286,7 @@ trait ollamaAgentEnergyLearn {
             $moves = ollamaAgentLearn::transitions($bin);
         }
 
-        foreach ($this->cmdList('en_hab_cmds') as $info) {
+        foreach (trim((string)$this->getConfiguration('en_hab_cmds', '')) !== '' ? $this->cmdList('en_hab_cmds') : $this->cmdList('en_follow') as $info) {
             if ($info->getType() != 'info') {
                 continue;
             }

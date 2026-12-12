@@ -239,7 +239,7 @@ trait ollamaAgentContext {
         }
         if ($this->hasFeature('energy')) {
             try {
-                $add('ÉNERGIE : PRÉVISION CALCULÉE', $this->energyText());
+                $add($this->agentType() == 'energie' ? 'ÉNERGIE : DOSSIER DE L\'AGENT (prévision, habitudes, historiques)' : 'ÉNERGIE : PRÉVISION CALCULÉE', $this->agentType() == 'energie' ? $this->adviceDossier() : $this->energyText());
             } catch (Throwable $e) {
                 log::add('ollamaAgent', 'warning', '[Énergie] ' . $e->getMessage());
             }

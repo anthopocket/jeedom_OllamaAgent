@@ -98,6 +98,9 @@ trait ollamaAgentTools {
         if ($this->hasFeature('energy')) {
             $tools[] = self::tool('energie_prevision', 'Prévision énergie calculée par le plugin : production solaire prévue, batterie pleine à quelle heure, point bas cette nuit, achat et surplus, heures de soleil, règles actives, dernières décisions du pilotage. À lire avant de parler de la journée énergie.');
         }
+        if ($this->agentType() == 'energie') {
+            $tools[] = self::tool('dossier_energie', 'Dossier préparé par l\'agent : prévision calculée, habitudes repérées et historiques sur 14 jours des commandes suivies. À lire avant de conseiller.');
+        }
         if (in_array($this->agentType(), ['energie', 'majordome'], true)) {
             $tools[] = self::tool('regles_energie', 'Aide pour écrire une règle d\'énergie : syntaxe, variables avec leur valeur actuelle, commandes Jeedom connues, règles actuelles. À lire avant proposer_regle.');
             $tools[] = self::tool('proposer_regle', 'Propose UNE règle de pilotage (SI condition ALORS actions SINON actions) quand l\'utilisateur donne une consigne durable (« l\'été garde 30 % de batterie pour la nuit »). Elle est vérifiée puis proposée à l\'utilisateur, qui répond oui ou non. Lis regles_energie avant.', [
@@ -310,6 +313,8 @@ trait ollamaAgentTools {
                     return $this->energyEnabled() ? $this->energyMachineAction($args) : 'Pilotage énergie non actif.';
                 case 'energie_prevision':
                     return $this->hasFeature('energy') ? $this->energyText() : 'Prévision énergie non autorisée.';
+                case 'dossier_energie':
+                    return $this->agentType() == 'energie' ? $this->adviceDossier() : 'Seul l\'agent Énergie a ce dossier.';
                 case 'regles_energie':
                     return in_array($this->agentType(), ['energie', 'majordome'], true) ? $this->rulesAiHelp() : 'Seuls les agents Énergie et Majordome ont des règles.';
                 case 'proposer_regle':

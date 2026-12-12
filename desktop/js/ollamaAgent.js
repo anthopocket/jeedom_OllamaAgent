@@ -710,6 +710,12 @@ function oaHasApply() {
         var cb = oaQ('.oaHasCb[data-l2key="' + box.getAttribute('data-has') + '"]');
         oaToggle(box, !!(cb && cb.checked));
     });
+    // Énergie : le pilotage (appareils, règles, mode) seulement si « Piloter les appareils » est coché
+    var type = oaQ('.eqLogicAttr[data-l1key="configuration"][data-l2key="agent_type"]');
+    var pilot = oaQ('.oaHasCb[data-l2key="en_has_pilot"]');
+    oaQA('.oaPilot').forEach(function(box) {
+        oaToggle(box, !type || type.value !== 'energie' || !!(pilot && pilot.checked));
+    });
 }
 
 /** Au chargement : une section déjà remplie reste visible */
@@ -914,7 +920,7 @@ function printEqLogic(_eqLogic) {
     var pv = oaQ('#div_enPreview');
     if (pv) {
         pv.innerHTML = '';
-        if (['energie', 'majordome'].indexOf(conf0.agent_type) !== -1 && _eqLogic.id) {
+        if (_eqLogic.id && (conf0.agent_type === 'majordome' || (conf0.agent_type === 'energie' && conf0.en_has_pilot == 1))) {
             oaPreview();
         }
     }
@@ -922,6 +928,11 @@ function printEqLogic(_eqLogic) {
     oaHabitsRender(null);
     if (['energie', 'majordome'].indexOf((_eqLogic.configuration || {}).agent_type) !== -1) {
         oaHabitsLoad();
+    }
+    var dos = oaQ('#pre_enDossier');
+    if (dos) {
+        dos.style.display = 'none';
+        dos.textContent = '';
     }
     var vars = oaQ('#pre_enVars');
     if (vars) {
@@ -940,7 +951,7 @@ if (!window.__ollamaAgentEvents) {
     window.__ollamaAgentEvents = true;
 
     document.addEventListener('change', function(e) {
-        if (e.target && e.target.classList && e.target.classList.contains('oaHasCb')) {
+        if (e.target && e.target.classList && (e.target.classList.contains('oaHasCb') || e.target.getAttribute('data-l2key') === 'agent_type')) {
             oaHasApply();
         }
         if (e.target && e.target.classList && e.target.classList.contains('enRuleIn')) {
@@ -1077,6 +1088,30 @@ if (!window.__ollamaAgentEvents) {
                 break;
             case 'bt_enVars':
                 oaShowVars();
+                break;
+            case 'bt_enAdvice':
+                if (!oaAgentId()) {
+                    oaAlert('{{Sauvegarde l\'agent d\'abord}}', 'warning');
+                    break;
+                }
+                oaAjax({action: 'energyAdviceNow', id: oaAgentId()}, function() {
+                    oaAlert('{{Demande envoyée : la réponse arrive dans la commande Réponse et par la notification (jusqu\'à quelques minutes).}}', 'success');
+                });
+                break;
+            case 'bt_enDossier':
+                var pre = oaQ('#pre_enDossier');
+                if (!pre || !oaAgentId()) {
+                    break;
+                }
+                if (oaShown(pre) && pre.textContent !== '') {
+                    oaToggle(pre, false);
+                    break;
+                }
+                oaToggle(pre, true);
+                pre.textContent = '{{Préparation du dossier…}}';
+                oaAjax({action: 'energyAdviceDossier', id: oaAgentId()}, function(r) {
+                    pre.textContent = r === null ? '{{Erreur}}' : r;
+                });
                 break;
             case 'bt_enPreview':
                 oaPreview();

@@ -104,6 +104,31 @@ trait ollamaAgentSetup {
                 }
             }
         }
+        // ce que l'IA doit suivre : les mesures trouvées (infos seulement)
+        if (trim((string)$this->getConfiguration('en_follow', '')) === '') {
+            $follow = [];
+            foreach (['en_soc', 'en_grid', 'en_load', 'en_presence', 'en_ev_power', 'en_th_temp', 'en_th_ext', 'en_th_on'] as $k) {
+                $v = $found[$k]['valeur'] ?? (string)$this->getConfiguration($k, '');
+                $c = self::cmdFromConfig(trim(explode(';', $v)[0]));
+                if (is_object($c) && $c->getType() == 'info') {
+                    $follow['#' . $c->getHumanName() . '#'] = 1;
+                }
+            }
+            foreach (['jMQTT', 'mqtt2', 'virtual'] as $pl) {
+                foreach (eqLogic::byType($pl) as $eq) {
+                    if (preg_match('/chauffe.?eau|ballon/', ollamaAgentRules::fold($eq->getName()))) {
+                        foreach ((array)$eq->getCmd('info') as $c) {
+                            if (preg_match('/consigne|^etat$|temp/', ollamaAgentRules::fold($c->getName()))) {
+                                $follow['#' . $c->getHumanName() . '#'] = 1;
+                            }
+                        }
+                    }
+                }
+            }
+            if (!empty($follow)) {
+                $found['en_follow'] = ['valeur' => implode("\n", array_slice(array_keys($follow), 0, 15)), 'quoi' => 'Ce que l\'IA doit suivre (' . count($follow) . ' commandes)'];
+            }
+        }
         $alarm = [];
         foreach (['risco', 'alarm'] as $pl) {
             foreach (eqLogic::byType($pl) as $eq) {
