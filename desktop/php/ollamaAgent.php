@@ -217,6 +217,20 @@ $eqLogics = eqLogic::byType($plugin->getId());
                                 <a id="bt_enDossier" class="btn btn-default btn-sm"><i class="fas fa-folder-open"></i> {{Voir ce que l'agent envoie à l'IA}}</a>
                             </div>
                         </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Réévaluer quand il se passe quelque chose}}
+                                <sup><i class="fas fa-question-circle tooltips" title="{{L'IA renvoie un message court tout de suite quand la voiture est branchée, qu'une machine hOn est prête, que quelqu'un rentre ou qu'un gros appareil démarre (hausse de consommation). 10 min au moins entre deux messages, une fois par heure au plus pour un gros appareil.}}"></i></sup>
+                            </label>
+                            <div class="col-sm-8">
+                                <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="en_adv_off" /> {{Désactiver}}</label>
+                                <span style="margin-left:15px">{{Gros appareil : hausse de}}</span> <input class="eqLogicAttr form-control input-sm" style="display:inline-block;width:80px" data-l1key="configuration" data-l2key="en_adv_jump" placeholder="1500" /> W {{(0 = non)}}
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Relancer aussi quand change}}</label>
+                            <div class="col-sm-6"><textarea class="eqLogicAttr form-control" rows="2" data-l1key="configuration" data-l2key="en_adv_watch" placeholder="#[Garage][Portail][Etat]#"></textarea></div>
+                            <div class="col-sm-2"><a class="btn btn-default btn-sm" id="bt_enAdvWatch"><i class="fas fa-list-alt"></i> {{Ajouter}}</a></div>
+                        </div>
                         <div class="col-sm-offset-1 col-sm-10"><div id="div_enAdvice" class="alert alert-info" style="display:none;white-space:pre-wrap"></div></div>
                         <div class="col-sm-offset-1 col-sm-10"><pre id="pre_enDossier" style="display:none;white-space:pre-wrap;max-height:400px;overflow:auto"></pre>
                             <div class="help-block">{{L'agent ne pilote rien : il prépare le dossier (prévision, habitudes, historiques), l'IA propose, tu décides. La réponse s'affiche ici, dans la commande Réponse et par la commande « Envoyer la réponse » si elle est réglée.}}</div>

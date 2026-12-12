@@ -139,5 +139,27 @@ $txt = $a->energyText();
 check('texte de prévision lisible', strpos($txt, 'Batterie pleine vers') !== false && strpos($txt, 'Point le plus bas cette nuit') !== false);
 check('l\'agent Énergie lit la prévision', $a->hasFeature('energy'));
 
+echo "Réévaluation sur évènement\n";
+$rv = function ($o) { $r = new ReflectionProperty($o, "_enVars"); $r->setAccessible(true); $r->setValue($o, null); };
+$a->setConfiguration('en_adv_jump', 1500);
+$evStatus->value = 'Available'; $presence->value = 1; $loadC->value = 400;
+config::save('en_adv_prev_' . $a->getId(), '', 'ollamaAgent'); config::save('en_adv_last_' . $a->getId(), 0, 'ollamaAgent'); config::save('en_adv_jump_' . $a->getId(), 0, 'ollamaAgent');
+$rv($a); $first = $a->adviceEvents(false);
+check('premier passage : on retient l\'état, rien n\'est relancé', $first === []);
+$evStatus->value = 'Preparing'; $rv($a);
+$e1 = $a->adviceEvents(false);
+check('voiture branchée → relance', count($e1) == 1 && strpos($e1[0], 'voiture vient d\'être branchée') !== false, json_encode($e1));
+$rv($a);
+check('rien de neuf → rien', $a->adviceEvents(false) === []);
+$loadC->value = 2600; $rv($a);
+$e2 = $a->adviceEvents(false);
+check('gros appareil détecté, mais pas de relance avant 10 min', count($e2) == 1 && strpos($e2[0], 'gros appareil') !== false && (bool)preg_grep('/sans relance \(moins de 10 min\)/', log::$lines));
+check('consigne courte pour la relance', strpos(ollamaAgent::adviceEventInstruction('test'), '250 caractères') !== false && strpos(ollamaAgent::adviceInstruction(), '3 lignes au plus') !== false);
+$a->setConfiguration('en_adv_off', 1); $evStatus->value = 'Available'; $rv($a); $a->adviceEvents(false); $evStatus->value = 'Charging'; $rv($a);
+check('désactivé → rien', $a->adviceEvents(false) === []);
+$a->setConfiguration('en_adv_off', 0);
+$short = $a->adviceShortDossier();
+check('situation courte sans historiques', strpos($short, 'Maintenant :') === 0 && strpos($short, 'HISTORIQUES') === false);
+
 echo "\n$ok réussi(s), $ko échec(s)\n";
 exit($ko ? 1 : 0);

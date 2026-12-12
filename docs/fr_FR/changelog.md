@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.21.0 (2026-12-12)
+- **Conseil IA court** : 3 lignes au plus, une action par ligne avec l'heure, rien sur ce qui ne change pas, pas de numéro de règle ni de détail technique. « Rien à faire aujourd'hui. » quand il n'y a rien.
+- **Réévaluation en direct** : l'IA renvoie un message de 1 ou 2 phrases dès qu'il se passe quelque chose : voiture branchée, machine hOn prête, retour à la maison, gros appareil qui démarre (hausse de consommation réglable, 1500 W par défaut), ou une commande de « Relancer aussi quand change ». Le démon le voit en quelques secondes ; 10 min au moins entre deux messages, une fois par heure au plus pour un gros appareil. Désactivable.
+
 ## 2.20.2 (2026-12-12)
 - **« Demander un conseil maintenant »** : la réponse de l'IA s'affiche sous le bouton (avec le temps d'attente), au lieu de partir seulement vers la commande d'envoi. Si aucune commande « Envoyer la réponse » n'est réglée, c'est indiqué.
 

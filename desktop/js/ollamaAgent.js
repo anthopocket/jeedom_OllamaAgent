@@ -1242,6 +1242,9 @@ if (!window.__ollamaAgentEvents) {
                     setTimeout(poll, 3000);
                 });
                 break;
+            case 'bt_enAdvWatch':
+                oaAppendCmd({type: 'info'}, 'en_adv_watch');
+                break;
             case 'bt_enDossier':
                 var pre = oaQ('#pre_enDossier');
                 if (!pre || !oaAgentId()) {

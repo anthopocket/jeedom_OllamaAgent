@@ -435,6 +435,7 @@ trait ollamaAgentEnergy {
         }
         // mode observation : rien n'est piloté, le journal dit ce que l'agent aurait fait
         $steps = !$this->energyEnabled() ? ['observeTick'] : ($this->agentType() == 'energie' ? ['machinesTrack', 'runEnergyRules'] : ['runEnergyRules']);
+        $steps[] = 'adviceEvents'; // réévaluation par l'IA quand il se passe quelque chose (dans les deux modes)
         foreach ($steps as $step) {
             try {
                 $this->$step();

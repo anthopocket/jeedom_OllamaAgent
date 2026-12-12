@@ -152,13 +152,113 @@ trait ollamaAgentAdvice {
         return implode("\n", $d);
     }
 
-    /** Consigne donnée à l'IA avec le dossier */
+    /** Consigne donnée à l'IA avec le dossier : court et concret */
     public static function adviceInstruction() {
-        return "Tu es le conseiller énergie de la maison. Voici le dossier préparé par l'agent : prévision calculée, habitudes, historiques. "
-            . "Propose les décisions de la journée, en français simple, 4 à 8 points courts avec une heure ou un moment : machines, chauffe-eau, chauffage, voiture, gros appareils, ce qu'il vaut mieux éviter. "
-            . "Appuie-toi sur les chiffres du dossier, n'en invente pas ; si une donnée manque, dis-le en une phrase. "
-            . "Le confort passe avant les économies : ne propose jamais de couper le chauffage quand quelqu'un est là. Ne parle jamais d'alarme, de portes ni de caméras. "
-            . "Termine par une phrase sur la nuit (batterie, achat au réseau). Pas de tableau, pas de titre.";
+        return "Tu es le conseiller énergie de la maison, tu écris un SMS. Voici le dossier préparé par l'agent. "
+            . "Réponds en 3 lignes au plus (400 caractères maximum), en français simple, comme un humain : seulement ce qu'il faut FAIRE ou ÉVITER aujourd'hui, avec l'heure. "
+            . "Une ligne par action, qui commence par un emoji. Ne cite rien qui reste comme il est (appareil qui reste arrêté, consigne inchangée, voiture pas branchée). "
+            . "Pas de numéro de règle, pas de nom de commande, pas d'explication technique, pas de fourchette de prévision, pas de formule de politesse. "
+            . "N'invente aucun chiffre. Le confort passe avant les économies. Ne parle jamais d'alarme, de portes ni de caméras. "
+            . "Si rien d'utile à faire, réponds seulement : « Rien à faire aujourd'hui. »";
+    }
+
+    /** Consigne pour une réévaluation après un évènement (voiture branchée, machine prête, retour…) */
+    public static function adviceEventInstruction($event) {
+        return "Tu es le conseiller énergie de la maison, tu écris un SMS. Il vient de se passer : " . $event . ". "
+            . "En 1 ou 2 phrases (250 caractères maximum), dis ce qu'il vaut mieux faire maintenant, avec une heure si c'est utile, d'après la situation ci-dessous. "
+            . "Commence par un emoji. Pas de numéro de règle, pas de nom de commande, pas de chiffre inventé, pas de politesse.";
+    }
+
+    /** Situation courte (sans les historiques) pour une réévaluation */
+    public function adviceShortDossier() {
+        $now = $this->enNow();
+        $d = ['Maintenant : ' . date('H:i', $now) . ' · ' . ($this->isWorkday() ? 'jour de travail' : 'jour de repos') . ' · ' . ($this->isPresent() ? 'quelqu\'un à la maison' : 'personne à la maison')];
+        try {
+            $d[] = $this->energyText();
+        } catch (Throwable $e) {
+        }
+        try {
+            $s = $this->solcastData();
+            if ($s['eq'] !== null) {
+                $d[] = 'Solcast : aujourd\'hui ' . round(($s['jour'] ?? 0) / 1000, 1) . ' kWh dont ' . round(($s['faite'] ?? 0) / 1000, 1) . ' déjà produits'
+                    . (isset($s['jours'][1]) ? ', demain ' . round($s['jours'][1]['wh'] / 1000, 1) . ' kWh' : '');
+            }
+        } catch (Throwable $e) {
+        }
+        $m = $this->machineVars();
+        if ($m['machine_prete'][0]) {
+            $d[] = 'Machine prête : ' . $m['machine'][0] . ', ' . $m['machine_kwh'][0] . ' kWh, départ au plus tard ' . ollamaAgentLearn::hhmm(intdiv($m['machine_limite'][0], 100) * 60 + $m['machine_limite'][0] % 100)
+                . ($m['machine_creneau'][0] ? ', assez de soleil à partir de ' . ollamaAgentLearn::hhmm(intdiv($m['machine_creneau'][0], 100) * 60 + $m['machine_creneau'][0] % 100) : ', pas assez de soleil (environ ' . $m['machine_achat'][0] . ' kWh au réseau)');
+        }
+        return implode("\n", $d);
+    }
+
+    /**
+     * Évènements qui relancent l'IA : voiture branchée, machine prête, retour à la maison,
+     * et chaque commande de « Relancer aussi quand » qui change. Front montant seulement, 10 min entre deux relances.
+     * Renvoie la liste des évènements détectés (pour les tests).
+     */
+    public function adviceEvents($send = true) {
+        if ($this->agentType() != 'energie' || $this->getConfiguration('en_adv_off', 0) == 1) {
+            return [];
+        }
+        $vars = $this->ruleVars();
+        $cur = [
+            'voiture' => (int)($vars['voiture_branchee']['v'] ?? 0),
+            'machine' => (int)($vars['machine_prete']['v'] ?? 0),
+            'present' => (int)($vars['present']['v'] ?? 0),
+            'conso' => round((float)($vars['conso']['v'] ?? 0)),
+        ];
+        $watch = [];
+        foreach ($this->cmdList('en_adv_watch') as $c) {
+            if ($c->getType() == 'info') {
+                $v = $c->execCmd();
+                $cur['c' . $c->getId()] = is_scalar($v) ? (string)$v : '';
+                $watch['c' . $c->getId()] = $c;
+            }
+        }
+        $key = 'en_adv_prev_' . $this->getId();
+        $prev = json_decode((string)config::byKey($key, 'ollamaAgent', ''), true);
+        config::save($key, json_encode($cur), 'ollamaAgent');
+        if (!is_array($prev)) {
+            return []; // premier passage : on retient l'état
+        }
+        $ev = [];
+        if ($cur['voiture'] == 1 && (int)($prev['voiture'] ?? 0) == 0) {
+            $ev[] = 'la voiture vient d\'être branchée à ' . date('H\hi');
+        }
+        if ($cur['machine'] == 1 && (int)($prev['machine'] ?? 0) == 0) {
+            $ev[] = 'une machine est prête à partir : ' . ($vars['machine']['v'] ?? 'machine');
+        }
+        if ($cur['present'] == 1 && (int)($prev['present'] ?? 1) == 0) {
+            $ev[] = 'quelqu\'un vient de rentrer à la maison';
+        }
+        $jump = (int)$this->getConfiguration('en_adv_jump', 1500);
+        $jumpKey = 'en_adv_jump_' . $this->getId();
+        if ($jump > 0 && isset($prev['conso']) && $cur['conso'] - (float)$prev['conso'] >= $jump && $cur['voiture'] == (int)($prev['voiture'] ?? 0)
+            && time() - (int)config::byKey($jumpKey, 'ollamaAgent', 0) >= 3600) {
+            config::save($jumpKey, time(), 'ollamaAgent');
+            $ev[] = 'un gros appareil vient de démarrer (la maison passe de ' . round($prev['conso']) . ' à ' . $cur['conso'] . ' W)';
+        }
+        foreach ($watch as $k => $c) {
+            if (array_key_exists($k, $prev) && (string)$prev[$k] !== $cur[$k]) {
+                $ev[] = $c->getName() . ' (' . $c->getEqLogic()->getName() . ') passe à ' . $cur[$k];
+            }
+        }
+        if (empty($ev)) {
+            return [];
+        }
+        $last = 'en_adv_last_' . $this->getId();
+        if (time() - (int)config::byKey($last, 'ollamaAgent', 0) < 600) {
+            $this->journal('Évènement sans relance (moins de 10 min) : ' . implode(' ; ', $ev));
+            return $ev;
+        }
+        config::save($last, time(), 'ollamaAgent');
+        $this->journal('Réévaluation : ' . implode(' ; ', $ev));
+        if ($send) {
+            $this->triggerAsyncRequest(self::adviceEventInstruction(implode(' ; ', $ev)) . "\n\nSITUATION :\n" . $this->adviceShortDossier(), '', 'Réévaluation énergie', ['source' => 'event']);
+        }
+        return $ev;
     }
 
     /** Demande le conseil (le matin à l'heure réglée, « Conseil du jour », ou le bouton) */

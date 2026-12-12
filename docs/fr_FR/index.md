@@ -81,7 +81,7 @@ Une demande envoyée à un autre agent pendant que la vision travaille attend sa
 
 1. **L'essentiel** : Solcast, batterie, réseau, conso, capacité, présence (« Trouver mes commandes »).
 2. **Ce que l'IA doit suivre** : tes commandes importantes (elles doivent être **historisées**). L'agent résume 14 jours d'historique et repère tes habitudes.
-3. **Conseil de l'IA** : chaque matin à l'heure choisie, l'IA propose les décisions de la journée (machines, chauffe-eau, chauffage, voiture, ce qu'il vaut mieux éviter), à partir de la prévision calculée par l'agent. Aussi avec « Conseil du jour », un message à l'agent ou le bouton. **« Voir ce que l'agent envoie à l'IA »** montre le dossier. L'agent ne pilote rien : tu décides.
+3. **Conseil de l'IA** : chaque matin à l'heure choisie, l'IA envoie un SMS de 3 lignes au plus : ce qu'il faut faire ou éviter aujourd'hui, avec l'heure. Puis elle **réévalue en direct** (1 ou 2 phrases) quand la voiture est branchée, qu'une machine est prête, que quelqu'un rentre ou qu'un gros appareil démarre, à partir de la prévision calculée par l'agent. Aussi avec « Conseil du jour », un message à l'agent ou le bouton. **« Voir ce que l'agent envoie à l'IA »** montre le dossier. L'agent ne pilote rien : tu décides.
 
 Pour que l'agent agisse lui-même plus tard : coche **Piloter les appareils** (ci-dessous).
 
