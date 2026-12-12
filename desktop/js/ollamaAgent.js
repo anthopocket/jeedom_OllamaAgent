@@ -702,6 +702,82 @@ function oaHabitAction(act, i) {
     });
 }
 
+/* ---------- Réglage facile (étapes, « Trouver mes commandes », règles types) ---------- */
+
+/** Sections « Ce que j'ai » : visibles si la case est cochée */
+function oaHasApply() {
+    oaQA('.oaHas').forEach(function(box) {
+        var cb = oaQ('.oaHasCb[data-l2key="' + box.getAttribute('data-has') + '"]');
+        oaToggle(box, !!(cb && cb.checked));
+    });
+}
+
+/** Au chargement : une section déjà remplie reste visible */
+function oaHasFromValues() {
+    oaQA('.oaHas').forEach(function(box) {
+        var filled = oaQA('.eqLogicAttr', box).some(function(el) {
+            return el.type !== 'checkbox' && el.type !== 'hidden' && String(el.value || '').trim() !== '';
+        });
+        var cb = oaQ('.oaHasCb[data-l2key="' + box.getAttribute('data-has') + '"]');
+        if (cb && filled && !cb.checked) {
+            cb.checked = true;
+        }
+    });
+    oaHasApply();
+}
+
+function oaDetect() {
+    if (!oaAgentId()) {
+        oaAlert('{{Sauvegarde l\'agent d\'abord}}', 'warning');
+        return;
+    }
+    oaAjax({action: 'energyDetect', id: oaAgentId()}, function(r) {
+        if (!r) {
+            return;
+        }
+        var done = [];
+        Object.keys(r).forEach(function(key) {
+            var el = oaQ('.eqLogicAttr[data-l1key="configuration"][data-l2key="' + key + '"]');
+            if (el && String(oaVal(el) || '').trim() === '') {
+                oaVal(el, r[key].valeur);
+                done.push(r[key].quoi);
+            }
+        });
+        var map = {en_ev_status: 'en_has_ev', en_th_temp: 'en_has_heat', en_th_on: 'en_has_heat', en_alarm: 'en_has_alarm'};
+        Object.keys(map).forEach(function(k) {
+            var cb = oaQ('.oaHasCb[data-l2key="' + map[k] + '"]');
+            if (r[k] && cb && !cb.checked) {
+                cb.checked = true;
+                cb.triggerEvent('change');
+            }
+        });
+        oaHasApply();
+        oaAlert(done.length ? '{{Trouvé : }}' + done.join(', ') + '{{. Vérifie puis sauvegarde.}}' : '{{Rien de plus à trouver : les champs sont déjà remplis ou rien ne correspond.}}', done.length ? 'success' : 'warning');
+    });
+}
+
+function oaAddTemplates(kind) {
+    if (!oaAgentId()) {
+        oaAlert('{{Sauvegarde l\'agent d\'abord}}', 'warning');
+        return;
+    }
+    oaAjax({action: 'energyTemplates', id: oaAgentId(), kind: kind}, function(r) {
+        if (!r || !r.length) {
+            return;
+        }
+        r.forEach(function(rule) {
+            oaRules.push(rule);
+        });
+        oaRulesSave();
+        oaRulesRender();
+        oaAlert(r.length + '{{ règle(s) ajoutée(s) en bas, désactivées : remplace les #[…]# s\'il en reste, teste, coche « actif » puis sauvegarde.}}', 'success');
+        var last = oaQA('.enRule').pop();
+        if (last && last.scrollIntoView) {
+            last.scrollIntoView({block: 'center'});
+        }
+    });
+}
+
 /* ---------- Chargement d'un agent (appelé par Jeedom) ---------- */
 
 function printEqLogic(_eqLogic) {
@@ -729,6 +805,7 @@ function printEqLogic(_eqLogic) {
     oaExposedInit(_eqLogic);
     oaCamsFromField(_eqLogic);
     oaRulesLoad(_eqLogic);
+    oaHasFromValues();
     oaHabits = [];
     oaHabitsRender(null);
     if (['energie', 'majordome'].indexOf((_eqLogic.configuration || {}).agent_type) !== -1) {
@@ -751,6 +828,9 @@ if (!window.__ollamaAgentEvents) {
     window.__ollamaAgentEvents = true;
 
     document.addEventListener('change', function(e) {
+        if (e.target && e.target.classList && e.target.classList.contains('oaHasCb')) {
+            oaHasApply();
+        }
         if (e.target && e.target.classList && e.target.classList.contains('enRuleIn')) {
             var ri = parseInt(e.target.getAttribute('data-i'), 10);
             var rk = e.target.getAttribute('data-k');
@@ -820,6 +900,11 @@ if (!window.__ollamaAgentEvents) {
 
     document.addEventListener('click', function(e) {
         var b = e.target && e.target.closest ? e.target.closest('a, button') : null;
+        if (b && b.classList.contains('enTpl')) {
+            oaAddTemplates(b.getAttribute('data-kind'));
+            e.preventDefault();
+            return;
+        }
         if (b && b.classList.contains('enHabitBtn')) {
             oaHabitAction(b.getAttribute('data-act'), parseInt(b.getAttribute('data-i'), 10));
             e.preventDefault();
@@ -880,6 +965,10 @@ if (!window.__ollamaAgentEvents) {
                 break;
             case 'bt_enVars':
                 oaShowVars();
+                break;
+            case 'bt_enDetect':
+            case 'bt_enDetect2':
+                oaDetect();
                 break;
             case 'bt_enLearn':
             case 'bt_enHabitsNow':

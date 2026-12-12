@@ -79,5 +79,25 @@ $txt = $e->learnHouse();
 $mm = $e->thermalModel();
 check('appris sans compteur : perte ≈ 0,5 °C/h pour 10 °C, ≈ 2 kWh/°C', strpos($txt, 'marche/arrêt') !== false && abs($mm['k'] - 0.05) < 0.01 && abs(1 / $mm['a'] - 2) < 0.3, $txt);
 
+echo "Réglage facile\n";
+$sol = eqn('solcast', 'Prévision solaire est'); $solG = eqn('solcast', 'Prévision solaire globale');
+$bat = eqn('victron', 'Batterie LG Resu'); mk($bat, 'Charge', 'info', 'numeric', 'battery_soc');
+$gx = eqn('victron', 'Victron GX'); mk($gx, 'Grid power L1', 'info', 'numeric', 'grid'); mk($gx, 'AC loads on L1', 'info', 'numeric', 'loads');
+$mp = eqn('victron', 'Victron MultiPlus-II'); mk($mp, 'Choisir Mode', 'action', 'select', 'vebus_inverter_mode_set');
+$borne = eqn('ocpp', 'Borne de recharge'); mk($borne, 'Statut connecteur', 'info', 'string', 'status'); mk($borne, 'Démarrer charge', 'action', 'other', 'start'); mk($borne, 'Arrêter charge', 'action', 'other', 'stop'); mk($borne, 'Courant borne', 'action', 'slider', 'current');
+$n = new ollamaAgent(); $n->setEqType_name('ollamaAgent')->setName('Énergie 2')->setIsEnable(1); $n->setConfiguration('agent_type', 'energie'); $n->save();
+$d = $n->detectSetup();
+check('Solcast global trouvé', ($d['en_solcast_eq']['valeur'] ?? '') == $solG->getId(), json_encode($d, JSON_UNESCAPED_UNICODE));
+check('batterie, réseau, conso, présence, borne trouvés', isset($d['en_soc'], $d['en_grid'], $d['en_load'], $d['en_presence'], $d['en_ev_status']) && strpos($d['en_presence']['valeur'], '; =1') !== false);
+check('alarme proposée (lecture)', strpos($d['en_alarm']['valeur'] ?? '', 'Armé') !== false);
+check('rien n\'est enregistré tout seul', $n->getConfiguration('en_soc', '') === '');
+$n->setConfiguration('en_th_on', tag($st) . ' ; =0');
+$t = $n->ruleTemplates('pac_onoff');
+check('règles PAC : marche = « state off », arrêt = « state on » (logique inversée)', strpos($t[0]['alors'], 'state off') !== false && strpos($t[3]['alors'], 'state on') !== false, json_encode(array_column($t, 'alors'), JSON_UNESCAPED_UNICODE));
+check('règles types ajoutées désactivées (à tester d\'abord)', count(array_filter(array_column($t, 'on'))) == 0);
+$v = $n->ruleTemplates('voiture');
+check('règles voiture remplies avec la borne et le MultiPlus-II', strpos($v[0]['alors'], 'Courant borne') !== false && strpos($v[0]['alors'], 'Charger only') !== false && strpos($v[0]['alors'], 'Démarrer') !== false, $v[0]['alors']);
+check('règles types valides', empty($n->checkRule(array_merge($v[1], ['on' => 1]))['errors']), json_encode($n->checkRule($v[1])));
+
 echo "\n$ok réussi(s), $ko échec(s)\n";
 exit($ko ? 1 : 0);

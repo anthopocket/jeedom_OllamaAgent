@@ -79,6 +79,8 @@ Une demande envoyée à un autre agent pendant que la vision travaille attend sa
 
 ## Pilotage énergie (agent Énergie)
 
+**Pour démarrer (5 minutes)** : 1. *L'essentiel* → bouton **Trouver mes commandes**, vérifie, sauvegarde ; 2. *Ce que j'ai* → coche chauffage, voiture, machines… ; 3. *Les règles* → boutons **Règles types** (remplies avec tes commandes, désactivées), **Tester** chacune, coche « actif » ; 4. *Activer*. Le reste est dans *Réglages avancés*.
+
 **Tu es maître des règles.** Le plugin ne fait que **calculer** (variables et commandes info) ; **toutes les décisions sont des règles** que tu lis, testes et modifies dans l'agent : confort, chauffage, chauffe-eau, voiture, batterie, machines. Le code ne garde que deux verrous non négociables : la **sûreté** (alarme, caméras, portes, serrures, modes… jamais) et l'**anti-va-et-vient**.
 
 ### 1. Les calculs (variables)

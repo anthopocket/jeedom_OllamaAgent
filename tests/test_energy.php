@@ -116,7 +116,7 @@ $mk = function ($eq, $lid, $type, $val = null) { $c = new cmd(); $c->eq = $eq; $
 $remote = $mk($m, 'remoteCtrValid', 'info', 1);
 $start = $mk($m, 'start_selected', 'action');
 $mk($m, 'prCodeTranslated', 'info', 'Coton 40');
-$a->setEnergyRules(array_map(function ($r) { if (strpos($r['nom'], 'Machine') === 0) { $r['on'] = 1; } return $r; }, $a->energyRules()));
+$a->setEnergyRules(array_merge($a->energyRules(), array_map(function ($r) { $r['on'] = 1; return $r; }, $a->ruleTemplates('machines'))));
 $a->setConfiguration('en_solcast_eq', 0); // pas de Solcast : pas de soleil prévu
 $a->setConfiguration('en_winter_months', (string)date('n'));
 $a->setConfiguration('en_deadline_work', '23:59'); $a->setConfiguration('en_deadline_off', '23:59');

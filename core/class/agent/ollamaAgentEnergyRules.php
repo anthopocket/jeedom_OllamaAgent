@@ -325,8 +325,11 @@ trait ollamaAgentEnergyRules {
      * voiture, machines) deviennent des règles ; sinon des exemples désactivés.
      */
     public function seedEnergyRules() {
-        $rules = $this->comfortRules();
+        $rules = [];
         $heat = trim((string)$this->getConfiguration('en_heat_cmd', ''));
+        if ($heat !== '' || trim((string)$this->getConfiguration('en_heat_guard', '')) !== '') {
+            $rules = $this->comfortRules();
+        }
         if ($heat !== '') {
             $on = $this->getConfiguration('en_heat_enable', 0) == 1 ? 1 : 0;
             $rules[] = ['on' => $on, 'nom' => 'Chauffage : baissé en ton absence', 'si' => 'NON present ET NON retour_proche', 'alors' => $heat . ' = ' . $this->enNum('en_heat_absent', 17)];
@@ -346,18 +349,16 @@ trait ollamaAgentEnergyRules {
                 $rules[] = ['on' => 1, 'nom' => 'Charge coupée si on achète', 'si' => 'achat > ' . $this->enNum('en_import_tolerance', 300), 'alors' => $p[1]];
             }
         }
-        if (count($rules) == 1) {
-            $rules = array_merge($rules, [
-                ['on' => 0, 'nom' => 'Exemple : chauffe-eau sur le surplus', 'si' => 'batterie_pleine ET surplus >= 600', 'duree' => 10,
-                    'alors' => '#[Salle de bain][Chauffe-eau][Consigne]# = 65', 'sinon' => '#[Salle de bain][Chauffe-eau][Consigne]# = 55'],
-                ['on' => 0, 'nom' => 'Exemple : chauffage baissé en mon absence', 'si' => 'NON present ET NON retour_proche', 'alors' => '#[Maison][PAC][Consigne]# = 17'],
-                ['on' => 0, 'nom' => 'Exemple : préchauffage sur le surplus', 'si' => 'batterie_pleine ET surplus >= 800', 'alors' => '#[Maison][PAC][Consigne]# = 21.5'],
-                ['on' => 0, 'nom' => 'Exemple : préchauffage pour mon retour', 'si' => 'heure_prechauffage > 0 ET heure >= heure_prechauffage', 'alors' => '#[Maison][PAC][Consigne]# = 20'],
-                ['on' => 0, 'nom' => 'Exemple : chauffage normal', 'si' => 'VRAI', 'alors' => '#[Maison][PAC][Consigne]# = 20'],
-                ['on' => 1, 'nom' => 'Prévenir si on achètera la nuit', 'si' => 'heure entre 18h00 et 18h10 ET achat_nuit >= 2', 'alors' => 'message "Cette nuit la batterie ne suffira pas : environ {achat_nuit} kWh achetés (point bas {soc_nuit} %)."'],
-            ]);
+        // seulement ce que tu as déjà réglé ; le reste s'ajoute avec les boutons « Règles types »
+        if ($this->getConfiguration('en_ev_enable', 0) == 1 || trim((string)$this->getConfiguration('en_ev_start', '')) !== '') {
+            $rules = array_merge($rules, $this->carRules());
         }
-        $rules = array_merge($rules, $this->carRules(), $this->machineRules());
+        if ($this->getConfiguration('en_mach_enable', 0) == 1) {
+            $rules = array_merge($rules, $this->machineRules());
+        }
+        if (empty($rules)) {
+            $rules[] = ['on' => 1, 'nom' => 'Prévenir si on achètera la nuit', 'si' => 'heure entre 18h00 et 18h10 ET achat_nuit >= 2', 'alors' => 'message "Cette nuit la batterie ne suffira pas : environ {achat_nuit} kWh achetés (point bas {soc_nuit} %)."'];
+        }
         $this->setEnergyRules($rules);
         $this->setConfiguration('en_rules_init', 1);
         $this->setConfiguration('en_rules_v2', 1);
@@ -376,7 +377,16 @@ trait ollamaAgentEnergyRules {
 
     /** Agents créés avant « tout en règles » : confort en haut, voiture et machines en bas */
     public function migrateRulesV2() {
-        $rules = array_merge($this->comfortRules(), $this->energyRules(), $this->carRules(), $this->machineRules());
+        $rules = $this->energyRules();
+        if (trim((string)$this->getConfiguration('en_heat_cmd', '')) !== '' || trim((string)$this->getConfiguration('en_heat_guard', '')) !== '') {
+            $rules = array_merge($this->comfortRules(), $rules);
+        }
+        if ($this->getConfiguration('en_ev_enable', 0) == 1 || trim((string)$this->getConfiguration('en_ev_start', '')) !== '') {
+            $rules = array_merge($rules, $this->carRules());
+        }
+        if ($this->getConfiguration('en_mach_enable', 0) == 1) {
+            $rules = array_merge($rules, $this->machineRules());
+        }
         $this->setEnergyRules($rules);
         $this->setConfiguration('en_rules_v2', 1);
     }

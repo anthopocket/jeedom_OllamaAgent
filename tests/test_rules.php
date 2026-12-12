@@ -49,7 +49,7 @@ $a = new ollamaAgent(); $a->setEqType_name('ollamaAgent')->setName('Énergie')->
 foreach (['agent_type' => 'energie', 'en_soc' => tag($soc), 'en_grid' => tag($grid), 'notify_cmd' => tag($send)] as $k => $x) { $a->setConfiguration($k, $x); }
 $a->save();
 $seed = $a->energyRules();
-check('nouvel agent : confort, exemples, voiture et machines posés (désactivés sauf le message)', count($seed) == 15 && count(array_filter(array_column($seed, 'on'))) == 1 && strpos($seed[0]['nom'], 'Confort') === 0, json_encode(array_column($seed, 'nom'), JSON_UNESCAPED_UNICODE));
+check('nouvel agent : une seule règle posée (le reste par « Règles types »)', count($seed) == 1 && $seed[0]['on'] == 1, json_encode(array_column($seed, 'nom'), JSON_UNESCAPED_UNICODE));
 check('commandes info créées', is_object($a->getCmd(null, 'en_surplus')) && is_object($a->getCmd(null, 'en_pleine_a')));
 $a->energyTick();
 check('calculs publiés sans pilotage', $a->getCmd(null, 'en_surplus')->value == 1600, (string)$a->getCmd(null, 'en_surplus')->value);
@@ -173,7 +173,7 @@ $b = new ollamaAgent(); $b->setEqType_name('ollamaAgent')->setName('Énergie 2')
 foreach (['agent_type' => 'energie', 'en_heat_enable' => 1, 'en_heat_cmd' => tag($heat), 'en_heat_absent' => 16, 'en_setpoints' => tag($wh) . ' ; 55 ; 65'] as $k => $x) { $b->setConfiguration($k, $x); }
 $b->save();
 $names = array_column($b->energyRules(), 'nom');
-check('chauffage et consignes repris en règles', count($names) == 13 && in_array('Chauffage : baissé en ton absence', $names, true) && in_array('Consigne montée sur le surplus', $names, true), json_encode($names));
+check('chauffage et consignes repris en règles', count($names) == 5 && $names[0] === 'Confort garanti : jamais sous 19 °C quand je suis là' && in_array('Chauffage : baissé en ton absence', $names, true) && in_array('Consigne montée sur le surplus', $names, true), json_encode($names));
 check('valeur reprise (16 °C en absence)', strpos($b->energyRules()[1]['alors'], '= 16') !== false);
 
 echo "\n$ok réussi(s), $ko échec(s)\n";

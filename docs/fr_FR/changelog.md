@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.16.0 (2026-12-12)
+- **Réglage en 4 étapes** (agents Énergie et Majordome) : 1. l'essentiel (6 champs), 2. ce que j'ai (chauffage, voiture, machines, alarme, lumières : n'affiche que ce qui sert), 3. les règles, 4. activer ; le reste dans « Réglages avancés ».
+- **Trouver mes commandes** : remplit les champs vides (Solcast, Victron, OwnTracks, borne OCPP, température, alarme…), à vérifier avant de sauvegarder.
+- **Règles types** d'un clic, remplies avec tes commandes : chauffage marche/arrêt (sens du relais compris), chauffage par consigne, chauffe-eau, piscine, voiture (borne + MultiPlus-II), machines hOn, achat la nuit, départ / alarme. Ajoutées désactivées, à tester puis cocher.
+- Un nouvel agent ne reçoit plus d'exemples : seulement ce que tu as déjà réglé.
+
 ## 2.15.0 (2026-12-12)
 - **Appareils marche / arrêt tenus** : une commande On/Off liée à un état est renvoyée tant que l'appareil n'est pas dans l'état voulu (ex. relais Zigbee « Arrêt PAC », logique inversée comprise) ; On et Off d'un même appareil = une seule règle maître.
 - **Un appareil, un seul agent maître** : une règle sur un appareil déjà piloté par un autre agent est refusée (pas de contradiction).
