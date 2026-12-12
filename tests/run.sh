@@ -17,6 +17,8 @@ python3 "$HERE/tests/mock_frigate_ollama.py" $PORT "$ROOT/verdict" "$ROOT/mock.l
 sleep 1
 echo "Règles d'énergie"
 JT_ROOT="$ROOT" MOCK_PORT=$PORT php "$HERE/tests/test_rules.php" || rc=1
+echo "Apprentissage"
+JT_ROOT="$ROOT" php "$HERE/tests/test_learn.php" || rc=1
 echo "Intrusion (faux Frigate + faux Ollama)"
 JT_ROOT="$ROOT" MOCK_PORT=$PORT VERDICT_FILE="$ROOT/verdict" ARMED_FILE="$ROOT/armed" MOCK_LOG="$ROOT/mock.log" php "$HERE/tests/test_intrusion.php" || rc=1
 kill $MOCK 2>/dev/null

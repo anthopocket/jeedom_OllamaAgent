@@ -639,6 +639,68 @@ function oaShowVars() {
     });
 }
 
+/* ---------- Apprentissage (agent Énergie) ---------- */
+
+var oaHabits = [];
+
+function oaHabitsRender(r) {
+    if (r && r.habitudes) {
+        oaHabits = r.habitudes;
+    }
+    var span = oaQ('#span_enHouse');
+    if (span && r && r.maison !== undefined) {
+        span.textContent = r.maison;
+    }
+    var box = oaQ('#div_enHabits');
+    if (!box) {
+        return;
+    }
+    if (!oaHabits.length) {
+        box.innerHTML = '<div class="alert alert-info">{{Aucune habitude proposée pour l\'instant.}}</div>';
+        return;
+    }
+    box.innerHTML = oaHabits.map(function(h, i) {
+        return '<div class="panel panel-default" style="margin-bottom:6px"><div class="panel-body" style="padding:6px 8px">'
+            + '<b>' + oaEsc(h.texte) + '</b><br/><small>SI ' + oaEsc(h.rule.si) + ' ALORS ' + oaEsc(h.rule.alors) + '</small>'
+            + '<div style="margin-top:4px"><a class="btn btn-success btn-xs enHabitBtn" data-act="add" data-i="' + i + '"><i class="fas fa-plus"></i> {{Ajouter}}</a> '
+            + '<a class="btn btn-default btn-xs enHabitBtn" data-act="ignore" data-i="' + i + '"><i class="fas fa-ban"></i> {{Ignorer}}</a></div>'
+            + '</div></div>';
+    }).join('');
+}
+
+function oaHabitsLoad(action) {
+    if (!oaAgentId() || !oaQ('#div_enHabits')) {
+        return;
+    }
+    oaAjax({action: action || 'energyHabits', id: oaAgentId()}, function(r) {
+        if (!r) {
+            return;
+        }
+        oaHabitsRender(r);
+        if (r.texte) {
+            oaAlert(r.texte.replace(/\n/g, ' '), 'success');
+        }
+    });
+}
+
+function oaHabitAction(act, i) {
+    var h = oaHabits[i];
+    if (!h) {
+        return;
+    }
+    if (act === 'add') {
+        oaRules.push(h.rule);
+        oaRulesSave();
+        oaRulesRender();
+        oaAlert('{{Règle ajoutée en bas de la liste : sauvegarde l\'agent pour la garder.}}', 'success');
+    }
+    oaAjax({action: 'energyHabitDrop', id: oaAgentId(), key: h.key, ignore: act === 'ignore' ? 1 : 0}, function(r) {
+        if (r) {
+            oaHabitsRender(r);
+        }
+    });
+}
+
 /* ---------- Chargement d'un agent (appelé par Jeedom) ---------- */
 
 function printEqLogic(_eqLogic) {
@@ -666,6 +728,11 @@ function printEqLogic(_eqLogic) {
     oaExposedInit(_eqLogic);
     oaCamsFromField(_eqLogic);
     oaRulesLoad(_eqLogic);
+    oaHabits = [];
+    oaHabitsRender(null);
+    if ((_eqLogic.configuration || {}).agent_type === 'energie') {
+        oaHabitsLoad();
+    }
     var vars = oaQ('#pre_enVars');
     if (vars) {
         vars.style.display = 'none';
@@ -752,6 +819,11 @@ if (!window.__ollamaAgentEvents) {
 
     document.addEventListener('click', function(e) {
         var b = e.target && e.target.closest ? e.target.closest('a, button') : null;
+        if (b && b.classList.contains('enHabitBtn')) {
+            oaHabitAction(b.getAttribute('data-act'), parseInt(b.getAttribute('data-i'), 10));
+            e.preventDefault();
+            return;
+        }
         if (b && b.classList.contains('enRuleBtn')) {
             oaRuleAction(b.getAttribute('data-act'), parseInt(b.getAttribute('data-i'), 10), b);
             e.preventDefault();
@@ -807,6 +879,15 @@ if (!window.__ollamaAgentEvents) {
                 break;
             case 'bt_enVars':
                 oaShowVars();
+                break;
+            case 'bt_enLearn':
+            case 'bt_enHabitsNow':
+                if (!oaAgentId()) {
+                    oaAlert('{{Sauvegarde l\'agent d\'abord}}', 'warning');
+                    break;
+                }
+                oaAlert('{{Apprentissage sur 14 jours…}}');
+                oaHabitsLoad('energyLearn');
                 break;
             case 'bt_enRuleAi':
                 oaRuleFromAi();

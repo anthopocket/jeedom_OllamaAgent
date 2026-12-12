@@ -205,6 +205,14 @@ trait ollamaAgentEnergy {
         if (!empty($state)) {
             $l[] = '- Maintenant : ' . implode(', ', $state);
         }
+        $m = $this->thermalModel();
+        if ($m['k'] !== null || $m['kwh_degre'] !== null) {
+            $tv = $this->thermalVars();
+            $l[] = '- Maison : ' . ($m['k'] !== null ? 'perd ' . round($m['k'] * 10, 2) . ' °C/h pour 10 °C d\'écart avec l\'extérieur' : '')
+                . ($m['kwh_degre'] !== null ? ', ' . $m['kwh_degre'] . ' kWh pour gagner 1 °C' : '')
+                . ($tv['temp_retour'][0] ? ', ' . $tv['temp_retour'][0] . ' °C prévus à ton retour' : '')
+                . ($tv['heure_prechauffage'][0] ? ', préchauffage à lancer vers ' . sprintf('%dh%02d', intdiv($tv['heure_prechauffage'][0], 100), $tv['heure_prechauffage'][0] % 100) : '');
+        }
         $active = array_filter($this->energyRules(), function ($r) {
             return $r['on'];
         });
@@ -298,6 +306,10 @@ trait ollamaAgentEnergy {
         if ($this->getConfiguration('en_rules_init', 0) != 1) {
             $this->seedEnergyRules();
             $this->save();
+        }
+        // apprentissage une fois par nuit
+        if (config::byKey('en_learn_date_' . $this->getId(), 'ollamaAgent', '') !== date('Y-m-d') && (int)date('G') >= 3) {
+            $this->energyLearn();
         }
         foreach (['enCar', 'runEnergyRules', 'enMachines'] as $step) {
             try {

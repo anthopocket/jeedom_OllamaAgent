@@ -21,6 +21,8 @@ require_once dirname(__FILE__) . '/agent/ollamaAgentIntrusion.php';
 require_once dirname(__FILE__) . '/ollamaAgentRules.php';
 require_once dirname(__FILE__) . '/agent/ollamaAgentEnergy.php';
 require_once dirname(__FILE__) . '/agent/ollamaAgentEnergyRules.php';
+require_once dirname(__FILE__) . '/ollamaAgentLearn.php';
+require_once dirname(__FILE__) . '/agent/ollamaAgentEnergyLearn.php';
 
 class ollamaAgent extends eqLogic {
 
@@ -41,6 +43,7 @@ class ollamaAgent extends eqLogic {
     use ollamaAgentIntrusion;
     use ollamaAgentEnergy;
     use ollamaAgentEnergyRules;
+    use ollamaAgentEnergyLearn;
 
     /* ---------- Constantes ---------- */
 
@@ -515,7 +518,9 @@ class ollamaAgent extends eqLogic {
             DB::Prepare('DELETE FROM `ollamaAgent_message` WHERE `eqLogic_id` = :id', ['id' => $this->getId()], DB::FETCH_TYPE_ROW);
             config::remove($this->notesKey(), 'ollamaAgent');
             config::remove($this->questionKey(), 'ollamaAgent');
-            config::remove('en_rules_state_' . $this->getId(), 'ollamaAgent');
+            foreach (['en_rules_state_', 'en_th_model_', 'en_habits_', 'en_learn_date_', 'en_pres_'] as $k) {
+                config::remove($k . $this->getId(), 'ollamaAgent');
+            }
             foreach (['onEvent', 'onIntrusion'] as $fn) {
                 $l = listener::byClassAndFunction('ollamaAgent', $fn, ['agent' => (int)$this->getId()]);
                 if (is_object($l)) {

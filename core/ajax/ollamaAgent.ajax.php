@@ -89,7 +89,7 @@ try {
         ]);
     }
 
-    if (in_array(init('action'), ['energyVars', 'energyTestRule', 'energyRuleFromText'])) {
+    if (in_array(init('action'), ['energyVars', 'energyTestRule', 'energyRuleFromText', 'energyLearn', 'energyHabits', 'energyHabitDrop'])) {
         $eqLogic = ollamaAgent::byId(init('id'));
         if (!is_object($eqLogic) || $eqLogic->getEqType_name() != 'ollamaAgent' || $eqLogic->agentType() != 'energie') {
             throw new Exception(__('Agent Énergie introuvable (sauvegarde-le d\'abord)', __FILE__));
@@ -100,6 +100,23 @@ try {
                 $out[] = ['nom' => $k, 'valeur' => is_float($v['v']) ? round($v['v'], 2) : $v['v'], 'unite' => $v['u'], 'description' => $v['d']];
             }
             ajax::success(['vars' => $out, 'aide' => ollamaAgentRules::syntaxHelp()]);
+        }
+        if (in_array(init('action'), ['energyLearn', 'energyHabits', 'energyHabitDrop'])) {
+            $texte = '';
+            if (init('action') == 'energyLearn') {
+                $texte = $eqLogic->energyLearn();
+            }
+            $list = init('action') == 'energyHabitDrop' ? $eqLogic->dropHabit((string)init('key'), init('ignore') == 1) : $eqLogic->habitProposals();
+            foreach ($list as &$p) {
+                foreach (['si', 'alors'] as $f) {
+                    $p['rule'][$f] = jeedom::toHumanReadable($p['rule'][$f]);
+                }
+            }
+            unset($p);
+            $m = $eqLogic->thermalModel();
+            ajax::success(['texte' => $texte, 'habitudes' => $list, 'maison' => $m['source'] == 'rien encore' ? 'Rien appris pour l\'instant.' :
+                'Perte : ' . ($m['k'] !== null ? round($m['k'] * 10, 2) . ' °C/h pour 10 °C d\'écart' : '?') . ' · ' . ($m['kwh_degre'] !== null ? $m['kwh_degre'] . ' kWh pour +1 °C' : 'kWh/°C ?')
+                . ' · chauffage ' . ($m['pmax'] ? round($m['pmax']) . ' W' : '?') . ' (' . $m['source'] . (isset($m['appris']['date']) ? ', appris le ' . $m['appris']['date'] : '') . ')']);
         }
         if (init('action') == 'energyTestRule') {
             $rule = json_decode((string)init('rule'), true);

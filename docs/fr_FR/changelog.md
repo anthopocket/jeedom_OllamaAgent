@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.13.0 (2026-12-12)
+- **L'agent Énergie apprend la maison** : °C perdus par heure selon l'extérieur, kWh pour gagner 1 °C, puissance du chauffage (14 jours d'historique, chaque nuit), corrigeables à la main ; température prévue à ton retour et **heure de préchauffage** (variables des règles et commandes info).
+- **Il apprend tes habitudes** : gestes répétés à la même heure, en partant, en rentrant (variables `depuis_depart`, `depuis_retour`), heures des machines hOn. Proposés en règles dans l'agent (Ajouter / Ignorer), jamais appliqués seuls.
+
 ## 2.12.1 (2026-12-12)
 - Batterie sur Off / remise en marche : accepte « commande = valeur » pour une commande à choix, ex. MultiPlus-II *Choisir Mode = Charger only* puis *Choisir Mode = On* (le mode Off du MultiPlus-II coupe la sortie AC).
 

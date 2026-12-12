@@ -29,6 +29,10 @@ trait ollamaAgentEnergyRules {
             'jour_travail' => ['Jour de travail', 'binary', '', 0],
             'present' => ['Présent', 'binary', '', 0],
             'retour_proche' => ['Retour proche', 'binary', '', 0],
+            'temp_retour' => ['Température prévue à mon retour', 'numeric', '°C', 0],
+            'heure_prechauffage' => ['Heure de préchauffage', 'string', '', 0],
+            'perte_heure' => ['Perte de la maison', 'numeric', '°C/h', 0],
+            'kwh_par_degre' => ['kWh pour gagner 1 °C', 'numeric', 'kWh', 0],
             'decision' => ['Dernière décision', 'string', '', 1],
         ];
     }
@@ -115,6 +119,7 @@ trait ollamaAgentEnergyRules {
             'voiture_charge' => [$status === 'charging' ? 1 : 0, 'voiture en charge', ''],
             'puissance_voiture' => [(float)($this->enRead('en_ev_power') ?? 0), 'puissance prise par la voiture', 'W'],
         ];
+        $v += $this->thermalVars() + $this->presenceVars();
         $out = [];
         foreach ($v as $k => $x) {
             $out[$k] = ['v' => $x[0], 'd' => $x[1], 'u' => $x[2]];
@@ -130,8 +135,8 @@ trait ollamaAgentEnergyRules {
                 continue;
             }
             $val = $vars[$var]['v'] ?? null;
-            if ($var === 'pleine_a') {
-                $val = $val ? sprintf('%dh%02d', intdiv($val, 100), $val % 100) : 'pas aujourd\'hui';
+            if ($var === 'pleine_a' || $var === 'heure_prechauffage') {
+                $val = $val ? sprintf('%dh%02d', intdiv($val, 100), $val % 100) : ($var === 'pleine_a' ? 'pas aujourd\'hui' : '—');
             }
             if ($val !== null) {
                 $this->checkAndUpdateCmd('en_' . $var, $val);

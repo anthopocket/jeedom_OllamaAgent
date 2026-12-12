@@ -486,6 +486,65 @@ $eqLogics = eqLogic::byType($plugin->getId());
                             <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{vers}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_return_time" placeholder="17:30" /></div></div>
                             <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{retour_proche}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_heat_ahead" placeholder="60" /><span class="input-group-addon">min avant</span></div></div>
                         </div>
+                        <legend><i class="fas fa-thermometer-half"></i> {{Maison : apprentissage du chauffage}}</legend>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Température de la maison}}
+                                <sup><i class="fas fa-question-circle tooltips" title="{{Ex. PAC Ribo › Température Salon.}}"></i></sup>
+                            </label>
+                            <div class="col-sm-6">
+                                <div class="input-group">
+                                    <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_th_temp" placeholder="" />
+                                    <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_th_temp" data-type="info" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Température extérieure}}
+                            </label>
+                            <div class="col-sm-6">
+                                <div class="input-group">
+                                    <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_th_ext" placeholder="" />
+                                    <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_th_ext" data-type="info" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Puissance du chauffage}}
+                                <sup><i class="fas fa-question-circle tooltips" title="{{Un ou plusieurs compteurs (W), additionnés. Ex. Compteur PAC extérieure + Compteur PAC intérieure.}}"></i></sup>
+                            </label>
+                            <div class="col-sm-6">
+                                <div class="input-group">
+                                    <textarea class="eqLogicAttr form-control" rows="2" data-l1key="configuration" data-l2key="en_th_power"></textarea>
+                                    <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_th_power" data-type="info" data-mode="append"><i class="fas fa-plus"></i></a></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Consigne à ton retour}}
+                                <sup><i class="fas fa-question-circle tooltips" title="{{Un nombre (20) ou une commande info de consigne.}}"></i></sup>
+                            </label>
+                            <div class="col-sm-3">
+                                <div class="input-group">
+                                    <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_th_target" placeholder="20" />
+                                    <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_th_target" data-type="info" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Corriger à la main}}
+                                <sup><i class="fas fa-question-circle tooltips" title="{{Vide = valeur apprise. Ton expérience passe avant l'apprentissage.}}"></i></sup>
+                            </label>
+                            <div class="col-sm-3"><div class="input-group"><span class="input-group-addon">{{perd}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_th_loss" placeholder="{{appris}}" /><span class="input-group-addon">°C/h {{pour 10 °C d'écart}}</span></div></div>
+                            <div class="col-sm-2"><div class="input-group"><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_th_kwh_deg" placeholder="{{appris}}" /><span class="input-group-addon">kWh/°C</span></div></div>
+                            <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{chauffe}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_th_pmax" placeholder="{{appris}}" /><span class="input-group-addon">W</span></div></div>
+                        </div>
+                        <div class="form-group">
+                            <div class="col-sm-offset-3 col-sm-6">
+                                <a id="bt_enLearn" class="btn btn-primary btn-sm"><i class="fas fa-graduation-cap"></i> {{Apprendre maintenant}}</a>
+                                <span id="span_enHouse" class="help-block" style="display:inline;margin-left:8px"></span>
+                                <div class="help-block">{{Appris chaque nuit sur 14 jours (heures sans chauffage : perte ; heures de chauffe : kWh/°C). Donne aux règles temp_retour, minutes_prechauffage et heure_prechauffage (ex. SI heure >= heure_prechauffage ET heure_prechauffage > 0 ALORS consigne = 20).}}</div>
+                            </div>
+                        </div>
                         <legend><i class="fas fa-list-ol"></i> {{Règles}}</legend>
                         <input type="hidden" class="eqLogicAttr" data-l1key="configuration" data-l2key="en_rules" />
                         <div class="col-sm-offset-1 col-sm-10">
@@ -507,6 +566,23 @@ $eqLogics = eqLogic::byType($plugin->getId());
                                 <sup><i class="fas fa-question-circle tooltips" title="{{Anti-va-et-vient : une même commande ne change pas plus souvent.}}"></i></sup>
                             </label>
                             <div class="col-sm-2"><div class="input-group"><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_rule_gap" placeholder="10" /><span class="input-group-addon">min</span></div></div>
+                        </div>
+                        <legend><i class="fas fa-user-clock"></i> {{Habitudes apprises}}</legend>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Commandes à observer}}
+                                <sup><i class="fas fa-question-circle tooltips" title="{{Les états que tu changes souvent (lumières, volets, chauffe-eau, piscine…). L'agent retrouve les commandes On/Off ou consigne liées. Les machines hOn sont observées d'office.}}"></i></sup>
+                            </label>
+                            <div class="col-sm-6">
+                                <div class="input-group">
+                                    <textarea class="eqLogicAttr form-control" rows="3" data-l1key="configuration" data-l2key="en_hab_cmds"></textarea>
+                                    <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_hab_cmds" data-type="info" data-mode="append"><i class="fas fa-plus"></i></a></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-sm-offset-1 col-sm-10">
+                            <div class="help-block">{{Chaque nuit, l'agent cherche ce que tu refais (au moins 4 jours sur 14 à la même heure, ou en partant / en rentrant). Rien n'est appliqué : « Ajouter » met la règle dans la liste ci-dessus (à sauvegarder), « Ignorer » ne la proposera plus.}}</div>
+                            <div id="div_enHabits"></div>
+                            <a id="bt_enHabitsNow" class="btn btn-default btn-sm"><i class="fas fa-search"></i> {{Chercher maintenant}}</a>
                         </div>
                         <legend><i class="fas fa-car"></i> {{Voiture (OCPP)}}</legend>
                         <div class="form-group">

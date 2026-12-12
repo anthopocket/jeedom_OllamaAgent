@@ -11,7 +11,8 @@ Le majordome IA de la maison pour Jeedom : Ollama en local et Claude avec l'abon
   - `ollamaAgentContext` : lecture de Jeedom pour l'IA, dossier donné à Claude ;
   - `ollamaAgentMemory`, `ollamaAgentAgenda`, `ollamaAgentOutputs`, `ollamaAgentVision`, `ollamaAgentHealth` ;
   - `ollamaAgentControl` : priorité de la vision, bouton Arrêter ; `ollamaAgentReliability` : l'agent se surveille ;
-  - `ollamaAgentEnergy` : calculs énergie, briques voiture et machines ; `ollamaAgentEnergyRules` : variables, commandes info, règles écrites par l'utilisateur, propositions de l'IA.
+  - `ollamaAgentEnergy` : calculs énergie, briques voiture et machines ; `ollamaAgentEnergyRules` : variables, commandes info, règles écrites par l'utilisateur, propositions de l'IA ; `ollamaAgentEnergyLearn` : apprentissage de la maison et des habitudes.
+- `core/class/ollamaAgentLearn.php` : calculs d'apprentissage (modèle de la maison, habitudes), purs.
 - `core/class/ollamaAgentRules.php` : moteur des règles « SI … ALORS … SINON … » (lecture et calcul purs, sans eval).
 - `core/class/ollamaAgentClaude.php` (moteur Claude), `ollamaAgentData.php` (lecture, sûreté), `ollamaAgentMessaging.php`, `ollamaAgentRepas.php`.
 
@@ -19,4 +20,4 @@ Principe : les calculs se font en code, l'IA juge et explique ; chaque règle n'
 
 ## Tests
 
-`bash tests/run.sh` : vérifie la syntaxe puis teste le plugin hors Jeedom (faux cœur Jeedom dans `tests/jeedom_stub.php`) : sûreté, choix du moteur, majordome, actions demandées par Claude, énergie, règles, intrusion.
+`bash tests/run.sh` : vérifie la syntaxe puis teste le plugin hors Jeedom (faux cœur Jeedom dans `tests/jeedom_stub.php`) : sûreté, choix du moteur, majordome, actions demandées par Claude, énergie, règles, apprentissage, intrusion.

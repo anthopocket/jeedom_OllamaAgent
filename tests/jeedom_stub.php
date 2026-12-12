@@ -18,7 +18,18 @@ class cache { public static $c = []; public static function set($k, $v) { self::
 class jeedom { public static function getTmpFolder($p) { $d = '/tmp/jt_tmp_' . $p; @mkdir($d, 0777, true); return $d; } public static function version() { return '4.6.2'; } }
 class plugin { public static function byId($id) { return new class { function isActive() { return 1; } }; } public static function listPlugin() { return []; } }
 class DB { const FETCH_TYPE_ROW = 0; const FETCH_TYPE_ALL = 1; public static $rows = []; public static function Prepare($q, $p = [], $t = 0) { return $t ? [] : null; } }
-class history { public static function all() { return []; } }
+class history {
+    public static $data = [];
+    public static function all($id = null, $from = null, $to = null) {
+        $out = [];
+        foreach (self::$data[$id] ?? [] as $p) {
+            if ($from !== null && $p[0] < strtotime($from)) { continue; }
+            if ($to !== null && $p[0] > strtotime($to)) { continue; }
+            $out[] = new class($p) { function __construct(public $p) {} function getDatetime() { return date('Y-m-d H:i:s', $this->p[0]); } function getValue() { return $this->p[1]; } };
+        }
+        return $out;
+    }
+}
 class jeeObject { public static function all() { return []; } public static function getGlobalSummary() { return []; } }
 class ajax {}
 function __($t, $f = '') { return $t; }
@@ -49,7 +60,7 @@ class eqLogic {
 }
 class cmd {
     public static $all = [];
-    public $id; public $name = ''; public $logicalId = ''; public $type = 'info'; public $subType = 'string'; public $generic = ''; public $configuration = []; public $display = []; public $value = null; public $eq = null; public $executed = []; public $unite = '';
+    public $id; public $name = ''; public $logicalId = ''; public $type = 'info'; public $subType = 'string'; public $generic = ''; public $configuration = []; public $display = []; public $value = null; public $eq = null; public $executed = []; public $unite = ''; public $link = '';
     public function getId() { return $this->id; }
     public function getName() { return $this->name; }
     public function setName($v) { $this->name = $v; return $this; }
@@ -60,6 +71,7 @@ class cmd {
     public function getSubType() { return $this->subType; }
     public function setSubType($v) { $this->subType = $v; return $this; }
     public function getGeneric_type() { return $this->generic; }
+    public function getValue() { return $this->link; }
     public function getConfiguration($k = '', $d = '') { return $this->configuration[$k] ?? $d; }
     public function setConfiguration($k, $v) { $this->configuration[$k] = $v; return $this; }
     public function setDisplay($k, $v) { $this->display[$k] = $v; return $this; }

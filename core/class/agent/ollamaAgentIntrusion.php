@@ -11,22 +11,6 @@ trait ollamaAgentIntrusion {
         return $this->agentType() == 'vision' && $this->getConfiguration('intr_enable', 0) == 1;
     }
 
-    /** Liste de commandes saisies « #id# » (une par ligne ou séparées par des virgules) */
-    private function cmdList($key) {
-        $out = [];
-        foreach (preg_split('/[\s,;]+/', (string)$this->getConfiguration($key, '')) as $s) {
-            $s = trim($s);
-            if ($s === '') {
-                continue;
-            }
-            $c = self::cmdFromConfig($s);
-            if (is_object($c)) {
-                $out[] = $c;
-            }
-        }
-        return $out;
-    }
-
     /** L'alarme est-elle armée ? (au moins une des commandes choisies vaut 1) */
     public function alarmArmed() {
         foreach ($this->cmdList('intr_armed') as $c) {
