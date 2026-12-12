@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.17.1 (2026-12-12)
+- Le démon fait tous les passages des règles : à chaque changement important, et chaque minute pour les règles qui dépendent de l'heure (« entre 18h et 18h10 », préchauffage, « depuis N min »), les machines et l'apprentissage de la nuit. Le passage des 5 minutes du cron ne sert plus que si le démon est arrêté (ou ne répond plus depuis 2 minutes).
+
 ## 2.17.0 (2026-12-12)
 - **Démon temps réel** : il écoute les changements de Jeedom et réévalue les règles des agents Énergie et Majordome dès qu'une info importante bouge (batterie, réseau, présence, alarme, borne, température, état de la PAC, commandes des conditions, machines hOn), au plus toutes les 20 s (réglable : « Temps réel » dans les réglages avancés). Le passage des 5 minutes reste en secours ; un seul passage à la fois par agent. Démarré et surveillé par Jeedom (page du plugin, gestion automatique).
 

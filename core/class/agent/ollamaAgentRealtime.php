@@ -65,8 +65,16 @@ trait ollamaAgentRealtime {
      * Calcul pur : à partir des évènements Jeedom, quels agents réévaluer maintenant.
      * $state = ['dirty' => [agentId => 1], 'last' => [agentId => ts]] (gardé entre deux appels)
      * $delays = [agentId => secondes minimum entre deux passages]
+     * $period : passage régulier même sans changement (règles qui dépendent de l'heure, « depuis N min »), pour $agents
      */
-    public static function realtimeDispatch($events, $map, &$state, $now, $delays = []) {
+    public static function realtimeDispatch($events, $map, &$state, $now, $delays = [], $period = 0, $agents = []) {
+        if ($period > 0) {
+            foreach ($agents as $agent) {
+                if ($now - ($state['last'][$agent] ?? 0) >= $period) {
+                    $state['dirty'][$agent] = 1;
+                }
+            }
+        }
         foreach ((array)$events as $ev) {
             if (($ev['name'] ?? '') !== 'cmd::update') {
                 continue;
@@ -86,6 +94,11 @@ trait ollamaAgentRealtime {
             }
         }
         return $due;
+    }
+
+    /** Le démon tourne et répond (battement de moins de 2 minutes) */
+    public static function deamonAlive() {
+        return self::deamon_info()['state'] == 'ok' && time() - (int)config::byKey('deamon_beat', 'ollamaAgent', 0) < 120;
     }
 
     /** Un seul passage à la fois par agent (démon et cron) : true si on peut y aller */

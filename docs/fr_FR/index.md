@@ -133,7 +133,7 @@ Le **Majordome** a aussi des règles et des habitudes apprises (mêmes écrans) 
 
 ### Temps réel
 
-Le **démon** du plugin (page du plugin, partie Démon, gestion automatique) écoute les changements de Jeedom : dès qu'une info importante d'un agent Énergie ou Majordome change (les commandes de ses réglages et celles citées dans les conditions de ses règles actives), ses règles sont réévaluées, au plus toutes les 20 s (« Temps réel » dans les réglages avancés). Le passage des 5 minutes reste en secours si le démon est arrêté. Les « depuis N min » et les « pause » s'appliquent toujours.
+Le **démon** du plugin (page du plugin, partie Démon, gestion automatique) écoute les changements de Jeedom : dès qu'une info importante d'un agent Énergie ou Majordome change (les commandes de ses réglages et celles citées dans les conditions de ses règles actives), ses règles sont réévaluées, au plus toutes les 20 s (« Temps réel » dans les réglages avancés), et il les repasse aussi chaque minute pour les règles qui dépendent de l'heure. Le cron des 5 minutes ne prend le relais que si le démon est arrêté. Les « depuis N min » et les « pause » s'appliquent toujours.
 
 ### 4. L'IA t'aide, sans décider
 

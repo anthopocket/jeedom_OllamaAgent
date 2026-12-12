@@ -24,14 +24,19 @@ $state = ['dirty' => [], 'last' => []];
 $map = [];
 $delays = [];
 $mapAt = 0;
+$agents = [];
 while ($running) {
     try {
         // qui écouter : relu toutes les minutes (réglages et règles peuvent changer)
         if (time() - $mapAt >= 60) {
             $map = ollamaAgent::realtimeMap();
             $delays = [];
+            $agents = [];
             foreach (eqLogic::byType('ollamaAgent', true) as $eq) {
                 $delays[(int)$eq->getId()] = max(5, (int)$eq->getConfiguration('en_rt_delay', 20) ?: 20);
+                if (in_array($eq->agentType(), ['energie', 'majordome'], true)) {
+                    $agents[] = (int)$eq->getId();
+                }
             }
             $mapAt = time();
             config::save('deamon_watch', count($map), 'ollamaAgent');
@@ -45,7 +50,8 @@ while ($running) {
             sleep(10);
         }
         config::save('deamon_beat', time(), 'ollamaAgent');
-        foreach (ollamaAgent::realtimeDispatch($events, $map, $state, time(), $delays) as $id) {
+        // changements + passage régulier chaque minute (heure, « depuis N min », machines, apprentissage de la nuit)
+        foreach (ollamaAgent::realtimeDispatch($events, $map, $state, time(), $delays, 60, $agents) as $id) {
             $eq = ollamaAgent::byId($id);
             if (!is_object($eq) || !$eq->getIsEnable()) {
                 continue;
