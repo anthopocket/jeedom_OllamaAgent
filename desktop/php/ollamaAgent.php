@@ -562,11 +562,11 @@ $eqLogics = eqLogic::byType($plugin->getId());
                         </div>
                         <div class="form-group">
                             <label class="col-sm-3 control-label">{{Batterie sur Off}}
-                                <sup><i class="fas fa-question-circle tooltips" title="{{Commande du MultiPlus-II qui arrête la batterie pendant la charge de la voiture.}}"></i></sup>
+                                <sup><i class="fas fa-question-circle tooltips" title="{{Commande, ou « commande = valeur » pour un choix. MultiPlus-II : Choisir Mode = Charger only (la maison reste alimentée par le réseau, la batterie ne se décharge plus). Éviter Off : le MultiPlus-II coupe alors la sortie AC.}}"></i></sup>
                             </label>
                             <div class="col-sm-6">
                                 <div class="input-group">
-                                    <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_batt_off_cmd" placeholder="" />
+                                    <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_batt_off_cmd" placeholder="#[…][Victron MultiPlus-II][Choisir Mode]# = Charger only" />
                                     <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_batt_off_cmd" data-type="action" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
                                 </div>
                             </div>
@@ -576,7 +576,7 @@ $eqLogics = eqLogic::byType($plugin->getId());
                             </label>
                             <div class="col-sm-6">
                                 <div class="input-group">
-                                    <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_batt_on_cmd" placeholder="" />
+                                    <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_batt_on_cmd" placeholder="#[…][Victron MultiPlus-II][Choisir Mode]# = On" />
                                     <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_batt_on_cmd" data-type="action" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
                                 </div>
                             </div>

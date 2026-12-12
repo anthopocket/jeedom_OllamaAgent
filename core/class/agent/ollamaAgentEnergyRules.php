@@ -439,7 +439,7 @@ trait ollamaAgentEnergyRules {
         }
         foreach ((array)$this->getConfiguration() as $k => $v) {
             if (strpos((string)$k, 'en_') === 0 && is_string($v) && strpos($v, '#') !== false) {
-                $c = self::cmdFromConfig(trim(explode(';', $v)[0]));
+                $c = self::cmdFromConfig(self::enSpec(trim(explode(';', $v)[0]))[0]);
                 if (is_object($c)) {
                     $ids[$c->getId()] = $c;
                 }

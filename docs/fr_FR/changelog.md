@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.12.1 (2026-12-12)
+- Batterie sur Off / remise en marche : accepte « commande = valeur » pour une commande à choix, ex. MultiPlus-II *Choisir Mode = Charger only* puis *Choisir Mode = On* (le mode Off du MultiPlus-II coupe la sortie AC).
+
 ## 2.12.0 (2026-12-11)
 - **Pilotage énergie modifiable par toi** :
   - les calculs deviennent des **commandes info** de l'agent Énergie (surplus, batterie pleine vers, point bas cette nuit, achat prévu, jour de travail, présent, dernière décision…), mises à jour toutes les 5 min même sans pilotage, pour tes scénarios ;

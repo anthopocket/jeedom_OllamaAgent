@@ -121,6 +121,12 @@ $before = count($wh->executed);
 $t = $a->testEnergyRule(['si' => 'surplus >= 600', 'alors' => tag($wh) . ' = 61']);
 check('« Tester » : explique sans rien faire', strpos($t, 'VRAIE') !== false && strpos($t, 'Mettrait') !== false && count($wh->executed) == $before, $t);
 
+$mode = cmd::fake('victron', 'Victron MultiPlus-II', 'Choisir Mode', 'action', 'select');
+$a->setConfiguration('en_batt_off_cmd', tag($mode) . ' = Charger only'); $a->setConfiguration('en_batt_on_cmd', tag($mode) . ' = On');
+$bat = new ReflectionMethod('ollamaAgent', 'enBattery'); $bat->setAccessible(true);
+$bat->invoke($a, true); $bat->invoke($a, false);
+check('batterie Off/On par un choix (Charger only puis On)', array_column($mode->executed, 'select') === ['Charger only', 'On'], json_encode($mode->executed));
+
 echo "L'IA propose une règle\n";
 $r = $a->energyRulePropose(['nom' => 'Été', 'si' => 'ete ET soc_nuit < 30', 'alors' => tag($wh) . ' = 50']);
 check('règle valide acceptée', strpos($r, 'valide') !== false, $r);

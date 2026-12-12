@@ -27,7 +27,15 @@ trait ollamaAgentEnergy {
     }
 
     private function enCmd($key) {
-        return self::cmdFromConfig($this->getConfiguration($key, ''));
+        return self::cmdFromConfig(self::enSpec((string)$this->getConfiguration($key, ''))[0]);
+    }
+
+    /** « #commande# » ou « #commande# = valeur » (ex. MultiPlus-II : Choisir Mode = Charger only) → [commande, valeur|null] */
+    private static function enSpec($s) {
+        if (preg_match('/^\s*(#[^#]+#)\s*=\s*(.+?)\s*$/s', $s, $m)) {
+            return [$m[1], trim($m[2], " \"'")];
+        }
+        return [trim($s), null];
     }
 
     /* ---------- Prévision ---------- */
@@ -231,6 +239,10 @@ trait ollamaAgentEnergy {
      */
     private function enAct($key, $opts, $why, $notify = false, $minGap = 600) {
         $c = $this->enCmd($key);
+        $val = self::enSpec((string)$this->getConfiguration($key, ''))[1];
+        if (is_object($c) && $val !== null && empty($opts)) {
+            $opts = self::setOptions($c, $val);
+        }
         return is_object($c) ? $this->enActCmd($c, $opts, $why, $notify, $minGap) === true : false;
     }
 
