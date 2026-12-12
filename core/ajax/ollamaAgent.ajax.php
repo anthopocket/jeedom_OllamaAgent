@@ -89,7 +89,7 @@ try {
         ]);
     }
 
-    if (in_array(init('action'), ['energyVars', 'energyTestRule', 'energyRuleFromText', 'energyLearn', 'energyHabits', 'energyHabitDrop', 'energyDetect', 'energyTemplates'])) {
+    if (in_array(init('action'), ['energyVars', 'energyTestRule', 'energyRuleFromText', 'energyLearn', 'energyHabits', 'energyHabitDrop', 'energyDetect', 'energyTemplates', 'energyPreview'])) {
         $eqLogic = ollamaAgent::byId(init('id'));
         if (!is_object($eqLogic) || $eqLogic->getEqType_name() != 'ollamaAgent' || !in_array($eqLogic->agentType(), ['energie', 'majordome'])) {
             throw new Exception(__('Agent Énergie ou Majordome introuvable (sauvegarde-le d\'abord)', __FILE__));
@@ -117,6 +117,9 @@ try {
             ajax::success(['texte' => $texte, 'habitudes' => $list, 'maison' => $m['source'] == 'rien encore' ? 'Rien appris pour l\'instant.' :
                 'Perte : ' . ($m['k'] !== null ? round($m['k'] * 10, 2) . ' °C/h pour 10 °C d\'écart' : '?') . ' · ' . ($m['kwh_degre'] !== null ? $m['kwh_degre'] . ' kWh pour +1 °C' : 'kWh/°C ?')
                 . ' · chauffage ' . ($m['pmax'] ? round($m['pmax']) . ' W' : '?') . ' (' . $m['source'] . (isset($m['appris']['date']) ? ', appris le ' . $m['appris']['date'] : '') . ')']);
+        }
+        if (init('action') == 'energyPreview') {
+            ajax::success($eqLogic->preview());
         }
         if (init('action') == 'energyDetect') {
             ajax::success($eqLogic->detectSetup());

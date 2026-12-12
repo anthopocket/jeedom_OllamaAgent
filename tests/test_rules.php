@@ -49,7 +49,7 @@ $a = new ollamaAgent(); $a->setEqType_name('ollamaAgent')->setName('Énergie')->
 foreach (['agent_type' => 'energie', 'en_soc' => tag($soc), 'en_grid' => tag($grid), 'notify_cmd' => tag($send)] as $k => $x) { $a->setConfiguration($k, $x); }
 $a->save();
 $seed = $a->energyRules();
-check('nouvel agent : une seule règle posée (le reste par « Règles types »)', count($seed) == 1 && $seed[0]['on'] == 1, json_encode(array_column($seed, 'nom'), JSON_UNESCAPED_UNICODE));
+check('nouvel agent : aucune règle libre, seulement le message de la nuit (carte)', count($seed) == 0 && count($a->deviceRules()) == 1, json_encode(array_column($a->deviceRules(), 'phrase'), JSON_UNESCAPED_UNICODE));
 check('commandes info créées', is_object($a->getCmd(null, 'en_surplus')) && is_object($a->getCmd(null, 'en_pleine_a')));
 $a->energyTick();
 check('calculs publiés sans pilotage', $a->getCmd(null, 'en_surplus')->value == 1600, (string)$a->getCmd(null, 'en_surplus')->value);

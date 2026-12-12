@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.18.0 (2026-12-12)
+- **Agent Énergie et Majordome en version simple** :
+  - **Mes appareils** : des cartes avec quelques réglages (chauffage marche/arrêt, chauffe-eau, voiture, machines hOn, piscine, message de la nuit ; pour le Majordome : lumières au départ, à l'armement de l'alarme, lumière au retour). L'agent écrit lui-même les règles ;
+  - **Ce que fait l'agent** : chaque règle en phrase, rangée par appareil, avec « Que ferais-tu maintenant ? » et ce qui manque ;
+  - **Mode Observe** par défaut : rien n'est piloté, le journal dit ce qu'il aurait fait (seulement quand ça change). Puis **Pilote** ;
+  - les règles libres, l'apprentissage, les habitudes et le temps réel passent dans « Réglages avancés » ;
+  - « Trouver mes commandes » remplit aussi les cartes (relais « Arrêt PAC » compris : marche = state off).
+
 ## 2.17.1 (2026-12-12)
 - Le démon fait tous les passages des règles : à chaque changement important, et chaque minute pour les règles qui dépendent de l'heure (« entre 18h et 18h10 », préchauffage, « depuis N min »), les machines et l'apprentissage de la nuit. Le passage des 5 minutes du cron ne sert plus que si le démon est arrêté (ou ne répond plus depuis 2 minutes).
 

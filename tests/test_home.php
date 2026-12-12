@@ -90,6 +90,7 @@ $d = $n->detectSetup();
 check('Solcast global trouvé', ($d['en_solcast_eq']['valeur'] ?? '') == $solG->getId(), json_encode($d, JSON_UNESCAPED_UNICODE));
 check('batterie, réseau, conso, présence, borne trouvés', isset($d['en_soc'], $d['en_grid'], $d['en_load'], $d['en_presence'], $d['en_ev_status']) && strpos($d['en_presence']['valeur'], '; =1') !== false);
 check('alarme proposée (lecture)', strpos($d['en_alarm']['valeur'] ?? '', 'Armé') !== false);
+check('chauffage par « Arrêt PAC » : marche = state off, arrêt = state on (à vérifier)', strpos($d['en_heat_run']['valeur'] ?? '', 'state off') !== false && strpos($d['en_heat_stop']['valeur'] ?? '', 'state on') !== false, json_encode([$d['en_heat_run'] ?? null, $d['en_heat_stop'] ?? null], JSON_UNESCAPED_UNICODE));
 check('rien n\'est enregistré tout seul', $n->getConfiguration('en_soc', '') === '');
 $n->setConfiguration('en_th_on', tag($st) . ' ; =0');
 $t = $n->ruleTemplates('pac_onoff');
@@ -98,6 +99,43 @@ check('règles types ajoutées désactivées (à tester d\'abord)', count(array_
 $v = $n->ruleTemplates('voiture');
 check('règles voiture remplies avec la borne et le MultiPlus-II', strpos($v[0]['alors'], 'Courant borne') !== false && strpos($v[0]['alors'], 'Charger only') !== false && strpos($v[0]['alors'], 'Démarrer') !== false, $v[0]['alors']);
 check('règles types valides', empty($n->checkRule(array_merge($v[1], ['on' => 1]))['errors']), json_encode($n->checkRule($v[1])));
+
+echo "Version simple : cartes appareils\n";
+$c = new ollamaAgent(); $c->setEqType_name('ollamaAgent')->setName('Énergie simple')->setIsEnable(1);
+foreach (['agent_type' => 'energie', 'en_presence' => tag($pres) . ' ; =1', 'en_has_heat' => 1, 'en_heat_run' => tag($soff), 'en_heat_stop' => tag($son), 'en_heat_surplus' => 1500,
+          'en_has_wh' => 1, 'en_has_ev' => 1, 'en_night_msg' => 0] as $k => $v) { $c->setConfiguration($k, $v); }
+$c->save();
+$miss = [];
+$dr = $c->deviceRules($miss);
+check('carte chauffage → 3 règles en phrases', count(array_filter($dr, function ($r) { return $r['groupe'] === 'Chauffage'; })) == 3, json_encode(array_column($dr, 'phrase'), JSON_UNESCAPED_UNICODE));
+check('phrase lisible', strpos($dr[0]['phrase'], 'Chauffage en marche quand tu es là') === 0, $dr[0]['phrase']);
+check('ce qui manque est dit (chauffe-eau, voiture)', (bool)preg_grep('/Chauffe-eau/', $miss) && (bool)preg_grep('/Voiture/', $miss), json_encode($miss, JSON_UNESCAPED_UNICODE));
+check('par défaut : mode observation', $c->pilotMode() === 'observer' && !$c->energyEnabled());
+$st->value = 1; $pres->value = 1; $son->executed = []; $soff->executed = [];
+$c->setConfiguration('en_has_wh', 0); $c->setConfiguration('en_has_ev', 0);
+$e->setEnergyRules([]); // l'autre agent ne tient plus la PAC
+$c->energyTick();
+check('observation : rien n\'est piloté', count($soff->executed) == 0 && count($son->executed) == 0);
+$jl = array_values(preg_grep('/Observation/', log::$lines));
+check('observation : le journal dit ce qu\'il aurait fait', count($jl) >= 1 && strpos(end($jl), 'Lancerait') !== false, json_encode(array_slice($jl, -2), JSON_UNESCAPED_UNICODE));
+$n1 = count(preg_grep('/Observation/', log::$lines));
+$c->energyTick();
+check('observation : pas répété à chaque passage', count(preg_grep('/Observation/', log::$lines)) == $n1);
+$pv = $c->preview();
+check('« Que ferais-tu maintenant ? » en phrases', $pv['regles'][0]['phrase'] === $dr[0]['phrase'] && $pv['regles'][0]['vraie'] && strpos($pv['regles'][0]['maintenant'], 'Lancerait') !== false && $pv['mode'] === 'observer', json_encode($pv['regles'][0], JSON_UNESCAPED_UNICODE));
+$c->setConfiguration('en_mode', 'piloter');
+$c->energyTick();
+check('mode piloter : PAC remise en marche', count($soff->executed) == 1);
+foreach (['en_th_temp' => tag($tc), 'en_th_ext' => tag($ec), 'en_th_pmax' => 2000] as $k => $v) { $c->setConfiguration($k, $v); }
+check('maison apprise avec la seule carte Chauffage (marche = state 0)', strpos($c->learnHouse(), 'marche/arrêt') !== false && abs($c->thermalModel()['k'] - 0.05) < 0.01);
+
+echo "Majordome version simple\n";
+$mj = new ollamaAgent(); $mj->setEqType_name('ollamaAgent')->setName('Majordome 2')->setIsEnable(1);
+foreach (['agent_type' => 'majordome', 'hm_depart_lights' => 1, 'hm_alarm_lights' => 1] as $k => $v) { $mj->setConfiguration($k, $v); }
+$mj->save();
+$miss = [];
+$mr = $mj->deviceRules($miss);
+check('départ → lumières ; alarme sans commande → signalé', count($mr) == 1 && (bool)preg_grep('/Alarme/', $miss), json_encode([$mr, $miss], JSON_UNESCAPED_UNICODE));
 
 echo "Temps réel (démon)\n";
 $w = $e->realtimeWatch();

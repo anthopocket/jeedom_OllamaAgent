@@ -25,6 +25,7 @@ require_once dirname(__FILE__) . '/ollamaAgentLearn.php';
 require_once dirname(__FILE__) . '/agent/ollamaAgentEnergyLearn.php';
 require_once dirname(__FILE__) . '/agent/ollamaAgentSetup.php';
 require_once dirname(__FILE__) . '/agent/ollamaAgentRealtime.php';
+require_once dirname(__FILE__) . '/agent/ollamaAgentDevices.php';
 
 class ollamaAgent extends eqLogic {
 
@@ -48,6 +49,7 @@ class ollamaAgent extends eqLogic {
     use ollamaAgentEnergyLearn;
     use ollamaAgentSetup;
     use ollamaAgentRealtime;
+    use ollamaAgentDevices;
 
     /* ---------- Constantes ---------- */
 

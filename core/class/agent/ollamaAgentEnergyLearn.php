@@ -140,6 +140,10 @@ trait ollamaAgentEnergyLearn {
         $text = $this->enCmd('en_th_ext');
         $pw = $this->cmdList('en_th_power');
         $onSpec = trim((string)$this->getConfiguration('en_th_on', ''));
+        if ($onSpec === '' && is_object($run = $this->enCmd('en_heat_run')) && ($t = self::targetState($run)) !== null) {
+            // la carte Chauffage suffit : « en marche » = l'état que met la commande Marche
+            $onSpec = '#' . $t[0]->getId() . '# ; =' . $t[1];
+        }
         if (!is_object($tin) || !is_object($text) || (empty($pw) && $onSpec === '')) {
             return 'Maison : règle la température intérieure, extérieure et la puissance du chauffage (ou « Chauffage en marche si ») pour apprendre.';
         }

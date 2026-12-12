@@ -743,7 +743,7 @@ function oaDetect() {
                 done.push(r[key].quoi);
             }
         });
-        var map = {en_ev_status: 'en_has_ev', en_th_temp: 'en_has_heat', en_th_on: 'en_has_heat', en_alarm: 'en_has_alarm'};
+        var map = {en_ev_status: 'en_has_ev', en_heat_run: 'en_has_heat', en_wh_cmd: 'en_has_wh', en_alarm: 'hm_alarm_lights'};
         Object.keys(map).forEach(function(k) {
             var cb = oaQ('.oaHasCb[data-l2key="' + map[k] + '"]');
             if (r[k] && cb && !cb.checked) {
@@ -844,6 +844,40 @@ function oaExport() {
     oaAskText('{{Réglage de l\'agent (copie-le)}}', JSON.stringify({configuration: conf, rules: oaRules}, null, 1), function() {});
 }
 
+/** « Que ferais-tu maintenant ? » : règles en phrases, rangées par appareil */
+function oaPreview() {
+    var box = oaQ('#div_enPreview');
+    if (!box || !oaAgentId()) {
+        return;
+    }
+    box.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+    oaAjax({action: 'energyPreview', id: oaAgentId()}, function(r) {
+        if (!r) {
+            box.innerHTML = '';
+            return;
+        }
+        var h = '';
+        if (r.manque && r.manque.length) {
+            h += '<div class="alert alert-warning">' + r.manque.map(oaEsc).join('<br/>') + '</div>';
+        }
+        h += '<div class="alert ' + (r.mode === 'piloter' ? 'alert-success">{{Mode Pilote : l\'agent agit.}}' : 'alert-info">{{Mode Observe : l\'agent ne touche à rien, il note dans le journal ce qu\'il aurait fait.}}') + '</div>';
+        if (!r.regles.length) {
+            h += '<div class="alert alert-info">{{Aucune règle : coche et remplis tes appareils, puis sauvegarde.}}</div>';
+        }
+        var group = null;
+        r.regles.forEach(function(x) {
+            if (x.groupe !== group) {
+                group = x.groupe;
+                h += '<h5 style="margin-top:12px"><b>' + oaEsc(group) + '</b></h5>';
+            }
+            var icon = x.attente ? '⏳' : (x.vraie ? (x.maintenant === 'déjà fait' ? '✅' : '▶️') : '⏸️');
+            h += '<div style="margin:4px 0 4px 10px" title="' + oaEscAttr(x.detail) + '">' + icon + ' ' + oaEsc(x.phrase)
+                + '<br/><small class="text-muted" style="margin-left:22px">{{Maintenant : }}' + oaEsc(x.maintenant.replace(/^Mettrait /, 'mettre ').replace(/^Lancerait /, 'lancer ').replace(/^Enverrait : /, 'envoyer : ').replace(/^Ferait : /, '')) + '</small></div>';
+        });
+        box.innerHTML = h;
+    });
+}
+
 /* ---------- Chargement d'un agent (appelé par Jeedom) ---------- */
 
 function printEqLogic(_eqLogic) {
@@ -871,7 +905,19 @@ function printEqLogic(_eqLogic) {
     oaExposedInit(_eqLogic);
     oaCamsFromField(_eqLogic);
     oaRulesLoad(_eqLogic);
+    var conf0 = _eqLogic.configuration || {};
+    var modeSel = oaQ('.eqLogicAttr[data-l2key="en_mode"]');
+    if (modeSel && !conf0.en_mode) {
+        modeSel.value = conf0.en_enable == 1 ? 'piloter' : 'observer';
+    }
     oaHasFromValues();
+    var pv = oaQ('#div_enPreview');
+    if (pv) {
+        pv.innerHTML = '';
+        if (['energie', 'majordome'].indexOf(conf0.agent_type) !== -1 && _eqLogic.id) {
+            oaPreview();
+        }
+    }
     oaHabits = [];
     oaHabitsRender(null);
     if (['energie', 'majordome'].indexOf((_eqLogic.configuration || {}).agent_type) !== -1) {
@@ -1031,6 +1077,9 @@ if (!window.__ollamaAgentEvents) {
                 break;
             case 'bt_enVars':
                 oaShowVars();
+                break;
+            case 'bt_enPreview':
+                oaPreview();
                 break;
             case 'bt_enImport':
                 oaImport();

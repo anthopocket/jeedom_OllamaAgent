@@ -1,0 +1,209 @@
+<?php
+/* Version simple : tu remplis des cartes « appareils » (quelques réglages), l'agent écrit lui-même les règles
+ * et te les montre en phrases. Les règles libres restent possibles (réglages avancés), après celles-ci. */
+
+trait ollamaAgentDevices {
+
+    private function devRef($key) {
+        $c = $this->enCmd($key);
+        return is_object($c) ? '#' . $c->getId() . '#' : null;
+    }
+
+    private function devName($key) {
+        $c = $this->enCmd($key);
+        return is_object($c) ? $c->getEqLogic()->getName() : '?';
+    }
+
+    private static function hhmm($v, $default) {
+        return preg_match('/^(\d{1,2})[:h](\d{2})$/', trim((string)$v), $m) ? [(int)$m[1] . 'h' . $m[2], (int)$m[1] . 'h' . $m[2]] : [$default, $default];
+    }
+
+    /**
+     * Règles écrites à partir des cartes, avec leur phrase : [['phrase', 'groupe', 'si', 'alors', …]].
+     * $missing reçoit ce qui manque pour qu'une carte cochée marche.
+     */
+    public function deviceRules(&$missing = []) {
+        $out = [];
+        $add = function ($groupe, $phrase, $si, $alors, $sinon = '', $extra = []) use (&$out) {
+            $out[] = array_merge(ollamaAgentRules::normalize(array_merge(['on' => 1, 'nom' => $phrase, 'si' => $si, 'alors' => $alors, 'sinon' => $sinon], $extra)), ['phrase' => $phrase, 'groupe' => $groupe, 'gen' => 1]);
+        };
+        $has = function ($k) {
+            return $this->getConfiguration($k, 0) == 1;
+        };
+        $notify = $this->getConfiguration('en_notify', 1) == 1 ? 1 : 0;
+
+        if ($this->agentType() == 'majordome') {
+            if ($has('hm_depart_lights')) {
+                $add('Départs et retours', 'En partant, j\'éteins les lumières restées allumées.', 'depuis_depart <= 15', 'eteindre_lumieres', '', ['prevenir' => $notify]);
+            }
+            if ($has('hm_alarm_lights')) {
+                if (trim((string)$this->getConfiguration('en_alarm', '')) === '') {
+                    $missing[] = 'Alarme : choisis « Alarme armée si »';
+                } else {
+                    $add('Départs et retours', 'Quand l\'alarme est armée, j\'éteins les lumières restées allumées.', 'alarme', 'eteindre_lumieres', '', ['prevenir' => $notify]);
+                }
+            }
+            if (($r = $this->devRef('hm_return_light')) !== null) {
+                $h = self::hhmm($this->getConfiguration('hm_return_after', ''), '17h30')[0];
+                $add('Départs et retours', 'En rentrant après ' . $h . ', j\'allume ' . $this->devName('hm_return_light') . '.', 'depuis_retour <= 10 ET heure >= ' . $h, $r);
+            }
+            return $out;
+        }
+
+        // 🔥 Chauffage marche / arrêt
+        if ($has('en_has_heat')) {
+            $run = $this->devRef('en_heat_run');
+            $stop = $this->devRef('en_heat_stop');
+            if ($run === null) {
+                $missing[] = 'Chauffage : choisis la commande « Mettre en marche »';
+            } else {
+                $why = ['tu es là', 'tu rentres bientôt'];
+                $si = 'present OU retour_proche';
+                if ($this->getConfiguration('en_heat_preheat_return', 1) == 1) {
+                    $si .= ' OU (heure_prechauffage > 0 ET heure >= heure_prechauffage)';
+                    $why[] = 'c\'est l\'heure du préchauffage pour ton retour';
+                }
+                $add('Chauffage', 'Chauffage en marche quand ' . implode(', ', array_slice($why, 0, -1)) . ' ou ' . end($why) . '.', $si, $run);
+                $sw = trim((string)$this->getConfiguration('en_heat_surplus', ''));
+                if (is_numeric($sw) && (float)$sw > 0) {
+                    $add('Chauffage', 'Chauffage en marche même en ton absence quand la batterie est pleine et qu\'on renvoie plus de ' . (int)$sw . ' W au réseau depuis 10 min (chaleur gratuite).', 'batterie_pleine ET surplus >= ' . (int)$sw, $run, '', ['duree' => 10]);
+                }
+                if ($this->getConfiguration('en_heat_absent_stop', 1) == 1) {
+                    if ($stop === null) {
+                        $missing[] = 'Chauffage : choisis la commande « Arrêter » (ou décoche « arrêter en mon absence »)';
+                    } else {
+                        $add('Chauffage', 'Chauffage arrêté quand tu es absent et ne rentres pas bientôt.', 'NON present ET NON retour_proche', $stop);
+                    }
+                }
+            }
+        }
+
+        // 🚿 Chauffe-eau
+        if ($has('en_has_wh')) {
+            $wh = $this->devRef('en_wh_cmd');
+            if ($wh === null) {
+                $missing[] = 'Chauffe-eau : choisis la commande de consigne';
+            } else {
+                $n = $this->enNum('en_wh_normal', 50);
+                $b = $this->enNum('en_wh_boost', 60);
+                $w = (int)$this->enNum('en_wh_surplus', 600);
+                $add('Chauffe-eau', 'Chauffe-eau à ' . $b . ' °C quand la batterie est pleine et qu\'on renvoie plus de ' . $w . ' W depuis 10 min, sinon ' . $n . ' °C.',
+                    'batterie_pleine ET surplus >= ' . $w, $wh . ' = ' . $b, $wh . ' = ' . $n, ['duree' => 10]);
+            }
+        }
+
+        // 🚗 Voiture
+        if ($has('en_has_ev')) {
+            $start = $this->devRef('en_ev_start');
+            $stopC = $this->devRef('en_ev_stop');
+            $cur = $this->devRef('en_ev_current');
+            foreach (['en_ev_status' => 'statut de la borne', 'en_ev_start' => 'démarrer la charge', 'en_ev_stop' => 'arrêter la charge', 'en_ev_current' => 'courant de la borne'] as $k => $l) {
+                if (trim((string)$this->getConfiguration($k, '')) === '' || !is_object($this->enCmd($k))) {
+                    $missing[] = 'Voiture : choisis « ' . $l . ' »';
+                }
+            }
+            if ($start !== null && $stopC !== null && $cur !== null) {
+                $ev = self::hhmm($this->getConfiguration('en_ev_evening', ''), '20h30')[0];
+                $low = (int)$this->enNum('en_ev_low_load', 1200);
+                $minA = (int)$this->enNum('en_ev_min_a', 6);
+                $maxA = (int)$this->enNum('en_ev_max_a', 16);
+                $night = '(heure >= ' . $ev . ' OU heure < 6h00)';
+                $evening = 'voiture_branchee ET ' . $night . ' ET (voiture_charge OU conso <= ' . $low . ')';
+                $bOff = trim((string)$this->getConfiguration('en_batt_off_cmd', ''));
+                $bOn = trim((string)$this->getConfiguration('en_batt_on_cmd', ''));
+                $batt = $bOff !== '' && $bOn !== '';
+                $add('Voiture', 'Le soir après ' . $ev . ', maison calme (moins de ' . $low . ' W) : charge à fond (' . $maxA . ' A)' . ($batt ? ', batterie au repos (la voiture charge sur le réseau)' : '') . '.',
+                    $evening, $cur . ' = ' . $maxA . ($batt ? ' ; ' . $bOff : '') . ' ; ' . $start, '', ['prevenir' => $notify]);
+                $add('Voiture', 'En journée, la voiture ne prend que le surplus solaire : le courant suit le soleil (' . $minA . ' à ' . $maxA . ' A).',
+                    'voiture_branchee ET NON ' . $night . ' ET courant_surplus >= ' . $minA . ' ET (voiture_charge OU batterie_pleine)', $cur . ' = min(' . $maxA . ', courant_surplus) ; ' . $start, '', ['prevenir' => $notify, 'pause' => 0]);
+                $add('Voiture', 'En journée, plus assez de soleil depuis 10 min : charge en pause (la maison et la batterie d\'abord).',
+                    'voiture_charge ET NON ' . $night . ' ET courant_surplus < ' . $minA, $stopC . ' ; message "Charge de la voiture en pause : plus assez de soleil."', '', ['duree' => 10]);
+                if ($batt) {
+                    $add('Voiture', 'Le reste du temps, batterie en marche.', 'NON (' . $evening . ')', $bOn);
+                }
+            }
+        }
+
+        // 👕 Machines hOn
+        if ($has('en_has_mach')) {
+            if (empty(self::honMachines())) {
+                $missing[] = 'Machines : aucune machine hOn trouvée';
+            }
+            $add('Machines', 'Machine préparée (contrôle à distance) : je te dis à quelle heure je la lance au soleil.', 'machine_prete ET machine_creneau > heure', 'message "{machine} : je la lance à {machine_creneau} (soleil)."');
+            $add('Machines', 'Je la lance à cette heure-là.', 'machine_prete ET machine_creneau > 0 ET heure >= machine_creneau', 'lancer_machine');
+            if ($this->getConfiguration('en_mach_ask', 1) == 1) {
+                $add('Machines', 'En hiver sans soleil, je te demande : oui (maintenant), non (demain) ou une heure.', 'machine_prete ET machine_creneau = 0 ET hiver ET NON machine_reportee', 'demander_machine');
+            }
+            $add('Machines', 'Sinon je la lance au moment le plus ensoleillé avant l\'heure limite.', 'machine_prete ET machine_creneau = 0 ET (' . ($this->getConfiguration('en_mach_ask', 1) == 1 ? 'NON hiver OU machine_reportee' : 'VRAI') . ') ET heure >= machine_meilleur', 'lancer_machine');
+        }
+
+        // 🏊 Piscine / charge sur le surplus
+        if ($has('en_has_load')) {
+            $on = $this->devRef('en_load_on');
+            $off = $this->devRef('en_load_off');
+            if ($on === null || $off === null) {
+                $missing[] = 'Piscine / charge : choisis Marche et Arrêt';
+            } else {
+                $w = (int)$this->enNum('en_load_w', 900);
+                $add('Piscine', $this->devName('en_load_on') . ' en marche quand la batterie est pleine et qu\'on renvoie plus de ' . $w . ' W depuis 10 min.', 'batterie_pleine ET surplus >= ' . $w, $on, '', ['duree' => 10]);
+                $add('Piscine', $this->devName('en_load_on') . ' arrêtée dès qu\'on achète plus de 300 W au réseau.', 'achat > 300', $off);
+            }
+        }
+
+        // 🌙 Message pour la nuit
+        if ($this->getConfiguration('en_night_msg', 1) == 1) {
+            $add('Batterie', 'À 18h, je te préviens si la batterie ne tiendra pas la nuit (plus de 2 kWh à acheter).', 'heure entre 18h00 et 18h10 ET achat_nuit >= 2', 'message "Cette nuit la batterie ne suffira pas : environ {achat_nuit} kWh achetés (point bas {soc_nuit} %)."');
+        }
+        return $out;
+    }
+
+    /** Toutes les règles : celles des cartes d'abord, puis tes règles libres */
+    public function allRules() {
+        return array_merge($this->deviceRules(), $this->energyRules());
+    }
+
+    /** Mode : observer (je note ce que j'aurais fait) ou piloter */
+    public function pilotMode() {
+        $m = (string)$this->getConfiguration('en_mode', '');
+        if ($m === '') {
+            $m = $this->getConfiguration('en_enable', 0) == 1 ? 'piloter' : 'observer';
+        }
+        return $m === 'piloter' ? 'piloter' : 'observer';
+    }
+
+    /** Mode observation : note dans le journal ce que l'agent aurait fait, seulement quand ça change */
+    public function observeTick() {
+        $rep = $this->runEnergyRules(true);
+        $key = 'en_obs_' . $this->getId();
+        $old = json_decode((string)config::byKey($key, 'ollamaAgent', '{}'), true) ?: [];
+        $new = [];
+        foreach ($rep as $r) {
+            $acts = array_values(array_filter($r['lignes'], function ($l) {
+                return preg_match('/^(Mettrait|Lancerait|Enverrait|Ferait|Noterait)/', $l);
+            }));
+            $sig = md5(implode('|', $acts));
+            $new[$r['nom']] = $sig;
+            if (!empty($acts) && ($old[$r['nom']] ?? '') !== $sig) {
+                $this->journal('Observation : « ' . $r['nom'] . ' » → j\'aurais : ' . implode(' ; ', $acts));
+            }
+        }
+        config::save($key, json_encode($new), 'ollamaAgent');
+    }
+
+    /** « Que ferais-tu maintenant ? » : chaque règle en phrase et ce qu'elle ferait */
+    public function preview() {
+        $out = [];
+        $missing = [];
+        $this->deviceRules($missing);
+        foreach ($this->runEnergyRules(true) as $i => $r) {
+            $acts = array_values(array_filter($r['lignes'], function ($l) {
+                return preg_match('/^(Mettrait|Lancerait|Enverrait|Ferait|Noterait|Limité|Impossible|Erreur)/', $l);
+            }));
+            $cond = $r['lignes'][0] ?? '';
+            $true = strpos($cond, 'Condition VRAIE') === 0;
+            $out[] = ['phrase' => $r['nom'], 'groupe' => $r['groupe'] ?? 'Mes règles', 'vraie' => $true, 'attente' => strpos($cond, 'j\'attends') !== false,
+                'maintenant' => empty($acts) ? ($true ? 'déjà fait' : 'rien à faire') : implode(' ; ', $acts), 'detail' => $cond];
+        }
+        return ['regles' => $out, 'manque' => $missing, 'mode' => $this->pilotMode()];
+    }
+}

@@ -8,7 +8,7 @@ trait ollamaAgentEnergy {
     /* ---------- Réglages ---------- */
 
     public function energyEnabled() {
-        return in_array($this->agentType(), ['energie', 'majordome'], true) && $this->getConfiguration('en_enable', 0) == 1;
+        return in_array($this->agentType(), ['energie', 'majordome'], true) && $this->pilotMode() == 'piloter';
     }
 
     private function enNum($key, $default) {
@@ -213,7 +213,7 @@ trait ollamaAgentEnergy {
                 . ($tv['temp_retour'][0] ? ', ' . $tv['temp_retour'][0] . ' °C prévus à ton retour' : '')
                 . ($tv['heure_prechauffage'][0] ? ', préchauffage à lancer vers ' . sprintf('%dh%02d', intdiv($tv['heure_prechauffage'][0], 100), $tv['heure_prechauffage'][0] % 100) : '');
         }
-        $active = array_filter($this->energyRules(), function ($r) {
+        $active = array_filter($this->allRules(), function ($r) {
             return $r['on'];
         });
         if (!empty($active)) {
@@ -311,18 +311,17 @@ trait ollamaAgentEnergy {
         } catch (Throwable $e) {
             log::add('ollamaAgent', 'warning', '[Énergie] Calculs : ' . $e->getMessage() . ' (' . basename($e->getFile()) . ':' . $e->getLine() . ')');
         }
-        if (!$this->energyEnabled()) {
-            return;
-        }
         if ($this->getConfiguration('en_rules_init', 0) != 1 || $this->getConfiguration('en_rules_v2', 0) != 1) {
             $this->save(); // preSave pose ou complète les règles
             $this->_enVars = null;
         }
-        // apprentissage une fois par nuit
+        // apprentissage une fois par nuit (dans les deux modes)
         if (config::byKey('en_learn_date_' . $this->getId(), 'ollamaAgent', '') !== date('Y-m-d') && (int)date('G') >= 3) {
             $this->energyLearn();
         }
-        foreach ($this->agentType() == 'energie' ? ['machinesTrack', 'runEnergyRules'] : ['runEnergyRules'] as $step) {
+        // mode observation : rien n'est piloté, le journal dit ce que l'agent aurait fait
+        $steps = !$this->energyEnabled() ? ['observeTick'] : ($this->agentType() == 'energie' ? ['machinesTrack', 'runEnergyRules'] : ['runEnergyRules']);
+        foreach ($steps as $step) {
             try {
                 $this->$step();
             } catch (Throwable $e) {

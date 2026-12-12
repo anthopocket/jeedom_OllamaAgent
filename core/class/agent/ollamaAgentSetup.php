@@ -74,6 +74,36 @@ trait ollamaAgentSetup {
         $put('en_th_temp', self::findGeneric('TEMPERATURE', '/salon|sejour|living/'), 'Température de la maison');
         $put('en_th_ext', self::findCmd(['mqtt2', 'jMQTT', 'virtual', 'weather', 'openweathermap', 'netatmo'], '/^t ext$|exterieur|outdoor/'), 'Température extérieure');
         $put('en_th_on', self::findCmd(['z2m', 'zigbee', 'zwavejs', 'virtual'], '/^state$|^etat$/', 'info', '/pac|chauffage/'), 'Chauffage en marche si (à vérifier : =0 ou =1)', ' ; =0');
+        // cartes appareils
+        foreach (['en_ev_start' => ['/demarrer|start/', 'Voiture : démarrer'], 'en_ev_stop' => ['/arreter|stop/', 'Voiture : arrêter'], 'en_ev_current' => ['/courant|current/', 'Voiture : courant']] as $k => $d) {
+            $put($k, self::findCmd(['ocpp'], $d[0], 'action'), $d[1]);
+        }
+        $mode = self::findCmd(['victron', 'victrongx'], '/^choisir mode$|inverter_mode_set$/', 'action', null, 'select');
+        if (is_object($mode)) {
+            $put('en_batt_off_cmd', $mode, 'Batterie au repos (Charger only)', ' = Charger only');
+            $put('en_batt_on_cmd', $mode, 'Batterie en marche', ' = On');
+        }
+        $put('en_wh_cmd', self::findCmd(['jMQTT', 'mqtt2', 'virtual'], '/^temperature$|consigne/', 'action', '/chauffe.?eau|ballon|ecs/', 'slider'), 'Chauffe-eau : consigne');
+        $put('en_load_on', self::findCmd(['virtual'], '/^on filtration$|filtration on/', 'action', '/piscine/'), 'Piscine : marche');
+        $put('en_load_off', self::findCmd(['virtual'], '/^off filtration$|filtration off/', 'action', '/piscine/'), 'Piscine : arrêt');
+        // chauffage marche/arrêt par un relais : « Arrêt PAC » = logique inversée (ON arrête)
+        foreach (['z2m', 'zigbee', 'zwavejs', 'virtual'] as $pl) {
+            foreach (eqLogic::byType($pl) as $eq) {
+                $n = ollamaAgentRules::fold($eq->getName());
+                if (!$eq->getIsEnable() || !preg_match('/pac|chauffage|pompe a chaleur/', $n)) {
+                    continue;
+                }
+                $inv = (bool)preg_match('/arret|stop|delestage|coupure/', $n);
+                foreach ((array)$eq->getCmd('action') as $a) {
+                    $t = self::onOff($a);
+                    if ($t === null || $a->getSubType() != 'other') {
+                        continue;
+                    }
+                    $isRun = $inv ? $t === 0 : $t === 1;
+                    $put($isRun ? 'en_heat_run' : 'en_heat_stop', $a, 'Chauffage : ' . ($isRun ? 'marche' : 'arrêt') . ' (à vérifier)');
+                }
+            }
+        }
         $alarm = [];
         foreach (['risco', 'alarm'] as $pl) {
             foreach (eqLogic::byType($pl) as $eq) {

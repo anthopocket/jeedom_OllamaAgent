@@ -356,9 +356,6 @@ trait ollamaAgentEnergyRules {
         if ($this->getConfiguration('en_mach_enable', 0) == 1) {
             $rules = array_merge($rules, $this->machineRules());
         }
-        if (empty($rules)) {
-            $rules[] = ['on' => 1, 'nom' => 'Prévenir si on achètera la nuit', 'si' => 'heure entre 18h00 et 18h10 ET achat_nuit >= 2', 'alors' => 'message "Cette nuit la batterie ne suffira pas : environ {achat_nuit} kWh achetés (point bas {soc_nuit} %)."'];
-        }
         $this->setEnergyRules($rules);
         $this->setConfiguration('en_rules_init', 1);
         $this->setConfiguration('en_rules_v2', 1);
@@ -478,7 +475,7 @@ trait ollamaAgentEnergyRules {
             if ($eq->getId() == $this->getId() || !in_array($eq->agentType(), ['energie', 'majordome'], true)) {
                 continue;
             }
-            foreach ($eq->energyRules() as $r) {
+            foreach ($eq->allRules() as $r) {
                 if (!$r['on']) {
                     continue;
                 }
@@ -514,7 +511,7 @@ trait ollamaAgentEnergyRules {
      * 2) les actions sont faites (sûreté, anti-va-et-vient, journal).
      */
     public function runEnergyRules($dry = false, $only = null) {
-        $rules = $only !== null ? [ollamaAgentRules::normalize($only)] : $this->energyRules();
+        $rules = $only !== null ? [ollamaAgentRules::normalize($only)] : $this->allRules();
         $ctx = $this->ruleCtx();
         $claimed = [];
         $stateKey = 'en_rules_state_' . $this->getId();
@@ -676,7 +673,7 @@ trait ollamaAgentEnergyRules {
                 $this->sendToUser('⚡ ' . $name . ' : ' . implode(', ', $acted));
             }
             $newState[$plan['key']] = !empty($plan['error']) ? $plan['st'] : ['b' => $retry ? ($plan['st']['b'] ?? '') : $plan['branch'], 's' => $plan['since']];
-            $report[] = ['nom' => $name, 'lignes' => $lines];
+            $report[] = ['nom' => $name, 'lignes' => $lines, 'groupe' => $plan['r']['groupe'] ?? 'Mes règles'];
         }
         // limites sur des consignes qu'aucune règle n'a touchées ce passage : on corrige la valeur actuelle si besoin
         foreach ($limits as $cid => $l) {
@@ -785,7 +782,7 @@ trait ollamaAgentEnergyRules {
             $vars[] = '- ' . $k . ' : ' . $x['d'] . ($x['u'] !== '' ? ' (' . $x['u'] . ')' : '') . ', maintenant ' . (is_float($x['v']) ? round($x['v'], 1) : $x['v']);
         }
         $cur = [];
-        foreach ($this->energyRules() as $i => $r) {
+        foreach ($this->allRules() as $i => $r) {
             $cur[] = ($i + 1) . '. ' . ($r['on'] ? '' : '[désactivée] ') . ($r['nom'] !== '' ? $r['nom'] . ' : ' : '') . ollamaAgentRules::text($r);
         }
         return ollamaAgentRules::syntaxHelp()

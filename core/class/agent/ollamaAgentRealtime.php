@@ -27,7 +27,7 @@ trait ollamaAgentRealtime {
                 $add($v);
             }
         }
-        foreach ($this->energyRules() as $r) {
+        foreach ($this->allRules() as $r) {
             if ($r['on']) {
                 $add($r['si']);
             }

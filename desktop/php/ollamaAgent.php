@@ -385,7 +385,7 @@ $eqLogics = eqLogic::byType($plugin->getId());
                         <div class="typeOnly" data-types="energie,majordome">
                         <div class="typeOnly" data-types="energie">
                         <legend><i class="fas fa-chart-line"></i> {{1. L'essentiel}} <span class="pull-right"><a id="bt_enImport" class="btn btn-default btn-xs"><i class="fas fa-file-import"></i> {{Importer}}</a> <a id="bt_enExport" class="btn btn-default btn-xs"><i class="fas fa-file-export"></i> {{Exporter}}</a> <a id="bt_enDetect" class="btn btn-primary btn-xs"><i class="fas fa-magic"></i> {{Trouver mes commandes}}</a></span></legend>
-                        <div class="col-sm-offset-3 col-sm-8 help-block">{{« Trouver mes commandes » remplit les champs vides avec ce qu'il trouve (Victron, Solcast, OwnTracks, borne, alarme…). Vérifie, puis sauvegarde.}}</div>
+                        <div class="col-sm-offset-3 col-sm-8 help-block">{{« Trouver mes commandes » remplit les champs vides. Vérifie, puis sauvegarde.}}</div>
                         <div class="form-group">
                             <label class="col-sm-3 control-label">{{Prévision Solcast}}</label>
                             <div class="col-sm-4">
@@ -455,43 +455,44 @@ $eqLogics = eqLogic::byType($plugin->getId());
                                 </div>
                             </div>
                         </div>
-                        <legend><i class="fas fa-check-square"></i> {{2. Ce que j'ai}}</legend>
+                        <legend><i class="fas fa-plug"></i> {{2. Mes appareils}}</legend>
+                        <div class="col-sm-offset-1 col-sm-10">
+                        <div class="panel panel-default typeOnly" data-types="energie" style="margin-bottom:10px">
+                            <div class="panel-heading"><label style="margin:0;cursor:pointer"><input type="checkbox" class="eqLogicAttr oaHasCb" data-l1key="configuration" data-l2key="en_has_heat" /> <i class="fas fa-fire"></i> {{Chauffage (marche / arrêt)}}</label></div>
+                            <div class="panel-body oaHas" data-has="en_has_heat">
                         <div class="form-group">
-                            <div class="col-sm-offset-1 col-sm-10">
-                                <span class="typeOnly" data-types="energie"><label class="checkbox-inline" title="{{Affiche l’apprentissage de la maison (préchauffage)}}"><input type="checkbox" class="eqLogicAttr oaHasCb" data-l1key="configuration" data-l2key="en_has_heat" /> {{Un chauffage à piloter}}</label> <label class="checkbox-inline" title="{{Affiche les mesures de la borne}}"><input type="checkbox" class="eqLogicAttr oaHasCb" data-l1key="configuration" data-l2key="en_has_ev" /> {{Une voiture électrique (OCPP)}}</label> <label class="checkbox-inline" title="{{Affiche les réglages des machines}}"><input type="checkbox" class="eqLogicAttr oaHasCb" data-l1key="configuration" data-l2key="en_has_mach" /> {{Des machines hOn}}</label></span>
-                                <span class="typeOnly" data-types="majordome"><label class="checkbox-inline" title="{{Affiche « Alarme armée si » (lecture seulement)}}"><input type="checkbox" class="eqLogicAttr oaHasCb" data-l1key="configuration" data-l2key="en_has_alarm" /> {{Une alarme}}</label> <label class="checkbox-inline" title="{{Affiche « Lumières à ne pas éteindre »}}"><input type="checkbox" class="eqLogicAttr oaHasCb" data-l1key="configuration" data-l2key="en_has_lights" /> {{Des lumières à éteindre}}</label></span>
-                                <label class="checkbox-inline" title="{{Retour, jours de travail, seuils, habitudes apprises…}}"><input type="checkbox" class="eqLogicAttr oaHasCb" data-l1key="configuration" data-l2key="en_has_more" /> {{Réglages avancés}}</label>
-                            </div>
-                        </div>
-                        <div class="oaHas" data-has="en_has_alarm">
-                        <div class="form-group">
-                            <label class="col-sm-3 control-label">{{Alarme armée si}}
-                                <sup><i class="fas fa-question-circle tooltips" title="{{Commandes info qui valent 1 quand l'alarme est armée (ex. Risco P1 Armé, P2 Armé). Lecture seulement : variable « alarme ». L'agent ne touche jamais à l'alarme.}}"></i></sup>
+                            <label class="col-sm-3 control-label">{{Mettre en marche}}
+                                <sup><i class="fas fa-question-circle tooltips" title="{{La commande qui fait tourner le chauffage. Relais « Arrêt PAC » : state off.}}"></i></sup>
                             </label>
                             <div class="col-sm-6">
                                 <div class="input-group">
-                                    <textarea class="eqLogicAttr form-control" rows="2" data-l1key="configuration" data-l2key="en_alarm"></textarea>
-                                    <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_alarm" data-type="info" data-mode="append"><i class="fas fa-plus"></i></a></span>
+                                    <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_heat_run" placeholder="" />
+                                    <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_heat_run" data-type="action" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
                                 </div>
                             </div>
                         </div>
-                        </div>
-                        <div class="oaHas" data-has="en_has_lights">
                         <div class="form-group">
-                            <label class="col-sm-3 control-label">{{Lumières à ne pas éteindre}}
-                                <sup><i class="fas fa-question-circle tooltips" title="{{Pour l'action eteindre_lumieres (toutes les lumières allumées sauf celles-ci).}}"></i></sup>
+                            <label class="col-sm-3 control-label">{{Arrêter}}
+                                <sup><i class="fas fa-question-circle tooltips" title="{{Relais « Arrêt PAC » : state on.}}"></i></sup>
                             </label>
                             <div class="col-sm-6">
                                 <div class="input-group">
-                                    <textarea class="eqLogicAttr form-control" rows="2" data-l1key="configuration" data-l2key="en_lights_keep"></textarea>
-                                    <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_lights_keep" data-type="action" data-mode="append"><i class="fas fa-plus"></i></a></span>
+                                    <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_heat_stop" placeholder="" />
+                                    <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_heat_stop" data-type="action" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
                                 </div>
                             </div>
                         </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Quand}}
+                            </label>
+                            <div class="col-sm-8"><label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="en_heat_absent_stop" checked /> {{Arrêter en mon absence}}</label> <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="en_heat_preheat_return" checked /> {{Relancer avant mon retour (heure apprise)}}</label></div>
                         </div>
-                        <div class="typeOnly" data-types="energie">
-                        <div class="oaHas" data-has="en_has_heat">
-                        <legend><i class="fas fa-thermometer-half"></i> {{Maison : apprentissage du chauffage}}</legend>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Surplus}}
+                                <sup><i class="fas fa-question-circle tooltips" title="{{Batterie pleine et ce surplus depuis 10 min : chauffage en marche même en ton absence (chaleur gratuite).}}"></i></sup>
+                            </label>
+                            <div class="col-sm-4"><div class="input-group"><span class="input-group-addon">{{chauffer aussi au-delà de}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_heat_surplus" placeholder="vide = non" /><span class="input-group-addon">{{W renvoyés}}</span></div></div>
+                        </div>
                         <div class="form-group">
                             <label class="col-sm-3 control-label">{{Température de la maison}}
                                 <sup><i class="fas fa-question-circle tooltips" title="{{Ex. PAC Ribo › Température Salon.}}"></i></sup>
@@ -515,55 +516,36 @@ $eqLogics = eqLogic::byType($plugin->getId());
                         </div>
                         <div class="form-group">
                             <label class="col-sm-3 control-label">{{Puissance du chauffage}}
-                                <sup><i class="fas fa-question-circle tooltips" title="{{Un ou plusieurs compteurs (W), additionnés. Ex. Compteur PAC extérieure + Compteur PAC intérieure.}}"></i></sup>
+                                <sup><i class="fas fa-question-circle tooltips" title="{{Sert à apprendre combien la maison perd et combien de temps il faut pour la réchauffer.}}"></i></sup>
+                            </label>
+                            <div class="col-sm-2"><div class="input-group"><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_th_pmax" placeholder="2000" /><span class="input-group-addon">{{W}}</span></div></div>
+                        </div>
+                            </div>
+                        </div>
+                        <div class="panel panel-default typeOnly" data-types="energie" style="margin-bottom:10px">
+                            <div class="panel-heading"><label style="margin:0;cursor:pointer"><input type="checkbox" class="eqLogicAttr oaHasCb" data-l1key="configuration" data-l2key="en_has_wh" /> <i class="fas fa-shower"></i> {{Chauffe-eau}}</label></div>
+                            <div class="panel-body oaHas" data-has="en_has_wh">
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Consigne du chauffe-eau}}
+                                <sup><i class="fas fa-question-circle tooltips" title="{{Commande slider de consigne, ex. Chauffe-eau › température.}}"></i></sup>
                             </label>
                             <div class="col-sm-6">
                                 <div class="input-group">
-                                    <textarea class="eqLogicAttr form-control" rows="2" data-l1key="configuration" data-l2key="en_th_power"></textarea>
-                                    <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_th_power" data-type="info" data-mode="append"><i class="fas fa-plus"></i></a></span>
+                                    <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_wh_cmd" placeholder="" />
+                                    <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_wh_cmd" data-type="action" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
                                 </div>
                             </div>
                         </div>
                         <div class="form-group">
-                            <label class="col-sm-3 control-label">{{Ou : chauffage en marche si}}
-                                <sup><i class="fas fa-question-circle tooltips" title="{{Si tes compteurs ne sont pas historisés : « commande ; condition » vraie quand le chauffage tourne, ex. #[Chauffage et Ventilation][Arrêt PAC][state]# ; =0. Mets alors la puissance de chauffe (W) dans « Corriger à la main ».}}"></i></sup>
+                            <label class="col-sm-3 control-label">{{Températures}}
                             </label>
-                            <div class="col-sm-6">
-                                <div class="input-group">
-                                    <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_th_on" placeholder="#[…][Arrêt PAC][state]# ; =0" />
-                                    <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_th_on" data-type="info" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
-                                </div>
+                            <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{normal}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_wh_normal" placeholder="50" /><span class="input-group-addon">{{°C}}</span></div></div><div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{surplus}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_wh_boost" placeholder="60" /><span class="input-group-addon">{{°C}}</span></div></div><div class="col-sm-3"><div class="input-group"><span class="input-group-addon">{{à partir de}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_wh_surplus" placeholder="600" /><span class="input-group-addon">{{W}}</span></div></div>
+                        </div>
                             </div>
                         </div>
-                        <div class="form-group">
-                            <label class="col-sm-3 control-label">{{Consigne à ton retour}}
-                                <sup><i class="fas fa-question-circle tooltips" title="{{Un nombre (20) ou une commande info de consigne.}}"></i></sup>
-                            </label>
-                            <div class="col-sm-3">
-                                <div class="input-group">
-                                    <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_th_target" placeholder="20" />
-                                    <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_th_target" data-type="info" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="form-group">
-                            <label class="col-sm-3 control-label">{{Corriger à la main}}
-                                <sup><i class="fas fa-question-circle tooltips" title="{{Vide = valeur apprise. Ton expérience passe avant l'apprentissage.}}"></i></sup>
-                            </label>
-                            <div class="col-sm-3"><div class="input-group"><span class="input-group-addon">{{perd}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_th_loss" placeholder="{{appris}}" /><span class="input-group-addon">°C/h {{pour 10 °C d'écart}}</span></div></div>
-                            <div class="col-sm-2"><div class="input-group"><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_th_kwh_deg" placeholder="{{appris}}" /><span class="input-group-addon">kWh/°C</span></div></div>
-                            <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{chauffe}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_th_pmax" placeholder="{{appris}}" /><span class="input-group-addon">W</span></div></div>
-                        </div>
-                        <div class="form-group">
-                            <div class="col-sm-offset-3 col-sm-6">
-                                <a id="bt_enLearn" class="btn btn-primary btn-sm"><i class="fas fa-graduation-cap"></i> {{Apprendre maintenant}}</a>
-                                <span id="span_enHouse" class="help-block" style="display:inline;margin-left:8px"></span>
-                                <div class="help-block">{{Appris chaque nuit sur 14 jours (heures sans chauffage : perte ; heures de chauffe : kWh/°C). Donne aux règles temp_retour, minutes_prechauffage et heure_prechauffage (ex. SI heure >= heure_prechauffage ET heure_prechauffage > 0 ALORS consigne = 20).}}</div>
-                            </div>
-                        </div>
-                        </div>
-                        <div class="oaHas" data-has="en_has_ev">
-                        <legend><i class="fas fa-car"></i> {{Voiture (OCPP) : mesures}}</legend>
+                        <div class="panel panel-default typeOnly" data-types="energie" style="margin-bottom:10px">
+                            <div class="panel-heading"><label style="margin:0;cursor:pointer"><input type="checkbox" class="eqLogicAttr oaHasCb" data-l1key="configuration" data-l2key="en_has_ev" /> <i class="fas fa-car"></i> {{Voiture (borne OCPP)}}</label></div>
+                            <div class="panel-body oaHas" data-has="en_has_ev">
                         <div class="form-group">
                             <label class="col-sm-3 control-label">{{Statut connecteur}}
                             </label>
@@ -584,14 +566,71 @@ $eqLogics = eqLogic::byType($plugin->getId());
                             </div>
                         </div>
                         <div class="form-group">
-                            <label class="col-sm-3 control-label">{{Tension}}</label>
-                            <div class="col-sm-2"><div class="input-group"><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_ev_volts" placeholder="230" /><span class="input-group-addon">V</span></div></div>
+                            <label class="col-sm-3 control-label">{{Démarrer la charge}}
+                            </label>
+                            <div class="col-sm-6">
+                                <div class="input-group">
+                                    <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_ev_start" placeholder="" />
+                                    <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_ev_start" data-type="action" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
+                                </div>
+                            </div>
                         </div>
-                        <div class="col-sm-offset-3 col-sm-8 help-block">{{Donnent les variables voiture_branchee, voiture_charge, puissance_voiture et courant_surplus. Démarrer, arrêter, courant et batterie se pilotent dans les règles « Voiture : … ».}}</div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Arrêter la charge}}
+                            </label>
+                            <div class="col-sm-6">
+                                <div class="input-group">
+                                    <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_ev_stop" placeholder="" />
+                                    <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_ev_stop" data-type="action" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
+                                </div>
+                            </div>
                         </div>
-                        <div class="oaHas" data-has="en_has_mach">
-                        <legend><i class="fas fa-tshirt"></i> {{Machines hOn : mesures}}</legend>
-                        <div class="col-sm-offset-3 col-sm-8 help-block">{{Donnent les variables machine_prete, machine_creneau, machine_meilleur, machine_limite… La décision est dans les règles « Machine : … » (actions lancer_machine, demander_machine, machine_demain).}}</div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Courant de la borne}}
+                            </label>
+                            <div class="col-sm-6">
+                                <div class="input-group">
+                                    <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_ev_current" placeholder="" />
+                                    <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_ev_current" data-type="action" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Batterie au repos}}
+                                <sup><i class="fas fa-question-circle tooltips" title="{{Pendant la charge du soir (facultatif). MultiPlus-II : #[…][Choisir Mode]# = Charger only (pas Off : il coupe la sortie AC).}}"></i></sup>
+                            </label>
+                            <div class="col-sm-6">
+                                <div class="input-group">
+                                    <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_batt_off_cmd" placeholder="#[…][Choisir Mode]# = Charger only" />
+                                    <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_batt_off_cmd" data-type="action" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Batterie en marche}}
+                            </label>
+                            <div class="col-sm-6">
+                                <div class="input-group">
+                                    <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_batt_on_cmd" placeholder="#[…][Choisir Mode]# = On" />
+                                    <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_batt_on_cmd" data-type="action" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Charge du soir}}
+                            </label>
+                            <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{après}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_ev_evening" placeholder="20:30" /></div></div><div class="col-sm-3"><div class="input-group"><span class="input-group-addon">{{maison sous}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_ev_low_load" placeholder="1200" /><span class="input-group-addon">{{W}}</span></div></div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Courant}}
+                            </label>
+                            <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{de}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_ev_min_a" placeholder="6" /><span class="input-group-addon">{{A}}</span></div></div><div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{à}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_ev_max_a" placeholder="16" /><span class="input-group-addon">{{A}}</span></div></div><div class="col-sm-2"><div class="input-group"><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_ev_volts" placeholder="230" /><span class="input-group-addon">{{V}}</span></div></div>
+                        </div>
+                            </div>
+                        </div>
+                        <div class="panel panel-default typeOnly" data-types="energie" style="margin-bottom:10px">
+                            <div class="panel-heading"><label style="margin:0;cursor:pointer"><input type="checkbox" class="eqLogicAttr oaHasCb" data-l1key="configuration" data-l2key="en_has_mach" /> <i class="fas fa-tshirt"></i> {{Machines hOn préparées}}</label></div>
+                            <div class="panel-body oaHas" data-has="en_has_mach">
                         <div class="form-group">
                             <label class="col-sm-3 control-label">{{Machines}}</label>
                             <div class="col-sm-8">
@@ -608,53 +647,124 @@ $eqLogics = eqLogic::byType($plugin->getId());
                             </div>
                         </div>
                         <div class="form-group">
-                            <label class="col-sm-3 control-label">{{Heure limite de fin}}</label>
+                            <label class="col-sm-3 control-label">{{Finie avant}}</label>
                             <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{travail}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_deadline_work" placeholder="17:30" /></div></div>
                             <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{repos}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_deadline_off" placeholder="20:00" /></div></div>
                             <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{hiver (mois)}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_winter_months" placeholder="11,12,1,2" /></div></div>
                             <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{soleil suffisant}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_mach_cover" placeholder="80" /><span class="input-group-addon">%</span></div></div>
                         </div>
-                        </div>
-                        </div>
-                        <legend><i class="fas fa-list-ol"></i> {{3. Les règles}}</legend>
-                        <div class="col-sm-offset-1 col-sm-10" style="margin-bottom:8px">
-                            <b>{{Ajouter des règles types}}</b> <small>{{(remplies avec tes commandes, désactivées : teste puis coche)}}</small><br/>
-                            <span class="typeOnly" data-types="energie">
-                            <a class="btn btn-default btn-sm enTpl" data-kind="pac_onoff"><i class="fas fa-fire"></i> {{Chauffage marche/arrêt}}</a>
-                            <a class="btn btn-default btn-sm enTpl" data-kind="chauffage_consigne"><i class="fas fa-thermometer-half"></i> {{Chauffage par consigne}}</a>
-                            <a class="btn btn-default btn-sm enTpl" data-kind="chauffe_eau"><i class="fas fa-shower"></i> {{Chauffe-eau}}</a>
-                            <a class="btn btn-default btn-sm enTpl" data-kind="piscine"><i class="fas fa-swimmer"></i> {{Piscine}}</a>
-                            <a class="btn btn-default btn-sm enTpl" data-kind="voiture"><i class="fas fa-car"></i> {{Voiture}}</a>
-                            <a class="btn btn-default btn-sm enTpl" data-kind="machines"><i class="fas fa-tshirt"></i> {{Machines hOn}}</a>
-                            <a class="btn btn-default btn-sm enTpl" data-kind="nuit"><i class="fas fa-moon"></i> {{Achat la nuit}}</a>
-                            </span>
-                            <a class="btn btn-default btn-sm enTpl" data-kind="depart"><i class="fas fa-sign-out-alt"></i> {{Départ / alarme}}</a>
-                        </div>
-
-                        <input type="hidden" class="eqLogicAttr" data-l1key="configuration" data-l2key="en_rules" />
-                        <div class="col-sm-offset-1 col-sm-10">
-                            <div class="help-block">{{SI condition ALORS actions SINON actions, vérifiées toutes les 5 min de haut en bas : si deux règles pilotent la même commande, celle du dessus gagne. Une consigne (#commande# = 65) n'est envoyée que si elle change ; une commande seule (#commande#) ou un message partent quand la condition change. Le bouton liste ajoute une commande dans le champ. « Tester » montre ce que ferait la règle maintenant, sans rien faire.}}</div>
-                            <div id="div_enRules"></div>
-                            <div style="margin:8px 0">
-                                <a id="bt_enRuleAdd" class="btn btn-success btn-sm"><i class="fas fa-plus"></i> {{Ajouter une règle}}</a>
-                                <a id="bt_enVars" class="btn btn-default btn-sm"><i class="fas fa-calculator"></i> {{Variables et valeurs actuelles}}</a>
-                            </div>
-                            <pre id="pre_enVars" style="display:none;white-space:pre-wrap"></pre>
-                            <div class="input-group">
-                                <input id="in_enRuleAi" class="form-control" placeholder="{{Écrire avec l'IA, ex. : l'été garde 30 % de batterie pour la nuit}}" />
-                                <span class="input-group-btn"><a id="bt_enRuleAi" class="btn btn-primary"><i class="fas fa-magic"></i> {{Proposer la règle}}</a></span>
-                            </div>
-                            <div class="help-block">{{L'IA ajoute la règle en bas : vérifie-la, teste-la, puis sauvegarde l'agent. Tu peux aussi l'écrire à l'agent par message (« @Énergie l'été garde 30 % de batterie pour la nuit ») : il te la propose et tu réponds oui ou non.}}</div>
-                        </div>
-                        <legend><i class="fas fa-play-circle"></i> {{4. Activer}}</legend>
                         <div class="form-group">
-                            <label class="col-sm-3 control-label">{{Activer}}</label>
-                            <div class="col-sm-8"><label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="en_enable" /> {{Toutes les 5 min, tes règles de haut en bas. Sans cocher, les calculs (variables, commandes info) tournent quand même : vérifie tes règles avec « Tester » avant d'activer.}}</label></div>
+                            <label class="col-sm-3 control-label">{{Hiver sans soleil}}
+                            </label>
+                            <div class="col-sm-8"><label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="en_mach_ask" checked /> {{Me demander (oui, non = demain, ou une heure)}}</label></div>
+                        </div>
+                            </div>
+                        </div>
+                        <div class="panel panel-default typeOnly" data-types="energie" style="margin-bottom:10px">
+                            <div class="panel-heading"><label style="margin:0;cursor:pointer"><input type="checkbox" class="eqLogicAttr oaHasCb" data-l1key="configuration" data-l2key="en_has_load" /> <i class="fas fa-swimmer"></i> {{Piscine ou autre appareil sur le surplus}}</label></div>
+                            <div class="panel-body oaHas" data-has="en_has_load">
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Marche}}
+                            </label>
+                            <div class="col-sm-6">
+                                <div class="input-group">
+                                    <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_load_on" placeholder="" />
+                                    <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_load_on" data-type="action" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Arrêt}}
+                            </label>
+                            <div class="col-sm-6">
+                                <div class="input-group">
+                                    <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_load_off" placeholder="" />
+                                    <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_load_off" data-type="action" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Puissance}}
+                            </label>
+                            <div class="col-sm-2"><div class="input-group"><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_load_w" placeholder="900" /><span class="input-group-addon">{{W}}</span></div></div>
+                        </div>
+                            </div>
+                        </div>
+                        <div class="panel panel-default typeOnly" data-types="majordome" style="margin-bottom:10px">
+                            <div class="panel-heading"><label style="margin:0;cursor:pointer"><input type="checkbox" class="eqLogicAttr oaHasCb" data-l1key="configuration" data-l2key="hm_depart_lights" /> <i class="fas fa-sign-out-alt"></i> {{En partant, éteindre les lumières restées allumées}}</label></div>
+                            <div class="panel-body oaHas" data-has="hm_depart_lights">
+                            </div>
+                        </div>
+                        <div class="panel panel-default typeOnly" data-types="majordome" style="margin-bottom:10px">
+                            <div class="panel-heading"><label style="margin:0;cursor:pointer"><input type="checkbox" class="eqLogicAttr oaHasCb" data-l1key="configuration" data-l2key="hm_alarm_lights" /> <i class="fas fa-shield-alt"></i> {{Quand l'alarme est armée, éteindre les lumières}}</label></div>
+                            <div class="panel-body oaHas" data-has="hm_alarm_lights">
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Alarme armée si}}
+                                <sup><i class="fas fa-question-circle tooltips" title="{{Commandes info qui valent 1 quand l'alarme est armée (ex. Risco P1 Armé, P2 Armé). Lecture seulement : variable « alarme ». L'agent ne touche jamais à l'alarme.}}"></i></sup>
+                            </label>
+                            <div class="col-sm-6">
+                                <div class="input-group">
+                                    <textarea class="eqLogicAttr form-control" rows="2" data-l1key="configuration" data-l2key="en_alarm"></textarea>
+                                    <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_alarm" data-type="info" data-mode="append"><i class="fas fa-plus"></i></a></span>
+                                </div>
+                            </div>
+                        </div>
+                            </div>
+                        </div>
+                        <div class="panel panel-default typeOnly" data-types="majordome" style="margin-bottom:10px">
+                            <div class="panel-heading"><i class="fas fa-sign-in-alt"></i> {{En rentrant le soir, allumer}}</div>
+                            <div class="panel-body">
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Lumière à allumer}}
+                                <sup><i class="fas fa-question-circle tooltips" title="{{Vide = rien.}}"></i></sup>
+                            </label>
+                            <div class="col-sm-6">
+                                <div class="input-group">
+                                    <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="hm_return_light" placeholder="" />
+                                    <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="hm_return_light" data-type="action" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Après}}
+                            </label>
+                            <div class="col-sm-2"><div class="input-group"><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="hm_return_after" placeholder="17:30" /></div></div>
+                        </div>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Lumières à ne pas éteindre}}
+                                <sup><i class="fas fa-question-circle tooltips" title="{{Pour l'action eteindre_lumieres (toutes les lumières allumées sauf celles-ci).}}"></i></sup>
+                            </label>
+                            <div class="col-sm-6">
+                                <div class="input-group">
+                                    <textarea class="eqLogicAttr form-control" rows="2" data-l1key="configuration" data-l2key="en_lights_keep"></textarea>
+                                    <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_lights_keep" data-type="action" data-mode="append"><i class="fas fa-plus"></i></a></span>
+                                </div>
+                            </div>
+                        </div>
+                        </div>
+                        <div class="form-group typeOnly" data-types="energie"><div class="col-sm-offset-1 col-sm-10"><label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="en_night_msg" checked /> {{🌙 Me prévenir à 18h si la batterie ne tiendra pas la nuit}}</label></div></div>
+                        <legend><i class="fas fa-eye"></i> {{3. Ce que fait l'agent}} <a id="bt_enPreview" class="btn btn-primary btn-xs pull-right"><i class="fas fa-question-circle"></i> {{Que ferais-tu maintenant ?}}</a></legend>
+                        <div class="col-sm-offset-1 col-sm-10">
+                            <div class="help-block">{{Les règles écrites à partir de tes appareils, en phrases. Sauvegarde, puis « Que ferais-tu maintenant ? » montre ce que chacune ferait à l'instant.}}</div>
+                            <div id="div_enPreview"></div>
+                        </div>
+                        <legend><i class="fas fa-play-circle"></i> {{4. Mode}}</legend>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{L'agent}}</label>
+                            <div class="col-sm-6">
+                                <select class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_mode">
+                                    <option value="observer">{{Observe : il note dans le journal ce qu'il aurait fait, sans rien toucher}}</option>
+                                    <option value="piloter">{{Pilote : il agit}}</option>
+                                </select>
+                            </div>
                         </div>
                         <div class="form-group">
                             <label class="col-sm-3 control-label">{{Me prévenir}}</label>
                             <div class="col-sm-8"><label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="en_notify" checked /> {{Valeur par défaut de la case « prévenir » des règles posées par le plugin}}</label></div>
                         </div>
+                        <div class="form-group"><div class="col-sm-offset-1 col-sm-10"><label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr oaHasCb" data-l1key="configuration" data-l2key="en_has_more" /> <b>{{Réglages avancés}}</b> {{(retour, jours de travail, apprentissage, règles libres, habitudes, temps réel)}}</label></div></div>
                         <div class="oaHas" data-has="en_has_more">
                         <legend><i class="fas fa-sliders-h"></i> {{Réglages avancés}}</legend>
                         <div class="form-group">
@@ -708,6 +818,86 @@ $eqLogics = eqLogic::byType($plugin->getId());
                         <div class="form-group">
                             <label class="col-sm-3 control-label">{{Zones de travail}}</label>
                             <div class="col-sm-4"><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_work_zones" placeholder="Airbus,Agence" /></div>
+                        </div>
+                        <div class="typeOnly" data-types="energie">
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Puissance du chauffage}}
+                                <sup><i class="fas fa-question-circle tooltips" title="{{Un ou plusieurs compteurs (W), additionnés. Ex. Compteur PAC extérieure + Compteur PAC intérieure.}}"></i></sup>
+                            </label>
+                            <div class="col-sm-6">
+                                <div class="input-group">
+                                    <textarea class="eqLogicAttr form-control" rows="2" data-l1key="configuration" data-l2key="en_th_power"></textarea>
+                                    <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_th_power" data-type="info" data-mode="append"><i class="fas fa-plus"></i></a></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Ou : chauffage en marche si}}
+                                <sup><i class="fas fa-question-circle tooltips" title="{{Si tes compteurs ne sont pas historisés : « commande ; condition » vraie quand le chauffage tourne, ex. #[Chauffage et Ventilation][Arrêt PAC][state]# ; =0. Mets alors la puissance de chauffe (W) dans « Corriger à la main ».}}"></i></sup>
+                            </label>
+                            <div class="col-sm-6">
+                                <div class="input-group">
+                                    <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_th_on" placeholder="#[…][Arrêt PAC][state]# ; =0" />
+                                    <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_th_on" data-type="info" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Consigne à ton retour}}
+                                <sup><i class="fas fa-question-circle tooltips" title="{{Un nombre (20) ou une commande info de consigne.}}"></i></sup>
+                            </label>
+                            <div class="col-sm-3">
+                                <div class="input-group">
+                                    <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_th_target" placeholder="20" />
+                                    <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_th_target" data-type="info" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Corriger à la main}}
+                                <sup><i class="fas fa-question-circle tooltips" title="{{Vide = valeur apprise. Ton expérience passe avant l'apprentissage.}}"></i></sup>
+                            </label>
+                            <div class="col-sm-3"><div class="input-group"><span class="input-group-addon">{{perd}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_th_loss" placeholder="{{appris}}" /><span class="input-group-addon">°C/h {{pour 10 °C d'écart}}</span></div></div>
+                            <div class="col-sm-2"><div class="input-group"><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_th_kwh_deg" placeholder="{{appris}}" /><span class="input-group-addon">kWh/°C</span></div></div>
+                            <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{chauffe}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_th_pmax" placeholder="{{appris}}" /><span class="input-group-addon">W</span></div></div>
+                        </div>
+                        <div class="form-group">
+                            <div class="col-sm-offset-3 col-sm-6">
+                                <a id="bt_enLearn" class="btn btn-primary btn-sm"><i class="fas fa-graduation-cap"></i> {{Apprendre maintenant}}</a>
+                                <span id="span_enHouse" class="help-block" style="display:inline;margin-left:8px"></span>
+                                <div class="help-block">{{Appris chaque nuit sur 14 jours (heures sans chauffage : perte ; heures de chauffe : kWh/°C). Donne aux règles temp_retour, minutes_prechauffage et heure_prechauffage (ex. SI heure >= heure_prechauffage ET heure_prechauffage > 0 ALORS consigne = 20).}}</div>
+                            </div>
+                        </div>
+                        </div>
+                        <legend><i class="fas fa-list-ol"></i> {{Mes règles libres}}</legend>
+                        <div class="col-sm-offset-1 col-sm-10" style="margin-bottom:8px">
+                            <b>{{Ajouter des règles types}}</b> <small>{{(remplies avec tes commandes, désactivées : teste puis coche)}}</small><br/>
+                            <span class="typeOnly" data-types="energie">
+                            <a class="btn btn-default btn-sm enTpl" data-kind="pac_onoff"><i class="fas fa-fire"></i> {{Chauffage marche/arrêt}}</a>
+                            <a class="btn btn-default btn-sm enTpl" data-kind="chauffage_consigne"><i class="fas fa-thermometer-half"></i> {{Chauffage par consigne}}</a>
+                            <a class="btn btn-default btn-sm enTpl" data-kind="chauffe_eau"><i class="fas fa-shower"></i> {{Chauffe-eau}}</a>
+                            <a class="btn btn-default btn-sm enTpl" data-kind="piscine"><i class="fas fa-swimmer"></i> {{Piscine}}</a>
+                            <a class="btn btn-default btn-sm enTpl" data-kind="voiture"><i class="fas fa-car"></i> {{Voiture}}</a>
+                            <a class="btn btn-default btn-sm enTpl" data-kind="machines"><i class="fas fa-tshirt"></i> {{Machines hOn}}</a>
+                            <a class="btn btn-default btn-sm enTpl" data-kind="nuit"><i class="fas fa-moon"></i> {{Achat la nuit}}</a>
+                            </span>
+                            <a class="btn btn-default btn-sm enTpl" data-kind="depart"><i class="fas fa-sign-out-alt"></i> {{Départ / alarme}}</a>
+                        </div>
+
+                        <input type="hidden" class="eqLogicAttr" data-l1key="configuration" data-l2key="en_rules" />
+                        <div class="col-sm-offset-1 col-sm-10">
+                            <div class="help-block">{{SI condition ALORS actions SINON actions, vérifiées toutes les 5 min de haut en bas : si deux règles pilotent la même commande, celle du dessus gagne. Une consigne (#commande# = 65) n'est envoyée que si elle change ; une commande seule (#commande#) ou un message partent quand la condition change. Le bouton liste ajoute une commande dans le champ. « Tester » montre ce que ferait la règle maintenant, sans rien faire.}}</div>
+                            <div id="div_enRules"></div>
+                            <div style="margin:8px 0">
+                                <a id="bt_enRuleAdd" class="btn btn-success btn-sm"><i class="fas fa-plus"></i> {{Ajouter une règle}}</a>
+                                <a id="bt_enVars" class="btn btn-default btn-sm"><i class="fas fa-calculator"></i> {{Variables et valeurs actuelles}}</a>
+                            </div>
+                            <pre id="pre_enVars" style="display:none;white-space:pre-wrap"></pre>
+                            <div class="input-group">
+                                <input id="in_enRuleAi" class="form-control" placeholder="{{Écrire avec l'IA, ex. : l'été garde 30 % de batterie pour la nuit}}" />
+                                <span class="input-group-btn"><a id="bt_enRuleAi" class="btn btn-primary"><i class="fas fa-magic"></i> {{Proposer la règle}}</a></span>
+                            </div>
+                            <div class="help-block">{{L'IA ajoute la règle en bas : vérifie-la, teste-la, puis sauvegarde l'agent. Tu peux aussi l'écrire à l'agent par message (« @Énergie l'été garde 30 % de batterie pour la nuit ») : il te la propose et tu réponds oui ou non.}}</div>
                         </div>
                         <div class="form-group">
                             <label class="col-sm-3 control-label">{{Entre deux consignes}}
