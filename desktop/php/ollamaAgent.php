@@ -454,7 +454,7 @@ $eqLogics = eqLogic::byType($plugin->getId());
                         </div>
                         <div class="form-group">
                             <label class="col-sm-3 control-label">{{Batterie}}</label>
-                            <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{capacité}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_batt_kwh" placeholder="9.8" /><span class="input-group-addon">kWh</span></div></div>
+                            <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{capacité}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_batt_kwh" placeholder="15" /><span class="input-group-addon">kWh</span></div></div>
                             <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{mini}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_soc_min_default" placeholder="20" /><span class="input-group-addon">%</span></div></div>
                             <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{pleine à}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_soc_full" placeholder="95" /><span class="input-group-addon">%</span></div></div>
                         </div>

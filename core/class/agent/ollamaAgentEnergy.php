@@ -172,7 +172,7 @@ trait ollamaAgentEnergy {
     public function energyForecast() {
         $soc = $this->enRead('en_soc');
         $socMin = $this->enRead('en_soc_min');
-        return self::simulateEnergy($soc === null ? 50 : (float)$soc, $this->enNum('en_batt_kwh', 9.8), $socMin === null ? $this->enNum('en_soc_min_default', 20) : (float)$socMin,
+        return self::simulateEnergy($soc === null ? 50 : (float)$soc, $this->enNum('en_batt_kwh', 15), $socMin === null ? $this->enNum('en_soc_min_default', 20) : (float)$socMin,
             $this->pvForecast(), $this->loadProfile(), time());
     }
 
