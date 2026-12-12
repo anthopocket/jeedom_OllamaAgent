@@ -39,7 +39,11 @@ trait ollamaAgentVision {
                 return null;
             }
         }
-        return self::resizeImage($data, (int)$this->getConfiguration('image_max_width', $this->agentType() == 'vision' ? 640 : 0));
+        $max = (int)$this->getConfiguration('image_max_width', $this->agentType() == 'vision' ? 640 : 0);
+        if ($max > 0 && preg_match('/_x(\d)_\d{8}_/', basename((string)$source), $m)) {
+            $max *= (int)$m[1]; // plusieurs photos côte à côte : chacune garde sa largeur
+        }
+        return self::resizeImage($data, $max);
     }
 
     /** Réduit l'image à une largeur maximale (plus rapide à analyser). 0 = taille d'origine */

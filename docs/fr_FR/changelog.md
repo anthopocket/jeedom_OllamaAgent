@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.20.0 (2026-12-12)
+- **Agent Vision : détecteurs associés à des caméras.** Dans « Surveillance intrusion », chaque détecteur (zone d'alarme, contact, mouvement…) peut être relié à une ou plusieurs caméras Frigate. Alarme armée (totale ou partielle), quand il se déclenche : 3 photos à 1 s d'écart par caméra, côte à côte dans une seule image, analysées ensemble en local, puis même suite que l'intrusion (RAS : journal ; doute : photo ; intrusion : photo, lumières, Alexa, suivi jusqu'au désarmement). Écoute en direct par Jeedom, une fois par minute au plus par détecteur.
+
 ## 2.19.2 (2026-12-12)
 - Carte **Chauffe-eau** sans va-et-vient : 60 °C quand la batterie est pleine et le surplus suffisant depuis 10 min ; retour à 50 °C seulement quand on achète plus de 200 W ou que la batterie passe sous 90 % (le chauffe-eau consomme lui-même le surplus en chauffant).
 

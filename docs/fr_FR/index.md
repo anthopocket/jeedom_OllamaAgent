@@ -162,6 +162,7 @@ Dans l'agent **Vision**, partie « Surveillance intrusion » :
 2. **Caméras** : toutes les caméras Frigate sont listées (nom et serveur lus dans leur commande SNAPSHOT LIVE) ; une nouvelle caméra est surveillée d'office.
 3. **Objets** : `person,car` par défaut.
 4. **Lumières** à allumer et **annonce Alexa** en cas d'intrusion ; **commande d'envoi** de l'agent = WhatsApp « Envoyer un média » (photos).
+5. **Détecteurs → caméras** : ajoute un détecteur (zone d'alarme *Z3 Ouvert*, contact, détecteur de mouvement…) et coche les caméras qui le voient. Alarme armée, quand il se déclenche, l'agent prend **3 photos à 1 s d'écart** sur chaque caméra cochée, les met côte à côte et les analyse ensemble (Ollama, local), puis fait comme pour une détection Frigate : RAS → journal, DOUTE → photo, INTRUSION → photo, lumières, annonce et suivi. Une fois par minute au plus par détecteur ; rien pendant un suivi déjà en cours.
 
 Déroulement : détection Frigate → image de l'évènement **avec le cadre** de Frigate → analyse par l'agent Vision (Ollama, local) → RAS : journal seulement ; DOUTE : photo + verdict ; INTRUSION : photo + verdict, lumières, annonce, puis suivi toutes les 15 s jusqu'au désarmement (10 min au plus), avec « plus personne de visible » après 1 min sans détection.
 

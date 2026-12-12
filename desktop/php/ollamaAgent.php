@@ -792,6 +792,23 @@ $eqLogics = eqLogic::byType($plugin->getId());
                                 </div>
                             </div>
                             <div class="form-group">
+                                <label class="col-sm-3 control-label">{{Détecteurs → caméras}}
+                                    <sup><i class="fas fa-question-circle tooltips" title="{{Alarme armée, quand un détecteur se déclenche (zone d'alarme, contact, mouvement…), l'agent prend 3 photos à 1 s d'écart sur les caméras cochées, les analyse ensemble, puis fait comme pour une intrusion.}}"></i></sup>
+                                </label>
+                                <div class="col-sm-8">
+                                    <input type="hidden" class="eqLogicAttr" data-l1key="configuration" data-l2key="intr_detectors" />
+                                    <?php
+                                    $oaCamList = [];
+                                    foreach (ollamaAgent::frigateCameras() as $oaId => $oaCam) {
+                                        $oaCamList[] = ['id' => (string)$oaId, 'name' => $oaCam['eq']->getName()];
+                                    }
+                                    ?>
+                                    <div id="div_intrDet" data-cams="<?php echo htmlspecialchars(json_encode($oaCamList)); ?>"></div>
+                                    <a class="btn btn-default btn-xs" id="bt_intrDetAdd"><i class="fas fa-plus"></i> {{Ajouter un détecteur}}</a>
+                                    <span class="help-block">{{Seulement quand l'alarme est armée. RAS : journal ; doute : photo ; intrusion : photo, lumières, Alexa et suivi.}}</span>
+                                </div>
+                            </div>
+                            <div class="form-group">
                                 <label class="col-sm-3 control-label">{{Objets à analyser}}</label>
                                 <div class="col-sm-3">
                                     <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="intr_objects" placeholder="person,car" />

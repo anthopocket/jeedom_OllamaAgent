@@ -91,6 +91,85 @@ function oaCamsToField() {
     oaVal(oaQ('.eqLogicAttr[data-l2key="intr_cams_off"]'), off.join(','));
 }
 
+/* Détecteurs associés à des caméras : intr_detectors = [{cmd: "#…#", cams: ["id", …]}] */
+function oaDetCams() {
+    var d = oaQ('#div_intrDet');
+    try {
+        return JSON.parse(d ? d.getAttribute('data-cams') || '[]' : '[]');
+    } catch (e) {
+        return [];
+    }
+}
+
+function oaDetLoad() {
+    var list = [];
+    try {
+        list = JSON.parse(oaVal(oaQ('.eqLogicAttr[data-l2key="intr_detectors"]')) || '[]');
+    } catch (e) {
+        list = [];
+    }
+    return Array.isArray(list) ? list : [];
+}
+
+function oaDetRender(list) {
+    var div = oaQ('#div_intrDet');
+    if (!div) {
+        return;
+    }
+    var cams = oaDetCams();
+    div.innerHTML = '';
+    list.forEach(function(d, i) {
+        var row = document.createElement('div');
+        row.className = 'oaDetRow';
+        row.style.cssText = 'border:1px solid rgba(128,128,128,.3);border-radius:4px;padding:5px;margin-bottom:5px';
+        var top = document.createElement('div');
+        top.className = 'input-group input-group-sm';
+        var inp = document.createElement('input');
+        inp.className = 'form-control oaDetCmd';
+        inp.placeholder = '{{Détecteur (commande info)}}';
+        inp.value = d.cmd || '';
+        var span = document.createElement('span');
+        span.className = 'input-group-btn';
+        span.innerHTML = '<a class="btn btn-default oaDetPick" title="{{Choisir}}"><i class="fas fa-list-alt"></i></a><a class="btn btn-danger oaDetDel" title="{{Supprimer}}"><i class="fas fa-trash"></i></a>';
+        top.appendChild(inp);
+        top.appendChild(span);
+        row.appendChild(top);
+        var box = document.createElement('div');
+        if (cams.length === 0) {
+            box.innerHTML = '<small>{{Aucune caméra Frigate trouvée.}}</small>';
+        }
+        cams.forEach(function(c) {
+            var l = document.createElement('label');
+            l.className = 'checkbox-inline';
+            var cb = document.createElement('input');
+            cb.type = 'checkbox';
+            cb.className = 'oaDetCam';
+            cb.setAttribute('data-id', c.id);
+            cb.checked = (d.cams || []).map(String).indexOf(String(c.id)) !== -1;
+            l.appendChild(cb);
+            l.appendChild(document.createTextNode(' ' + c.name));
+            box.appendChild(l);
+        });
+        row.appendChild(box);
+        div.appendChild(row);
+    });
+}
+
+function oaDetSave() {
+    var list = [];
+    oaQA('#div_intrDet .oaDetRow').forEach(function(row) {
+        var cams = [];
+        row.querySelectorAll('.oaDetCam').forEach(function(cb) {
+            if (cb.checked) {
+                cams.push(cb.getAttribute('data-id'));
+            }
+        });
+        list.push({cmd: row.querySelector('.oaDetCmd').value.trim(), cams: cams});
+    });
+    oaVal(oaQ('.eqLogicAttr[data-l2key="intr_detectors"]'), list.length ? JSON.stringify(list) : '');
+    return list;
+}
+
 function oaSelectCmd(filter, target) {
     jeedom.cmd.getSelectModal({cmd: filter}, function(result) {
         oaVal(target, result.human);
@@ -910,6 +989,10 @@ function printEqLogic(_eqLogic) {
     }
     oaExposedInit(_eqLogic);
     oaCamsFromField(_eqLogic);
+    if (_eqLogic.configuration && _eqLogic.configuration.intr_detectors !== undefined) {
+        oaVal(oaQ('.eqLogicAttr[data-l2key="intr_detectors"]'), _eqLogic.configuration.intr_detectors || '');
+    }
+    oaDetRender(oaDetLoad());
     oaRulesLoad(_eqLogic);
     var conf0 = _eqLogic.configuration || {};
     var modeSel = oaQ('.eqLogicAttr[data-l2key="en_mode"]');
@@ -969,6 +1052,9 @@ if (!window.__ollamaAgentEvents) {
             }
             return;
         }
+        if (e.target && e.target.classList && (e.target.classList.contains('oaDetCam') || e.target.classList.contains('oaDetCmd'))) {
+            oaDetSave();
+        }
         if (e.target && e.target.classList && e.target.classList.contains('intrCam')) {
             oaCamsToField();
         }
@@ -1025,6 +1111,25 @@ if (!window.__ollamaAgentEvents) {
     });
 
     document.addEventListener('click', function(e) {
+        var det = e.target && e.target.closest ? e.target.closest('#bt_intrDetAdd, .oaDetPick, .oaDetDel') : null;
+        if (det) {
+            if (det.id === 'bt_intrDetAdd') {
+                var l = oaDetSave();
+                l.push({cmd: '', cams: []});
+                oaDetRender(l);
+                oaDetSave();
+            } else if (det.classList.contains('oaDetDel')) {
+                det.closest('.oaDetRow').remove();
+                oaDetSave();
+            } else {
+                var inp = det.closest('.oaDetRow').querySelector('.oaDetCmd');
+                jeedom.cmd.getSelectModal({cmd: {type: 'info'}}, function(result) {
+                    inp.value = result.human;
+                    oaDetSave();
+                });
+            }
+            return;
+        }
         var b = e.target && e.target.closest ? e.target.closest('a, button') : null;
         if (b && b.classList.contains('enTpl')) {
             oaAddTemplates(b.getAttribute('data-kind'));

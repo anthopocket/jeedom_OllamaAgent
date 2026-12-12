@@ -342,6 +342,8 @@ class ollamaAgent extends eqLogic {
             try {
                 $eq->syncEventListener();
                 $eq->syncIntrusionListener();
+                $eq->syncDetectorListener();
+
             } catch (Throwable $e) {
                 log::add('ollamaAgent', 'warning', '[Événements] ' . $e->getMessage());
             }
@@ -569,6 +571,8 @@ class ollamaAgent extends eqLogic {
         try {
             $this->syncEventListener();
             $this->syncIntrusionListener();
+            $this->syncDetectorListener();
+
         } catch (Throwable $e) {
             log::add('ollamaAgent', 'warning', '[Événements] ' . $e->getMessage());
         }
@@ -584,7 +588,7 @@ class ollamaAgent extends eqLogic {
             foreach (['en_rules_state_', 'en_th_model_', 'en_habits_', 'en_learn_date_', 'en_pres_'] as $k) {
                 config::remove($k . $this->getId(), 'ollamaAgent');
             }
-            foreach (['onEvent', 'onIntrusion'] as $fn) {
+            foreach (['onEvent', 'onIntrusion', 'onDetector'] as $fn) {
                 $l = listener::byClassAndFunction('ollamaAgent', $fn, ['agent' => (int)$this->getId()]);
                 if (is_object($l)) {
                     $l->remove();
