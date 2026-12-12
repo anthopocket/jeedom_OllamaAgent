@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.20.1 (2026-12-12)
+- **Agent Énergie : toute la prévision Solcast pour l'IA.** Le dossier du conseil a une partie « Prévision solaire » : la journée heure par heure, le total avec sa fourchette (plus nuageux / dégagé), ce qui est déjà produit et l'écart avec la prévision, l'indice de fiabilité, l'heure suivante, les meilleures heures restantes, demain avec sa fourchette et les jours suivants (J+2 à J+9 quand Solcast les donne).
+- Nouvelles variables pour les règles : `prod_jour`, `prod_jour_min`, `prod_jour_max`, `prod_faite`, `prod_suivante`, `prod_demain_min`, `prod_demain_max`, `prod_apres_demain`.
+- Sans Solcast choisi, l'équipement « global » (prévision sur plusieurs jours) est pris tout seul.
+
 ## 2.20.0 (2026-12-12)
 - **Agent Vision : détecteurs associés à des caméras.** Dans « Surveillance intrusion », chaque détecteur (zone d'alarme, contact, mouvement…) peut être relié à une ou plusieurs caméras Frigate. Alarme armée (totale ou partielle), quand il se déclenche : 3 photos à 1 s d'écart par caméra, côte à côte dans une seule image, analysées ensemble en local, puis même suite que l'intrusion (RAS : journal ; doute : photo ; intrusion : photo, lumières, Alexa, suivi jusqu'au désarmement). Écoute en direct par Jeedom, une fois par minute au plus par détecteur.
 

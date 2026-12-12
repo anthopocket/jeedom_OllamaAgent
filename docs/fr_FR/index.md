@@ -99,6 +99,7 @@ Bouton **Variables et valeurs actuelles** : chaque variable avec sa valeur maint
 |---|---|
 | Maintenant | `surplus`, `achat`, `reseau`, `conso`, `soc`, `soc_mini`, `batterie_pleine`, `heure`, `jour`, `mois`, `ete`, `hiver` |
 | Prévision (Solcast + batterie + ta consommation habituelle) | `prod_heure`, `prod_restante`, `prod_demain`, `pleine_a`, `soc_coucher`, `soc_nuit`, `achat_jour`, `achat_nuit`, `vente_jour` |
+| Solcast tel quel | `prod_jour`, `prod_jour_min` (plus nuageux), `prod_jour_max` (dégagé), `prod_faite` (déjà produit), `prod_suivante` (Wh, heure suivante), `prod_demain_min`, `prod_demain_max`, `prod_apres_demain` |
 | Toi | `present`, `jour_travail`, `retour_proche`, `depuis_depart`, `depuis_retour` |
 | Maison (apprise) | `temp_maison`, `temp_ext`, `perte_heure`, `kwh_par_degre`, `temp_retour`, `minutes_prechauffage`, `heure_prechauffage` |
 | Voiture | `voiture_branchee`, `voiture_charge`, `puissance_voiture`, `courant_surplus` ((surplus + puissance de la voiture) ÷ tension) |

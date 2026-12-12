@@ -123,7 +123,9 @@ $eqLogics = eqLogic::byType($plugin->getId());
                         <legend><i class="fas fa-chart-line"></i> {{1. L'essentiel}} <span class="pull-right"><a id="bt_enImport" class="btn btn-default btn-xs"><i class="fas fa-file-import"></i> {{Importer}}</a> <a id="bt_enExport" class="btn btn-default btn-xs"><i class="fas fa-file-export"></i> {{Exporter}}</a> <a id="bt_enDetect" class="btn btn-primary btn-xs"><i class="fas fa-magic"></i> {{Trouver mes commandes}}</a></span></legend>
                         <div class="col-sm-offset-3 col-sm-8 help-block">{{« Trouver mes commandes » remplit les champs vides. Vérifie, puis sauvegarde.}}</div>
                         <div class="form-group">
-                            <label class="col-sm-3 control-label">{{Prévision Solcast}}</label>
+                            <label class="col-sm-3 control-label">{{Prévision Solcast}}
+                                <sup><i class="fas fa-question-circle tooltips" title="{{Toutes ses prévisions vont dans le dossier de l'IA : journée heure par heure, fourchette nuageux/dégagé, déjà produit, écart, fiabilité, meilleures heures, demain et les jours suivants. Aucune : l'équipement Solcast « global » (celui qui prévoit plusieurs jours) est pris tout seul.}}"></i></sup>
+                            </label>
                             <div class="col-sm-4">
                                 <select class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_solcast_eq">
                                     <option value="">{{Aucune}}</option>

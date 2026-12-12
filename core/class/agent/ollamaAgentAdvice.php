@@ -128,6 +128,11 @@ trait ollamaAgentAdvice {
         $d = ['MAINTENANT : ' . $jours[(int)date('N', $now)] . ' ' . date('d/m/Y H:i', $now)
             . ' · ' . ($this->isWorkday() ? 'jour de travail' : 'jour de repos') . ' · ' . ($this->isPresent() ? 'quelqu\'un à la maison' : 'personne à la maison')];
         try {
+            $d[] = "\nPRÉVISION SOLAIRE (Solcast) :\n" . $this->solcastText();
+        } catch (Throwable $e) {
+            $d[] = "\nPRÉVISION SOLAIRE : indisponible (" . $e->getMessage() . ')';
+        }
+        try {
             $d[] = "\nPRÉVISION CALCULÉE PAR L'AGENT (Solcast, batterie, consommation habituelle) :\n" . $this->energyText();
         } catch (Throwable $e) {
             $d[] = "\nPRÉVISION : indisponible (" . $e->getMessage() . ')';

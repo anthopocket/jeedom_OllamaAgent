@@ -153,6 +153,20 @@ trait ollamaAgentEnergyRules {
             'voiture_charge' => [$status === 'charging' ? 1 : 0, 'voiture en charge', ''],
             'puissance_voiture' => [(float)($this->enRead('en_ev_power') ?? 0), 'puissance prise par la voiture', 'W'],
         ];
+        $sc = $this->solcastData();
+        $kwh = function ($wh) {
+            return $wh === null ? 0 : round($wh / 1000, 1);
+        };
+        $v += [
+            'prod_jour' => [$kwh($sc['jour'] ?? null), 'production prévue sur toute la journée (Solcast)', 'kWh'],
+            'prod_jour_min' => [$kwh($sc['jour_min'] ?? null), 'production du jour si plus nuageux', 'kWh'],
+            'prod_jour_max' => [$kwh($sc['jour_max'] ?? null), 'production du jour si dégagé', 'kWh'],
+            'prod_faite' => [$kwh($sc['faite'] ?? null), 'déjà produit aujourd\'hui', 'kWh'],
+            'prod_suivante' => [round($sc['heure_suivante'] ?? 0), 'production prévue l\'heure suivante', 'Wh'],
+            'prod_demain_min' => [$kwh($sc['jours'][1]['min'] ?? null), 'production de demain si plus nuageux', 'kWh'],
+            'prod_demain_max' => [$kwh($sc['jours'][1]['max'] ?? null), 'production de demain si dégagé', 'kWh'],
+            'prod_apres_demain' => [$kwh($sc['jours'][2]['wh'] ?? null), 'production prévue après-demain', 'kWh'],
+        ];
         $v += $this->homeVars() + $this->carVars() + $this->machineVars() + $this->thermalVars();
         $out = [];
         foreach ($v as $k => $x) {

@@ -46,7 +46,7 @@ trait ollamaAgentEnergy {
      * demain reprend la forme d'aujourd'hui, mise à l'échelle.
      */
     public function pvForecast() {
-        $eq = eqLogic::byId((int)$this->getConfiguration('en_solcast_eq', 0));
+        $eq = $this->solcastEq();
         $out = [];
         if (!is_object($eq)) {
             return $out;
@@ -71,6 +71,120 @@ trait ollamaAgentEnergy {
         }
         ksort($out);
         return $out;
+    }
+
+    /** Équipement Solcast réglé, sinon le premier qui a des prévisions sur plusieurs jours (« global ») */
+    public function solcastEq() {
+        $eq = eqLogic::byId((int)$this->getConfiguration('en_solcast_eq', 0));
+        if (is_object($eq)) {
+            return $eq;
+        }
+        $first = null;
+        foreach (eqLogic::byType('solcast') as $e) {
+            if (!$e->getIsEnable()) {
+                continue;
+            }
+            if (is_object($e->getCmd('info', 'd2_total_watt'))) {
+                return $e;
+            }
+            $first = $first ?: $e;
+        }
+        return $first;
+    }
+
+    /**
+     * Toutes les prévisions Solcast utiles (Wh), null si absentes :
+     * jour (total, fourchette nuageuse/dégagée), déjà produit, écart, fiabilité, heure suivante, meilleures heures,
+     * heure par heure aujourd'hui, demain et les jours suivants.
+     */
+    public function solcastData() {
+        $eq = $this->solcastEq();
+        $r = ['eq' => null, 'heures' => [], 'top' => [], 'jours' => []];
+        if (!is_object($eq)) {
+            return $r;
+        }
+        $r['eq'] = $eq->getName();
+        $num = function ($lid) use ($eq) {
+            $c = $eq->getCmd('info', $lid);
+            if (!is_object($c)) {
+                return null;
+            }
+            $v = $c->execCmd();
+            return ($v === '' || $v === null || !is_numeric($v)) ? null : (float)$v;
+        };
+        foreach ($eq->getCmd('info') as $c) {
+            if (preg_match('/^d0h(\d{1,2})$/', (string)$c->getLogicalId(), $m) && is_numeric($c->execCmd())) {
+                $r['heures'][(int)$m[1] - 1] = round((float)$c->execCmd());
+            }
+        }
+        ksort($r['heures']);
+        foreach (['jour' => 'd0_total_watt', 'jour_min' => 'd0_total_watt_10', 'jour_max' => 'd0_total_watt_90', 'jour_6h' => 'd0_total_watt_6h',
+                  'faite' => 'd0_prod', 'ecart' => 'd0_ecart_prod_prev', 'ecart_pct' => 'd0_ecart_prod_prev_percent', 'fiabilite' => 'd0_ReliabilityIndex',
+                  'heure_suivante' => 'forecastnexthour'] as $k => $lid) {
+            $r[$k] = $num($lid);
+        }
+        for ($i = 1; $i <= 3; $i++) {
+            $v = $num('top' . $i . 'value');
+            $h = $num('top' . $i . 'endhour');
+            if ($v !== null && $h !== null && $v > 0) {
+                $r['top'][] = ['h' => (int)$h, 'wh' => round($v)];
+            }
+        }
+        for ($d = 1; $d <= 9; $d++) {
+            $t = $num('d' . $d . '_total_watt');
+            if ($t === null) {
+                continue;
+            }
+            $r['jours'][$d] = ['wh' => $t, 'min' => $num('d' . $d . '_total_watt_10'), 'max' => $num('d' . $d . '_total_watt_90')];
+        }
+        return $r;
+    }
+
+    /** La prévision Solcast en clair, pour l'IA */
+    public function solcastText() {
+        $s = $this->solcastData();
+        if ($s['eq'] === null) {
+            return '(aucun équipement Solcast)';
+        }
+        $k = function ($wh) {
+            return $wh === null ? '—' : str_replace('.', ',', (string)round($wh / 1000, 1)) . ' kWh';
+        };
+        $l = ['Source : ' . $s['eq']];
+        if ($s['jour'] !== null) {
+            $l[] = '- Aujourd\'hui : ' . $k($s['jour']) . ' prévus'
+                . ($s['jour_min'] !== null && $s['jour_max'] !== null ? ' (entre ' . $k($s['jour_min']) . ' si plus nuageux et ' . $k($s['jour_max']) . ' si dégagé)' : '')
+                . ($s['jour_6h'] !== null && $s['jour_6h'] > 0 ? ', prévision de 6h : ' . $k($s['jour_6h']) : '');
+        }
+        if ($s['faite'] !== null) {
+            $l[] = '- Déjà produit aujourd\'hui : ' . $k($s['faite'])
+                . ($s['ecart_pct'] !== null ? ' (écart avec la prévision : ' . round($s['ecart_pct']) . ' %)' : ($s['ecart'] !== null ? ' (écart avec la prévision : ' . $k($s['ecart']) . ')' : ''));
+        }
+        if ($s['fiabilite'] !== null) {
+            $l[] = '- Indice de fiabilité de la prévision du jour : ' . $s['fiabilite'];
+        }
+        if ($s['heure_suivante'] !== null) {
+            $l[] = '- Heure suivante : ' . round($s['heure_suivante']) . ' Wh';
+        }
+        if (!empty($s['heures'])) {
+            $h = [];
+            foreach ($s['heures'] as $start => $wh) {
+                if ($wh > 0) {
+                    $h[] = $start . 'h-' . ($start + 1) . 'h ' . $wh;
+                }
+            }
+            $l[] = '- Aujourd\'hui heure par heure (Wh) : ' . (empty($h) ? 'rien' : implode(', ', $h));
+        }
+        if (!empty($s['top'])) {
+            $l[] = '- Meilleures heures restantes : ' . implode(', ', array_map(function ($t) {
+                return 'jusqu\'à ' . $t['h'] . 'h (' . $t['wh'] . ' Wh)';
+            }, $s['top']));
+        }
+        $noms = [1 => 'Demain', 2 => 'Après-demain'];
+        foreach ($s['jours'] as $d => $j) {
+            $l[] = '- ' . ($noms[$d] ?? ['', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'][(int)date('N', strtotime('+' . $d . ' day'))] . ' ' . date('d/m', strtotime('+' . $d . ' day'))) . ' : ' . $k($j['wh'])
+                . ($j['min'] !== null && $j['max'] !== null ? ' (entre ' . $k($j['min']) . ' et ' . $k($j['max']) . ')' : '');
+        }
+        return implode("\n", $l);
     }
 
     /**

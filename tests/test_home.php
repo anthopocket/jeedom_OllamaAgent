@@ -92,6 +92,21 @@ check('batterie, réseau, conso, présence, borne trouvés', isset($d['en_soc'],
 check('alarme proposée (lecture)', strpos($d['en_alarm']['valeur'] ?? '', 'Armé') !== false);
 check('chauffage par « Arrêt PAC » : marche = state off, arrêt = state on (à vérifier)', strpos($d['en_heat_run']['valeur'] ?? '', 'state off') !== false && strpos($d['en_heat_stop']['valeur'] ?? '', 'state on') !== false, json_encode([$d['en_heat_run'] ?? null, $d['en_heat_stop'] ?? null], JSON_UNESCAPED_UNICODE));
 check('rien n\'est enregistré tout seul', $n->getConfiguration('en_soc', '') === '');
+echo "Prévision Solcast complète\n";
+$sv = function ($lid, $v) use ($solG) { $c = mk($solG, $lid, 'info', 'numeric', $lid); $c->value = $v; $c->save(); };
+foreach (['d0h11' => 724, 'd0h13' => 2412, 'd0h15' => 1418, 'd0_total_watt' => 9399, 'd0_total_watt_10' => 6354, 'd0_total_watt_90' => 12164, 'd0_prod' => 7279,
+          'd0_ecart_prod_prev_percent' => '', 'd0_ReliabilityIndex' => 1, 'forecastnexthour' => 166, 'top1value' => 166, 'top1endhour' => 17,
+          'd1_total_watt' => 6232, 'd1_total_watt_10' => 2335, 'd1_total_watt_90' => 12020, 'd2_total_watt' => 8100, 'd3_total_watt' => ''] as $k => $v) { $sv($k, $v); }
+$n->setConfiguration('en_solcast_eq', $solG->getId());
+$sx = $n->solcastText();
+check('total du jour avec fourchette', strpos($sx, '9,4 kWh prévus (entre 6,4 kWh si plus nuageux et 12,2 kWh si dégagé)') !== false, $sx);
+check('déjà produit, fiabilité, heure suivante, meilleures heures', strpos($sx, 'Déjà produit aujourd\'hui : 7,3 kWh') !== false && strpos($sx, 'fiabilité') !== false && strpos($sx, 'Heure suivante : 166 Wh') !== false && strpos($sx, 'jusqu\'à 17h (166 Wh)') !== false, $sx);
+check('heure par heure', strpos($sx, '10h-11h 724, 12h-13h 2412, 14h-15h 1418') !== false, $sx);
+check('demain avec fourchette, après-demain, jours vides ignorés', strpos($sx, 'Demain : 6,2 kWh (entre 2,3 kWh et 12 kWh)') !== false && strpos($sx, 'Après-demain : 8,1 kWh') !== false && substr_count($sx, "\n- ") == 8, $sx);
+$ev = $n->energyVars();
+check('variables prod_jour, prod_faite, prod_demain_min/max', $ev['prod_jour']['v'] == 9.4 && $ev['prod_faite']['v'] == 7.3 && $ev['prod_demain_min']['v'] == 2.3 && $ev['prod_demain_max']['v'] == 12 && $ev['prod_apres_demain']['v'] == 8.1, json_encode(array_intersect_key($ev, array_flip(['prod_jour', 'prod_faite', 'prod_demain_min', 'prod_demain_max', 'prod_apres_demain']))));
+check('dans le dossier du conseil IA', strpos($n->adviceDossier(), "PRÉVISION SOLAIRE (Solcast) :\nSource : Prévision solaire globale") !== false);
+$n->setConfiguration('en_solcast_eq', '');
 $n->setConfiguration('en_th_on', tag($st) . ' ; =0');
 $t = $n->ruleTemplates('pac_onoff');
 check('règles PAC : marche = « state off », arrêt = « state on » (logique inversée)', strpos($t[0]['alors'], 'state off') !== false && strpos($t[3]['alors'], 'state on') !== false, json_encode(array_column($t, 'alors'), JSON_UNESCAPED_UNICODE));
