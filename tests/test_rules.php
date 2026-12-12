@@ -97,6 +97,20 @@ config::$c = array_filter(config::$c, function ($k) { return strpos($k, 'en_act_
 $a->energyTick();
 check('après 10 min : ALORS, borné au maxi de la commande (70)', end($wh->executed)['slider'] == 70, json_encode(end($wh->executed)));
 
+$heatC = cmd::fake('virtual', 'PAC', 'Consigne salon', 'action', 'slider');
+$pres = info('owntracks', 'GEO', 'Présence', 1, 'binary');
+$a->setConfiguration('en_presence', tag($pres) . ' ; =1'); $a->setConfiguration('en_heat_guard', tag($heatC)); $a->setConfiguration('en_heat_min', 19);
+$a->setEnergyRules([['on' => 1, 'nom' => 'Mauvaise règle', 'si' => 'soc < 30', 'alors' => tag($heatC) . ' = 16']]);
+$soc->value = 20;
+$a->energyTick();
+check('confort garanti : pas sous 19 °C quand je suis là, même batterie vide', end($heatC->executed)['slider'] == 19, json_encode($heatC->executed));
+$pres->value = 0; $heatC->executed = [];
+config::$c = array_filter(config::$c, function ($k) { return strpos($k, 'en_act_') === false && strpos($k, 'en_sp_') === false; }, ARRAY_FILTER_USE_KEY);
+$a->setEnergyRules([['on' => 1, 'nom' => 'Absence', 'si' => 'NON present', 'alors' => tag($heatC) . ' = 17']]);
+$a->energyTick();
+check('absent : consigne d\'absence permise (17)', end($heatC->executed)['slider'] == 17, json_encode($heatC->executed));
+$a->setConfiguration('en_presence', ''); $a->setConfiguration('en_heat_guard', ''); $soc->value = 98;
+
 $bad = $a->checkRule(['si' => 'VRAI', 'alors' => tag($siren)]);
 check('sûreté : sirène refusée à la vérification', !empty($bad['errors']) && strpos(implode(' ', $bad['errors']), 'sûreté') !== false, json_encode($bad));
 $a->setEnergyRules([['on' => 1, 'si' => 'VRAI', 'alors' => tag($siren)]]);

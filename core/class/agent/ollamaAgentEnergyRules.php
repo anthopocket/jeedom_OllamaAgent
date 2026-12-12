@@ -144,6 +144,21 @@ trait ollamaAgentEnergyRules {
         }
     }
 
+    /**
+     * Confort garanti : une consigne de chauffage ne descend jamais sous le minimum quand tu es là
+     * (ou rentres bientôt), quoi que disent le solaire, la batterie ou une règle. null si pas concernée.
+     */
+    public function comfortFloor($cmdId) {
+        if (!isset($this->cmdList('en_heat_guard')[$cmdId])) {
+            return null;
+        }
+        $vars = $this->energyVars();
+        if (empty($vars['present']['v']) && empty($vars['retour_proche']['v'])) {
+            return null;
+        }
+        return $this->enNum('en_heat_min', 19);
+    }
+
     /** Contexte d'évaluation des règles */
     private function ruleCtx() {
         $vars = $this->energyVars();
@@ -357,6 +372,11 @@ trait ollamaAgentEnergyRules {
                     $claimed[$cid] = '« ' . $name . ' » (au-dessus)';
                     if ($a[0] === 'set') {
                         $opts = self::setOptions($cmd, ollamaAgentRules::evaluate($a[2], $ctx, $trace));
+                        $floor = $this->comfortFloor($cid);
+                        if ($floor !== null && isset($opts['slider']) && $opts['slider'] < $floor) {
+                            $lines[] = 'Confort garanti : ' . $cmd->getHumanName() . ' pas sous ' . $floor . ' (demandé ' . $opts['slider'] . ')';
+                            $opts['slider'] = $floor;
+                        }
                         $val = reset($opts);
                         $mem = 'en_sp_' . $this->getId() . '_' . $cid;
                         if ((string)config::byKey($mem, 'ollamaAgent', '') === (string)$val) {
@@ -480,7 +500,8 @@ trait ollamaAgentEnergyRules {
             . "\n\nVariables :\n" . implode("\n", $vars)
             . "\n\nCommandes Jeedom connues :\n" . $this->ruleCmdCatalog()
             . "\n\nRègles actuelles :\n" . (empty($cur) ? '(aucune)' : implode("\n", $cur))
-            . "\n\nInterdit : alarme, caméras, portes, serrures, modes de la maison (sûreté).";
+            . "\n\nInterdit : alarme, caméras, portes, serrures, modes de la maison (sûreté)."
+            . "\nChauffage : le confort passe avant le solaire et la batterie. Une règle peut monter le chauffage sur le surplus (préchauffage) ou le baisser en absence, jamais le baisser faute de soleil ou de batterie : on chauffe quand même et on achète au réseau.";
     }
 
     /** Bouton « Écrire avec l'IA » : une consigne en français devient une règle (à vérifier puis sauvegarder) */

@@ -488,6 +488,18 @@ $eqLogics = eqLogic::byType($plugin->getId());
                         </div>
                         <legend><i class="fas fa-thermometer-half"></i> {{Maison : apprentissage du chauffage}}</legend>
                         <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Confort garanti}}
+                                <sup><i class="fas fa-question-circle tooltips" title="{{Consignes de chauffage qui ne descendent jamais sous le minimum quand tu es là ou rentres bientôt, même sans soleil ni batterie (on achète au réseau). Le solaire peut seulement ajouter (préchauffage). En ton absence, la consigne d'absence reste possible.}}"></i></sup>
+                            </label>
+                            <div class="col-sm-4">
+                                <div class="input-group">
+                                    <textarea class="eqLogicAttr form-control" rows="2" data-l1key="configuration" data-l2key="en_heat_guard" placeholder="{{consignes de chauffage}}"></textarea>
+                                    <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_heat_guard" data-type="action" data-mode="append"><i class="fas fa-plus"></i></a></span>
+                                </div>
+                            </div>
+                            <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{jamais sous}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_heat_min" placeholder="19" /><span class="input-group-addon">°C</span></div></div>
+                        </div>
+                        <div class="form-group">
                             <label class="col-sm-3 control-label">{{Température de la maison}}
                                 <sup><i class="fas fa-question-circle tooltips" title="{{Ex. PAC Ribo › Température Salon.}}"></i></sup>
                             </label>

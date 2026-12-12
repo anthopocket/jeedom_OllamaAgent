@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.13.1 (2026-12-12)
+- **Confort garanti** : les consignes de chauffage choisies ne descendent jamais sous un minimum (19 °C) quand tu es là ou rentres bientôt, même sans soleil ni batterie : on chauffe quand même. Le solaire ne fait qu'ajouter (préchauffage). Batterie : 15 kWh par défaut.
+
 ## 2.13.0 (2026-12-12)
 - **L'agent Énergie apprend la maison** : °C perdus par heure selon l'extérieur, kWh pour gagner 1 °C, puissance du chauffage (14 jours d'historique, chaque nuit), corrigeables à la main ; température prévue à ton retour et **heure de préchauffage** (variables des règles et commandes info).
 - **Il apprend tes habitudes** : gestes répétés à la même heure, en partant, en rentrant (variables `depuis_depart`, `depuis_retour`), heures des machines hOn. Proposés en règles dans l'agent (Ajouter / Ignorer), jamais appliqués seuls.
