@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.19.2 (2026-12-12)
+- Carte **Chauffe-eau** sans va-et-vient : 60 °C quand la batterie est pleine et le surplus suffisant depuis 10 min ; retour à 50 °C seulement quand on achète plus de 200 W ou que la batterie passe sous 90 % (le chauffe-eau consomme lui-même le surplus en chauffant).
+
 ## 2.19.1 (2026-12-12)
 - **Page de l'agent selon son type** : le premier onglet ne montre que ce qui sert (Énergie : essentiel, ce que l'IA suit, conseil ; Majordome : appareils, règles en phrases, événements ; Vision : image et intrusion ; Repas et Agenda : boutons prêts), puis la commande d'envoi. Modèle Ollama avec le moteur ; les réglages IA techniques sont repliés (« Réglages IA avancés »).
 - Onglets cachés quand ils ne servent pas : Mémoire (Général, Majordome, Repas, Agenda), Messagerie & programmation (pas pour Vision), Plugins & outils (Général, Majordome, Agenda), Surveillance (Général, Majordome, Surveillance), Infos & Actions exposées (Général, Majordome).

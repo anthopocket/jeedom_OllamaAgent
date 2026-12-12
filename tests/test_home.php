@@ -129,6 +129,24 @@ check('mode piloter : PAC remise en marche', count($soff->executed) == 1);
 foreach (['en_th_temp' => tag($tc), 'en_th_ext' => tag($ec), 'en_th_pmax' => 2000] as $k => $v) { $c->setConfiguration($k, $v); }
 check('maison apprise avec la seule carte Chauffage (marche = state 0)', strpos($c->learnHouse(), 'marche/arrêt') !== false && abs($c->thermalModel()['k'] - 0.05) < 0.01);
 
+echo "Chauffe-eau sans va-et-vient\n";
+$whc = cmd::fake('jMQTT', 'Chauffe-eau', 'température', 'action', 'slider');
+$socW = mk(eqn('victron', 'Batterie W'), 'Charge', 'info', 'numeric', 'socw'); $socW->value = 98;
+$gridW = mk($socW->eq, 'Grid', 'info', 'numeric', 'gridw'); $gridW->value = -900;
+$w = new ollamaAgent(); $w->setEqType_name('ollamaAgent')->setName('Énergie CE')->setIsEnable(1);
+foreach (['agent_type' => 'energie', 'en_mode' => 'piloter', 'en_soc' => tag($socW), 'en_grid' => tag($gridW), 'en_has_wh' => 1, 'en_wh_cmd' => tag($whc), 'en_night_msg' => 0] as $k => $v) { $w->setConfiguration($k, $v); }
+$w->save();
+$w->energyTick();
+$st3 = json_decode(config::byKey('en_rules_state_' . $w->getId(), 'ollamaAgent'), true);
+foreach ($st3 as $k => $x) { if ($x['s']) { $st3[$k]['s'] = time() - 700; } }
+config::save('en_rules_state_' . $w->getId(), json_encode($st3), 'ollamaAgent');
+$w->energyTick();
+check('surplus depuis 10 min : 60 °C', end($whc->executed)['slider'] == 60, json_encode($whc->executed));
+$gridW->value = -100; clearGap(); $w->energyTick();
+check('le chauffe-eau mange le surplus (plus que 100 W renvoyés) : reste à 60 °C', end($whc->executed)['slider'] == 60 && count($whc->executed) == 1, json_encode($whc->executed));
+$gridW->value = 400; clearGap(); $w->energyTick();
+check('on achète 400 W : retour à 50 °C', end($whc->executed)['slider'] == 50, json_encode($whc->executed));
+
 echo "Conseil IA (dossier)\n";
 $c->setConfiguration('en_follow', tag($st) . "\n" . tag($tc) . "\n" . tag($pres));
 $dos = $c->adviceDossier();

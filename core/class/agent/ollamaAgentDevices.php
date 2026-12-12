@@ -87,8 +87,12 @@ trait ollamaAgentDevices {
                 $n = $this->enNum('en_wh_normal', 50);
                 $b = $this->enNum('en_wh_boost', 60);
                 $w = (int)$this->enNum('en_wh_surplus', 600);
-                $add('Chauffe-eau', 'Chauffe-eau à ' . $b . ' °C quand la batterie est pleine et qu\'on renvoie plus de ' . $w . ' W depuis 10 min, sinon ' . $n . ' °C.',
-                    'batterie_pleine ET surplus >= ' . $w, $wh . ' = ' . $b, $wh . ' = ' . $n, ['duree' => 10]);
+                // pas de va-et-vient : le chauffe-eau mange lui-même le surplus en chauffant,
+                // donc on ne redescend que quand on achète vraiment ou que la batterie baisse
+                $add('Chauffe-eau', 'Chauffe-eau à ' . $b . ' °C quand la batterie est pleine et qu\'on renvoie plus de ' . $w . ' W depuis 10 min.',
+                    'batterie_pleine ET surplus >= ' . $w, $wh . ' = ' . $b, '', ['duree' => 10]);
+                $add('Chauffe-eau', 'Retour à ' . $n . ' °C seulement quand on achète plus de 200 W au réseau ou que la batterie passe sous 90 %.',
+                    'achat > 200 OU soc < 90', $wh . ' = ' . $n);
             }
         }
 
