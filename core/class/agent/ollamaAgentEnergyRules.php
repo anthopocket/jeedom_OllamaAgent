@@ -119,7 +119,7 @@ trait ollamaAgentEnergyRules {
             'voiture_charge' => [$status === 'charging' ? 1 : 0, 'voiture en charge', ''],
             'puissance_voiture' => [(float)($this->enRead('en_ev_power') ?? 0), 'puissance prise par la voiture', 'W'],
         ];
-        $v += $this->thermalVars() + $this->presenceVars();
+        $v += $this->carVars() + $this->machineVars() + $this->thermalVars() + $this->presenceVars();
         $out = [];
         foreach ($v as $k => $x) {
             $out[$k] = ['v' => $x[0], 'd' => $x[1], 'u' => $x[2]];
@@ -131,7 +131,7 @@ trait ollamaAgentEnergyRules {
     /** Met à jour les commandes info de l'agent */
     private function energyPublish($vars) {
         foreach (self::energyInfoCmds() as $var => $d) {
-            if ($var === 'decision') {
+            if ($var === 'decision' || !isset($vars[$var])) {
                 continue;
             }
             $val = $vars[$var]['v'] ?? null;
@@ -142,21 +142,6 @@ trait ollamaAgentEnergyRules {
                 $this->checkAndUpdateCmd('en_' . $var, $val);
             }
         }
-    }
-
-    /**
-     * Confort garanti : une consigne de chauffage ne descend jamais sous le minimum quand tu es là
-     * (ou rentres bientôt), quoi que disent le solaire, la batterie ou une règle. null si pas concernée.
-     */
-    public function comfortFloor($cmdId) {
-        if (!isset($this->cmdList('en_heat_guard')[$cmdId])) {
-            return null;
-        }
-        $vars = $this->energyVars();
-        if (empty($vars['present']['v']) && empty($vars['retour_proche']['v'])) {
-            return null;
-        }
-        return $this->enNum('en_heat_min', 19);
     }
 
     /** Contexte d'évaluation des règles */
@@ -181,7 +166,12 @@ trait ollamaAgentEnergyRules {
     }
 
     /** Vérifie une commande citée dans une règle : null si elle va */
+    const RULE_DO = ['lancer_machine' => 'lance la machine hOn prête', 'demander_machine' => 'te demande pour la machine prête (oui = lancer, non = demain, ou une heure)', 'machine_demain' => 'reporte la machine prête à demain'];
+
     public function ruleCmdProblem($ref, $kind) {
+        if ($kind === 'do') {
+            return isset(self::RULE_DO[$ref]) ? null : 'action inconnue « ' . $ref . ' » (connues : ' . implode(', ', array_keys(self::RULE_DO)) . ')';
+        }
         $c = self::cmdFromConfig($ref);
         if (!is_object($c)) {
             return 'commande introuvable : ' . $ref;
@@ -224,12 +214,79 @@ trait ollamaAgentEnergyRules {
         $this->setConfiguration('en_rules', json_encode(array_values(array_map(['ollamaAgentRules', 'normalize'], $rules)), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
     }
 
+    /** Heure « 20:30 » → « 20h30 » pour écrire une règle */
+    private static function hTxt($v, $default) {
+        return preg_match('/^(\d{1,2})[:h](\d{2})$/', trim((string)$v), $m) ? (int)$m[1] . 'h' . $m[2] : $default;
+    }
+
+    /** Commande d'un ancien réglage, ou un exemple à remplacer */
+    private function oldRef($key, $example) {
+        $v = trim((string)$this->getConfiguration($key, ''));
+        return $v !== '' ? $v : $example;
+    }
+
+    /** Confort garanti, en haut de la liste */
+    private function comfortRules() {
+        $min = $this->enNum('en_heat_min', 19);
+        $guard = array_filter(array_map('trim', preg_split('/[;,\n]+/', (string)$this->getConfiguration('en_heat_guard', ''))));
+        $acts = empty($guard) ? ['#[Maison][PAC][Consigne]# au moins ' . $min] : array_map(function ($c) use ($min) {
+            return $c . ' au moins ' . $min;
+        }, $guard);
+        return [['on' => empty($guard) ? 0 : 1, 'nom' => 'Confort garanti : jamais sous ' . $min . ' °C quand je suis là',
+            'si' => 'present OU retour_proche', 'alors' => implode(' ; ', $acts)]];
+    }
+
+    /** Voiture : ce que faisait la brique, en 4 règles */
+    private function carRules() {
+        $on = $this->getConfiguration('en_ev_enable', 0) == 1 && trim((string)$this->getConfiguration('en_ev_start', '')) !== '' ? 1 : 0;
+        $start = $this->oldRef('en_ev_start', '#[Véhicule][Borne de recharge][Démarrer]#');
+        $stop = $this->oldRef('en_ev_stop', '#[Véhicule][Borne de recharge][Arrêter]#');
+        $cur = $this->oldRef('en_ev_current', '#[Véhicule][Borne de recharge][Courant borne]#');
+        $bOff = $this->oldRef('en_batt_off_cmd', '#[Batterie Victron][Victron MultiPlus-II][Choisir Mode]# = Charger only');
+        $bOn = $this->oldRef('en_batt_on_cmd', '#[Batterie Victron][Victron MultiPlus-II][Choisir Mode]# = On');
+        $ev = self::hTxt($this->getConfiguration('en_ev_evening', ''), '20h30');
+        $low = $this->enNum('en_ev_low_load', 1200);
+        $minA = $this->enNum('en_ev_min_a', 6);
+        $maxA = $this->enNum('en_ev_max_a', 16);
+        $night = '(heure >= ' . $ev . ' OU heure < 6h00)';
+        $evening = 'voiture_branchee ET ' . $night . ' ET (voiture_charge OU conso <= ' . $low . ')';
+        $notify = $this->getConfiguration('en_notify', 1) == 1 ? 1 : 0;
+        return [
+            ['on' => $on, 'nom' => 'Voiture : le soir, maison calme → pleine charge, batterie au repos', 'prevenir' => $notify,
+                'si' => $evening,
+                'alors' => $cur . ' = ' . $maxA . ' ; ' . $bOff . ' ; ' . $start],
+            ['on' => $on, 'nom' => 'Voiture : en journée, seulement le surplus (maison et batterie d\'abord)', 'prevenir' => $notify, 'pause' => 0,
+                'si' => 'voiture_branchee ET NON ' . $night . ' ET courant_surplus >= ' . $minA . ' ET (voiture_charge OU batterie_pleine)',
+                'alors' => $cur . ' = min(' . $maxA . ', courant_surplus) ; ' . $start],
+            ['on' => $on, 'nom' => 'Voiture : plus assez de soleil → pause', 'duree' => 10,
+                'si' => 'voiture_charge ET NON ' . $night . ' ET courant_surplus < ' . $minA,
+                'alors' => $stop . ' ; message "Charge de la voiture en pause : plus assez de soleil (la maison et la batterie d\'abord)."'],
+            ['on' => $on, 'nom' => 'Batterie : en marche sauf pendant la charge du soir',
+                'si' => 'NON (' . $evening . ')', 'alors' => $bOn],
+        ];
+    }
+
+    /** Machines hOn : ce que faisait la brique, en 4 règles */
+    private function machineRules() {
+        $on = $this->getConfiguration('en_mach_enable', 0) == 1 ? 1 : 0;
+        return [
+            ['on' => $on, 'nom' => 'Machine : prévenir du créneau solaire', 'si' => 'machine_prete ET machine_creneau > heure',
+                'alors' => 'message "{machine} : je la lance à {machine_creneau} (soleil)."'],
+            ['on' => $on, 'nom' => 'Machine : lancer au soleil', 'si' => 'machine_prete ET machine_creneau > 0 ET heure >= machine_creneau',
+                'alors' => 'lancer_machine'],
+            ['on' => $on, 'nom' => 'Machine : hiver sans soleil → me demander', 'si' => 'machine_prete ET machine_creneau = 0 ET hiver ET NON machine_reportee',
+                'alors' => 'demander_machine'],
+            ['on' => $on, 'nom' => 'Machine : sinon au moment le plus ensoleillé', 'si' => 'machine_prete ET machine_creneau = 0 ET (NON hiver OU machine_reportee) ET heure >= machine_meilleur',
+                'alors' => 'lancer_machine'],
+        ];
+    }
+
     /**
-     * Premières règles d'un agent Énergie : les réglages des versions précédentes (chauffage, consignes et charges sur
-     * surplus) deviennent des règles ; sinon des exemples désactivés.
+     * Premières règles d'un agent Énergie : les anciens réglages (chauffage, consignes et charges sur surplus,
+     * voiture, machines) deviennent des règles ; sinon des exemples désactivés.
      */
     public function seedEnergyRules() {
-        $rules = [];
+        $rules = $this->comfortRules();
         $heat = trim((string)$this->getConfiguration('en_heat_cmd', ''));
         if ($heat !== '') {
             $on = $this->getConfiguration('en_heat_enable', 0) == 1 ? 1 : 0;
@@ -250,43 +307,31 @@ trait ollamaAgentEnergyRules {
                 $rules[] = ['on' => 1, 'nom' => 'Charge coupée si on achète', 'si' => 'achat > ' . $this->enNum('en_import_tolerance', 300), 'alors' => $p[1]];
             }
         }
-        if (empty($rules)) {
-            $rules = [
+        if (count($rules) == 1) {
+            $rules = array_merge($rules, [
                 ['on' => 0, 'nom' => 'Exemple : chauffe-eau sur le surplus', 'si' => 'batterie_pleine ET surplus >= 600', 'duree' => 10,
                     'alors' => '#[Salle de bain][Chauffe-eau][Consigne]# = 65', 'sinon' => '#[Salle de bain][Chauffe-eau][Consigne]# = 55'],
                 ['on' => 0, 'nom' => 'Exemple : chauffage baissé en mon absence', 'si' => 'NON present ET NON retour_proche', 'alors' => '#[Maison][PAC][Consigne]# = 17'],
                 ['on' => 0, 'nom' => 'Exemple : préchauffage sur le surplus', 'si' => 'batterie_pleine ET surplus >= 800', 'alors' => '#[Maison][PAC][Consigne]# = 21.5'],
+                ['on' => 0, 'nom' => 'Exemple : préchauffage pour mon retour', 'si' => 'heure_prechauffage > 0 ET heure >= heure_prechauffage', 'alors' => '#[Maison][PAC][Consigne]# = 20'],
                 ['on' => 0, 'nom' => 'Exemple : chauffage normal', 'si' => 'VRAI', 'alors' => '#[Maison][PAC][Consigne]# = 20'],
                 ['on' => 1, 'nom' => 'Prévenir si on achètera la nuit', 'si' => 'heure entre 18h00 et 18h10 ET achat_nuit >= 2', 'alors' => 'message "Cette nuit la batterie ne suffira pas : environ {achat_nuit} kWh achetés (point bas {soc_nuit} %)."'],
-            ];
+            ]);
         }
+        $rules = array_merge($rules, $this->carRules(), $this->machineRules());
         $this->setEnergyRules($rules);
         $this->setConfiguration('en_rules_init', 1);
+        $this->setConfiguration('en_rules_v2', 1);
+    }
+
+    /** Agents créés avant « tout en règles » : confort en haut, voiture et machines en bas */
+    public function migrateRulesV2() {
+        $rules = array_merge($this->comfortRules(), $this->energyRules(), $this->carRules(), $this->machineRules());
+        $this->setEnergyRules($rules);
+        $this->setConfiguration('en_rules_v2', 1);
     }
 
     /* ---------- Exécution ---------- */
-
-    /** Commandes tenues par les briques voiture et machines : les règles ne les touchent pas */
-    private function bricksClaimed() {
-        $ids = [];
-        if ($this->getConfiguration('en_ev_enable', 0) == 1) {
-            foreach (['en_ev_current', 'en_ev_start', 'en_ev_stop', 'en_batt_off_cmd', 'en_batt_on_cmd'] as $k) {
-                $c = $this->enCmd($k);
-                if (is_object($c)) {
-                    $ids[$c->getId()] = 'la brique voiture';
-                }
-            }
-        }
-        if ($this->getConfiguration('en_mach_enable', 0) == 1) {
-            foreach (self::honMachines() as $eq) {
-                $c = $eq->getCmd('action', 'start_selected');
-                if (is_object($c)) {
-                    $ids[$c->getId()] = 'la brique machines';
-                }
-            }
-        }
-        return $ids;
-    }
 
     private static function ruleKey($r) {
         return substr(md5($r['si'] . '|' . $r['alors'] . '|' . $r['sinon'] . '|' . $r['duree']), 0, 12);
@@ -311,19 +356,37 @@ trait ollamaAgentEnergyRules {
         return [$k => (string)$value];
     }
 
+    /** Valeur actuelle connue d'une consigne : dernière envoyée, sinon l'info liée */
+    private function knownSetpoint($cmd) {
+        $v = config::byKey('en_sp_' . $this->getId() . '_' . $cmd->getId(), 'ollamaAgent', '');
+        if ($v !== '' && is_numeric($v)) {
+            return (float)$v;
+        }
+        $info = $cmd->getValue() !== '' ? cmd::byId((int)str_replace('#', '', (string)$cmd->getValue())) : null;
+        if (is_object($info) && is_numeric($info->execCmd())) {
+            return (float)$info->execCmd();
+        }
+        return null;
+    }
+
     /**
      * Les règles, de haut en bas. $dry = true : rien n'est fait, retourne ce qui serait fait.
-     * Une commande pilotée par une règle n'est plus touchée par les règles du dessous dans le même passage.
+     * 1) chaque règle choisit ALORS ou SINON ; une commande pilotée par une règle n'est plus touchée par celles du dessous ;
+     *    les « au moins / au plus » s'appliquent à toutes les règles, même au-dessus ;
+     * 2) les actions sont faites (sûreté, anti-va-et-vient, journal).
      */
     public function runEnergyRules($dry = false, $only = null) {
         $rules = $only !== null ? [ollamaAgentRules::normalize($only)] : $this->energyRules();
         $ctx = $this->ruleCtx();
-        $claimed = $this->bricksClaimed();
+        $claimed = [];
         $stateKey = 'en_rules_state_' . $this->getId();
         $state = json_decode((string)config::byKey($stateKey, 'ollamaAgent', '{}'), true) ?: [];
         $newState = [];
         $report = [];
         $gap = max(0, $this->enNum('en_rule_gap', 10)) * 60;
+        $plans = [];
+        $limits = [];
+        // 1) décider
         foreach ($rules as $idx => $r) {
             if (!$r['on'] && $only === null) {
                 continue;
@@ -332,100 +395,180 @@ trait ollamaAgentEnergyRules {
             $key = self::ruleKey($r);
             $st = $state[$key] ?? ['b' => '', 's' => 0];
             $trace = [];
-            $lines = [];
+            $plan = ['nom' => $name, 'r' => $r, 'key' => $key, 'st' => $st, 'lines' => [], 'acts' => [], 'branch' => $st['b'] ?? '', 'since' => (int)($st['s'] ?? 0)];
             try {
                 $cond = ollamaAgentRules::truthy(ollamaAgentRules::evaluate(ollamaAgentRules::parse($r['si']), $ctx, $trace));
                 $since = $cond ? ((int)$st['s'] ?: time()) : 0;
                 $waiting = $cond && $r['duree'] > 0 && time() - $since < $r['duree'] * 60;
                 $branch = $cond && !$waiting ? 'alors' : ($r['sinon'] !== '' ? 'sinon' : '');
-                $changed = $branch !== ($st['b'] ?? '');
-                $lines[] = 'Condition ' . ($cond ? 'VRAIE' : 'fausse') . ($waiting ? ' depuis ' . round((time() - $since) / 60) . ' min, j\'attends ' . $r['duree'] . ' min' : '')
+                $plan['since'] = $since;
+                $plan['branch'] = $branch;
+                $plan['changed'] = $branch !== ($st['b'] ?? '');
+                $plan['lines'][] = 'Condition ' . ($cond ? 'VRAIE' : 'fausse') . ($waiting ? ' depuis ' . round((time() - $since) / 60) . ' min, j\'attends ' . $r['duree'] . ' min' : '')
                     . (empty($trace) ? '' : ' (' . implode(', ', array_map(function ($k, $v) {
                         return $k . ' = ' . (is_float($v) ? round($v, 2) : $v);
                     }, array_keys($trace), $trace)) . ')');
-                $retry = false;
-                $acted = [];
                 foreach ($branch === '' ? [] : ollamaAgentRules::parseActions($r[$branch]) as $a) {
-                    if ($a[0] === 'message' || $a[0] === 'journal') {
-                        $txt = ollamaAgentRules::fill($a[1], $ctx);
-                        if (!$changed) {
-                            $lines[] = ($a[0] === 'message' ? 'Message' : 'Journal') . ' déjà fait (seulement quand la condition change)';
-                        } elseif ($dry) {
-                            $lines[] = ($a[0] === 'message' ? 'Enverrait : ' : 'Noterait : ') . $txt;
-                        } else {
-                            $a[0] === 'message' ? $this->sendToUser('⚡ ' . $txt) : $this->journal('Énergie : ' . $txt);
-                            $acted[] = $txt;
-                        }
-                        continue;
-                    }
-                    $cmd = self::cmdFromConfig($a[1]);
-                    $p = $this->ruleCmdProblem($a[1], $a[0]);
-                    if ($p !== null) {
-                        $lines[] = 'Impossible : ' . $p;
-                        continue;
-                    }
-                    $cid = $cmd->getId();
-                    if (isset($claimed[$cid])) {
-                        $lines[] = $cmd->getHumanName() . ' déjà pilotée par ' . $claimed[$cid] . ' : rien';
-                        continue;
-                    }
-                    $claimed[$cid] = '« ' . $name . ' » (au-dessus)';
-                    if ($a[0] === 'set') {
-                        $opts = self::setOptions($cmd, ollamaAgentRules::evaluate($a[2], $ctx, $trace));
-                        $floor = $this->comfortFloor($cid);
-                        if ($floor !== null && isset($opts['slider']) && $opts['slider'] < $floor) {
-                            $lines[] = 'Confort garanti : ' . $cmd->getHumanName() . ' pas sous ' . $floor . ' (demandé ' . $opts['slider'] . ')';
-                            $opts['slider'] = $floor;
-                        }
-                        $val = reset($opts);
-                        $mem = 'en_sp_' . $this->getId() . '_' . $cid;
-                        if ((string)config::byKey($mem, 'ollamaAgent', '') === (string)$val) {
-                            $lines[] = $cmd->getHumanName() . ' déjà à ' . $val;
+                    if (in_array($a[0], ['set', 'run', 'min', 'max'], true)) {
+                        $p = $this->ruleCmdProblem($a[1], $a[0] === 'run' ? 'run' : 'set');
+                        if ($p !== null) {
+                            $plan['lines'][] = 'Impossible : ' . $p;
                             continue;
                         }
-                        if ($dry) {
-                            $lines[] = 'Mettrait ' . $cmd->getHumanName() . ' à ' . $val;
+                        $cmd = self::cmdFromConfig($a[1]);
+                        $cid = $cmd->getId();
+                        if ($a[0] === 'min' || $a[0] === 'max') {
+                            $v = ollamaAgentRules::num(ollamaAgentRules::evaluate($a[2], $ctx, $trace));
+                            if (!isset($limits[$cid][$a[0]])) {
+                                $limits[$cid][$a[0]] = $v;
+                                $limits[$cid]['by'][$a[0]] = $name;
+                            }
+                            $plan['lines'][] = $cmd->getHumanName() . ' au ' . ($a[0] === 'min' ? 'moins ' : 'plus ') . $v;
                             continue;
                         }
-                        if ($this->enActCmd($cmd, $opts, $name . ' : ' . $val, false, $gap) === true) {
-                            config::save($mem, (string)$val, 'ollamaAgent');
-                            $acted[] = $cmd->getName() . ' ' . $val;
+                        if (isset($claimed[$cid])) {
+                            $plan['lines'][] = $cmd->getHumanName() . ' déjà pilotée par « ' . $claimed[$cid] . ' » (au-dessus) : rien';
+                            continue;
                         }
+                        $claimed[$cid] = $name;
+                        $a[] = $cmd;
+                        if ($a[0] === 'set') {
+                            $a[2] = ollamaAgentRules::evaluate($a[2], $ctx, $trace);
+                        }
+                    } elseif ($a[0] === 'message' || $a[0] === 'journal') {
+                        $a[1] = ollamaAgentRules::fill($a[1], $ctx);
+                    } elseif ($a[0] === 'do' && $this->ruleCmdProblem($a[1], 'do') !== null) {
+                        $plan['lines'][] = 'Impossible : ' . $this->ruleCmdProblem($a[1], 'do');
                         continue;
                     }
-                    // commande sans valeur : seulement quand la condition change
-                    if (!$changed) {
-                        $lines[] = $cmd->getHumanName() . ' déjà lancée (seulement quand la condition change)';
-                        continue;
-                    }
-                    if ($dry) {
-                        $lines[] = 'Lancerait ' . $cmd->getHumanName();
-                        continue;
-                    }
-                    $res = $this->enActCmd($cmd, [], $name, false, 60);
-                    if ($res === null) {
-                        $retry = true; // trop tôt (anti-va-et-vient) : on réessaie au prochain passage
-                    } elseif ($res === true) {
-                        $acted[] = $cmd->getName();
-                    }
+                    $plan['acts'][] = $a;
                 }
-                if (!$dry && $r['prevenir'] && !empty($acted)) {
-                    $this->sendToUser('⚡ ' . $name . ' : ' . implode(', ', $acted));
-                }
-                $newState[$key] = ['b' => $retry ? ($st['b'] ?? '') : $branch, 's' => $since];
             } catch (ollamaAgentRulesError $e) {
-                $lines[] = 'Erreur : ' . $e->getMessage();
-                $newState[$key] = $st;
+                $plan['lines'][] = 'Erreur : ' . $e->getMessage();
+                $plan['error'] = true;
                 if (!$dry) {
                     log::add('ollamaAgent', 'warning', '[Énergie] Règle « ' . $name . ' » : ' . $e->getMessage());
                 }
             }
+            $plans[] = $plan;
+        }
+        // 2) agir
+        $setThisTick = [];
+        foreach ($plans as $plan) {
+            $name = $plan['nom'];
+            $lines = $plan['lines'];
+            $retry = false;
+            $acted = [];
+            foreach ($plan['acts'] as $a) {
+                $changed = !empty($plan['changed']);
+                if ($a[0] === 'message' || $a[0] === 'journal') {
+                    if (!$changed) {
+                        $lines[] = ($a[0] === 'message' ? 'Message' : 'Journal') . ' déjà fait (seulement quand la condition change)';
+                    } elseif ($dry) {
+                        $lines[] = ($a[0] === 'message' ? 'Enverrait : ' : 'Noterait : ') . $a[1];
+                    } else {
+                        $a[0] === 'message' ? $this->sendToUser('⚡ ' . $a[1]) : $this->journal('Énergie : ' . $a[1]);
+                        $acted[] = $a[1];
+                    }
+                    continue;
+                }
+                if ($a[0] === 'do') {
+                    if (!$changed) {
+                        $lines[] = $a[1] . ' déjà fait (seulement quand la condition change)';
+                    } elseif ($dry) {
+                        $lines[] = 'Ferait : ' . $a[1] . ' (' . self::RULE_DO[$a[1]] . ')';
+                    } else {
+                        $res = $this->ruleDo($a[1], $name);
+                        $lines[] = $res;
+                        $acted[] = $res;
+                    }
+                    continue;
+                }
+                $cmd = end($a);
+                $cid = $cmd->getId();
+                if ($a[0] === 'set') {
+                    $opts = self::setOptions($cmd, $a[2]);
+                    if (isset($opts['slider'], $limits[$cid])) {
+                        $want = $opts['slider'];
+                        if (isset($limits[$cid]['min']) && $opts['slider'] < $limits[$cid]['min']) {
+                            $opts['slider'] = $limits[$cid]['min'];
+                        }
+                        if (isset($limits[$cid]['max']) && $opts['slider'] > $limits[$cid]['max']) {
+                            $opts['slider'] = $limits[$cid]['max'];
+                        }
+                        if ($opts['slider'] != $want) {
+                            $lines[] = 'Limité à ' . $opts['slider'] . ' (demandé ' . $want . ') par « ' . implode(' / ', $limits[$cid]['by']) . ' »';
+                        }
+                    }
+                    $setThisTick[$cid] = 1;
+                    $val = reset($opts);
+                    if ($this->setpointSend($cmd, $opts, $name . ' : ' . $val, $plan['r']['pause'] !== '' ? $plan['r']['pause'] * 60 : $gap, $dry, $lines)) {
+                        $acted[] = $cmd->getName() . ' ' . $val;
+                    }
+                    continue;
+                }
+                // commande sans valeur : seulement quand la condition change
+                if (!$changed) {
+                    $lines[] = $cmd->getHumanName() . ' déjà lancée (seulement quand la condition change)';
+                    continue;
+                }
+                if ($dry) {
+                    $lines[] = 'Lancerait ' . $cmd->getHumanName();
+                    continue;
+                }
+                $res = $this->enActCmd($cmd, [], $name, false, 60);
+                if ($res === null) {
+                    $retry = true; // trop tôt (anti-va-et-vient) : on réessaie au prochain passage
+                } elseif ($res === true) {
+                    $acted[] = $cmd->getName();
+                }
+            }
+            if (!$dry && $plan['r']['prevenir'] && !empty($acted)) {
+                $this->sendToUser('⚡ ' . $name . ' : ' . implode(', ', $acted));
+            }
+            $newState[$plan['key']] = !empty($plan['error']) ? $plan['st'] : ['b' => $retry ? ($plan['st']['b'] ?? '') : $plan['branch'], 's' => $plan['since']];
             $report[] = ['nom' => $name, 'lignes' => $lines];
+        }
+        // limites sur des consignes qu'aucune règle n'a touchées ce passage : on corrige la valeur actuelle si besoin
+        foreach ($limits as $cid => $l) {
+            if (isset($setThisTick[$cid])) {
+                continue;
+            }
+            $cmd = cmd::byId($cid);
+            $cur = is_object($cmd) ? $this->knownSetpoint($cmd) : null;
+            if ($cur === null) {
+                continue;
+            }
+            $to = isset($l['min']) && $cur < $l['min'] ? $l['min'] : (isset($l['max']) && $cur > $l['max'] ? $l['max'] : null);
+            if ($to !== null) {
+                $lines = [];
+                $this->setpointSend($cmd, self::setOptions($cmd, $to), implode(' / ', $l['by']) . ' : ' . $to, $gap, $dry, $lines);
+                $report[] = ['nom' => implode(' / ', $l['by']), 'lignes' => array_merge([$cmd->getHumanName() . ' était à ' . $cur], $lines)];
+            }
         }
         if (!$dry && $only === null) {
             config::save($stateKey, json_encode($newState), 'ollamaAgent');
         }
         return $report;
+    }
+
+    /** Envoie une consigne si elle change (mémoire de la dernière envoyée) */
+    private function setpointSend($cmd, $opts, $why, $gap, $dry, &$lines) {
+        $val = reset($opts);
+        $mem = 'en_sp_' . $this->getId() . '_' . $cmd->getId();
+        if ((string)config::byKey($mem, 'ollamaAgent', '') === (string)$val) {
+            $lines[] = $cmd->getHumanName() . ' déjà à ' . $val;
+            return false;
+        }
+        if ($dry) {
+            $lines[] = 'Mettrait ' . $cmd->getHumanName() . ' à ' . $val;
+            return false;
+        }
+        if ($this->enActCmd($cmd, $opts, $why, false, $gap) === true) {
+            config::save($mem, (string)$val, 'ollamaAgent');
+            return true;
+        }
+        return false;
     }
 
     /** « Tester » dans l'agent : ce que ferait la règle maintenant, sans rien faire */

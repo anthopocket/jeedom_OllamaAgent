@@ -149,7 +149,7 @@ class ollamaAgentLearn {
      * Une habitude = même valeur dans une fenêtre d'1 h, au moins $minDays jours différents,
      * et au moins 40 % des jours concernés.
      */
-    public static function timeHabits($changes, $from, $to, $minDays = 4) {
+    public static function timeHabits($changes, $from, $to, $minDays = 4, $window = 60, $ratio = 0.4) {
         $byVal = [];
         foreach ($changes as $c) {
             if ($c[0] < $from || $c[0] > $to) {
@@ -178,7 +178,7 @@ class ollamaAgentLearn {
                 }
                 $win = [];
                 foreach ($pts as $j => $q) {
-                    if (!isset($used[$j]) && $q['m'] >= $p['m'] && $q['m'] <= $p['m'] + 60) {
+                    if (!isset($used[$j]) && $q['m'] >= $p['m'] && $q['m'] <= $p['m'] + $window) {
                         $win[$j] = $q;
                     }
                 }
@@ -195,7 +195,7 @@ class ollamaAgentLearn {
                     continue;
                 }
                 $quand = $cls['semaine'] >= 0.8 * $nd ? 'semaine' : ($cls['weekend'] >= 0.8 * $nd ? 'weekend' : 'tous');
-                if ($nd < 0.4 * max(1, $daysIn[$quand])) {
+                if ($nd < $ratio * max(1, $daysIn[$quand])) {
                     continue;
                 }
                 foreach (array_keys($win) as $j) {

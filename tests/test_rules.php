@@ -49,7 +49,7 @@ $a = new ollamaAgent(); $a->setEqType_name('ollamaAgent')->setName('Énergie')->
 foreach (['agent_type' => 'energie', 'en_soc' => tag($soc), 'en_grid' => tag($grid), 'notify_cmd' => tag($send)] as $k => $x) { $a->setConfiguration($k, $x); }
 $a->save();
 $seed = $a->energyRules();
-check('nouvel agent : exemples posés (désactivés sauf le message)', count($seed) == 5 && count(array_filter(array_column($seed, 'on'))) == 1, json_encode(array_column($seed, 'on')));
+check('nouvel agent : confort, exemples, voiture et machines posés (désactivés sauf le message)', count($seed) == 15 && count(array_filter(array_column($seed, 'on'))) == 1 && strpos($seed[0]['nom'], 'Confort') === 0, json_encode(array_column($seed, 'nom'), JSON_UNESCAPED_UNICODE));
 check('commandes info créées', is_object($a->getCmd(null, 'en_surplus')) && is_object($a->getCmd(null, 'en_pleine_a')));
 $a->energyTick();
 check('calculs publiés sans pilotage', $a->getCmd(null, 'en_surplus')->value == 1600, (string)$a->getCmd(null, 'en_surplus')->value);
@@ -99,17 +99,24 @@ check('après 10 min : ALORS, borné au maxi de la commande (70)', end($wh->exec
 
 $heatC = cmd::fake('virtual', 'PAC', 'Consigne salon', 'action', 'slider');
 $pres = info('owntracks', 'GEO', 'Présence', 1, 'binary');
-$a->setConfiguration('en_presence', tag($pres) . ' ; =1'); $a->setConfiguration('en_heat_guard', tag($heatC)); $a->setConfiguration('en_heat_min', 19);
-$a->setEnergyRules([['on' => 1, 'nom' => 'Mauvaise règle', 'si' => 'soc < 30', 'alors' => tag($heatC) . ' = 16']]);
+$a->setConfiguration('en_presence', tag($pres) . ' ; =1');
+$guard = ['on' => 1, 'nom' => 'Confort garanti', 'si' => 'present OU retour_proche', 'alors' => tag($heatC) . ' au moins 19'];
+$a->setEnergyRules([['on' => 1, 'nom' => 'Mauvaise règle au-dessus', 'si' => 'soc < 30', 'alors' => tag($heatC) . ' = 16'], $guard]);
 $soc->value = 20;
 $a->energyTick();
-check('confort garanti : pas sous 19 °C quand je suis là, même batterie vide', end($heatC->executed)['slider'] == 19, json_encode($heatC->executed));
+check('« au moins 19 » : la règle du dessus ne descend pas sous 19 quand je suis là', end($heatC->executed)['slider'] == 19, json_encode($heatC->executed));
+check('« Tester » explique la limite', strpos($a->testEnergyRule(['si' => 'VRAI', 'alors' => tag($heatC) . ' au moins 19']), 'au moins 19') !== false);
+config::save('en_sp_' . $a->getId() . '_' . $heatC->getId(), '15', 'ollamaAgent');
+config::$c = array_filter(config::$c, function ($k) { return strpos($k, 'en_act_') === false; }, ARRAY_FILTER_USE_KEY);
+$a->setEnergyRules([$guard]);
+$a->energyTick();
+check('« au moins » corrige une consigne restée trop basse', end($heatC->executed)['slider'] == 19, json_encode($heatC->executed));
 $pres->value = 0; $heatC->executed = [];
 config::$c = array_filter(config::$c, function ($k) { return strpos($k, 'en_act_') === false && strpos($k, 'en_sp_') === false; }, ARRAY_FILTER_USE_KEY);
-$a->setEnergyRules([['on' => 1, 'nom' => 'Absence', 'si' => 'NON present', 'alors' => tag($heatC) . ' = 17']]);
+$a->setEnergyRules([$guard, ['on' => 1, 'nom' => 'Absence', 'si' => 'NON present', 'alors' => tag($heatC) . ' = 17']]);
 $a->energyTick();
 check('absent : consigne d\'absence permise (17)', end($heatC->executed)['slider'] == 17, json_encode($heatC->executed));
-$a->setConfiguration('en_presence', ''); $a->setConfiguration('en_heat_guard', ''); $soc->value = 98;
+$a->setConfiguration('en_presence', ''); $soc->value = 98;
 
 $bad = $a->checkRule(['si' => 'VRAI', 'alors' => tag($siren)]);
 check('sûreté : sirène refusée à la vérification', !empty($bad['errors']) && strpos(implode(' ', $bad['errors']), 'sûreté') !== false, json_encode($bad));
@@ -124,22 +131,19 @@ $human = '#' . $wh->getHumanName() . '#';
 $bad = $a->checkRule(['si' => 'VRAI', 'alors' => $human . ' = 50']);
 check('commande en nom lisible #[…]# acceptée', empty($bad['errors']), json_encode($bad));
 
-$evCur = cmd::fake('ocpp', 'Borne', 'Courant', 'action', 'slider');
-$a->setConfiguration('en_ev_enable', 1); $a->setConfiguration('en_ev_current', tag($evCur));
-$a->setEnergyRules([['on' => 1, 'si' => 'VRAI', 'alors' => tag($evCur) . ' = 32']]);
-$a->energyTick();
-check('commande tenue par la brique voiture : la règle n\'y touche pas', !in_array(32, array_column($evCur->executed, 'slider')));
-$a->setConfiguration('en_ev_enable', 0);
+$a->setEnergyRules([['on' => 1, 'pause' => 0, 'si' => 'VRAI', 'alors' => tag($wh) . ' = 41'], ['on' => 1, 'si' => 'VRAI', 'alors' => tag($wh) . ' = 42']]);
+$a->energyTick(); $a->setEnergyRules([['on' => 1, 'pause' => 0, 'si' => 'VRAI', 'alors' => tag($wh) . ' = 43']]); $a->energyTick();
+check('« pause 0 » : la consigne peut changer à chaque passage', end($wh->executed)['slider'] == 43, json_encode(array_slice($wh->executed, -2)));
+check('actions nommées vérifiées', empty($a->checkRule(['si' => 'VRAI', 'alors' => 'lancer_machine'])['errors']) && !empty($a->checkRule(['si' => 'VRAI', 'alors' => 'lancer_fusee'])['errors']));
 
 $before = count($wh->executed);
 $t = $a->testEnergyRule(['si' => 'surplus >= 600', 'alors' => tag($wh) . ' = 61']);
 check('« Tester » : explique sans rien faire', strpos($t, 'VRAIE') !== false && strpos($t, 'Mettrait') !== false && count($wh->executed) == $before, $t);
 
 $mode = cmd::fake('victron', 'Victron MultiPlus-II', 'Choisir Mode', 'action', 'select');
-$a->setConfiguration('en_batt_off_cmd', tag($mode) . ' = Charger only'); $a->setConfiguration('en_batt_on_cmd', tag($mode) . ' = On');
-$bat = new ReflectionMethod('ollamaAgent', 'enBattery'); $bat->setAccessible(true);
-$bat->invoke($a, true); $bat->invoke($a, false);
-check('batterie Off/On par un choix (Charger only puis On)', array_column($mode->executed, 'select') === ['Charger only', 'On'], json_encode($mode->executed));
+$a->setEnergyRules([['on' => 1, 'si' => 'VRAI', 'alors' => tag($mode) . ' = Charger only']]);
+$a->energyTick();
+check('choix d\'une commande select (MultiPlus-II Charger only)', ($mode->executed[0]['select'] ?? '') === 'Charger only', json_encode($mode->executed));
 
 echo "L'IA propose une règle\n";
 $r = $a->energyRulePropose(['nom' => 'Été', 'si' => 'ete ET soc_nuit < 30', 'alors' => tag($wh) . ' = 50']);
@@ -169,8 +173,8 @@ $b = new ollamaAgent(); $b->setEqType_name('ollamaAgent')->setName('Énergie 2')
 foreach (['agent_type' => 'energie', 'en_heat_enable' => 1, 'en_heat_cmd' => tag($heat), 'en_heat_absent' => 16, 'en_setpoints' => tag($wh) . ' ; 55 ; 65'] as $k => $x) { $b->setConfiguration($k, $x); }
 $b->save();
 $names = array_column($b->energyRules(), 'nom');
-check('chauffage et consignes repris en règles', count($names) == 4 && in_array('Chauffage : baissé en ton absence', $names, true), json_encode($names));
-check('valeur reprise (16 °C en absence)', strpos($b->energyRules()[0]['alors'], '= 16') !== false);
+check('chauffage et consignes repris en règles', count($names) == 13 && in_array('Chauffage : baissé en ton absence', $names, true) && in_array('Consigne montée sur le surplus', $names, true), json_encode($names));
+check('valeur reprise (16 °C en absence)', strpos($b->energyRules()[1]['alors'], '= 16') !== false);
 
 echo "\n$ok réussi(s), $ko échec(s)\n";
 exit($ko ? 1 : 0);

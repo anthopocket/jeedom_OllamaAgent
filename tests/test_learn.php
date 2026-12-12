@@ -61,13 +61,14 @@ foreach (['agent_type' => 'energie', 'en_presence' => tag($pres) . ' ; =1', 'en_
 $a->save();
 // historique décalé d'un jour pour couvrir « les 14 derniers jours »
 foreach ([$room, $ext, $pac] as $c) { history::$data[$c->getId()] = array_map(function ($p) { return [$p[0] + 86400 - 3600, $p[1]]; }, history::$data[$c->getId()]); }
+$nRules = count($a->energyRules());
 $txt = $a->energyLearn();
 check('maison apprise depuis l\'historique', strpos($txt, 'kWh pour gagner 1 °C') !== false && $a->thermalModel()['k'] !== null, $txt);
 $props = $a->habitProposals();
 $p = array_values(array_filter($props, function ($x) { return strpos($x['key'], '_1_') !== false; }))[0] ?? null;
 check('habitude proposée avec la commande On liée', $p && $p['rule']['alors'] === tag($lon) && strpos($p['rule']['si'], 'jour <= 5') !== false && strpos($p['rule']['si'], 'present') !== false, json_encode($props, JSON_UNESCAPED_UNICODE));
 check('règle proposée valide', $p && empty($a->checkRule($p['rule'])['errors']), json_encode($p ? $a->checkRule($p['rule']) : []));
-check('rien appliqué tout seul', count($lon->executed) == 0 && count($a->energyRules()) == 5);
+check('rien appliqué tout seul', count($lon->executed) == 0 && count($a->energyRules()) == $nRules);
 $a->dropHabit($p['key'], true);
 $a->learnHabits();
 check('« Ignorer » : plus proposée', !in_array($p['key'], array_column($a->habitProposals(), 'key')));

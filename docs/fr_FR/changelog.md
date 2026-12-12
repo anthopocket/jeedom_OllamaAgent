@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.14.0 (2026-12-12)
+- **Tout en règles : tu es maître des règles.** Plus aucune décision cachée dans le code :
+  - la **voiture** (soir pleine charge + batterie au repos, journée sur le surplus, pause, batterie remise en marche), les **machines hOn** (créneau solaire, question en hiver, report) et le **confort garanti** sont des règles pré-remplies, lisibles, testables, modifiables ;
+  - nouvelles actions : `#commande# au moins / au plus valeur` (limite qui vaut pour toutes les règles), `lancer_machine`, `demander_machine`, `machine_demain`, texte libre pour une commande à choix (*Charger only*) ;
+  - nouvelles variables : `courant_surplus`, `machine_prete`, `machine_creneau`, `machine_meilleur`, `machine_limite`, `machine_achat`… ;
+  - « pause » par règle (anti-va-et-vient réglable, 0 pour suivre le soleil) ;
+  - seuils de l'apprentissage des habitudes et « soleil suffisant » des machines réglables ;
+  - le code ne garde que les calculs et deux verrous : sûreté et anti-va-et-vient. Les anciens réglages sont repris en règles.
+
 ## 2.13.1 (2026-12-12)
 - **Confort garanti** : les consignes de chauffage choisies ne descendent jamais sous un minimum (19 °C) quand tu es là ou rentres bientôt, même sans soleil ni batterie : on chauffe quand même. Le solaire ne fait qu'ajouter (préchauffage). Batterie : 15 kWh par défaut.
 

@@ -79,39 +79,54 @@ Une demande envoyée à un autre agent pendant que la vision travaille attend sa
 
 ## Pilotage énergie (agent Énergie)
 
-Le plugin fait les **calculs**, **tu écris les règles**, l'IA t'aide à les écrire.
+**Tu es maître des règles.** Le plugin ne fait que **calculer** (variables et commandes info) ; **toutes les décisions sont des règles** que tu lis, testes et modifies dans l'agent : confort, chauffage, chauffe-eau, voiture, batterie, machines. Le code ne garde que deux verrous non négociables : la **sûreté** (alarme, caméras, portes, serrures, modes… jamais) et l'**anti-va-et-vient**.
 
-**1. Les calculs, en commandes info** (toutes les 5 min, même sans pilotage) : *Surplus disponible*, *Achat réseau*, *Batterie pleine*, *Batterie pleine vers*, *Batterie au coucher du soleil*, *Batterie point bas cette nuit*, *Production restante aujourd'hui*, *Production prévue demain*, *Achat prévu d'ici minuit*, *Achat prévu cette nuit*, *Vente prévue d'ici minuit*, *Jour de travail*, *Présent*, *Retour proche*, *Dernière décision*. Utilisables dans tes scénarios, tuiles et designs.
+### 1. Les calculs (variables)
 
-Mesures à régler : équipement Solcast global, charge batterie, puissance réseau (+ achat / − vente), consommation maison (son historique donne ta consommation habituelle), capacité de la batterie. Partie **Maison** : présence et retour (« commande ; condition »), heure de retour les jours de travail.
+Bouton **Variables et valeurs actuelles** : chaque variable avec sa valeur maintenant et la façon dont elle est calculée. Les principales sont aussi des **commandes info** (Surplus disponible, Batterie pleine vers, Point bas cette nuit, Achat prévu, Jour de travail, Présent, Température prévue à mon retour, Heure de préchauffage, Dernière décision…), pour tes scénarios.
 
-**2. Les règles** (partie « Règles ») : `SI condition ALORS actions SINON actions`, vérifiées de haut en bas toutes les 5 min. Si deux règles pilotent la même commande, **celle du dessus gagne** : l'ordre fait la priorité.
+| Famille | Variables |
+|---|---|
+| Maintenant | `surplus`, `achat`, `reseau`, `conso`, `soc`, `soc_mini`, `batterie_pleine`, `heure`, `jour`, `mois`, `ete`, `hiver` |
+| Prévision (Solcast + batterie + ta consommation habituelle) | `prod_heure`, `prod_restante`, `prod_demain`, `pleine_a`, `soc_coucher`, `soc_nuit`, `achat_jour`, `achat_nuit`, `vente_jour` |
+| Toi | `present`, `jour_travail`, `retour_proche`, `depuis_depart`, `depuis_retour` |
+| Maison (apprise) | `temp_maison`, `temp_ext`, `perte_heure`, `kwh_par_degre`, `temp_retour`, `minutes_prechauffage`, `heure_prechauffage` |
+| Voiture | `voiture_branchee`, `voiture_charge`, `puissance_voiture`, `courant_surplus` ((surplus + puissance de la voiture) ÷ tension) |
+| Machines hOn | `machine_prete`, `machine`, `machine_creneau`, `machine_meilleur`, `machine_limite`, `machine_achat`, `machine_kwh`, `machine_reportee` |
+
+Mesures à régler : Solcast global, charge batterie, puissance réseau (+ achat / − vente), consommation maison, capacité de la batterie (15 kWh par défaut) ; présence et retour ; température, extérieur et puissance du chauffage ; statut et puissance de la borne ; machines (kWh, durée, compteur, heures limites, mois d'hiver, « soleil suffisant » en %).
+
+### 2. Les règles
+
+`SI condition ALORS actions SINON actions`, toutes les 5 min, de haut en bas : si deux règles pilotent la même commande, **celle du dessus gagne**.
 
 | | Exemples |
 |---|---|
 | Condition | `batterie_pleine ET surplus >= 600` · `NON present ET NON retour_proche` · `heure entre 11h et 15h` · `ete ET soc_nuit < 30` · `#[Maison][PAC][Mode]# = "Confort"` · `VRAI` |
-| Actions (séparées par `;`) | `#[Salle de bain][Chauffe-eau][Consigne]# = 65` (envoyée seulement si elle change, bornée au mini/maxi de la commande) · `#[Piscine][Pompe][On]#` (lancée quand la condition change) · `message "Batterie pleine à {pleine_a}"` · `journal "…"` · `rien` |
+| Consigne (envoyée si elle change) | `#[…][Chauffe-eau][température]# = 65` · `#[…][Borne][Courant borne]# = min(16, courant_surplus)` · `#[…][MultiPlus-II][Choisir Mode]# = Charger only` |
+| Limite (vaut pour **toutes** les règles) | `#[…][Consigne]# au moins 19` · `au plus 22` |
+| Commande (au changement de la condition) | `#[Piscine][Pompe][On]#` |
+| Autres | `message "Batterie pleine à {pleine_a}"` · `journal "…"` · `lancer_machine` · `demander_machine` (oui / non = demain / une heure) · `machine_demain` · `rien` |
 
-- Calculs possibles : `+ - * /`, `min(a, b)`, `max(a, b)`, `arrondi(x)` ; heures en `14h30` ; unités `W`, `kW`, `%` acceptées.
-- **depuis N min** : la condition doit rester vraie N minutes avant d'agir (évite les nuages).
-- **prévenir** : message quand la règle agit.
-- **Tester** : ce que ferait la règle maintenant (valeurs lues, actions), sans rien faire. **Variables et valeurs actuelles** : la liste complète.
-- Garde-fous dans le code, pour toutes les règles : sûreté (alarme, caméras, portes, serrures, modes… refusés dès l'écriture), une même commande ne change pas plus souvent que « Entre deux consignes » (10 min), journal `ollamaAgent_journal`.
-- Les anciens réglages (chauffage, consignes et charges sur surplus) sont repris en règles à la mise à jour. Un nouvel agent reçoit des exemples désactivés.
+Par règle : **depuis N min** (la condition doit tenir), **pause** (minutes entre deux changements de la même commande ; vide = réglage de l'agent, 10 min ; 0 pour le courant de la voiture), **prévenir** (message quand elle agit). **Tester** : ce qu'elle ferait maintenant, valeurs lues et limites comprises, sans rien faire.
 
-**3. L'IA t'aide** : écris ta consigne dans « Écrire avec l'IA » (« l'été garde 30 % de batterie pour la nuit ») : la règle est ajoutée en bas, vérifiée, à tester puis sauvegarder. Ou écris-la à l'agent par message : il te propose la règle et tu réponds oui ou non. L'IA ne pilote jamais seule.
+### 3. Les règles posées pour toi (modifiables, désactivables)
 
-**Confort garanti** : le chauffage ne dépend jamais du solaire ni de la batterie. Les consignes de chauffage listées ne descendent jamais sous le minimum (19 °C par défaut) quand tu es là ou rentres bientôt, quoi que dise une règle : s'il n'y a pas assez de soleil ni de batterie, on chauffe quand même et on achète au réseau. Le solaire peut seulement ajouter (préchauffage) ; en ton absence, la consigne d'absence reste possible. L'IA connaît cette règle quand elle écrit une règle.
+- **Confort garanti** (en haut) : `SI present OU retour_proche ALORS #consigne# au moins 19`. Le chauffage ne dépend jamais du solaire ni de la batterie : sans soleil, on chauffe quand même. Le solaire ne fait qu'ajouter (préchauffage).
+- **Voiture** : le soir, maison calme → pleine charge et batterie au repos (*Charger only*) ; en journée, seulement le surplus (courant = `courant_surplus` à chaque passage) ; plus assez de soleil depuis 10 min → pause ; batterie remise en marche hors charge du soir.
+- **Machines** : prévenir du créneau solaire ; lancer au soleil ; en hiver sans soleil → te demander ; sinon au moment le plus ensoleillé.
+- Tes anciens réglages (chauffage, consignes et charges sur surplus, voiture, machines) sont repris en règles à la mise à jour ; sinon des exemples désactivés.
 
-**Apprentissage** (chaque nuit sur 14 jours, ou bouton « Apprendre maintenant ») :
-- **La maison** : avec la température de la maison (ex. Salon), l'extérieure et la puissance du chauffage (un ou plusieurs compteurs additionnés), l'agent apprend combien de °C elle perd par heure selon l'écart avec l'extérieur, et combien de kWh il faut pour gagner 1 °C. Tu peux corriger chaque chiffre à la main (ton expérience passe avant). Variables pour les règles : `temp_maison`, `temp_ext`, `perte_heure`, `kwh_par_degre`, `temp_retour` (température à ton retour sans chauffage), `minutes_prechauffage`, `heure_prechauffage` (aussi en commandes info). Exemple : `SI heure_prechauffage > 0 ET heure >= heure_prechauffage ALORS #consigne# = 20`.
-- **Tes habitudes** : les états que tu choisis (lumières, volets, chauffe-eau, piscine…) et les machines hOn. Il repère les gestes répétés à la même heure (au moins 4 jours sur 14, en semaine, le week-end ou tous les jours), ceux faits **en partant** ou **en rentrant** (variables `depuis_depart`, `depuis_retour`), et les heures où tu lances tes machines (règle de rappel). Les commandes On/Off ou de consigne liées à l'état sont retrouvées seules. **Rien n'est appliqué** : les propositions attendent dans l'agent (« Ajouter » les met dans les règles, « Ignorer » ne les propose plus).
+### 4. L'IA t'aide, sans décider
 
-**Briques réglables** (trop fines pour une ligne) :
-- **Voiture (OCPP)** : en journée la voiture ne prend que le surplus (courant réglé à chaque passage, pause si le soleil ne suffit plus), la batterie reste en marche ; le soir, maison calme : charge pleine et batterie sur Off. Ses commandes ne sont pas touchées par les règles. Batterie Off / On : une commande ou « commande = valeur » ; sur un MultiPlus-II, *Choisir Mode = Charger only* puis *= On* (le mode Off coupe la sortie AC).
-- **Machines hOn** : meilleur créneau avant l'heure limite (jour de travail ou de repos) ; en hiver sans soleil, il te demande (oui / non = demain / une heure) ; consommation apprise par programme avec un compteur.
+« **Écrire avec l'IA** » (ou un message à l'agent) : ta phrase devient une règle, que tu vérifies, testes et gardes (ou oui / non par message). Elle connaît le principe du confort.
 
-Pour le point de la journée, demande-le à l'agent (« comment va se passer la journée ? ») : il lit les calculs et tes règles actives.
+### 5. Apprentissage (chaque nuit, ou « Apprendre maintenant »)
+
+- **La maison** : °C perdus par heure selon l'extérieur, kWh pour +1 °C, puissance du chauffage ; chaque chiffre corrigeable à la main. Exemple : `SI heure_prechauffage > 0 ET heure >= heure_prechauffage ALORS #consigne# = 20`.
+- **Tes habitudes** : états choisis (lumières, volets, chauffe-eau, piscine…) et machines hOn ; gestes à la même heure, en partant, en rentrant. Seuils réglables (jours sur 14, % des jours, précision en minutes, délai après départ / retour). **Rien n'est appliqué** : Ajouter / Ignorer dans l'agent.
+
+Décisions : log `ollamaAgent_journal` et commande *Dernière décision*. Pour le point de la journée, demande-le à l'agent.
 
 ## Surveillance intrusion (agent Vision)
 

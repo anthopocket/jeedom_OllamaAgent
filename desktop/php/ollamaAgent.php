@@ -390,7 +390,7 @@ $eqLogics = eqLogic::byType($plugin->getId());
                         </div>
                         <div class="form-group">
                             <label class="col-sm-3 control-label">{{Me prévenir}}</label>
-                            <div class="col-sm-8"><label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="en_notify" checked /> {{Message quand il lance la voiture ou une machine (pour une règle : case « prévenir » de la règle)}}</label></div>
+                            <div class="col-sm-8"><label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="en_notify" checked /> {{Valeur par défaut de la case « prévenir » des règles posées par le plugin}}</label></div>
                         </div>
                         <legend><i class="fas fa-chart-line"></i> {{Mesures et prévision}}</legend>
                         <div class="form-group">
@@ -488,18 +488,6 @@ $eqLogics = eqLogic::byType($plugin->getId());
                         </div>
                         <legend><i class="fas fa-thermometer-half"></i> {{Maison : apprentissage du chauffage}}</legend>
                         <div class="form-group">
-                            <label class="col-sm-3 control-label">{{Confort garanti}}
-                                <sup><i class="fas fa-question-circle tooltips" title="{{Consignes de chauffage qui ne descendent jamais sous le minimum quand tu es là ou rentres bientôt, même sans soleil ni batterie (on achète au réseau). Le solaire peut seulement ajouter (préchauffage). En ton absence, la consigne d'absence reste possible.}}"></i></sup>
-                            </label>
-                            <div class="col-sm-4">
-                                <div class="input-group">
-                                    <textarea class="eqLogicAttr form-control" rows="2" data-l1key="configuration" data-l2key="en_heat_guard" placeholder="{{consignes de chauffage}}"></textarea>
-                                    <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_heat_guard" data-type="action" data-mode="append"><i class="fas fa-plus"></i></a></span>
-                                </div>
-                            </div>
-                            <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{jamais sous}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_heat_min" placeholder="19" /><span class="input-group-addon">°C</span></div></div>
-                        </div>
-                        <div class="form-group">
                             <label class="col-sm-3 control-label">{{Température de la maison}}
                                 <sup><i class="fas fa-question-circle tooltips" title="{{Ex. PAC Ribo › Température Salon.}}"></i></sup>
                             </label>
@@ -591,16 +579,19 @@ $eqLogics = eqLogic::byType($plugin->getId());
                                 </div>
                             </div>
                         </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Une habitude, c'est}}</label>
+                            <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{au moins}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_hab_days" placeholder="4" /><span class="input-group-addon">{{jours / 14}}</span></div></div>
+                            <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{et}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_hab_ratio" placeholder="40" /><span class="input-group-addon">{{% des jours}}</span></div></div>
+                            <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{à}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_hab_window" placeholder="60" /><span class="input-group-addon">{{min près}}</span></div></div>
+                            <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{départ/retour}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_hab_after" placeholder="15" /><span class="input-group-addon">min</span></div></div>
+                        </div>
                         <div class="col-sm-offset-1 col-sm-10">
-                            <div class="help-block">{{Chaque nuit, l'agent cherche ce que tu refais (au moins 4 jours sur 14 à la même heure, ou en partant / en rentrant). Rien n'est appliqué : « Ajouter » met la règle dans la liste ci-dessus (à sauvegarder), « Ignorer » ne la proposera plus.}}</div>
+                            <div class="help-block">{{Chaque nuit, l'agent cherche ce que tu refais (à la même heure, ou en partant / en rentrant), selon les seuils ci-dessus. Rien n'est appliqué : « Ajouter » met la règle dans la liste ci-dessus (à sauvegarder), « Ignorer » ne la proposera plus.}}</div>
                             <div id="div_enHabits"></div>
                             <a id="bt_enHabitsNow" class="btn btn-default btn-sm"><i class="fas fa-search"></i> {{Chercher maintenant}}</a>
                         </div>
-                        <legend><i class="fas fa-car"></i> {{Voiture (OCPP)}}</legend>
-                        <div class="form-group">
-                            <label class="col-sm-3 control-label">{{Piloter la borne}}</label>
-                            <div class="col-sm-8"><label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="en_ev_enable" /> {{En journée la voiture ne prend que le surplus (maison et batterie d'abord, courant réglé à chaque passage) ; le soir, quand la maison consomme peu, charge pleine et batterie sur Off}}</label></div>
-                        </div>
+                        <legend><i class="fas fa-car"></i> {{Voiture (OCPP) : mesures}}</legend>
                         <div class="form-group">
                             <label class="col-sm-3 control-label">{{Statut connecteur}}
                             </label>
@@ -608,25 +599,6 @@ $eqLogics = eqLogic::byType($plugin->getId());
                                 <div class="input-group">
                                     <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_ev_status" placeholder="#[Énergie][Borne de recharge][Statut connecteur]#" />
                                     <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_ev_status" data-type="info" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="form-group">
-                            <label class="col-sm-3 control-label">{{Démarrer la charge}}
-                            </label>
-                            <div class="col-sm-6">
-                                <div class="input-group">
-                                    <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_ev_start" placeholder="" />
-                                    <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_ev_start" data-type="action" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="form-group">
-                            <label class="col-sm-3 control-label">{{Courant de la borne}}</label>
-                            <div class="col-sm-6">
-                                <div class="input-group">
-                                    <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_ev_current" placeholder="#[Énergie][Borne de recharge][Courant borne]#" />
-                                    <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_ev_current" data-type="action" data-subtype="slider" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
                                 </div>
                             </div>
                         </div>
@@ -640,52 +612,12 @@ $eqLogics = eqLogic::byType($plugin->getId());
                             </div>
                         </div>
                         <div class="form-group">
-                            <label class="col-sm-3 control-label">{{Arrêter la charge}}</label>
-                            <div class="col-sm-6">
-                                <div class="input-group">
-                                    <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_ev_stop" placeholder="" />
-                                    <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_ev_stop" data-type="action" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="form-group">
-                            <label class="col-sm-3 control-label">{{Batterie sur Off}}
-                                <sup><i class="fas fa-question-circle tooltips" title="{{Commande, ou « commande = valeur » pour un choix. MultiPlus-II : Choisir Mode = Charger only (la maison reste alimentée par le réseau, la batterie ne se décharge plus). Éviter Off : le MultiPlus-II coupe alors la sortie AC.}}"></i></sup>
-                            </label>
-                            <div class="col-sm-6">
-                                <div class="input-group">
-                                    <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_batt_off_cmd" placeholder="#[…][Victron MultiPlus-II][Choisir Mode]# = Charger only" />
-                                    <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_batt_off_cmd" data-type="action" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="form-group">
-                            <label class="col-sm-3 control-label">{{Batterie remise en marche}}
-                            </label>
-                            <div class="col-sm-6">
-                                <div class="input-group">
-                                    <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_batt_on_cmd" placeholder="#[…][Victron MultiPlus-II][Choisir Mode]# = On" />
-                                    <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_batt_on_cmd" data-type="action" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="form-group">
-                            <label class="col-sm-3 control-label">{{Conditions}}</label>
-                            <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{soleil ≥}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_ev_min_export" placeholder="1400" /><span class="input-group-addon">W</span></div></div>
-                            <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{soir après}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_ev_evening" placeholder="20:30" /></div></div>
-                            <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{maison ≤}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_ev_low_load" placeholder="1200" /><span class="input-group-addon">W</span></div></div>
-                        </div>
-                        <div class="form-group">
-                            <label class="col-sm-3 control-label">{{Courant}}</label>
-                            <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{mini}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_ev_min_a" placeholder="6" /><span class="input-group-addon">A</span></div></div>
-                            <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{maxi}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_ev_max_a" placeholder="16" /><span class="input-group-addon">A</span></div></div>
+                            <label class="col-sm-3 control-label">{{Tension}}</label>
                             <div class="col-sm-2"><div class="input-group"><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_ev_volts" placeholder="230" /><span class="input-group-addon">V</span></div></div>
                         </div>
-                        <legend><i class="fas fa-tshirt"></i> {{Machines hOn}}</legend>
-                        <div class="form-group">
-                            <label class="col-sm-3 control-label">{{Piloter les machines}}</label>
-                            <div class="col-sm-8"><label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="en_mach_enable" /> {{Une machine préparée (contrôle à distance) part au meilleur créneau avant l'heure limite ; en hiver sans soleil, il te demande}}</label></div>
-                        </div>
+                        <div class="col-sm-offset-3 col-sm-8 help-block">{{Donnent les variables voiture_branchee, voiture_charge, puissance_voiture et courant_surplus. Démarrer, arrêter, courant et batterie se pilotent dans les règles « Voiture : … ».}}</div>
+                        <legend><i class="fas fa-tshirt"></i> {{Machines hOn : mesures}}</legend>
+                        <div class="col-sm-offset-3 col-sm-8 help-block">{{Donnent les variables machine_prete, machine_creneau, machine_meilleur, machine_limite… La décision est dans les règles « Machine : … » (actions lancer_machine, demander_machine, machine_demain).}}</div>
                         <div class="form-group">
                             <label class="col-sm-3 control-label">{{Machines}}</label>
                             <div class="col-sm-8">
@@ -706,6 +638,7 @@ $eqLogics = eqLogic::byType($plugin->getId());
                             <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{travail}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_deadline_work" placeholder="17:30" /></div></div>
                             <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{repos}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_deadline_off" placeholder="20:00" /></div></div>
                             <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{hiver (mois)}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_winter_months" placeholder="11,12,1,2" /></div></div>
+                            <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{soleil suffisant}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_mach_cover" placeholder="80" /><span class="input-group-addon">%</span></div></div>
                         </div>
                         <div class="form-group">
                             <label class="col-sm-3 control-label">{{Jour de travail si}}

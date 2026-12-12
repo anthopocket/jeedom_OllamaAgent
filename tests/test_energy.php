@@ -38,48 +38,53 @@ $battOn = cmd::fake('victron', 'MultiPlus-II', 'Mode On');
 $wh = cmd::fake('virtual', 'Chauffe-eau', 'Consigne', 'action', 'slider');
 $poolOn = cmd::fake('virtual', 'Pompe piscine', 'On'); $poolOff = cmd::fake('virtual', 'Pompe piscine', 'Off');
 $send = cmd::fake('jeewhatsapp', 'WhatsApp', 'Envoyer', 'action', 'message');
+$evCur = cmd::fake('ocpp', 'Borne', 'Courant borne', 'action', 'slider');
+$evStop = cmd::fake('ocpp', 'Borne', 'Arrêter charge');
+$evPow = info('mymodbus', 'Compteur borne', 'Puissance', 0);
 $a = new ollamaAgent(); $a->setEqType_name('ollamaAgent')->setName('Énergie')->setIsEnable(1);
 foreach (['agent_type' => 'energie', 'en_enable' => 1, 'en_soc' => tag($soc), 'en_grid' => tag($grid), 'en_load' => tag($loadC), 'notify_cmd' => tag($send),
           'en_heat_enable' => 1, 'en_heat_cmd' => tag($heat), 'en_presence' => tag($presence) . ' ; =1', 'en_return_time' => '17:30',
           'en_ev_enable' => 1, 'en_ev_status' => tag($evStatus), 'en_ev_start' => tag($evStart), 'en_batt_off_cmd' => tag($battOff), 'en_batt_on_cmd' => tag($battOn),
+          'en_ev_current' => tag($evCur), 'en_ev_stop' => tag($evStop), 'en_ev_power' => tag($evPow),
           'en_setpoints' => tag($wh) . ' ; 55 ; 65', 'en_loads' => tag($poolOn) . ' ; ' . tag($poolOff) . ' ; 800'] as $k => $v) { $a->setConfiguration($k, $v); }
 $a->save();
+$names = array_column($a->energyRules(), 'nom');
+check('anciens réglages repris en règles (voiture comprise)', count(preg_grep('/^Voiture/', $names)) == 3 && in_array('Chauffage : normal', $names, true), json_encode($names, JSON_UNESCAPED_UNICODE));
 config::save('en_test_now', strtotime('today 12:00'), 'ollamaAgent');
-$evCur = cmd::fake('ocpp', 'Borne', 'Courant borne', 'action', 'slider');
-$evStop = cmd::fake('ocpp', 'Borne', 'Arrêter charge');
-$evPow = info('mymodbus', 'Compteur borne', 'Puissance', 0);
-$a->setConfiguration('en_ev_current', tag($evCur)); $a->setConfiguration('en_ev_stop', tag($evStop)); $a->setConfiguration('en_ev_power', tag($evPow));
 $a->energyTick();
 check('préchauffage sur le surplus (21,5)', ($heat->executed[0]['slider'] ?? null) == 21.5, json_encode($heat->executed));
 check('voiture lancée sur le surplus (midi)', count($evStart->executed) == 1);
 check('courant de départ = surplus (1600 W → 6 A)', ($evCur->executed[0]['slider'] ?? null) == 6, json_encode($evCur->executed));
 check('chauffe-eau monté sur le surplus (65)', ($wh->executed[0]['slider'] ?? null) == 65);
-check('message pour la voiture', (bool)preg_grep('/voiture lancée/', array_column($send->executed, 'message')));
+check('message pour la voiture (case prévenir)', (bool)preg_grep('/Voiture/', array_column($send->executed, 'message')), json_encode(array_column($send->executed, 'message'), JSON_UNESCAPED_UNICODE));
+$battOnStart = count($battOn->executed);
 
 $evStatus->value = 'Charging'; $evPow->value = 1400; $grid->value = -900;
 $a->energyTick();
 check('journée : la batterie reste en marche', count($battOff->executed) == 0);
-check('journée : courant monté sur le surplus (2300 W → 10 A)', end($evCur->executed)['slider'] == 10, json_encode(end($evCur->executed)));
+check('journée : courant suit le surplus à chaque passage (2300 W → 10 A)', end($evCur->executed)['slider'] == 10, json_encode(end($evCur->executed)));
 $grid->value = 600; // la maison a besoin de plus : on achète 600 W
 $a->energyTick();
-check('soleil en baisse : courant minimal d\'abord', end($evCur->executed)['slider'] == 6 && count($evStop->executed) == 0);
+check('soleil en baisse : j\'attends 10 min avant la pause', count($evStop->executed) == 0);
+$st = json_decode(config::byKey('en_rules_state_' . $a->getId(), 'ollamaAgent'), true);
+foreach ($st as $k => $x) { if ($x['s']) { $st[$k]['s'] = time() - 700; } }
+config::save('en_rules_state_' . $a->getId(), json_encode($st), 'ollamaAgent');
 $a->energyTick();
-check('toujours pas assez : charge en pause (maison et batterie d\'abord)', count($evStop->executed) == 1);
+check('toujours pas assez après 10 min : charge en pause (maison et batterie d\'abord)', count($evStop->executed) == 1);
 
 config::save('en_test_now', strtotime('today 21:00'), 'ollamaAgent');
 config::$c = array_filter(config::$c, function ($k) { return strpos($k, 'en_act_') === false; }, ARRAY_FILTER_USE_KEY);
-$evStatus->value = 'Preparing'; $grid->value = 300; $loadC->value = 600;
+$evStatus->value = 'Preparing'; $grid->value = 300; $loadC->value = 600; $evPow->value = 0;
 $a->energyTick();
 check('soir, maison calme : charge lancée', count($evStart->executed) == 2);
-$evStatus->value = 'Charging';
-$a->energyTick();
-check('soir : batterie sur Off pendant la charge', count($battOff->executed) == 1);
+check('soir : batterie au repos pendant la charge', count($battOff->executed) == 1);
 check('soir : courant maximal (16 A)', end($evCur->executed)['slider'] == 16);
+$evStatus->value = 'Charging'; $loadC->value = 7000;
 $a->energyTick();
-check('batterie Off une seule fois', count($battOff->executed) == 1);
+check('batterie au repos une seule fois, même quand la maison consomme', count($battOff->executed) == 1 && count($battOn->executed) == $battOnStart);
 $evStatus->value = 'Available';
 $a->energyTick();
-check('fin de charge : batterie remise en marche', count($battOn->executed) == 1);
+check('fin de charge : batterie remise en marche', count($battOn->executed) == $battOnStart + 1);
 config::save('en_test_now', 0, 'ollamaAgent');
 $grid->value = -1600; $soc->value = 98;
 config::$c = array_filter(config::$c, function ($k) { return strpos($k, 'en_act_') === false; }, ARRAY_FILTER_USE_KEY);
@@ -111,7 +116,7 @@ $mk = function ($eq, $lid, $type, $val = null) { $c = new cmd(); $c->eq = $eq; $
 $remote = $mk($m, 'remoteCtrValid', 'info', 1);
 $start = $mk($m, 'start_selected', 'action');
 $mk($m, 'prCodeTranslated', 'info', 'Coton 40');
-$a->setConfiguration('en_mach_enable', 1);
+$a->setEnergyRules(array_map(function ($r) { if (strpos($r['nom'], 'Machine') === 0) { $r['on'] = 1; } return $r; }, $a->energyRules()));
 $a->setConfiguration('en_solcast_eq', 0); // pas de Solcast : pas de soleil prévu
 $a->setConfiguration('en_winter_months', (string)date('n'));
 $a->setConfiguration('en_deadline_work', '23:59'); $a->setConfiguration('en_deadline_off', '23:59');

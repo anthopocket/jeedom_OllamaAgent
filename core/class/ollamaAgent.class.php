@@ -363,6 +363,8 @@ class ollamaAgent extends eqLogic {
         // un agent Énergie reçoit ses premières règles (reprises des anciens réglages, sinon des exemples)
         if ($this->agentType() == 'energie' && $this->getConfiguration('en_rules_init', 0) != 1) {
             $this->seedEnergyRules();
+        } elseif ($this->agentType() == 'energie' && $this->getConfiguration('en_rules_v2', 0) != 1) {
+            $this->migrateRulesV2();
         }
     }
 

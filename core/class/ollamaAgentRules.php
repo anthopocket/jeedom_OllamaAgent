@@ -418,25 +418,50 @@ class ollamaAgentRules {
                 $out[] = [self::fold($m[1]), $txt];
                 continue;
             }
+            if (preg_match('/^(#[^#]+#)\s+au\s+(moins|plus)\s+(.+)$/isu', $a, $m)) {
+                $out[] = [self::fold($m[2]) === 'moins' ? 'min' : 'max', $m[1], self::parse($m[3])];
+                continue;
+            }
             if (preg_match('/^(#[^#]+#)\s*(?:=|:=|←|->)\s*(.+)$/su', $a, $m)) {
-                $out[] = ['set', $m[1], self::parse($m[2])];
+                try {
+                    $ast = self::parse($m[2]);
+                } catch (ollamaAgentRulesError $e) {
+                    // plusieurs mots sans calcul (ex. Charger only) : un texte, pour une commande à choix
+                    if (!preg_match('/^[\p{L}\p{N} _\'.-]+$/u', trim($m[2]))) {
+                        throw $e;
+                    }
+                    $ast = ['s', trim($m[2])];
+                }
+                $out[] = ['set', $m[1], $ast];
                 continue;
             }
             if (preg_match('/^#[^#]+#$/', $a)) {
                 $out[] = ['run', $a];
                 continue;
             }
-            throw new ollamaAgentRulesError('action incomprise : « ' . mb_substr($a, 0, 60) . ' » (attendu : #commande#, #commande# = valeur, message "…" ou rien)');
+            if (preg_match('/^[\p{L}_][\p{L}\p{N}_]*$/u', $a)) {
+                $out[] = ['do', self::fold($a)];
+                continue;
+            }
+            throw new ollamaAgentRulesError('action incomprise : « ' . mb_substr($a, 0, 60) . ' » (attendu : #commande#, #commande# = valeur, #commande# au moins valeur, message "…", une action nommée ou rien)');
         }
         return $out;
     }
 
+    /** Variables qui sont des heures (1430 → 14h30 dans les messages) */
+    const HOUR_VARS = ['heure', 'pleine_a', 'heure_prechauffage', 'machine_creneau', 'machine_meilleur', 'machine_limite'];
+
     /** Remplace {variable} dans un message */
     public static function fill($text, $ctx) {
         return preg_replace_callback('/\{([\p{L}_][\p{L}\p{N}_]*)\}/u', function ($m) use ($ctx) {
-            $v = ($ctx['var'])(self::fold($m[1]));
+            $name = self::fold($m[1]);
+            $v = ($ctx['var'])($name);
             if ($v === null) {
                 return $m[0];
+            }
+            if (in_array($name, self::HOUR_VARS, true) && self::isNum($v)) {
+                $n = (int)self::num($v);
+                return sprintf('%dh%02d', intdiv($n, 100), $n % 100);
             }
             return self::isNum($v) ? (string)round(self::num($v), 1) : (string)$v;
         }, (string)$text);
@@ -479,6 +504,7 @@ class ollamaAgentRules {
             'sinon' => trim((string)($r['sinon'] ?? '')),
             'duree' => max(0, (int)($r['duree'] ?? 0)),
             'prevenir' => !empty($r['prevenir']) && $r['prevenir'] !== '0' ? 1 : 0,
+            'pause' => isset($r['pause']) && is_numeric($r['pause']) ? max(0, (int)$r['pause']) : '',
         ];
     }
 
@@ -509,13 +535,13 @@ class ollamaAgentRules {
         foreach (['alors' => 'ALORS', 'sinon' => 'SINON'] as $k => $label) {
             try {
                 foreach (self::parseActions($r[$k]) as $a) {
-                    if ($a[0] === 'set' || $a[0] === 'run') {
-                        $p = $cmdCheck($a[1], $a[0]);
+                    if (in_array($a[0], ['set', 'run', 'min', 'max', 'do'], true)) {
+                        $p = $cmdCheck($a[1], $a[0] === 'min' || $a[0] === 'max' ? 'set' : $a[0]);
                         if ($p !== null) {
                             $errors[] = $label . ' : ' . $p;
                         }
                     }
-                    if ($a[0] === 'set') {
+                    if (in_array($a[0], ['set', 'min', 'max'], true)) {
                         self::refs($a[2], $cmds, $vars);
                     }
                     if ($a[0] === 'message') {
@@ -552,7 +578,9 @@ class ollamaAgentRules {
             . "reliées par ET, OU, NON, parenthèses ; « heure entre 11h et 15h » ; calculs + - * / et min(a, b), max(a, b), arrondi(x) ; VRAI pour toujours. "
             . "Heures en 14h30 ; textes entre guillemets.\n"
             . "Actions séparées par « ; » : #commande# = valeur (consigne, envoyée seulement si elle change ; la valeur peut être un calcul), "
-            . "#commande# (lancée quand la condition change), message \"texte avec {variable}\", journal \"texte\", rien.\n"
+            . "#commande# au moins valeur / au plus valeur (limite que les autres règles ne peuvent pas franchir), "
+            . "#commande# (lancée quand la condition change), message \"texte avec {variable}\", journal \"texte\", "
+            . "actions nommées lancer_machine, demander_machine, machine_demain, rien.\n"
             . "« depuis N min » : la condition doit rester vraie N minutes avant d'agir. Si deux règles pilotent la même commande, celle du dessus gagne.";
     }
 }

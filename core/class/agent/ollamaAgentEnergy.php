@@ -303,15 +303,15 @@ trait ollamaAgentEnergy {
         if (!$this->energyEnabled()) {
             return;
         }
-        if ($this->getConfiguration('en_rules_init', 0) != 1) {
-            $this->seedEnergyRules();
-            $this->save();
+        if ($this->getConfiguration('en_rules_init', 0) != 1 || $this->getConfiguration('en_rules_v2', 0) != 1) {
+            $this->save(); // preSave pose ou complète les règles
+            $this->_enVars = null;
         }
         // apprentissage une fois par nuit
         if (config::byKey('en_learn_date_' . $this->getId(), 'ollamaAgent', '') !== date('Y-m-d') && (int)date('G') >= 3) {
             $this->energyLearn();
         }
-        foreach (['enCar', 'runEnergyRules', 'enMachines'] as $step) {
+        foreach (['machinesTrack', 'runEnergyRules'] as $step) {
             try {
                 $this->$step();
             } catch (Throwable $e) {
@@ -366,128 +366,12 @@ trait ollamaAgentEnergy {
         return strtotime(($day ?: date('Y-m-d')) . ' ' . sprintf('%02d:%02d', $m[1], $m[2] ?? 0));
     }
 
-    /* ---------- Brique voiture (OCPP) ---------- */
-
-    /**
-     * Journée (soleil) : la maison et la batterie d'abord, la voiture ne prend que le reste :
-     * courant de la borne réglé sur le surplus à chaque passage, charge arrêtée s'il ne suffit plus. Batterie en marche.
-     * Soir : quand la maison consomme peu, charge au courant maximal et batterie sur Off pendant la charge.
-     */
-    private function enCar() {
-        if ($this->getConfiguration('en_ev_enable', 0) != 1) {
-            return;
-        }
-        $status = mb_strtolower((string)$this->enRead('en_ev_status'));
-        $charging = $status === 'charging';
-        $plugged = in_array($status, ['preparing', 'suspendedev', 'suspendedevse'], true);
-        $modeKey = 'en_ev_mode_' . $this->getId();
-        $mode = (string)config::byKey($modeKey, 'ollamaAgent', '');
-        $hour = (int)date('Gi', $this->enNow());
-        $evening = $this->hm('en_ev_evening', '20:30');
-        $isEvening = $hour >= $evening || $hour < 600;
-        $load = $this->enRead('en_load');
-        $lowLoad = $load !== null && (float)$load <= $this->enNum('en_ev_low_load', 1200);
-        $volts = $this->enNum('en_ev_volts', 230);
-        $minA = $this->enNum('en_ev_min_a', 6);
-        $maxA = $this->enNum('en_ev_max_a', 16);
-        // ce que la voiture peut prendre sans toucher à la maison ni à la batterie : ce qui part au réseau + ce qu'elle prend déjà
-        $carW = (float)($this->enRead('en_ev_power') ?? 0);
-        $availW = $carW + $this->enSurplus();
-
-        if (!$charging && !$plugged) {
-            $this->enBattery(false);
-            config::save($modeKey, '', 'ollamaAgent');
-            return;
-        }
-        if ($charging) {
-            if ($mode === '') {
-                // charge lancée à la main (ou par la borne) : en journée on la règle sur le surplus
-                $mode = $isEvening ? 'night' : 'sun';
-                config::save($modeKey, $mode, 'ollamaAgent');
-            }
-            if ($mode === 'sun' && $isEvening && $lowLoad) {
-                $mode = 'night';
-                config::save($modeKey, $mode, 'ollamaAgent');
-                $this->journal('Énergie : la charge solaire de la voiture continue en charge du soir');
-            }
-            if ($mode === 'night') {
-                $this->enBattery(true);
-                $this->enCurrent($maxA, 'courant maximal (charge du soir)');
-                return;
-            }
-            // charge solaire : courant sur le surplus, arrêt s'il ne suffit plus deux passages de suite
-            $this->enBattery(false);
-            $amps = floor($availW / $volts);
-            $lowKey = 'en_ev_low_' . $this->getId();
-            if ($amps < $minA) {
-                $n = (int)config::byKey($lowKey, 'ollamaAgent', 0) + 1;
-                config::save($lowKey, $n, 'ollamaAgent');
-                if ($n >= 2) {
-                    $this->enAct('en_ev_stop', [], 'charge de la voiture en pause (plus assez de soleil, la maison et la batterie d\'abord)', true, 600);
-                    config::save($lowKey, 0, 'ollamaAgent');
-                    config::save($modeKey, '', 'ollamaAgent');
-                } else {
-                    $this->enCurrent($minA, 'courant minimal (soleil en baisse)');
-                }
-                return;
-            }
-            config::save($lowKey, 0, 'ollamaAgent');
-            $this->enCurrent(min($maxA, $amps), 'courant réglé sur le surplus (' . round($availW) . ' W)');
-            return;
-        }
-        // branchée, pas en charge : soir calme, ou soleil en trop une fois la batterie pleine
-        if ($isEvening && $lowLoad) {
-            if ($this->enAct('en_ev_start', [], 'charge de la voiture lancée (maison au calme, soir)', true, 1800)) {
-                config::save($modeKey, 'night', 'ollamaAgent');
-            }
-            return;
-        }
-        if ($this->enSocFull() && $availW >= max($this->enNum('en_ev_min_export', 1400), $minA * $volts)) {
-            $this->enCurrent(min($maxA, floor($availW / $volts)), 'courant de départ sur le surplus');
-            if ($this->enAct('en_ev_start', [], 'charge de la voiture lancée sur le surplus (maison et batterie servies d\'abord)', true, 1800)) {
-                config::save($modeKey, 'sun', 'ollamaAgent');
-            }
-        }
-    }
-
     /** Heure de référence (réglable pour les tests) */
     private function enNow() {
         $t = (int)config::byKey('en_test_now', 'ollamaAgent', 0);
         return $t > 0 ? $t : time();
     }
 
-    /** Batterie sur Off (true) ou remise en marche (false), seulement si l'état change */
-    private function enBattery($off) {
-        $key = 'en_batt_off_' . $this->getId();
-        $isOff = config::byKey($key, 'ollamaAgent', 0) == 1;
-        if ($off && !$isOff) {
-            if ($this->enAct('en_batt_off_cmd', [], 'batterie mise sur Off pendant la charge du soir de la voiture', false, 0)) {
-                config::save($key, 1, 'ollamaAgent');
-            }
-        } elseif (!$off && $isOff) {
-            if ($this->enAct('en_batt_on_cmd', [], 'batterie remise en marche', false, 0)) {
-                config::save($key, 0, 'ollamaAgent');
-            }
-        }
-    }
-
-    /** Courant de la borne : envoyé seulement s'il change d'au moins 1 A */
-    private function enCurrent($amps, $why) {
-        $c = $this->enCmd('en_ev_current');
-        if (!is_object($c)) {
-            return;
-        }
-        $amps = (int)$amps;
-        $mem = 'en_ev_a_' . $this->getId();
-        if ((int)config::byKey($mem, 'ollamaAgent', -1) === $amps) {
-            return;
-        }
-        if ($this->enAct('en_ev_current', ['slider' => $amps], $why . ' : ' . $amps . ' A', false, 0)) {
-            config::save($mem, $amps, 'ollamaAgent');
-        }
-    }
-
-    /** Heure « 20:30 » → 2030 (pour comparer à date('Gi')) */
     private function hm($key, $default) {
         foreach ([trim((string)$this->getConfiguration($key, '')), $default] as $v) {
             if (preg_match('/^(\d{1,2})[:h](\d{2})$/', $v, $m)) {
@@ -537,7 +421,7 @@ trait ollamaAgentEnergy {
      * Meilleur départ avant l'heure limite : le premier créneau où le surplus prévu couvre le cycle ;
      * sinon null (pas assez de soleil) et la part qui serait achetée au réseau.
      */
-    public static function bestMachineSlot($rows, $kwh, $hours, $deadline, $now) {
+    public static function bestMachineSlot($rows, $kwh, $hours, $deadline, $now, $coverPct = 80) {
         $best = null;
         $bestCover = -1;
         $need = $kwh * 1000;
@@ -554,7 +438,7 @@ trait ollamaAgentEnergy {
             for ($k = 0; $k < $n && isset($rows[$i + $k]); $k++) {
                 $cover += $rows[$i + $k]['export'];
             }
-            if ($cover >= $need * 0.8) {
+            if ($cover >= $need * $coverPct / 100) {
                 return ['start' => $start, 'cover' => $cover, 'ok' => true];
             }
             if ($cover > $bestCover) {
@@ -565,70 +449,101 @@ trait ollamaAgentEnergy {
         return ['start' => $best, 'cover' => max(0, $bestCover), 'ok' => false];
     }
 
-    private function enMachines() {
-        if ($this->getConfiguration('en_mach_enable', 0) != 1) {
-            return;
-        }
+    private $_enMachine = null;
+
+    /**
+     * Machine hOn prête et en attente de décision (la première) : contrôle distant activé, ni lancée,
+     * ni en attente de ta réponse, ni reportée à un autre jour.
+     */
+    private function waitingMachine() {
         $off = array_filter(array_map('trim', explode(',', (string)$this->getConfiguration('en_mach_off', ''))));
         foreach (self::honMachines() as $id => $eq) {
-            if (in_array((string)$id, $off, true)) {
+            if (in_array((string)$id, $off, true) || (int)$eq->getCmd('info', 'remoteCtrValid')->execCmd() != 1) {
                 continue;
             }
-            $ready = (int)$eq->getCmd('info', 'remoteCtrValid')->execCmd() == 1;
             $s = $this->machineState($id);
-            if (!$ready) {
-                if (!empty($s)) {
-                    $this->learnMachine($eq, $s);
-                    $this->setMachineState($id, []);
-                }
+            $st = $s['status'] ?? '';
+            if (in_array($st, ['started', 'asked', 'planned'], true) || ($st === 'tomorrow' && ($s['day'] ?? '') > date('Y-m-d', $this->enNow()))) {
                 continue;
             }
-            $status = $s['status'] ?? '';
-            if ($status === 'started' || $status === 'asked') {
+            return $eq;
+        }
+        return null;
+    }
+
+    /** Variables des machines pour les règles (calculs seulement) */
+    public function machineVars() {
+        $eq = $this->waitingMachine();
+        $this->_enMachine = $eq;
+        $v = [
+            'machine_prete' => [0, 'une machine hOn est prête (contrôle distant) et attend une décision', ''],
+            'machine' => ['', 'nom et programme de la machine prête', ''],
+            'machine_creneau' => [0, 'départ où le surplus prévu couvre au moins « soleil suffisant » % du cycle (80 par défaut), avant l\'heure limite (0 = pas assez de soleil)', ''],
+            'machine_meilleur' => [0, 'départ le plus ensoleillé avant l\'heure limite, même s\'il ne suffit pas (0 = aucun)', ''],
+            'machine_achat' => [0, 'kWh achetés au réseau si elle part au meilleur moment', 'kWh'],
+            'machine_limite' => [0, 'départ au plus tard pour finir avant l\'heure limite', ''],
+            'machine_kwh' => [0, 'consommation du cycle (apprise par programme avec un compteur, sinon réglée)', 'kWh'],
+            'machine_reportee' => [0, 'la machine a déjà été reportée d\'un jour', ''],
+        ];
+        if ($eq === null) {
+            return $v;
+        }
+        list($prog, $kwh, $hours) = $this->machineNeed($eq);
+        $now = $this->enNow();
+        $deadline = $this->machineDeadline();
+        $slot = self::bestMachineSlot($this->energyForecast()['rows'], $kwh, $hours, $deadline, $now, $this->enNum('en_mach_cover', 80));
+        $v['machine_prete'][0] = 1;
+        $v['machine'][0] = $eq->getName() . ($prog !== '' ? ' (' . $prog . ')' : '');
+        $v['machine_creneau'][0] = $slot['ok'] ? (int)date('Gi', $slot['start']) : 0;
+        $v['machine_meilleur'][0] = $slot['start'] ? (int)date('Gi', $slot['start']) : 0;
+        $v['machine_achat'][0] = round(max(0, $kwh * 1000 - $slot['cover']) / 1000, 1);
+        $v['machine_limite'][0] = (int)date('Gi', max($now, $deadline - (int)($hours * 3600)));
+        $v['machine_kwh'][0] = $kwh;
+        $v['machine_reportee'][0] = ($this->machineState($eq->getId())['status'] ?? '') === 'tomorrow' ? 1 : 0;
+        return $v;
+    }
+
+    /** Actions nommées des règles */
+    public function ruleDo($what, $why) {
+        $eq = $this->_enMachine ?: $this->waitingMachine();
+        if (!is_object($eq)) {
+            return $what . ' : aucune machine prête';
+        }
+        $id = $eq->getId();
+        list($prog) = $this->machineNeed($eq);
+        $name = $eq->getName() . ($prog !== '' ? ' (' . $prog . ')' : '');
+        if ($what === 'lancer_machine') {
+            return $this->startMachine($eq, $why);
+        }
+        if ($what === 'machine_demain') {
+            return $this->energyMachineAction(['eq' => $id, 'do' => 'tomorrow']);
+        }
+        // demander_machine
+        $buy = $this->energyVars()['machine_achat']['v'] ?? 0;
+        $this->setMachineState($id, ['status' => 'asked']);
+        $this->askQuestion($name . ' est prête, mais pas assez de soleil aujourd\'hui (environ ' . $buy . ' kWh au réseau).',
+            [['tool' => 'energy_machine', 'args' => ['eq' => $id, 'do' => 'start'], 'desc' => 'lancer ' . $name . ' maintenant']],
+            [['tool' => 'energy_machine', 'args' => ['eq' => $id, 'do' => 'tomorrow'], 'desc' => 'déplacer ' . $name . ' à demain']]);
+        $this->sendToUser('⚡ ' . $name . ' est prête, mais pas assez de soleil aujourd\'hui (environ ' . $buy . ' kWh au réseau).' . "\n"
+            . 'Réponds « oui » pour la lancer quand même, « non » pour la déplacer à demain, ou une heure (ex. « 15h »).');
+        $this->journal('Énergie : question posée pour ' . $name . ' (' . $why . ')');
+        return 'question posée pour ' . $name;
+    }
+
+    /** Suivi des machines (pas de décision) : fin de cycle → consommation apprise ; heure choisie par toi → lancée */
+    private function machinesTrack() {
+        foreach (self::honMachines() as $id => $eq) {
+            $s = $this->machineState($id);
+            if (empty($s)) {
                 continue;
             }
-            if ($status === 'planned' && time() >= (int)$s['at']) {
+            if ((int)$eq->getCmd('info', 'remoteCtrValid')->execCmd() != 1) {
+                $this->learnMachine($eq, $s);
+                $this->setMachineState($id, []);
+                continue;
+            }
+            if (($s['status'] ?? '') === 'planned' && time() >= (int)$s['at']) {
                 $this->startMachine($eq, 'heure prévue');
-                continue;
-            }
-            if ($status === 'planned' || ($status === 'tomorrow' && ($s['day'] ?? '') > date('Y-m-d'))) {
-                continue;
-            }
-            list($prog, $kwh, $hours) = $this->machineNeed($eq);
-            $f = $this->energyForecast();
-            $deadline = $this->machineDeadline();
-            $slot = self::bestMachineSlot($f['rows'], $kwh, $hours, $deadline, time());
-            $name = $eq->getName() . ($prog !== '' ? ' (' . $prog . ')' : '');
-            if ($slot['ok']) {
-                if ($slot['start'] <= time() + 300) {
-                    $this->startMachine($eq, 'soleil maintenant');
-                } else {
-                    $this->setMachineState($id, ['status' => 'planned', 'at' => $slot['start'], 'meter' => $this->machineMeter($id)]);
-                    $this->journal('Énergie : ' . $name . ' prévue à ' . date('H:i', $slot['start']));
-                    if ($this->getConfiguration('en_notify', 1) == 1) {
-                        $this->sendToUser('⚡ ' . $name . ' : je la lance à ' . date('H\hi', $slot['start']) . ' (soleil), fin vers ' . date('H\hi', $slot['start'] + $hours * 3600) . '.');
-                    }
-                }
-                continue;
-            }
-            $buy = round(max(0, $kwh * 1000 - $slot['cover']) / 1000, 1);
-            $winter = in_array((int)date('n'), array_map('intval', explode(',', (string)$this->getConfiguration('en_winter_months', '11,12,1,2'))), true);
-            if ($winter && $status !== 'tomorrow') {
-                $this->setMachineState($id, ['status' => 'asked']);
-                $this->askQuestion($name . ' est prête, mais pas assez de soleil aujourd\'hui (environ ' . $buy . ' kWh au réseau).',
-                    [['tool' => 'energy_machine', 'args' => ['eq' => $id, 'do' => 'start'], 'desc' => 'lancer ' . $name . ' maintenant']],
-                    [['tool' => 'energy_machine', 'args' => ['eq' => $id, 'do' => 'tomorrow'], 'desc' => 'déplacer ' . $name . ' à demain']]);
-                $this->sendToUser('⚡ ' . $name . ' est prête, mais pas assez de soleil aujourd\'hui (environ ' . $buy . ' kWh au réseau).' . "\n"
-                    . 'Réponds « oui » pour la lancer quand même, « non » pour la déplacer à demain, ou une heure (ex. « 15h »).');
-                continue;
-            }
-            // hors hiver, ou déjà repoussée d'un jour : meilleur créneau quand même
-            $at = $slot['start'] ?: time();
-            if ($at <= time() + 300) {
-                $this->startMachine($eq, 'meilleur créneau du jour');
-            } else {
-                $this->setMachineState($id, ['status' => 'planned', 'at' => $at, 'meter' => $this->machineMeter($id)]);
-                $this->journal('Énergie : ' . $name . ' prévue à ' . date('H:i', $at) . ' (peu de soleil)');
             }
         }
     }
@@ -688,5 +603,14 @@ trait ollamaAgentEnergy {
             return $eq->getName() . ' : je regarde demain le meilleur moment.';
         }
         return $this->startMachine($eq, 'tu as dit oui');
+    }
+
+    /** Courant possible pour la voiture sur le seul surplus : (ce qui part au réseau + ce qu'elle prend déjà) ÷ tension */
+    public function carVars() {
+        $carW = (float)($this->enRead('en_ev_power') ?? 0);
+        $volts = $this->enNum('en_ev_volts', 230);
+        return [
+            'courant_surplus' => [max(0, floor(($carW + $this->enSurplus()) / max(1, $volts))), '(surplus + puissance_voiture) ÷ tension, arrondi en dessous : ce que la voiture peut prendre sans toucher à la maison ni à la batterie', 'A'],
+        ];
     }
 }

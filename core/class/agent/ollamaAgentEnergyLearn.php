@@ -250,6 +250,10 @@ trait ollamaAgentEnergyLearn {
                 . ($quand === 'semaine' ? ' ET jour <= 5' : ($quand === 'weekend' ? ' ET jour >= 6' : ''));
         };
         $quandTxt = ['tous' => 'tous les jours', 'semaine' => 'en semaine', 'weekend' => 'le week-end'];
+        $days = max(2, (int)$this->enNum('en_hab_days', 4));
+        $ratio = max(0, min(100, $this->enNum('en_hab_ratio', 40))) / 100;
+        $window = max(10, (int)$this->enNum('en_hab_window', 60));
+        $after = max(1, (int)$this->enNum('en_hab_after', 15));
 
         // départs et retours (présence)
         $moves = ['departs' => [], 'retours' => []];
@@ -272,7 +276,7 @@ trait ollamaAgentEnergyLearn {
             }
             $name = $info->getEqLogic()->getName();
             $ch = ollamaAgentLearn::changes(self::historySeries($info));
-            foreach (ollamaAgentLearn::timeHabits($ch, $from, $to) as $h) {
+            foreach (ollamaAgentLearn::timeHabits($ch, $from, $to, $days, $window, $ratio) as $h) {
                 $act = self::habitAction($acts, $h['valeur']);
                 if ($act === null) {
                     continue;
@@ -284,20 +288,20 @@ trait ollamaAgentEnergyLearn {
                     $name . ' ' . self::habitLabel($h['valeur']) . ' vers ' . ollamaAgentLearn::hhmm($h['minute']) . ' ' . $quandTxt[$h['quand']] . ' (' . $h['jours'] . ' jours sur 14)');
             }
             foreach (['departs' => ['depuis_depart', 'en partant'], 'retours' => ['depuis_retour', 'en rentrant']] as $k => $d) {
-                foreach (ollamaAgentLearn::eventHabits($moves[$k], $ch) as $h) {
+                foreach (ollamaAgentLearn::eventHabits($moves[$k], $ch, $after * 60) as $h) {
                     $act = self::habitAction($acts, $h['valeur']);
                     if ($act === null) {
                         continue;
                     }
                     $add($k . $info->getId() . '_' . $h['valeur'], 'Habitude : ' . $d[1] . ', ' . $name . ' ' . self::habitLabel($h['valeur']),
-                        $d[0] . ' <= 15', $act,
+                        $d[0] . ' <= ' . $after, $act,
                         ucfirst($d[1]) . ', tu mets ' . $name . ' ' . self::habitLabel($h['valeur']) . ' (' . $h['fois'] . ' fois sur ' . $h['sur'] . ')');
                 }
             }
         }
 
         foreach (self::honMachines() as $eq) {
-            foreach (ollamaAgentLearn::timeHabits(self::machineStarts($eq), $from, $to, 3) as $h) {
+            foreach (ollamaAgentLearn::timeHabits(self::machineStarts($eq), $from, $to, max(2, $days - 1), $window, $ratio) as $h) {
                 $add('m' . $eq->getId() . '_' . $h['quand'] . '_' . intdiv($h['minute'], 30), 'Habitude : rappel ' . $eq->getName(),
                     $win($h['minute'], $h['quand']),
                     'message "D\'habitude tu lances le ' . $eq->getName() . ' vers ' . ollamaAgentLearn::hhmm($h['minute']) . ' : pense à le préparer, je choisirai le meilleur moment."',

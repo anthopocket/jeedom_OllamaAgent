@@ -480,6 +480,7 @@ function oaRulesRender() {
             + '<span class="input-group-addon"><input type="checkbox" class="enRuleIn" data-i="' + i + '" data-k="on"' + (on ? ' checked' : '') + ' title="{{Active}}" /> ' + (i + 1) + '</span>'
             + '<input class="form-control enRuleIn" data-i="' + i + '" data-k="nom" value="' + oaEscAttr(r.nom || '') + '" placeholder="{{Nom de la règle}}" />'
             + '<span class="input-group-addon">{{depuis}}</span><input class="form-control enRuleIn" style="width:55px" data-i="' + i + '" data-k="duree" value="' + oaEscAttr(r.duree || '') + '" placeholder="0" /><span class="input-group-addon">min</span>'
+            + '<span class="input-group-addon" title="{{Minutes entre deux changements de la même commande (vide = réglage de l\'agent)}}">{{pause}}</span><input class="form-control enRuleIn" style="width:50px" data-i="' + i + '" data-k="pause" value="' + oaEscAttr(r.pause === undefined ? '' : r.pause) + '" placeholder="10" /><span class="input-group-addon">min</span>'
             + '<span class="input-group-addon"><label style="margin:0;font-weight:normal"><input type="checkbox" class="enRuleIn" data-i="' + i + '" data-k="prevenir"' + (r.prevenir == 1 ? ' checked' : '') + ' /> {{prévenir}}</label></span>'
             + '<span class="input-group-btn">'
             + '<a class="btn btn-default enRuleBtn" data-act="up" data-i="' + i + '" title="{{Monter (plus prioritaire)}}"><i class="fas fa-arrow-up"></i></a>'
