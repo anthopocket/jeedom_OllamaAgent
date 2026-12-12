@@ -247,7 +247,7 @@ trait ollamaAgentContext {
         return implode("\n\n", $parts);
     }
 
-    private static function cmdFromConfig($value) {
+    public static function cmdFromConfig($value) {
         $value = trim((string)$value);
         if ($value === '') {
             return null;

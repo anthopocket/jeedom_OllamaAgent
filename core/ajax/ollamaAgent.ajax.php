@@ -89,7 +89,7 @@ try {
         ]);
     }
 
-    if (in_array(init('action'), ['energyVars', 'energyTestRule', 'energyRuleFromText', 'energyLearn', 'energyHabits', 'energyHabitDrop', 'energyDetect', 'energyTemplates', 'energyPreview', 'energyAdviceNow', 'energyAdviceDossier'])) {
+    if (in_array(init('action'), ['energyVars', 'energyTestRule', 'energyRuleFromText', 'energyLearn', 'energyHabits', 'energyHabitDrop', 'energyDetect', 'energyTemplates', 'energyPreview', 'energyAdviceNow', 'energyAdviceDossier', 'energyAdviceResult'])) {
         $eqLogic = ollamaAgent::byId(init('id'));
         if (!is_object($eqLogic) || $eqLogic->getEqType_name() != 'ollamaAgent' || !in_array($eqLogic->agentType(), ['energie', 'majordome'])) {
             throw new Exception(__('Agent Énergie ou Majordome introuvable (sauvegarde-le d\'abord)', __FILE__));
@@ -119,8 +119,17 @@ try {
                 . ' · chauffage ' . ($m['pmax'] ? round($m['pmax']) . ' W' : '?') . ' (' . $m['source'] . (isset($m['appris']['date']) ? ', appris le ' . $m['appris']['date'] : '') . ')']);
         }
         if (init('action') == 'energyAdviceNow') {
+            $since = date('Y-m-d H:i:s');
             $eqLogic->adviceRequest('button');
-            ajax::success();
+            $n = ollamaAgent::cmdFromConfig($eqLogic->getConfiguration('notify_cmd', ''));
+            ajax::success(['since' => $since, 'notify' => is_object($n) && $n->getType() == 'action' ? $n->getHumanName() : '']);
+        }
+        if (init('action') == 'energyAdviceResult') {
+            $r = $eqLogic->getCmd('info', 'reponse');
+            $s = $eqLogic->getCmd('info', 'statut');
+            $date = is_object($r) ? (string)$r->getCollectDate() : '';
+            $done = $date !== '' && $date >= (string)init('since');
+            ajax::success(['done' => $done, 'statut' => is_object($s) ? (string)$s->execCmd() : '', 'reponse' => $done ? (string)$r->execCmd() : '']);
         }
         if (init('action') == 'energyAdviceDossier') {
             ajax::success($eqLogic->adviceDossier());

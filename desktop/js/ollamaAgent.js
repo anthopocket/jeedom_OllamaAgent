@@ -1202,8 +1202,44 @@ if (!window.__ollamaAgentEvents) {
                     oaAlert('{{Sauvegarde l\'agent d\'abord}}', 'warning');
                     break;
                 }
-                oaAjax({action: 'energyAdviceNow', id: oaAgentId()}, function() {
-                    oaAlert('{{Demande envoyée : la réponse arrive dans la commande Réponse et par la notification (jusqu\'à quelques minutes).}}', 'success');
+                var box = oaQ('#div_enAdvice');
+                var btn = oaQ('#bt_enAdvice');
+                if (btn.classList.contains('disabled')) {
+                    break;
+                }
+                btn.classList.add('disabled');
+                box.className = 'alert alert-info';
+                box.textContent = '{{Préparation du dossier et envoi à l\'IA…}}';
+                oaToggle(box, true);
+                oaAjax({action: 'energyAdviceNow', id: oaAgentId()}, function(r) {
+                    if (r === null) {
+                        btn.classList.remove('disabled');
+                        oaToggle(box, false);
+                        return;
+                    }
+                    var t0 = Date.now();
+                    var note = r.notify ? '{{Envoyé aussi par}} ' + r.notify : '{{Aucune commande « Envoyer la réponse » réglée : le conseil s\'affiche seulement ici et dans la commande Réponse.}}';
+                    box.textContent = '{{L\'IA réfléchit…}} (0 s)';
+                    var poll = function() {
+                        oaAjax({action: 'energyAdviceResult', id: oaAgentId(), since: r.since}, function(x) {
+                            var s = Math.round((Date.now() - t0) / 1000);
+                            if (x && x.done) {
+                                btn.classList.remove('disabled');
+                                box.className = 'alert ' + (x.statut === 'Erreur' ? 'alert-danger' : 'alert-success');
+                                box.textContent = x.reponse + '\n\n— ' + note;
+                                return;
+                            }
+                            if (s > 300 || x === null) {
+                                btn.classList.remove('disabled');
+                                box.className = 'alert alert-warning';
+                                box.textContent = '{{Pas de réponse après 5 min : regarde le log ollamaAgent.}}';
+                                return;
+                            }
+                            box.textContent = '{{L\'IA réfléchit…}} (' + s + ' s)';
+                            setTimeout(poll, 3000);
+                        });
+                    };
+                    setTimeout(poll, 3000);
                 });
                 break;
             case 'bt_enDossier':

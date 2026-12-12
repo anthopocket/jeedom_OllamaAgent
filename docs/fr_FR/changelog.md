@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.20.2 (2026-12-12)
+- **« Demander un conseil maintenant »** : la réponse de l'IA s'affiche sous le bouton (avec le temps d'attente), au lieu de partir seulement vers la commande d'envoi. Si aucune commande « Envoyer la réponse » n'est réglée, c'est indiqué.
+
 ## 2.20.1 (2026-12-12)
 - **Agent Énergie : toute la prévision Solcast pour l'IA.** Le dossier du conseil a une partie « Prévision solaire » : la journée heure par heure, le total avec sa fourchette (plus nuageux / dégagé), ce qui est déjà produit et l'écart avec la prévision, l'indice de fiabilité, l'heure suivante, les meilleures heures restantes, demain avec sa fourchette et les jours suivants (J+2 à J+9 quand Solcast les donne).
 - Nouvelles variables pour les règles : `prod_jour`, `prod_jour_min`, `prod_jour_max`, `prod_faite`, `prod_suivante`, `prod_demain_min`, `prod_demain_max`, `prod_apres_demain`.

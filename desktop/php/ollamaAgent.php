@@ -217,8 +217,9 @@ $eqLogics = eqLogic::byType($plugin->getId());
                                 <a id="bt_enDossier" class="btn btn-default btn-sm"><i class="fas fa-folder-open"></i> {{Voir ce que l'agent envoie à l'IA}}</a>
                             </div>
                         </div>
+                        <div class="col-sm-offset-1 col-sm-10"><div id="div_enAdvice" class="alert alert-info" style="display:none;white-space:pre-wrap"></div></div>
                         <div class="col-sm-offset-1 col-sm-10"><pre id="pre_enDossier" style="display:none;white-space:pre-wrap;max-height:400px;overflow:auto"></pre>
-                            <div class="help-block">{{L'agent ne pilote rien : il prépare le dossier (prévision, habitudes, historiques), l'IA propose, tu décides. La réponse arrive dans la commande Réponse et par la notification de l'agent.}}</div>
+                            <div class="help-block">{{L'agent ne pilote rien : il prépare le dossier (prévision, habitudes, historiques), l'IA propose, tu décides. La réponse s'affiche ici, dans la commande Réponse et par la commande « Envoyer la réponse » si elle est réglée.}}</div>
                         </div>
                         <div class="form-group"><div class="col-sm-offset-1 col-sm-10"><label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr oaHasCb" data-l1key="configuration" data-l2key="en_has_pilot" /> <b>{{Piloter les appareils}}</b> {{(plus tard : l'agent agit lui-même)}}</label></div></div>
                         </div>
