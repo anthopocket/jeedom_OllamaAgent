@@ -310,7 +310,7 @@ class ollamaAgent extends eqLogic {
             self::watchdog();
             self::selfCheck();
             foreach (eqLogic::byType('ollamaAgent', true) as $eq) {
-                if ($eq->agentType() == 'energie') {
+                if (in_array($eq->agentType(), ['energie', 'majordome'], true)) {
                     try {
                         $eq->energyTick();
                     } catch (Throwable $e) {
@@ -365,6 +365,8 @@ class ollamaAgent extends eqLogic {
             $this->seedEnergyRules();
         } elseif ($this->agentType() == 'energie' && $this->getConfiguration('en_rules_v2', 0) != 1) {
             $this->migrateRulesV2();
+        } elseif ($this->agentType() == 'majordome' && $this->getConfiguration('en_rules_init', 0) != 1) {
+            $this->seedHomeRules();
         }
     }
 

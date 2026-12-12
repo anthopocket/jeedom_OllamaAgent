@@ -731,7 +731,7 @@ function printEqLogic(_eqLogic) {
     oaRulesLoad(_eqLogic);
     oaHabits = [];
     oaHabitsRender(null);
-    if ((_eqLogic.configuration || {}).agent_type === 'energie') {
+    if (['energie', 'majordome'].indexOf((_eqLogic.configuration || {}).agent_type) !== -1) {
         oaHabitsLoad();
     }
     var vars = oaQ('#pre_enVars');

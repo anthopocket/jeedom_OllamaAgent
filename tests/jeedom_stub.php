@@ -56,6 +56,7 @@ class eqLogic {
     public function checkAndUpdateCmd($lid, $v) { if (isset($this->cmds[$lid])) { $this->cmds[$lid]->value = $v; return true; } return false; }
     public function save($direct = false) { if (method_exists($this, 'preSave')) { $this->preSave(); } if (!$this->id) { $this->id = count(self::$all) + 100; } self::$all[$this->id] = $this; if (method_exists($this, 'postSave')) { $this->postSave(); } return $this; }
     public static function byId($id, $t = '') { return self::$all[(int)$id] ?? null; }
+    public static function all() { return array_values(self::$all); }
     public static function byType($t, $onlyEnable = false) { return array_values(array_filter(self::$all, function ($e) use ($t, $onlyEnable) { return $e->getEqType_name() == $t && (!$onlyEnable || $e->getIsEnable()); })); }
 }
 class cmd {

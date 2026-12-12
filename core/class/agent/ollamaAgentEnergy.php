@@ -8,7 +8,7 @@ trait ollamaAgentEnergy {
     /* ---------- Réglages ---------- */
 
     public function energyEnabled() {
-        return $this->agentType() == 'energie' && $this->getConfiguration('en_enable', 0) == 1;
+        return in_array($this->agentType(), ['energie', 'majordome'], true) && $this->getConfiguration('en_enable', 0) == 1;
     }
 
     private function enNum($key, $default) {
@@ -291,12 +291,15 @@ trait ollamaAgentEnergy {
      * la brique voiture, les règles (de haut en bas), la brique machines.
      */
     public function energyTick() {
-        if ($this->agentType() != 'energie') {
+        if (!in_array($this->agentType(), ['energie', 'majordome'], true)) {
             return;
         }
         $this->_enVars = null;
         try {
-            $this->energyPublish($this->energyVars());
+            $vars = $this->ruleVars();
+            if ($this->agentType() == 'energie') {
+                $this->energyPublish($vars);
+            }
         } catch (Throwable $e) {
             log::add('ollamaAgent', 'warning', '[Énergie] Calculs : ' . $e->getMessage() . ' (' . basename($e->getFile()) . ':' . $e->getLine() . ')');
         }
@@ -311,7 +314,7 @@ trait ollamaAgentEnergy {
         if (config::byKey('en_learn_date_' . $this->getId(), 'ollamaAgent', '') !== date('Y-m-d') && (int)date('G') >= 3) {
             $this->energyLearn();
         }
-        foreach (['machinesTrack', 'runEnergyRules'] as $step) {
+        foreach ($this->agentType() == 'energie' ? ['machinesTrack', 'runEnergyRules'] : ['runEnergyRules'] as $step) {
             try {
                 $this->$step();
             } catch (Throwable $e) {
@@ -503,8 +506,49 @@ trait ollamaAgentEnergy {
         return $v;
     }
 
+    /** Toutes les lumières allumées (types génériques LIGHT_OFF / LIGHT_STATE), sauf celles à garder */
+    private function lightsOff($why) {
+        $keep = [];
+        foreach ($this->cmdList('en_lights_keep') as $c) {
+            $keep[$c->getId()] = 1;
+            if (is_object($c->getEqLogic())) {
+                $keep['e' . $c->getEqLogic()->getId()] = 1;
+            }
+        }
+        $done = [];
+        foreach (eqLogic::all() as $eq) {
+            if (!$eq->getIsEnable() || isset($keep['e' . $eq->getId()])) {
+                continue;
+            }
+            $state = null;
+            $offs = [];
+            foreach ((array)$eq->getCmd() as $c) {
+                $g = strtoupper((string)$c->getGeneric_type());
+                if ($c->getType() == 'info' && $g === 'LIGHT_STATE') {
+                    $state = $c;
+                }
+                if ($c->getType() == 'action' && $g === 'LIGHT_OFF' && !isset($keep[$c->getId()])) {
+                    $offs[] = $c;
+                }
+            }
+            if ($state === null || empty($offs) || !ollamaAgentRules::truthy($state->execCmd())) {
+                continue;
+            }
+            foreach ($offs as $c) {
+                if ($this->enActCmd($c, [], $why . ' : ' . $eq->getName() . ' éteinte', false, 60) === true) {
+                    $done[] = $eq->getName();
+                }
+                break;
+            }
+        }
+        return empty($done) ? 'aucune lumière allumée' : 'éteintes : ' . implode(', ', $done);
+    }
+
     /** Actions nommées des règles */
     public function ruleDo($what, $why) {
+        if ($what === 'eteindre_lumieres') {
+            return $this->lightsOff($why);
+        }
         $eq = $this->_enMachine ?: $this->waitingMachine();
         if (!is_object($eq)) {
             return $what . ' : aucune machine prête';

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.15.0 (2026-12-12)
+- **Appareils marche / arrêt tenus** : une commande On/Off liée à un état est renvoyée tant que l'appareil n'est pas dans l'état voulu (ex. relais Zigbee « Arrêt PAC », logique inversée comprise) ; On et Off d'un même appareil = une seule règle maître.
+- **Un appareil, un seul agent maître** : une règle sur un appareil déjà piloté par un autre agent est refusée (pas de contradiction).
+- **Majordome avec règles et habitudes** : départs, retours, alarme (lue seulement), action `eteindre_lumieres`, exemples posés.
+- **Apprentissage de la maison sans compteur historisé** : « Chauffage en marche si » + puissance de chauffe saisie.
+
 ## 2.14.0 (2026-12-12)
 - **Tout en règles : tu es maître des règles.** Plus aucune décision cachée dans le code :
   - la **voiture** (soir pleine charge + batterie au repos, journée sur le surplus, pause, batterie remise en marche), les **machines hOn** (créneau solaire, question en hiver, report) et le **confort garanti** sont des règles pré-remplies, lisibles, testables, modifiables ;

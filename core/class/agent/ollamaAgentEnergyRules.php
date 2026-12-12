@@ -69,6 +69,48 @@ trait ollamaAgentEnergyRules {
      * Toutes les variables utilisables dans les règles : nom => ['v' => valeur, 'd' => description, 'u' => unité].
      * Calculées une fois par passage.
      */
+    /** Variables de la maison (agents Énergie et Majordome) */
+    public function homeVars() {
+        $now = $this->enNow();
+        $winter = in_array((int)date('n', $now), array_map('intval', explode(',', (string)$this->getConfiguration('en_winter_months', '11,12,1,2'))), true);
+        $alarm = 0;
+        foreach ($this->cmdList('en_alarm') as $c) {
+            if (ollamaAgentRules::truthy($c->execCmd())) {
+                $alarm = 1;
+            }
+        }
+        $tin = $this->enRead('en_th_temp');
+        $text = $this->enRead('en_th_ext');
+        return [
+            'heure' => [(int)date('Gi', $now), 'heure actuelle (14h30 = 1430)', ''],
+            'jour' => [(int)date('N', $now), 'jour de la semaine (1 = lundi … 7 = dimanche)', ''],
+            'mois' => [(int)date('n', $now), 'mois (1 à 12)', ''],
+            'ete' => [in_array((int)date('n', $now), [6, 7, 8], true) ? 1 : 0, 'juin, juillet, août', ''],
+            'hiver' => [$winter ? 1 : 0, 'mois d\'hiver réglés dans l\'agent', ''],
+            'present' => [$this->isPresent() ? 1 : 0, 'quelqu\'un à la maison (condition Présence)', ''],
+            'jour_travail' => [$this->isWorkday() ? 1 : 0, 'jour de travail (Réveils, OwnTracks, sinon lundi-vendredi)', ''],
+            'retour_proche' => [$this->returnSoon() ? 1 : 0, 'retour à la maison bientôt', ''],
+            'alarme' => [$alarm, 'alarme armée (commandes « Alarme armée si », lecture seulement)', ''],
+            'temp_maison' => [$tin === null ? 0 : (float)$tin, 'température de la maison', '°C'],
+            'temp_ext' => [$text === null ? 0 : (float)$text, 'température extérieure', '°C'],
+        ] + $this->presenceVars();
+    }
+
+    /** Variables d'un agent : toutes pour l'Énergie, celles de la maison pour le Majordome */
+    public function ruleVars($refresh = false) {
+        if ($this->agentType() == 'energie') {
+            return $this->energyVars($refresh);
+        }
+        if ($this->_enVars !== null && !$refresh) {
+            return $this->_enVars;
+        }
+        $out = [];
+        foreach ($this->homeVars() as $k => $x) {
+            $out[$k] = ['v' => $x[0], 'd' => $x[1], 'u' => $x[2]];
+        }
+        return $this->_enVars = $out;
+    }
+
     public function energyVars($refresh = false) {
         if ($this->_enVars !== null && !$refresh) {
             return $this->_enVars;
@@ -107,19 +149,11 @@ trait ollamaAgentEnergyRules {
             'achat_jour' => [$f['import_today'], 'achat prévu d\'ici minuit', 'kWh'],
             'achat_nuit' => [$f['import_night'], 'achat prévu cette nuit', 'kWh'],
             'vente_jour' => [$f['export_today'], 'vente prévue d\'ici minuit', 'kWh'],
-            'heure' => [(int)date('Gi', $now), 'heure actuelle (14h30 = 1430)', ''],
-            'jour' => [(int)date('N', $now), 'jour de la semaine (1 = lundi … 7 = dimanche)', ''],
-            'mois' => [(int)date('n', $now), 'mois (1 à 12)', ''],
-            'ete' => [in_array((int)date('n', $now), [6, 7, 8], true) ? 1 : 0, 'juin, juillet, août', ''],
-            'hiver' => [$winter ? 1 : 0, 'mois d\'hiver réglés dans l\'agent', ''],
-            'present' => [$this->isPresent() ? 1 : 0, 'quelqu\'un à la maison (condition Présence)', ''],
-            'jour_travail' => [$this->isWorkday() ? 1 : 0, 'jour de travail (Réveils, OwnTracks, sinon lundi-vendredi)', ''],
-            'retour_proche' => [$this->returnSoon() ? 1 : 0, 'retour à la maison bientôt', ''],
             'voiture_branchee' => [in_array($status, ['preparing', 'charging', 'suspendedev', 'suspendedevse', 'finishing'], true) ? 1 : 0, 'voiture branchée à la borne', ''],
             'voiture_charge' => [$status === 'charging' ? 1 : 0, 'voiture en charge', ''],
             'puissance_voiture' => [(float)($this->enRead('en_ev_power') ?? 0), 'puissance prise par la voiture', 'W'],
         ];
-        $v += $this->carVars() + $this->machineVars() + $this->thermalVars() + $this->presenceVars();
+        $v += $this->homeVars() + $this->carVars() + $this->machineVars() + $this->thermalVars();
         $out = [];
         foreach ($v as $k => $x) {
             $out[$k] = ['v' => $x[0], 'd' => $x[1], 'u' => $x[2]];
@@ -146,7 +180,7 @@ trait ollamaAgentEnergyRules {
 
     /** Contexte d'évaluation des règles */
     private function ruleCtx() {
-        $vars = $this->energyVars();
+        $vars = $this->ruleVars();
         return [
             'var' => function ($name) use ($vars) {
                 return isset($vars[$name]) ? $vars[$name]['v'] : null;
@@ -166,7 +200,8 @@ trait ollamaAgentEnergyRules {
     }
 
     /** Vérifie une commande citée dans une règle : null si elle va */
-    const RULE_DO = ['lancer_machine' => 'lance la machine hOn prête', 'demander_machine' => 'te demande pour la machine prête (oui = lancer, non = demain, ou une heure)', 'machine_demain' => 'reporte la machine prête à demain'];
+    const RULE_DO = ['lancer_machine' => 'lance la machine hOn prête', 'demander_machine' => 'te demande pour la machine prête (oui = lancer, non = demain, ou une heure)', 'machine_demain' => 'reporte la machine prête à demain',
+        'eteindre_lumieres' => 'éteint toutes les lumières allumées (sauf « Lumières à ne pas éteindre »)'];
 
     public function ruleCmdProblem($ref, $kind) {
         if ($kind === 'do') {
@@ -188,13 +223,17 @@ trait ollamaAgentEnergyRules {
             if ($kind === 'set' && $c->getSubType() == 'other') {
                 return $c->getHumanName() . ' ne prend pas de valeur : écris-la seule, sans « = »';
             }
+            $owner = $this->otherOwner($c);
+            if ($owner !== null) {
+                return $c->getHumanName() . ' est déjà pilotée par une règle de l\'agent « ' . $owner . ' » : un appareil, un seul maître (pas de contradiction)';
+            }
         }
         return null;
     }
 
     public function checkRule($r) {
         $me = $this;
-        return ollamaAgentRules::check($r, array_keys($this->energyVars()), function ($ref, $kind) use ($me) {
+        return ollamaAgentRules::check($r, array_keys($this->ruleVars()), function ($ref, $kind) use ($me) {
             return $me->ruleCmdProblem($ref, $kind);
         });
     }
@@ -324,6 +363,17 @@ trait ollamaAgentEnergyRules {
         $this->setConfiguration('en_rules_v2', 1);
     }
 
+    /** Premières règles du Majordome : départs, retours, alarme (exemples désactivés) */
+    public function seedHomeRules() {
+        $this->setEnergyRules([
+            ['on' => 0, 'nom' => 'En partant : éteindre les lumières', 'si' => 'depuis_depart <= 15', 'alors' => 'eteindre_lumieres', 'prevenir' => 1],
+            ['on' => 0, 'nom' => 'Alarme armée : éteindre les lumières', 'si' => 'alarme', 'alors' => 'eteindre_lumieres', 'prevenir' => 1],
+            ['on' => 0, 'nom' => 'Au retour, le soir : lumière de l\'entrée', 'si' => 'depuis_retour <= 10 ET heure >= 17h30', 'alors' => '#[Entrée][Lumière][On]#'],
+        ]);
+        $this->setConfiguration('en_rules_init', 1);
+        $this->setConfiguration('en_rules_v2', 1);
+    }
+
     /** Agents créés avant « tout en règles » : confort en haut, voiture et machines en bas */
     public function migrateRulesV2() {
         $rules = array_merge($this->comfortRules(), $this->energyRules(), $this->carRules(), $this->machineRules());
@@ -354,6 +404,84 @@ trait ollamaAgentEnergyRules {
         }
         $k = ['select' => 'select', 'color' => 'color', 'message' => 'message'][$sub] ?? 'slider';
         return [$k => (string)$value];
+    }
+
+    /** Info d'état liée à une commande action (valeur de la commande, sinon état du même équipement pour un On/Off) */
+    public static function linkedInfo($cmd) {
+        $v = trim(str_replace('#', '', (string)$cmd->getValue()));
+        if ($v !== '' && is_numeric($v)) {
+            $i = cmd::byId((int)$v);
+            if (is_object($i)) {
+                return $i;
+            }
+        }
+        return null;
+    }
+
+    /** Sens d'une commande sans valeur : 1 (on, allumer, marche…), 0 (off, éteindre, arrêt…) ou null */
+    public static function onOff($cmd) {
+        $g = strtoupper((string)$cmd->getGeneric_type());
+        if (substr($g, -4) === '_OFF') {
+            return 0;
+        }
+        if (substr($g, -3) === '_ON') {
+            return 1;
+        }
+        $n = ollamaAgentRules::fold($cmd->getName() . ' ' . $cmd->getLogicalId());
+        if (preg_match('/toggle|bascule/', $n)) {
+            return null;
+        }
+        if (preg_match('/(^|[^a-z])(off|eteindre|eteint|arret|arreter|fermer|stop)([^a-z]|$)/', $n)) {
+            return 0;
+        }
+        if (preg_match('/(^|[^a-z])(on|allumer|allume|marche|ouvrir|start)([^a-z]|$)/', $n)) {
+            return 1;
+        }
+        return null;
+    }
+
+    /** [info d'état, valeur voulue] si on sait dans quel état la commande met l'appareil */
+    public static function targetState($cmd) {
+        $i = self::linkedInfo($cmd);
+        $t = self::onOff($cmd);
+        return ($i !== null && $t !== null && $cmd->getSubType() == 'other') ? [$i, $t] : null;
+    }
+
+    /** Un appareil = une seule règle maître : On et Off liés au même état comptent pour un */
+    public static function claimKey($cmd) {
+        if ($cmd->getSubType() == 'other') {
+            $i = self::linkedInfo($cmd);
+            if ($i !== null) {
+                return 'i' . $i->getId();
+            }
+            if (self::onOff($cmd) !== null && is_object($cmd->getEqLogic())) {
+                return 'e' . $cmd->getEqLogic()->getId();
+            }
+        }
+        return 'c' . $cmd->getId();
+    }
+
+    /** Agent (autre que celui-ci) dont une règle active pilote déjà cet appareil */
+    public function otherOwner($cmd) {
+        $key = self::claimKey($cmd);
+        foreach (eqLogic::byType('ollamaAgent') as $eq) {
+            if ($eq->getId() == $this->getId() || !in_array($eq->agentType(), ['energie', 'majordome'], true)) {
+                continue;
+            }
+            foreach ($eq->energyRules() as $r) {
+                if (!$r['on']) {
+                    continue;
+                }
+                preg_match_all('/#[^#]+#/', $r['alors'] . ' ' . $r['sinon'], $m);
+                foreach ($m[0] as $ref) {
+                    $c = self::cmdFromConfig($ref);
+                    if (is_object($c) && $c->getType() == 'action' && self::claimKey($c) === $key) {
+                        return $eq->getName();
+                    }
+                }
+            }
+        }
+        return null;
     }
 
     /** Valeur actuelle connue d'une consigne : dernière envoyée, sinon l'info liée */
@@ -426,11 +554,12 @@ trait ollamaAgentEnergyRules {
                             $plan['lines'][] = $cmd->getHumanName() . ' au ' . ($a[0] === 'min' ? 'moins ' : 'plus ') . $v;
                             continue;
                         }
-                        if (isset($claimed[$cid])) {
-                            $plan['lines'][] = $cmd->getHumanName() . ' déjà pilotée par « ' . $claimed[$cid] . ' » (au-dessus) : rien';
+                        $ck = self::claimKey($cmd);
+                        if (isset($claimed[$ck])) {
+                            $plan['lines'][] = $cmd->getHumanName() . ' : appareil déjà piloté par « ' . $claimed[$ck] . ' » (au-dessus) : rien';
                             continue;
                         }
-                        $claimed[$cid] = $name;
+                        $claimed[$ck] = $name;
                         $a[] = $cmd;
                         if ($a[0] === 'set') {
                             $a[2] = ollamaAgentRules::evaluate($a[2], $ctx, $trace);
@@ -507,16 +636,26 @@ trait ollamaAgentEnergyRules {
                     }
                     continue;
                 }
-                // commande sans valeur : seulement quand la condition change
-                if (!$changed) {
+                // commande sans valeur : quand la condition change ; si on connaît l'état de l'appareil (On/Off liés),
+                // tant qu'il n'est pas dans l'état voulu
+                $target = self::targetState($cmd);
+                $off = false;
+                if ($target !== null) {
+                    $cur = ollamaAgentRules::truthy($target[0]->execCmd()) ? 1 : 0;
+                    $off = $cur !== $target[1];
+                    if (!$off && !$changed) {
+                        $lines[] = $cmd->getHumanName() . ' : déjà dans l\'état voulu';
+                        continue;
+                    }
+                } elseif (!$changed) {
                     $lines[] = $cmd->getHumanName() . ' déjà lancée (seulement quand la condition change)';
                     continue;
                 }
                 if ($dry) {
-                    $lines[] = 'Lancerait ' . $cmd->getHumanName();
+                    $lines[] = 'Lancerait ' . $cmd->getHumanName() . ($off && !$changed ? ' (l\'appareil n\'est pas dans l\'état voulu)' : '');
                     continue;
                 }
-                $res = $this->enActCmd($cmd, [], $name, false, 60);
+                $res = $this->enActCmd($cmd, [], $name, false, $changed ? 60 : ($plan['r']['pause'] !== '' ? $plan['r']['pause'] * 60 : $gap));
                 if ($res === null) {
                     $retry = true; // trop tôt (anti-va-et-vient) : on réessaie au prochain passage
                 } elseif ($res === true) {
@@ -632,7 +771,7 @@ trait ollamaAgentEnergyRules {
     /** Aide pour l'IA : syntaxe, variables avec leur valeur, règles actuelles */
     public function rulesAiHelp() {
         $vars = [];
-        foreach ($this->energyVars() as $k => $x) {
+        foreach ($this->ruleVars() as $k => $x) {
             $vars[] = '- ' . $k . ' : ' . $x['d'] . ($x['u'] !== '' ? ' (' . $x['u'] . ')' : '') . ', maintenant ' . (is_float($x['v']) ? round($x['v'], 1) : $x['v']);
         }
         $cur = [];
@@ -676,8 +815,8 @@ trait ollamaAgentEnergyRules {
 
     /** Outil de l'IA (conversation) : propose une règle, ajoutée seulement si tu réponds oui */
     public function energyRulePropose($args) {
-        if ($this->agentType() != 'energie') {
-            return 'Seul l\'agent Énergie a des règles.';
+        if (!in_array($this->agentType(), ['energie', 'majordome'], true)) {
+            return 'Seuls les agents Énergie et Majordome ont des règles.';
         }
         $rule = ollamaAgentRules::normalize($args + ['on' => 1]);
         $rule['on'] = 1;

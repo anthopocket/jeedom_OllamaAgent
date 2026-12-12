@@ -1,0 +1,83 @@
+<?php
+/* Tests : PAC en marche/arrêt (Zigbee inversé), un appareil = un maître, Majordome (départs, alarme, lumières), apprentissage par marche/arrêt */
+require_once getenv('JT_ROOT') . '/plugins/ollamaAgent/core/class/ollamaAgent.class.php';
+$ok = 0; $ko = 0;
+function check($label, $cond, $detail = '') { global $ok, $ko; if ($cond) { $ok++; echo "  ok   $label\n"; } else { $ko++; echo "  ÉCHEC $label" . ($detail !== '' ? " → $detail" : '') . "\n"; } }
+function tag($c) { return '#' . $c->getId() . '#'; }
+function mk($eq, $name, $type, $sub, $lid, $generic = '') { $c = new cmd(); $c->eq = $eq; $c->name = $name; $c->type = $type; $c->subType = $sub; $c->logicalId = $lid; $c->generic = $generic; $c->save(); return $c; }
+function eqn($plugin, $name) { $e = new eqLogic(); $e->setEqType_name($plugin)->setName($name)->setIsEnable(1); $e->save(); return $e; }
+function clearGap() { config::$c = array_filter(config::$c, function ($k) { return strpos($k, 'en_act_') === false; }, ARRAY_FILTER_USE_KEY); }
+
+echo "PAC « Arrêt PAC » (state 1 = arrêtée)\n";
+$z = eqn('z2m', 'Arrêt PAC');
+$st = mk($z, 'state', 'info', 'binary', 'state'); $st->value = 1;
+$soff = mk($z, 'state off', 'action', 'other', 'json::{"state":"OFF"}'); $soff->link = $st->getId();
+$son = mk($z, 'state on', 'action', 'other', 'json::{"state":"ON"}'); $son->link = $st->getId();
+check('sens compris : « state off » met l\'état à 0', ollamaAgent::targetState($soff)[1] === 0 && ollamaAgent::targetState($son)[1] === 1);
+check('On et Off = le même appareil', ollamaAgent::claimKey($soff) === ollamaAgent::claimKey($son));
+$pres = mk(eqn('owntracks', 'GEO'), 'Présence', 'info', 'binary', 'presence'); $pres->value = 1;
+$room = mk(eqn('mqtt2', 'PAC Ribo'), 'Température Salon', 'info', 'numeric', 't'); $room->value = 17.2;
+$e = new ollamaAgent(); $e->setEqType_name('ollamaAgent')->setName('Énergie')->setIsEnable(1);
+foreach (['agent_type' => 'energie', 'en_enable' => 1, 'en_presence' => tag($pres) . ' ; =1', 'en_th_temp' => tag($room)] as $k => $v) { $e->setConfiguration($k, $v); }
+$e->save();
+$e->setEnergyRules([
+    ['on' => 1, 'nom' => 'Confort : PAC en marche sous 19 °C quand je suis là', 'si' => '(present OU retour_proche) ET temp_maison < 19', 'alors' => tag($soff)],
+    ['on' => 1, 'nom' => 'Mauvaise règle : arrêter la PAC', 'si' => 'VRAI', 'alors' => tag($son)],
+]);
+$e->energyTick();
+check('confort : PAC remise en marche (state off envoyé)', count($soff->executed) == 1, json_encode($soff->executed));
+check('la règle du dessous ne peut pas l\'arrêter (même appareil)', count($son->executed) == 0);
+$e->energyTick();
+check('PAC toujours arrêtée : pas de rafale (pause de 10 min)', count($soff->executed) == 1);
+clearGap(); $e->energyTick();
+check('toujours arrêtée après la pause : renvoyé (l\'état compte, pas seulement le changement)', count($soff->executed) == 2);
+$st->value = 0; clearGap(); $e->energyTick();
+check('PAC en marche : rien à faire', count($soff->executed) == 2);
+$t = $e->testEnergyRule(['si' => 'VRAI', 'alors' => tag($son)]);
+check('« Tester » explique', strpos($t, 'Lancerait') !== false, $t);
+
+echo "Un appareil, un seul maître (entre agents)\n";
+$m = new ollamaAgent(); $m->setEqType_name('ollamaAgent')->setName('Majordome')->setIsEnable(1);
+foreach (['agent_type' => 'majordome', 'en_enable' => 1, 'en_presence' => tag($pres) . ' ; =1'] as $k => $v) { $m->setConfiguration($k, $v); }
+$m->save();
+$bad = $m->checkRule(['si' => 'NON present', 'alors' => tag($son)]);
+check('le Majordome ne peut pas piloter la PAC déjà tenue par l\'Énergie', !empty($bad['errors']) && strpos(implode(' ', $bad['errors']), 'Énergie') !== false, json_encode($bad, JSON_UNESCAPED_UNICODE));
+
+echo "Majordome : départs, alarme, lumières\n";
+$seed = $m->energyRules();
+check('exemples posés (désactivés)', count($seed) == 3 && count(array_filter(array_column($seed, 'on'))) == 0);
+$l1 = eqn('z2m', 'Lumière salon'); $l1s = mk($l1, 'Etat', 'info', 'binary', 'etat', 'LIGHT_STATE'); $l1s->value = 1; $l1o = mk($l1, 'Off', 'action', 'other', 'off', 'LIGHT_OFF');
+$l2 = eqn('z2m', 'Lumière cuisine'); $l2s = mk($l2, 'Etat', 'info', 'binary', 'etat', 'LIGHT_STATE'); $l2s->value = 0; $l2o = mk($l2, 'Off', 'action', 'other', 'off', 'LIGHT_OFF');
+$l3 = eqn('z2m', 'Veilleuse'); $l3s = mk($l3, 'Etat', 'info', 'binary', 'etat', 'LIGHT_STATE'); $l3s->value = 1; $l3o = mk($l3, 'Off', 'action', 'other', 'off', 'LIGHT_OFF');
+$armed = mk(eqn('risco', 'Alarme'), 'P1 Armé', 'info', 'binary', 'p1'); $armed->value = 0;
+$m->setConfiguration('en_alarm', tag($armed)); $m->setConfiguration('en_lights_keep', tag($l3o));
+$m->setEnergyRules(array_map(function ($r) { $r['on'] = 1; return $r; }, array_slice($seed, 0, 2)));
+$m->energyTick();
+check('présent, alarme désarmée : rien', count($l1o->executed) == 0);
+check('variable alarme lue', $m->ruleVars(true)['alarme']['v'] == 0);
+$pres->value = 0; $m->energyTick();
+check('en partant : lumière allumée éteinte', count($l1o->executed) == 1);
+check('lumière déjà éteinte : pas touchée', count($l2o->executed) == 0);
+check('lumière à garder : pas touchée', count($l3o->executed) == 0);
+check('alarme jamais pilotée (seulement lue)', !empty($m->checkRule(['si' => 'VRAI', 'alors' => '#' . mk($armed->eq, 'Armer', 'action', 'other', 'arm')->getId() . '#'])['errors']));
+
+echo "Apprentissage par marche/arrêt\n";
+$from = strtotime('today') - 14 * 86400 + 3600; $to = time();
+$tin = []; $text = []; $state = []; $T = 19.0; $prev = null;
+for ($t = $from; $t <= $to; $t += 3600) {
+    $h = (int)date('G', $t); $on = ($h >= 6 && $h < 9) || ($h >= 17 && $h < 22) ? 0 : 1; // state 0 = PAC en marche
+    $tin[] = [$t, round($T, 2)]; $text[] = [$t, 5];
+    if ($on !== $prev) { $state[] = [$t, $on]; $prev = $on; }
+    $T = $T + ($on ? 0 : 0.5 * 2.0) - 0.05 * ($T - 5);
+}
+$fr = ollamaAgentLearn::hourlyOnFraction([[0, 1], [5400, 0], [9000, 1]], 0, 10800);
+check('part du temps en marche par heure', abs($fr[0] - 1) < 1e-9 && abs($fr[3600] - 0.5) < 1e-9 && abs($fr[7200] - 0.5) < 1e-9, json_encode($fr));
+$tc = mk(eqn('mqtt2', 'Maison'), 'T salon', 'info', 'numeric', 'ts'); $ec = mk($tc->eq, 'T ext', 'info', 'numeric', 'te');
+history::$data[$tc->getId()] = $tin; history::$data[$ec->getId()] = $text; history::$data[$st->getId()] = $state;
+foreach (['en_th_temp' => tag($tc), 'en_th_ext' => tag($ec), 'en_th_on' => tag($st) . ' ; =0', 'en_th_pmax' => 2000, 'en_th_power' => ''] as $k => $v) { $e->setConfiguration($k, $v); }
+$txt = $e->learnHouse();
+$mm = $e->thermalModel();
+check('appris sans compteur : perte ≈ 0,5 °C/h pour 10 °C, ≈ 2 kWh/°C', strpos($txt, 'marche/arrêt') !== false && abs($mm['k'] - 0.05) < 0.01 && abs(1 / $mm['a'] - 2) < 0.3, $txt);
+
+echo "\n$ok réussi(s), $ko échec(s)\n";
+exit($ko ? 1 : 0);

@@ -580,7 +580,7 @@ class ollamaAgentRules {
             . "Actions séparées par « ; » : #commande# = valeur (consigne, envoyée seulement si elle change ; la valeur peut être un calcul), "
             . "#commande# au moins valeur / au plus valeur (limite que les autres règles ne peuvent pas franchir), "
             . "#commande# (lancée quand la condition change), message \"texte avec {variable}\", journal \"texte\", "
-            . "actions nommées lancer_machine, demander_machine, machine_demain, rien.\n"
+            . "actions nommées lancer_machine, demander_machine, machine_demain (agent Énergie), eteindre_lumieres, rien.\n"
             . "« depuis N min » : la condition doit rester vraie N minutes avant d'agir. Si deux règles pilotent la même commande, celle du dessus gagne.";
     }
 }

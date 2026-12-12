@@ -117,6 +117,18 @@ Par règle : **depuis N min** (la condition doit tenir), **pause** (minutes entr
 - **Machines** : prévenir du créneau solaire ; lancer au soleil ; en hiver sans soleil → te demander ; sinon au moment le plus ensoleillé.
 - Tes anciens réglages (chauffage, consignes et charges sur surplus, voiture, machines) sont repris en règles à la mise à jour ; sinon des exemples désactivés.
 
+### Appareils marche / arrêt (ex. PAC par un relais Zigbee)
+
+Une commande sans valeur liée à un état (On / Off d'un même équipement) est **tenue** : la règle la renvoie tant que l'appareil n'est pas dans l'état voulu (pas seulement au changement de la condition), au rythme de la « pause ». **On et Off d'un même appareil comptent pour un** : la règle du dessus gagne, celle du dessous ne peut pas faire l'inverse. Et **un appareil n'a qu'un seul agent maître** : si l'agent Énergie pilote la PAC, le Majordome ne peut pas écrire de règle dessus (refusé à la vérification).
+
+Exemple « Arrêt PAC » (z2m), où *state = 1* veut dire **PAC arrêtée** : confort = `SI (present OU retour_proche) ET temp_maison < 19 ALORS #[Chauffage et Ventilation][Arrêt PAC][state off]#` (en haut) ; absence = `SI NON present ET NON retour_proche ALORS #[…][Arrêt PAC][state on]#`.
+
+Apprentissage sans compteur historisé : « Chauffage en marche si » `#[…][Arrêt PAC][state]# ; =0` + puissance de chauffe (W) dans « Corriger à la main ».
+
+### Majordome : départs, retours, alarme
+
+Le **Majordome** a aussi des règles et des habitudes apprises (mêmes écrans) : variables de la maison (`present`, `depuis_depart`, `depuis_retour`, `retour_proche`, `jour_travail`, `heure`, `alarme`, `temp_maison`…), action `eteindre_lumieres` (toutes les lumières allumées, sauf « Lumières à ne pas éteindre »). Exemples posés (désactivés) : en partant → éteindre les lumières ; alarme armée → éteindre les lumières ; au retour le soir → lumière de l'entrée. L'alarme est seulement **lue** (« Alarme armée si »), jamais pilotée.
+
 ### 4. L'IA t'aide, sans décider
 
 « **Écrire avec l'IA** » (ou un message à l'agent) : ta phrase devient une règle, que tu vérifies, testes et gardes (ou oui / non par message). Elle connaît le principe du confort.

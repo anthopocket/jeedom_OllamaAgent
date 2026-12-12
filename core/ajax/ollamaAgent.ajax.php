@@ -91,12 +91,12 @@ try {
 
     if (in_array(init('action'), ['energyVars', 'energyTestRule', 'energyRuleFromText', 'energyLearn', 'energyHabits', 'energyHabitDrop'])) {
         $eqLogic = ollamaAgent::byId(init('id'));
-        if (!is_object($eqLogic) || $eqLogic->getEqType_name() != 'ollamaAgent' || $eqLogic->agentType() != 'energie') {
-            throw new Exception(__('Agent Énergie introuvable (sauvegarde-le d\'abord)', __FILE__));
+        if (!is_object($eqLogic) || $eqLogic->getEqType_name() != 'ollamaAgent' || !in_array($eqLogic->agentType(), ['energie', 'majordome'])) {
+            throw new Exception(__('Agent Énergie ou Majordome introuvable (sauvegarde-le d\'abord)', __FILE__));
         }
         if (init('action') == 'energyVars') {
             $out = [];
-            foreach ($eqLogic->energyVars() as $k => $v) {
+            foreach ($eqLogic->ruleVars() as $k => $v) {
                 $out[] = ['nom' => $k, 'valeur' => is_float($v['v']) ? round($v['v'], 2) : $v['v'], 'unite' => $v['u'], 'description' => $v['d']];
             }
             ajax::success(['vars' => $out, 'aide' => ollamaAgentRules::syntaxHelp()]);

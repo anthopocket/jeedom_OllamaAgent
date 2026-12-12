@@ -382,16 +382,17 @@ $eqLogics = eqLogic::byType($plugin->getId());
                             </div>
                         </div>
                         </div>
-                        <div class="typeOnly" data-types="energie">
-                        <legend><i class="fas fa-solar-panel"></i> {{Pilotage énergie}}</legend>
+                        <div class="typeOnly" data-types="energie,majordome">
+                        <legend><i class="fas fa-solar-panel"></i> {{Pilotage par règles}}</legend>
                         <div class="form-group">
                             <label class="col-sm-3 control-label">{{Activer}}</label>
-                            <div class="col-sm-8"><label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="en_enable" /> {{Toutes les 5 min : la brique voiture, tes règles (de haut en bas), puis la brique machines. Sans cocher, les calculs sont quand même publiés en commandes info (Surplus disponible, Batterie pleine vers…) pour tes scénarios.}}</label></div>
+                            <div class="col-sm-8"><label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="en_enable" /> {{Toutes les 5 min, tes règles de haut en bas. Sans cocher, les calculs (variables, commandes info) tournent quand même : vérifie tes règles avec « Tester » avant d'activer.}}</label></div>
                         </div>
                         <div class="form-group">
                             <label class="col-sm-3 control-label">{{Me prévenir}}</label>
                             <div class="col-sm-8"><label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="en_notify" checked /> {{Valeur par défaut de la case « prévenir » des règles posées par le plugin}}</label></div>
                         </div>
+                        <div class="typeOnly" data-types="energie">
                         <legend><i class="fas fa-chart-line"></i> {{Mesures et prévision}}</legend>
                         <div class="form-group">
                             <label class="col-sm-3 control-label">{{Prévision Solcast}}</label>
@@ -458,6 +459,7 @@ $eqLogics = eqLogic::byType($plugin->getId());
                             <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{mini}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_soc_min_default" placeholder="20" /><span class="input-group-addon">%</span></div></div>
                             <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{pleine à}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_soc_full" placeholder="95" /><span class="input-group-addon">%</span></div></div>
                         </div>
+                        </div>
                         <legend><i class="fas fa-home"></i> {{Maison}}</legend>
                         <div class="form-group">
                             <label class="col-sm-3 control-label">{{Présence}}
@@ -486,6 +488,54 @@ $eqLogics = eqLogic::byType($plugin->getId());
                             <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{vers}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_return_time" placeholder="17:30" /></div></div>
                             <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{retour_proche}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_heat_ahead" placeholder="60" /><span class="input-group-addon">min avant</span></div></div>
                         </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Jour de travail si}}
+                                <sup><i class="fas fa-question-circle tooltips" title="{{« commande ; condition », ex. #[Réveil][Origine]# ; =semaine. Sinon lundi-vendredi.}}"></i></sup>
+                            </label>
+                            <div class="col-sm-6">
+                                <div class="input-group">
+                                    <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_workday" placeholder="" />
+                                    <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_workday" data-type="info" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Zone OwnTracks}}
+                            </label>
+                            <div class="col-sm-6">
+                                <div class="input-group">
+                                    <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_zone" placeholder="#[Famille][GEO][Zone]#" />
+                                    <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_zone" data-type="info" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Zones de travail}}</label>
+                            <div class="col-sm-4"><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_work_zones" placeholder="Airbus,Agence" /></div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Alarme armée si}}
+                                <sup><i class="fas fa-question-circle tooltips" title="{{Commandes info qui valent 1 quand l'alarme est armée (ex. Risco P1 Armé, P2 Armé). Lecture seulement : variable « alarme ». L'agent ne touche jamais à l'alarme.}}"></i></sup>
+                            </label>
+                            <div class="col-sm-6">
+                                <div class="input-group">
+                                    <textarea class="eqLogicAttr form-control" rows="2" data-l1key="configuration" data-l2key="en_alarm"></textarea>
+                                    <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_alarm" data-type="info" data-mode="append"><i class="fas fa-plus"></i></a></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Lumières à ne pas éteindre}}
+                                <sup><i class="fas fa-question-circle tooltips" title="{{Pour l'action eteindre_lumieres (toutes les lumières allumées sauf celles-ci).}}"></i></sup>
+                            </label>
+                            <div class="col-sm-6">
+                                <div class="input-group">
+                                    <textarea class="eqLogicAttr form-control" rows="2" data-l1key="configuration" data-l2key="en_lights_keep"></textarea>
+                                    <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_lights_keep" data-type="action" data-mode="append"><i class="fas fa-plus"></i></a></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="typeOnly" data-types="energie">
                         <legend><i class="fas fa-thermometer-half"></i> {{Maison : apprentissage du chauffage}}</legend>
                         <div class="form-group">
                             <label class="col-sm-3 control-label">{{Température de la maison}}
@@ -520,6 +570,17 @@ $eqLogics = eqLogic::byType($plugin->getId());
                             </div>
                         </div>
                         <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Ou : chauffage en marche si}}
+                                <sup><i class="fas fa-question-circle tooltips" title="{{Si tes compteurs ne sont pas historisés : « commande ; condition » vraie quand le chauffage tourne, ex. #[Chauffage et Ventilation][Arrêt PAC][state]# ; =0. Mets alors la puissance de chauffe (W) dans « Corriger à la main ».}}"></i></sup>
+                            </label>
+                            <div class="col-sm-6">
+                                <div class="input-group">
+                                    <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_th_on" placeholder="#[…][Arrêt PAC][state]# ; =0" />
+                                    <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_th_on" data-type="info" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-group">
                             <label class="col-sm-3 control-label">{{Consigne à ton retour}}
                                 <sup><i class="fas fa-question-circle tooltips" title="{{Un nombre (20) ou une commande info de consigne.}}"></i></sup>
                             </label>
@@ -544,6 +605,7 @@ $eqLogics = eqLogic::byType($plugin->getId());
                                 <span id="span_enHouse" class="help-block" style="display:inline;margin-left:8px"></span>
                                 <div class="help-block">{{Appris chaque nuit sur 14 jours (heures sans chauffage : perte ; heures de chauffe : kWh/°C). Donne aux règles temp_retour, minutes_prechauffage et heure_prechauffage (ex. SI heure >= heure_prechauffage ET heure_prechauffage > 0 ALORS consigne = 20).}}</div>
                             </div>
+                        </div>
                         </div>
                         <legend><i class="fas fa-list-ol"></i> {{Règles}}</legend>
                         <input type="hidden" class="eqLogicAttr" data-l1key="configuration" data-l2key="en_rules" />
@@ -591,6 +653,7 @@ $eqLogics = eqLogic::byType($plugin->getId());
                             <div id="div_enHabits"></div>
                             <a id="bt_enHabitsNow" class="btn btn-default btn-sm"><i class="fas fa-search"></i> {{Chercher maintenant}}</a>
                         </div>
+                        <div class="typeOnly" data-types="energie">
                         <legend><i class="fas fa-car"></i> {{Voiture (OCPP) : mesures}}</legend>
                         <div class="form-group">
                             <label class="col-sm-3 control-label">{{Statut connecteur}}
@@ -640,30 +703,6 @@ $eqLogics = eqLogic::byType($plugin->getId());
                             <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{hiver (mois)}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_winter_months" placeholder="11,12,1,2" /></div></div>
                             <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{soleil suffisant}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_mach_cover" placeholder="80" /><span class="input-group-addon">%</span></div></div>
                         </div>
-                        <div class="form-group">
-                            <label class="col-sm-3 control-label">{{Jour de travail si}}
-                                <sup><i class="fas fa-question-circle tooltips" title="{{« commande ; condition », ex. #[Réveil][Origine]# ; =semaine. Sinon lundi-vendredi.}}"></i></sup>
-                            </label>
-                            <div class="col-sm-6">
-                                <div class="input-group">
-                                    <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_workday" placeholder="" />
-                                    <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_workday" data-type="info" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="form-group">
-                            <label class="col-sm-3 control-label">{{Zone OwnTracks}}
-                            </label>
-                            <div class="col-sm-6">
-                                <div class="input-group">
-                                    <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_zone" placeholder="#[Famille][GEO][Zone]#" />
-                                    <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_zone" data-type="info" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="form-group">
-                            <label class="col-sm-3 control-label">{{Zones de travail}}</label>
-                            <div class="col-sm-4"><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_work_zones" placeholder="Airbus,Agence" /></div>
                         </div>
                         <div class="col-sm-offset-3 col-sm-8 help-block">{{Chaque action passe le verrou de sûreté (alarme, caméras, portes… jamais). Décisions dans le log ollamaAgent_journal et la commande Dernière décision. Pour le point de la journée, demande-le à l'agent (« comment va se passer la journée ? »).}}</div>
                         </div>

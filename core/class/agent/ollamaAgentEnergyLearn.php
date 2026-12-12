@@ -85,8 +85,6 @@ trait ollamaAgentEnergyLearn {
         $text = $this->enRead('en_th_ext');
         $m = $this->thermalModel();
         $v = [
-            'temp_maison' => [$tin === null ? 0 : (float)$tin, 'température de la maison', '°C'],
-            'temp_ext' => [$text === null ? 0 : (float)$text, 'température extérieure', '°C'],
             'kwh_par_degre' => [$m['kwh_degre'] ?? 0, 'kWh de chauffage pour gagner 1 °C (appris ou saisi)', 'kWh'],
             'perte_heure' => [0, '°C perdus par heure sans chauffage, maintenant', '°C'],
             'temp_retour' => [0, 'température prévue à ton retour sans chauffage', '°C'],
@@ -141,17 +139,32 @@ trait ollamaAgentEnergyLearn {
         $tin = $this->enCmd('en_th_temp');
         $text = $this->enCmd('en_th_ext');
         $pw = $this->cmdList('en_th_power');
-        if (!is_object($tin) || !is_object($text) || empty($pw)) {
-            return 'Maison : règle la température intérieure, extérieure et la puissance de chauffage pour apprendre.';
+        $onSpec = trim((string)$this->getConfiguration('en_th_on', ''));
+        if (!is_object($tin) || !is_object($text) || (empty($pw) && $onSpec === '')) {
+            return 'Maison : règle la température intérieure, extérieure et la puissance du chauffage (ou « Chauffage en marche si ») pour apprendre.';
         }
         $from = time() - 14 * 86400;
         $to = time();
-        // puissance totale = somme des compteurs, heure par heure
+        // puissance totale = somme des compteurs historisés, heure par heure
         $sum = [];
         foreach ($pw as $c) {
             foreach (ollamaAgentLearn::hourlyMean(self::historySeries($c), $from, $to) as $t => $w) {
                 $sum[$t] = ($sum[$t] ?? 0) + abs($w);
             }
+        }
+        // sinon : marche / arrêt × puissance de chauffe saisie
+        $how = 'compteurs';
+        if (empty($sum) && $onSpec !== '') {
+            $p = array_map('trim', explode(';', $onSpec, 2));
+            $sc = self::cmdFromConfig($p[0]);
+            $pm = (float)$this->enNum('en_th_pmax', 2000);
+            $bin = array_map(function ($x) use ($p) {
+                return [$x[0], self::conditionMet($p[1] ?? '=1', $x[1]) ? 1 : 0];
+            }, self::historySeries($sc));
+            foreach (ollamaAgentLearn::hourlyOnFraction($bin, $from, $to) as $t => $f) {
+                $sum[$t] = $f * $pm;
+            }
+            $how = 'marche/arrêt × ' . round($pm) . ' W';
         }
         $power = [];
         foreach ($sum as $t => $w) {
@@ -168,7 +181,10 @@ trait ollamaAgentEnergyLearn {
         $fit['date'] = date('Y-m-d H:i');
         config::save('en_th_model_' . $this->getId(), json_encode($fit), 'ollamaAgent');
         $m = $this->thermalModel();
-        return 'Maison (' . $fit['n_froid'] . ' h sans chauffage, ' . $fit['n_chauffe'] . ' h de chauffe) : '
+        if (empty($sum)) {
+            return 'Maison : pas d\'historique de chauffage (historise tes compteurs, ou règle « Chauffage en marche si »).';
+        }
+        return 'Maison (' . $how . ', ' . $fit['n_froid'] . ' h sans chauffage, ' . $fit['n_chauffe'] . ' h de chauffe) : '
             . ($m['k'] !== null ? 'perd ' . round($m['k'] * 10, 2) . ' °C/h quand il fait 10 °C de moins dehors' : 'perte pas encore connue (il faut des heures sans chauffage)')
             . ', ' . ($m['kwh_degre'] !== null ? $m['kwh_degre'] . ' kWh pour gagner 1 °C' : 'kWh/°C pas encore connu')
             . ($m['pmax'] ? ', chauffage jusqu\'à ' . round($m['pmax']) . ' W' : '') . ' (' . $m['source'] . ').';

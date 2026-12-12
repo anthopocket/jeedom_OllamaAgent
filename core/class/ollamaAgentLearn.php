@@ -51,6 +51,39 @@ class ollamaAgentLearn {
         return $out;
     }
 
+    /** Part du temps « en marche » dans chaque heure (série 0/1 par changements) : [ts_heure => 0..1] */
+    public static function hourlyOnFraction($series, $from, $to) {
+        $out = [];
+        $n = count($series);
+        $i = 0;
+        $state = null;
+        for ($h = $from - ($from % 3600); $h <= $to; $h += 3600) {
+            $on = 0;
+            $t = $h;
+            while ($i < $n && $series[$i][0] <= $h) {
+                $state = (float)$series[$i][1] != 0;
+                $i++;
+            }
+            $j = $i;
+            $cur = $state;
+            while ($j < $n && $series[$j][0] < $h + 3600) {
+                if ($cur) {
+                    $on += $series[$j][0] - $t;
+                }
+                $t = $series[$j][0];
+                $cur = (float)$series[$j][1] != 0;
+                $j++;
+            }
+            if ($cur) {
+                $on += $h + 3600 - $t;
+            }
+            if ($state !== null || $j > $i) {
+                $out[$h] = $on / 3600;
+            }
+        }
+        return $out;
+    }
+
     public static function median($a) {
         if (empty($a)) {
             return null;
