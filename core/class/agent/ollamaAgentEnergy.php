@@ -291,9 +291,17 @@ trait ollamaAgentEnergy {
      * la brique voiture, les règles (de haut en bas), la brique machines.
      */
     public function energyTick() {
-        if (!in_array($this->agentType(), ['energie', 'majordome'], true)) {
+        if (!in_array($this->agentType(), ['energie', 'majordome'], true) || !$this->tickLock()) {
             return;
         }
+        try {
+            $this->energyTickRun();
+        } finally {
+            $this->tickUnlock();
+        }
+    }
+
+    private function energyTickRun() {
         $this->_enVars = null;
         try {
             $vars = $this->ruleVars();

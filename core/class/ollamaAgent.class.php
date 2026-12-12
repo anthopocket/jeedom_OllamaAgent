@@ -24,6 +24,7 @@ require_once dirname(__FILE__) . '/agent/ollamaAgentEnergyRules.php';
 require_once dirname(__FILE__) . '/ollamaAgentLearn.php';
 require_once dirname(__FILE__) . '/agent/ollamaAgentEnergyLearn.php';
 require_once dirname(__FILE__) . '/agent/ollamaAgentSetup.php';
+require_once dirname(__FILE__) . '/agent/ollamaAgentRealtime.php';
 
 class ollamaAgent extends eqLogic {
 
@@ -46,6 +47,7 @@ class ollamaAgent extends eqLogic {
     use ollamaAgentEnergyRules;
     use ollamaAgentEnergyLearn;
     use ollamaAgentSetup;
+    use ollamaAgentRealtime;
 
     /* ---------- Constantes ---------- */
 
@@ -252,6 +254,52 @@ class ollamaAgent extends eqLogic {
 
     public function exposedActionIds() {
         return $this->exposedIds('exposed_action_list', 'exposed_action_cmds');
+    }
+
+    /* Démon temps réel : écoute les changements de Jeedom pour les règles (voir ollamaAgentRealtime) */
+    public static function deamonPidFile() {
+        return self::tmpDir() . '/deamon.pid';
+    }
+
+    public static function deamon_info() {
+        $state = 'nok';
+        $pid = (int)@file_get_contents(self::deamonPidFile());
+        if ($pid > 0 && (function_exists('posix_getsid') ? posix_getsid($pid) !== false : file_exists('/proc/' . $pid))) {
+            $state = 'ok';
+        }
+        return ['log' => 'ollamaAgent', 'state' => $state, 'launchable' => 'ok', 'launchable_message' => '', 'auto' => 1];
+    }
+
+    public static function deamon_start() {
+        self::deamon_stop();
+        $daemon = dirname(__FILE__) . '/../php/daemon.php';
+        $phpBin = defined('PHP_BINARY') && !empty(PHP_BINARY) ? PHP_BINARY : 'php';
+        exec('nohup ' . escapeshellcmd($phpBin) . ' ' . escapeshellarg($daemon) . ' >> ' . escapeshellarg(log::getPathToLog('ollamaAgent')) . ' 2>&1 &');
+        for ($i = 0; $i < 20; $i++) {
+            if (self::deamon_info()['state'] == 'ok') {
+                return true;
+            }
+            usleep(250000);
+        }
+        log::add('ollamaAgent', 'error', '[Démon] Impossible de démarrer, voir le log ollamaAgent');
+        return false;
+    }
+
+    public static function deamon_stop() {
+        $pid = (int)@file_get_contents(self::deamonPidFile());
+        if ($pid > 0 && function_exists('posix_kill')) {
+            posix_kill($pid, 15);
+            for ($i = 0; $i < 20 && self::deamon_info()['state'] == 'ok'; $i++) {
+                usleep(250000);
+            }
+            if (self::deamon_info()['state'] == 'ok') {
+                posix_kill($pid, 9);
+            }
+        }
+        if (class_exists('system') && method_exists('system', 'kill')) {
+            system::kill('ollamaAgent/core/php/daemon.php');
+        }
+        @unlink(self::deamonPidFile());
     }
 
     /* Dépendances : Claude Code (seulement si un agent utilise Claude) */

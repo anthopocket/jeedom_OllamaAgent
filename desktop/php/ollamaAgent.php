@@ -715,6 +715,12 @@ $eqLogics = eqLogic::byType($plugin->getId());
                             </label>
                             <div class="col-sm-2"><div class="input-group"><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_rule_gap" placeholder="10" /><span class="input-group-addon">min</span></div></div>
                         </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Temps réel}}
+                                <sup><i class="fas fa-question-circle tooltips" title="{{Le démon réévalue les règles dès qu'une info importante change (batterie, réseau, présence, alarme, borne, commandes des conditions), au plus toutes les X secondes. Le passage des 5 minutes reste en secours.}}"></i></sup>
+                            </label>
+                            <div class="col-sm-3"><div class="input-group"><span class="input-group-addon">{{au plus toutes les}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_rt_delay" placeholder="20" /><span class="input-group-addon">s</span></div></div>
+                        </div>
                         <legend><i class="fas fa-user-clock"></i> {{Habitudes apprises}}</legend>
                         <div class="form-group">
                             <label class="col-sm-3 control-label">{{Commandes à observer}}

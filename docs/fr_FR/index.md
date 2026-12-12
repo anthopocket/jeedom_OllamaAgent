@@ -131,6 +131,10 @@ Apprentissage sans compteur historisé : « Chauffage en marche si » `#[…][Ar
 
 Le **Majordome** a aussi des règles et des habitudes apprises (mêmes écrans) : variables de la maison (`present`, `depuis_depart`, `depuis_retour`, `retour_proche`, `jour_travail`, `heure`, `alarme`, `temp_maison`…), action `eteindre_lumieres` (toutes les lumières allumées, sauf « Lumières à ne pas éteindre »). Exemples posés (désactivés) : en partant → éteindre les lumières ; alarme armée → éteindre les lumières ; au retour le soir → lumière de l'entrée. L'alarme est seulement **lue** (« Alarme armée si »), jamais pilotée.
 
+### Temps réel
+
+Le **démon** du plugin (page du plugin, partie Démon, gestion automatique) écoute les changements de Jeedom : dès qu'une info importante d'un agent Énergie ou Majordome change (les commandes de ses réglages et celles citées dans les conditions de ses règles actives), ses règles sont réévaluées, au plus toutes les 20 s (« Temps réel » dans les réglages avancés). Le passage des 5 minutes reste en secours si le démon est arrêté. Les « depuis N min » et les « pause » s'appliquent toujours.
+
 ### 4. L'IA t'aide, sans décider
 
 « **Écrire avec l'IA** » (ou un message à l'agent) : ta phrase devient une règle, que tu vérifies, testes et gardes (ou oui / non par message). Elle connaît le principe du confort.

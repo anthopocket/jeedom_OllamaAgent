@@ -32,6 +32,7 @@ class history {
 }
 class jeeObject { public static function all() { return []; } public static function getGlobalSummary() { return []; } }
 class ajax {}
+class event { public static function changes($d, $l = null) { usleep(200000); return ['datetime' => microtime(true), 'result' => []]; } }
 function __($t, $f = '') { return $t; }
 
 class eqLogic {

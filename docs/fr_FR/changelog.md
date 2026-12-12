@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.17.0 (2026-12-12)
+- **Démon temps réel** : il écoute les changements de Jeedom et réévalue les règles des agents Énergie et Majordome dès qu'une info importante bouge (batterie, réseau, présence, alarme, borne, température, état de la PAC, commandes des conditions, machines hOn), au plus toutes les 20 s (réglable : « Temps réel » dans les réglages avancés). Le passage des 5 minutes reste en secours ; un seul passage à la fois par agent. Démarré et surveillé par Jeedom (page du plugin, gestion automatique).
+
 ## 2.16.1 (2026-12-12)
 - Boutons **Importer / Exporter** le réglage d'un agent (champs + règles en JSON) : pour une sauvegarde, ou coller un réglage tout prêt.
 - « #commande# = On » : un mot seul est lu comme un choix, sans avertissement.

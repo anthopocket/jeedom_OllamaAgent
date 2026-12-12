@@ -99,5 +99,25 @@ $v = $n->ruleTemplates('voiture');
 check('règles voiture remplies avec la borne et le MultiPlus-II', strpos($v[0]['alors'], 'Courant borne') !== false && strpos($v[0]['alors'], 'Charger only') !== false && strpos($v[0]['alors'], 'Démarrer') !== false, $v[0]['alors']);
 check('règles types valides', empty($n->checkRule(array_merge($v[1], ['on' => 1]))['errors']), json_encode($n->checkRule($v[1])));
 
+echo "Temps réel (démon)\n";
+$w = $e->realtimeWatch();
+check('écoute présence, température et état PAC', in_array($pres->getId(), $w) && in_array($tc->getId(), $w) && in_array($st->getId(), $w), json_encode($w));
+check('n\'écoute pas les commandes action', !in_array($soff->getId(), $w));
+$map = ollamaAgent::realtimeMap();
+check('carte : la présence réveille l\'Énergie et le Majordome', in_array($e->getId(), $map[$pres->getId()] ?? []) && in_array($m->getId(), $map[$pres->getId()] ?? []), json_encode($map[$pres->getId()] ?? []));
+$stt = ['dirty' => [], 'last' => []];
+$ev = [['name' => 'cmd::update', 'option' => ['cmd_id' => $pres->getId(), 'value' => 0]], ['name' => 'eqLogic::update', 'option' => []]];
+$due = ollamaAgent::realtimeDispatch($ev, $map, $stt, 1000, [$e->getId() => 20]);
+check('changement de présence → les deux agents réévalués tout de suite', in_array($e->getId(), $due) && in_array($m->getId(), $due));
+$due = ollamaAgent::realtimeDispatch([["name" => "cmd::update", "option" => ["cmd_id" => $tc->getId()]]], $map, $stt, 1005, [$e->getId() => 20]);
+check('nouveau changement 5 s après : attend (pas de rafale)', !in_array($e->getId(), $due));
+$due = ollamaAgent::realtimeDispatch([], $map, $stt, 1021, [$e->getId() => 20]);
+check('… puis réévalué dès que les 20 s sont passées', in_array($e->getId(), $due));
+$due = ollamaAgent::realtimeDispatch([['name' => 'cmd::update', 'option' => ['cmd_id' => 999999]]], $map, $stt, 2000);
+check('commande non écoutée : rien', empty($due));
+check('un seul passage à la fois (démon + cron)', $e->tickLock() && !$e->tickLock());
+$e->tickUnlock();
+check('verrou relâché', $e->tickLock()); $e->tickUnlock();
+
 echo "\n$ok réussi(s), $ko échec(s)\n";
 exit($ko ? 1 : 0);
