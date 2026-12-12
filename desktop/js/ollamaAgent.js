@@ -778,6 +778,72 @@ function oaAddTemplates(kind) {
     });
 }
 
+/** Champ texte multi-ligne (jeeDialog si possible) */
+function oaAskText(title, value, done) {
+    if (typeof jeeDialog !== 'undefined' && jeeDialog.prompt) {
+        jeeDialog.prompt({title: title, inputType: 'textarea', value: value || '', callback: function(r) {
+            if (r !== null) {
+                done(r);
+            }
+        }});
+        return;
+    }
+    var r = window.prompt(title, value || '');
+    if (r !== null) {
+        done(r);
+    }
+}
+
+/** Importer un réglage (JSON : {configuration: {...}, rules: [...]}) : remplit la page, tu vérifies et sauvegardes */
+function oaImport() {
+    oaAskText('{{Colle le réglage (JSON)}}', '', function(txt) {
+        var obj;
+        try {
+            obj = JSON.parse(txt);
+        } catch (e) {
+            oaAlert('{{Réglage illisible : }}' + e.message, 'danger');
+            return;
+        }
+        var n = 0;
+        Object.keys(obj.configuration || {}).forEach(function(key) {
+            var el = oaQ('.eqLogicAttr[data-l1key="configuration"][data-l2key="' + key + '"]');
+            if (!el) {
+                return;
+            }
+            if (el.type === 'checkbox') {
+                el.checked = obj.configuration[key] == 1;
+                el.triggerEvent('change');
+            } else {
+                oaVal(el, obj.configuration[key]);
+            }
+            n++;
+        });
+        if (Array.isArray(obj.rules)) {
+            oaRules = obj.rules;
+            oaRulesSave();
+            oaRulesRender();
+        }
+        oaHasFromValues();
+        oaAlert(n + '{{ réglage(s) et }}' + (obj.rules ? obj.rules.length : 0) + '{{ règle(s) importés : vérifie, teste, puis sauvegarde.}}', 'success');
+    });
+}
+
+/** Exporter le réglage de l'agent (pour une sauvegarde ou pour le partager) */
+function oaExport() {
+    var conf = {};
+    oaQA('.eqLogicAttr[data-l1key="configuration"]').forEach(function(el) {
+        var k = el.getAttribute('data-l2key') || '';
+        if (k.indexOf('en_') !== 0 || k === 'en_rules') {
+            return;
+        }
+        var v = el.type === 'checkbox' ? (el.checked ? 1 : 0) : oaVal(el);
+        if (v !== '' && v !== null && v !== undefined) {
+            conf[k] = v;
+        }
+    });
+    oaAskText('{{Réglage de l\'agent (copie-le)}}', JSON.stringify({configuration: conf, rules: oaRules}, null, 1), function() {});
+}
+
 /* ---------- Chargement d'un agent (appelé par Jeedom) ---------- */
 
 function printEqLogic(_eqLogic) {
@@ -965,6 +1031,12 @@ if (!window.__ollamaAgentEvents) {
                 break;
             case 'bt_enVars':
                 oaShowVars();
+                break;
+            case 'bt_enImport':
+                oaImport();
+                break;
+            case 'bt_enExport':
+                oaExport();
                 break;
             case 'bt_enDetect':
             case 'bt_enDetect2':

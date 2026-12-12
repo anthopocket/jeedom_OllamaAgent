@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.16.1 (2026-12-12)
+- Boutons **Importer / Exporter** le réglage d'un agent (champs + règles en JSON) : pour une sauvegarde, ou coller un réglage tout prêt.
+- « #commande# = On » : un mot seul est lu comme un choix, sans avertissement.
+
 ## 2.16.0 (2026-12-12)
 - **Réglage en 4 étapes** (agents Énergie et Majordome) : 1. l'essentiel (6 champs), 2. ce que j'ai (chauffage, voiture, machines, alarme, lumières : n'affiche que ce qui sert), 3. les règles, 4. activer ; le reste dans « Réglages avancés ».
 - **Trouver mes commandes** : remplit les champs vides (Solcast, Victron, OwnTracks, borne OCPP, température, alarme…), à vérifier avant de sauvegarder.

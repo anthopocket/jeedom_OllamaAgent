@@ -541,7 +541,8 @@ class ollamaAgentRules {
                             $errors[] = $label . ' : ' . $p;
                         }
                     }
-                    if (in_array($a[0], ['set', 'min', 'max'], true)) {
+                    if (in_array($a[0], ['set', 'min', 'max'], true) && $a[2][0] !== 'v') {
+                        // un mot seul (« = On ») est un choix, pas une variable
                         self::refs($a[2], $cmds, $vars);
                     }
                     if ($a[0] === 'message') {

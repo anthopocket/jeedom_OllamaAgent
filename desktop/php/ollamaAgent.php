@@ -384,7 +384,7 @@ $eqLogics = eqLogic::byType($plugin->getId());
                         </div>
                         <div class="typeOnly" data-types="energie,majordome">
                         <div class="typeOnly" data-types="energie">
-                        <legend><i class="fas fa-chart-line"></i> {{1. L'essentiel}} <a id="bt_enDetect" class="btn btn-primary btn-xs pull-right"><i class="fas fa-magic"></i> {{Trouver mes commandes}}</a></legend>
+                        <legend><i class="fas fa-chart-line"></i> {{1. L'essentiel}} <span class="pull-right"><a id="bt_enImport" class="btn btn-default btn-xs"><i class="fas fa-file-import"></i> {{Importer}}</a> <a id="bt_enExport" class="btn btn-default btn-xs"><i class="fas fa-file-export"></i> {{Exporter}}</a> <a id="bt_enDetect" class="btn btn-primary btn-xs"><i class="fas fa-magic"></i> {{Trouver mes commandes}}</a></span></legend>
                         <div class="col-sm-offset-3 col-sm-8 help-block">{{« Trouver mes commandes » remplit les champs vides avec ce qu'il trouve (Victron, Solcast, OwnTracks, borne, alarme…). Vérifie, puis sauvegarde.}}</div>
                         <div class="form-group">
                             <label class="col-sm-3 control-label">{{Prévision Solcast}}</label>
@@ -442,7 +442,7 @@ $eqLogics = eqLogic::byType($plugin->getId());
                         </div>
                         </div>
                         <div class="typeOnly" data-types="majordome">
-                        <legend><i class="fas fa-home"></i> {{1. L'essentiel}} <a id="bt_enDetect2" class="btn btn-primary btn-xs pull-right"><i class="fas fa-magic"></i> {{Trouver mes commandes}}</a></legend>
+                        <legend><i class="fas fa-home"></i> {{1. L'essentiel}} <span class="pull-right"><a id="bt_enImport" class="btn btn-default btn-xs"><i class="fas fa-file-import"></i> {{Importer}}</a> <a id="bt_enExport" class="btn btn-default btn-xs"><i class="fas fa-file-export"></i> {{Exporter}}</a> <a id="bt_enDetect2" class="btn btn-primary btn-xs"><i class="fas fa-magic"></i> {{Trouver mes commandes}}</a></span></legend>
                         </div>
                         <div class="form-group">
                             <label class="col-sm-3 control-label">{{Présence}}
