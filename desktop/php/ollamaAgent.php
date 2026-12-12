@@ -45,11 +45,11 @@ $eqLogics = eqLogic::byType($plugin->getId());
         <ul class="nav nav-tabs" role="tablist">
             <li role="presentation"><a href="#" class="eqLogicAction" data-action="returnToThumbnailDisplay"><i class="fas fa-arrow-circle-left"></i></a></li>
             <li role="presentation" class="active"><a href="#eqlogictab" role="tab" data-toggle="tab"><i class="fas fa-tachometer-alt"></i> {{Agent IA}}</a></li>
-            <li role="presentation" class="typeOnly" data-types="general,majordome,repas,energie,agenda,surveillance"><a href="#memorytab" role="tab" data-toggle="tab"><i class="fas fa-memory"></i> {{Mémoire}}</a></li>
-            <li role="presentation"><a href="#sendtab" role="tab" data-toggle="tab"><i class="fas fa-paper-plane"></i> {{Sorties, envoi & programmation}}</a></li>
-            <li role="presentation" class="typeOnly" data-types="general,majordome,repas,energie,agenda"><a href="#pluginstab" role="tab" data-toggle="tab"><i class="fas fa-puzzle-piece"></i> {{Plugins & outils}}</a></li>
+            <li role="presentation" class="typeOnly" data-types="general,majordome,repas,agenda"><a href="#memorytab" role="tab" data-toggle="tab"><i class="fas fa-memory"></i> {{Mémoire}}</a></li>
+            <li role="presentation" class="typeOnly" data-types="general,majordome,repas,energie,agenda,surveillance"><a href="#sendtab" role="tab" data-toggle="tab"><i class="fas fa-paper-plane"></i> {{Messagerie & programmation}}</a></li>
+            <li role="presentation" class="typeOnly" data-types="general,majordome,agenda"><a href="#pluginstab" role="tab" data-toggle="tab"><i class="fas fa-puzzle-piece"></i> {{Plugins & outils}}</a></li>
             <li role="presentation" class="typeOnly" data-types="general,majordome,surveillance"><a href="#healthtab" role="tab" data-toggle="tab"><i class="fas fa-heartbeat"></i> {{Surveillance}}</a></li>
-            <li role="presentation"><a href="#exposedtab" role="tab" data-toggle="tab"><i class="fas fa-check-square"></i> {{Infos & Actions exposées}}</a></li>
+            <li role="presentation" class="typeOnly" data-types="general,majordome"><a href="#exposedtab" role="tab" data-toggle="tab"><i class="fas fa-check-square"></i> {{Infos & Actions exposées}}</a></li>
             <li role="presentation"><a href="#commandtab" role="tab" data-toggle="tab"><i class="fas fa-list"></i> {{Commandes de l'agent}}</a></li>
         </ul>
         <div class="tab-content">
@@ -111,277 +111,13 @@ $eqLogics = eqLogic::byType($plugin->getId());
                             </div>
                             <div class="col-sm-5 help-block">{{Jeton, dépendances et mots sensibles : configuration du plugin.}}</div>
                         </div>
-                        <div class="typeOnly" data-types="vision">
-                            <legend><i class="fas fa-eye"></i> {{Image à analyser}}</legend>
-                            <div class="form-group">
-                                <label class="col-sm-3 control-label">{{Source de l'image}}
-                                    <sup><i class="fas fa-question-circle tooltips" title="{{URL d'une capture (ex. Frigate http://IP:5000/api/entree/latest.jpg), chemin de fichier, ou commande info dont la valeur est une URL ou un chemin. Utilisée par la commande Analyser et par Demande sans titre.}}"></i></sup>
-                                </label>
-                                <div class="col-sm-6">
-                                    <div class="input-group">
-                                        <input type="text" class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="image_source" placeholder="http://192.168.1.70:5000/api/entree/latest.jpg" />
-                                        <span class="input-group-btn"><a class="btn btn-default" id="bt_selectImageCmd" title="{{Choisir une commande info}}"><i class="fas fa-list-alt"></i></a></span>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="form-group">
-                                <label class="col-sm-3 control-label">{{Largeur maximale (px)}}</label>
-                                <div class="col-sm-2">
-                                    <input type="number" class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="image_max_width" placeholder="640" />
-                                </div>
-                                <div class="col-sm-6 help-block">{{L'image est réduite avant l'analyse : plus petite = plus rapide. 0 = taille d'origine.}}</div>
-                            </div>
-                            <legend><i class="fas fa-user-secret"></i> {{Surveillance intrusion (Frigate + alarme)}}</legend>
-                            <div class="form-group">
-                                <label class="col-sm-3 control-label">{{Activer}}</label>
-                                <div class="col-sm-8">
-                                    <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="intr_enable" /> {{Quand l'alarme est armée, chaque détection Frigate est analysée sur l'image encadrée par Frigate}}</label>
-                                </div>
-                            </div>
-                            <div class="form-group">
-                                <label class="col-sm-3 control-label">{{Alarme armée si}}
-                                    <sup><i class="fas fa-question-circle tooltips" title="{{Commandes info qui valent 1 quand l'alarme est armée (ex. P1 Armé, P2 Armé, P1 Armé partiel, P2 Armé partiel). Une seule à 1 suffit. Lecture seulement : Majord'IA n'agit jamais sur l'alarme.}}"></i></sup>
-                                </label>
-                                <div class="col-sm-6">
-                                    <div class="input-group">
-                                        <textarea class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="intr_armed" rows="2" placeholder="#[Sécurité][Centrale Risco][P1 Armé]#"></textarea>
-                                        <span class="input-group-btn"><a class="btn btn-default" id="bt_intrArmed" title="{{Ajouter une commande}}"><i class="fas fa-plus"></i></a></span>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="form-group">
-                                <label class="col-sm-3 control-label">{{Caméras surveillées}}
-                                    <sup><i class="fas fa-question-circle tooltips" title="{{Toutes les caméras Frigate de Jeedom. Une nouvelle caméra est surveillée d'office ; décoche celles à ignorer.}}"></i></sup>
-                                </label>
-                                <div class="col-sm-8">
-                                    <input type="hidden" class="eqLogicAttr" data-l1key="configuration" data-l2key="intr_cams_off" />
-                                    <?php
-                                    $oaCams = ollamaAgent::frigateCameras();
-                                    if (empty($oaCams)) {
-                                        echo '<span class="help-block">{{Aucune caméra Frigate trouvée.}}</span>';
-                                    }
-                                    foreach ($oaCams as $oaId => $oaCam) {
-                                        echo '<label class="checkbox-inline"><input type="checkbox" class="intrCam" data-id="' . $oaId . '" checked /> ' . htmlspecialchars($oaCam['eq']->getName()) . ' <small>(' . htmlspecialchars($oaCam['name']) . ')</small></label>';
-                                    }
-                                    ?>
-                                </div>
-                            </div>
-                            <div class="form-group">
-                                <label class="col-sm-3 control-label">{{Objets à analyser}}</label>
-                                <div class="col-sm-3">
-                                    <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="intr_objects" placeholder="person,car" />
-                                </div>
-                                <div class="col-sm-5 help-block">{{Noms Frigate séparés par des virgules (person, car, bicycle, motorcycle…). Les autres sont ignorés.}}</div>
-                            </div>
-                            <div class="form-group">
-                                <label class="col-sm-3 control-label">{{En cas d'intrusion : lumières}}</label>
-                                <div class="col-sm-6">
-                                    <div class="input-group">
-                                        <textarea class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="intr_lights" rows="2" placeholder="#[Extérieur][Projecteur][On]#"></textarea>
-                                        <span class="input-group-btn"><a class="btn btn-default" id="bt_intrLights" title="{{Ajouter une commande}}"><i class="fas fa-plus"></i></a></span>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="form-group">
-                                <label class="col-sm-3 control-label">{{Annonce Alexa}}</label>
-                                <div class="col-sm-3">
-                                    <div class="input-group">
-                                        <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="intr_alexa_cmd" placeholder="{{Commande « parler »}}" />
-                                        <span class="input-group-btn"><a class="btn btn-default" id="bt_intrAlexa"><i class="fas fa-list-alt"></i></a></span>
-                                    </div>
-                                </div>
-                                <div class="col-sm-4">
-                                    <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="intr_alexa_text" placeholder="{{Attention, vous êtes filmé. Le propriétaire est prévenu.}}" />
-                                </div>
-                            </div>
-                            <div class="form-group">
-                                <label class="col-sm-3 control-label">{{Messages texte}}
-                                    <sup><i class="fas fa-question-circle tooltips" title="{{Les photos partent par la commande d'envoi de l'agent (onglet Sorties, envoi & programmation, ex. WhatsApp « Envoyer un média »). Mets ici la commande pour les messages sans photo, si elle est différente.}}"></i></sup>
-                                </label>
-                                <div class="col-sm-4">
-                                    <div class="input-group">
-                                        <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="intr_text_cmd" placeholder="{{Vide = commande d'envoi de l'agent}}" />
-                                        <span class="input-group-btn"><a class="btn btn-default" id="bt_intrText"><i class="fas fa-list-alt"></i></a></span>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="form-group">
-                                <label class="col-sm-3 control-label">{{Suivi}}</label>
-                                <div class="col-sm-8">
-                                    <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="intr_follow" checked /> {{Après une intrusion : photo analysée toutes les 15 s des caméras qui voient quelqu'un, jusqu'au désarmement (10 min au plus)}}</label>
-                                </div>
-                            </div>
-                            <div class="alert alert-info col-sm-offset-3 col-sm-8">{{Fausse alerte : rien n'est envoyé, c'est noté dans le log ollamaAgent_journal. Intrusion ou doute : la photo encadrée et le verdict partent par la commande d'envoi. Intrusion : lumières, annonce, suivi. L'alarme elle-même n'est jamais touchée.}}</div>
-                            <div class="clearfix"></div>
-                            <div class="alert alert-info col-sm-offset-3 col-sm-8">{{La réponse doit commencer par INTRUSION, RAS ou DOUTE (voir le prompt). Le plugin remplit les commandes Verdict, Intrusion, Fausse alarme et Description. Mémoire coupée, agent prioritaire et modèle toujours chargé d'office.}}</div>
-                        </div>
-                        <?php foreach (ollamaAgent::TYPE_PRESETS as $ptype => $plist) { ?>
-                        <div class="typeOnly" data-types="<?php echo $ptype; ?>">
-                            <legend><i class="fas fa-hand-pointer"></i> {{Boutons prêts à l'emploi}}</legend>
-                            <div class="col-sm-offset-3 col-sm-8 help-block">{{Chaque bouton est une commande action de l'agent qui pose cette question ; la réponse arrive dans « Réponse ». Vide = question par défaut.}}</div>
-                            <?php foreach ($plist as $plid => $pdef) { ?>
-                            <div class="form-group">
-                                <label class="col-sm-3 control-label"><?php echo htmlspecialchars($pdef[0]); ?></label>
-                                <div class="col-sm-6">
-                                    <input type="text" class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="<?php echo $plid; ?>" placeholder="<?php echo htmlspecialchars($pdef[1]); ?>" />
-                                </div>
-                            </div>
-                            <?php } ?>
-                        </div>
-                        <?php } ?>
-                        <legend><i class="fas fa-sliders-h"></i> {{Paramètres Ollama (style Home Assistant)}}</legend>
                         <div class="form-group">
                             <label class="col-sm-3 control-label">{{Modèle Ollama}}</label>
                             <div class="col-sm-4">
                                 <input type="text" class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="model" placeholder="qwen2.5vl:7b, qwen3:14b..." />
                             </div>
                         </div>
-                        <div class="form-group">
-                            <label class="col-sm-3 control-label">{{Instructions Système (Rôle)}}</label>
-                            <div class="col-sm-6">
-                                <textarea class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="system_prompt" rows="4" placeholder="Rôle de l'agent ou laissez vide si piloté par un autre plugin."></textarea>
-                            </div>
-                        </div>
-                        <div class="form-group">
-                            <label class="col-sm-3 control-label">{{Contrôle des équipements (Tools)}}</label>
-                            <div class="col-sm-6">
-                                <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="device_control" /> {{Autoriser l'agent à exécuter les commandes actions cochées (équivalent Device control)}}</label>
-                            </div>
-                        </div>
-                        <div class="form-group">
-                            <label class="col-sm-3 control-label">{{Sortie JSON structurée}}</label>
-                            <div class="col-sm-6">
-                                <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="json_format" /> {{Forcer une réponse JSON structurée (format: json)}}</label>
-                            </div>
-                        </div>
-                        <div class="form-group">
-                            <label class="col-sm-3 control-label">{{Désactiver le raisonnement (think: false)}}</label>
-                            <div class="col-sm-6">
-                                <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="disable_think" /> {{Réponse plus rapide sur les modèles type Qwen3 sur CPU}}</label>
-                            </div>
-                        </div>
-                        <div class="form-group">
-                            <label class="col-sm-3 control-label">{{Taille contexte (num_ctx)}}</label>
-                            <div class="col-sm-2">
-                                <input type="number" class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="num_ctx" placeholder="0 = défaut" />
-                            </div>
-                            <label class="col-sm-2 control-label">{{Timeout (sec)}}</label>
-                            <div class="col-sm-2">
-                                <input type="number" class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="timeout" placeholder="300" />
-                            </div>
-                        </div>
-                        <div class="form-group">
-                            <label class="col-sm-3 control-label">{{Appels d'outils max}}</label>
-                            <div class="col-sm-2">
-                                <input type="number" class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="max_turns" placeholder="8" />
-                            </div>
-                            <div class="col-sm-5 help-block">{{Nombre maximum d'allers-retours avec Ollama par demande (lecture de plugins, ajout agenda…).}}</div>
-                        </div>
-                        <div class="form-group">
-                            <label class="col-sm-3 control-label">{{Garder le modèle en mémoire}}</label>
-                            <div class="col-sm-4">
-                                <select class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="keep_model">
-                                    <option value="">{{Défaut Ollama (5 min après la dernière demande)}}</option>
-                                    <option value="permanent">{{Toujours chargé (réponse rapide, ex. vision)}}</option>
-                                    <option value="decharger">{{Décharger juste après la réponse}}</option>
-                                </select>
-                            </div>
-                            <div class="col-sm-5 help-block">{{« Toujours chargé » : rechargé automatiquement si un autre agent l'a fait sortir de la carte graphique.}}</div>
-                        </div>
-                        <div class="form-group">
-                            <label class="col-sm-3 control-label">{{Agent prioritaire}}</label>
-                            <div class="col-sm-8">
-                                <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="priority" /> {{Passe devant tout : interrompt les autres agents qui utilisent la carte graphique ; ils reprennent leur demande après (ex. vision)}}</label>
-                            </div>
-                        </div>
-                        <div class="form-group">
-                            <label class="col-sm-3 control-label">{{Calcul sur le processeur}}</label>
-                            <div class="col-sm-8">
-                                <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="cpu_only" /> {{N'utilise pas la carte graphique (plus lent, mais laisse toute la carte à la vision)}}</label>
-                            </div>
-                        </div>
-                        <div class="form-group">
-                            <label class="col-sm-3 control-label">{{Inclure les erreurs des logs}}</label>
-                            <div class="col-sm-6">
-                                <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="include_logs" /> {{Ajoute au contexte les erreurs de tous les logs Jeedom des dernières 24 h}}</label>
-                            </div>
-                        </div>
-                    </fieldset>
-                </form>
-            </div>
-
-            <div role="tabpanel" class="tab-pane" id="sendtab">
-                <form class="form-horizontal">
-                    <fieldset>
-                        <div class="typeOnly" data-types="general,majordome,repas,energie,agenda,surveillance">
-                        <legend><i class="fab fa-whatsapp"></i> {{Messagerie}}</legend>
-                        <div class="form-group">
-                            <label class="col-sm-3 control-label">{{Répond sur la messagerie}}</label>
-                            <div class="col-sm-8">
-                                <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="msg_enable" /> {{Les messages reçus (jeeWhatsapp…) peuvent être envoyés à cet agent (réglages dans la configuration du plugin)}}</label>
-                            </div>
-                        </div>
-                        <div class="form-group">
-                            <label class="col-sm-3 control-label">{{Sujets de l'agent}}
-                                <sup><i class="fas fa-question-circle tooltips" title="{{Aide l'IA à choisir le bon agent. Vide = description par défaut du type.}}"></i></sup>
-                            </label>
-                            <div class="col-sm-6">
-                                <input type="text" class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="msg_description" placeholder="{{Ex. repas, menus, recettes, courses, frigo}}" />
-                            </div>
-                        </div>
-                        <div class="form-group">
-                            <label class="col-sm-3 control-label">{{Mots-clés d'appel}}
-                                <sup><i class="fas fa-question-circle tooltips" title="{{Un message qui commence par @mot ou « mot: » va directement à cet agent. Le nom et le type de l'agent marchent toujours (@repas, repas: …).}}"></i></sup>
-                            </label>
-                            <div class="col-sm-4">
-                                <input type="text" class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="msg_keywords" placeholder="{{Ex. cuisine, menu}}" />
-                            </div>
-                        </div>
-                        </div>
-                        <div class="typeOnly" data-types="general,majordome,repas,energie,agenda,surveillance">
-                        <legend><i class="fas fa-table"></i> {{Sorties structurées}}</legend>
-                        <div class="form-group">
-                            <label class="col-sm-3 control-label">{{Champs}}
-                                <sup><i class="fas fa-question-circle tooltips" title="{{Une ligne par champ : nom;type;description. Types : binaire, nombre, texte, liste(valeur1|valeur2). Une commande info est créée par champ à la sauvegarde. Après chaque réponse, l'agent les remplit (vide si l'information manque).}}"></i></sup>
-                            </label>
-                            <div class="col-sm-7">
-                                <textarea class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="outputs" rows="5" placeholder="Lave-linge maintenant;binaire;1 s'il faut lancer le lave-linge maintenant&#10;Créneau conseillé;texte;heure conseillée pour lancer les machines, ex. 13h-15h&#10;Batterie ce soir;nombre;charge prévue de la batterie à 20 h, en %&#10;Chauffage;liste(eco|confort|arret);mode de chauffage conseillé"></textarea>
-                                <span class="help-block">{{Ordre de mise à jour : les champs, puis Réponse. Déclenche ton scénario sur Réponse : les champs sont déjà à jour.}}</span>
-                            </div>
-                        </div>
-                        </div>
-                        <legend><i class="fas fa-paper-plane"></i> {{Envoyer la réponse}}</legend>
-                        <div class="form-group">
-                            <label class="col-sm-3 control-label">{{Commande d'envoi}}
-                                <sup><i class="fas fa-question-circle tooltips" title="{{Commande action de type message : Telegram, Pushover, annonce Alexa… Titre = nom de l'agent, message = réponse. Vide = pas d'envoi.}}"></i></sup>
-                            </label>
-                            <div class="col-sm-6">
-                                <div class="input-group">
-                                    <input type="text" class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="notify_cmd" placeholder="{{Vide = pas d'envoi}}" />
-                                    <span class="input-group-btn"><a class="btn btn-default" id="bt_selectNotifyCmd"><i class="fas fa-list-alt"></i></a></span>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="form-group">
-                            <label class="col-sm-3 control-label">{{Options}}</label>
-                            <div class="col-sm-8">
-                                <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="notify_no_errors" /> {{Ne pas envoyer les erreurs}}</label>
-                                <label class="checkbox-inline typeOnly" data-types="vision"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="notify_ras" /> {{Envoyer aussi les RAS (fausses alarmes)}}</label>
-                                <label class="checkbox-inline typeOnly" data-types="general,majordome,vision"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="notify_no_image" /> {{Sans l'image}}</label>
-                            </div>
-                        </div>
-                        <div class="typeOnly" data-types="general,majordome,repas,energie,agenda,surveillance">
-                        <legend><i class="fas fa-clock"></i> {{Demandes programmées}}</legend>
-                        <div class="form-group">
-                            <label class="col-sm-3 control-label">{{Programmation}}
-                                <sup><i class="fas fa-question-circle tooltips" title="{{Une ligne par demande : heure;jours;demande. Jours : * = tous, 1-5 = lundi à vendredi, 6,7 = week-end. Lignes commençant par # ignorées.}}"></i></sup>
-                            </label>
-                            <div class="col-sm-7">
-                                <textarea class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="schedules" rows="5" placeholder="07:00;1-5;Fais le briefing du matin&#10;18:30;5;Qu'est-ce qu'il reste à acheter pour les courses ?&#10;20:00;*;Bilan de la journée"></textarea>
-                                <span class="help-block">{{La réponse arrive dans Réponse, et part sur la commande d'envoi si elle est réglée.}}</span>
-                            </div>
-                        </div>
-                        </div>
+                        <div class="typeOnly alert alert-info" data-types="repas">{{Agent Repas : il lit le plugin repas (repas du jour, menu de la semaine, courses, frigo, carnet de recettes, goûts et plan) et répond. Rien à régler ici : choisis le moteur, la commande d'envoi, et utilise les boutons ou la commande Demande.}}</div>
                         <div class="typeOnly" data-types="energie,majordome">
                         <div class="typeOnly" data-types="energie">
                         <legend><i class="fas fa-chart-line"></i> {{1. L'essentiel}} <span class="pull-right"><a id="bt_enImport" class="btn btn-default btn-xs"><i class="fas fa-file-import"></i> {{Importer}}</a> <a id="bt_enExport" class="btn btn-default btn-xs"><i class="fas fa-file-export"></i> {{Exporter}}</a> <a id="bt_enDetect" class="btn btn-primary btn-xs"><i class="fas fa-magic"></i> {{Trouver mes commandes}}</a></span></legend>
@@ -1000,6 +736,276 @@ $eqLogics = eqLogic::byType($plugin->getId());
                         </div>
                         <div class="col-sm-offset-3 col-sm-8 help-block">{{Une même action n'est jamais refaite dans les 15 minutes. Les décisions sont écrites dans le log ollamaAgent_journal. Les réponses oui / non / « 18h » arrivent par la messagerie, sans mot d'appel.}}</div>
                         </div>
+                        <div class="typeOnly" data-types="vision">
+                            <legend><i class="fas fa-eye"></i> {{Image à analyser}}</legend>
+                            <div class="form-group">
+                                <label class="col-sm-3 control-label">{{Source de l'image}}
+                                    <sup><i class="fas fa-question-circle tooltips" title="{{URL d'une capture (ex. Frigate http://IP:5000/api/entree/latest.jpg), chemin de fichier, ou commande info dont la valeur est une URL ou un chemin. Utilisée par la commande Analyser et par Demande sans titre.}}"></i></sup>
+                                </label>
+                                <div class="col-sm-6">
+                                    <div class="input-group">
+                                        <input type="text" class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="image_source" placeholder="http://192.168.1.70:5000/api/entree/latest.jpg" />
+                                        <span class="input-group-btn"><a class="btn btn-default" id="bt_selectImageCmd" title="{{Choisir une commande info}}"><i class="fas fa-list-alt"></i></a></span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="col-sm-3 control-label">{{Largeur maximale (px)}}</label>
+                                <div class="col-sm-2">
+                                    <input type="number" class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="image_max_width" placeholder="640" />
+                                </div>
+                                <div class="col-sm-6 help-block">{{L'image est réduite avant l'analyse : plus petite = plus rapide. 0 = taille d'origine.}}</div>
+                            </div>
+                            <legend><i class="fas fa-user-secret"></i> {{Surveillance intrusion (Frigate + alarme)}}</legend>
+                            <div class="form-group">
+                                <label class="col-sm-3 control-label">{{Activer}}</label>
+                                <div class="col-sm-8">
+                                    <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="intr_enable" /> {{Quand l'alarme est armée, chaque détection Frigate est analysée sur l'image encadrée par Frigate}}</label>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="col-sm-3 control-label">{{Alarme armée si}}
+                                    <sup><i class="fas fa-question-circle tooltips" title="{{Commandes info qui valent 1 quand l'alarme est armée (ex. P1 Armé, P2 Armé, P1 Armé partiel, P2 Armé partiel). Une seule à 1 suffit. Lecture seulement : Majord'IA n'agit jamais sur l'alarme.}}"></i></sup>
+                                </label>
+                                <div class="col-sm-6">
+                                    <div class="input-group">
+                                        <textarea class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="intr_armed" rows="2" placeholder="#[Sécurité][Centrale Risco][P1 Armé]#"></textarea>
+                                        <span class="input-group-btn"><a class="btn btn-default" id="bt_intrArmed" title="{{Ajouter une commande}}"><i class="fas fa-plus"></i></a></span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="col-sm-3 control-label">{{Caméras surveillées}}
+                                    <sup><i class="fas fa-question-circle tooltips" title="{{Toutes les caméras Frigate de Jeedom. Une nouvelle caméra est surveillée d'office ; décoche celles à ignorer.}}"></i></sup>
+                                </label>
+                                <div class="col-sm-8">
+                                    <input type="hidden" class="eqLogicAttr" data-l1key="configuration" data-l2key="intr_cams_off" />
+                                    <?php
+                                    $oaCams = ollamaAgent::frigateCameras();
+                                    if (empty($oaCams)) {
+                                        echo '<span class="help-block">{{Aucune caméra Frigate trouvée.}}</span>';
+                                    }
+                                    foreach ($oaCams as $oaId => $oaCam) {
+                                        echo '<label class="checkbox-inline"><input type="checkbox" class="intrCam" data-id="' . $oaId . '" checked /> ' . htmlspecialchars($oaCam['eq']->getName()) . ' <small>(' . htmlspecialchars($oaCam['name']) . ')</small></label>';
+                                    }
+                                    ?>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="col-sm-3 control-label">{{Objets à analyser}}</label>
+                                <div class="col-sm-3">
+                                    <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="intr_objects" placeholder="person,car" />
+                                </div>
+                                <div class="col-sm-5 help-block">{{Noms Frigate séparés par des virgules (person, car, bicycle, motorcycle…). Les autres sont ignorés.}}</div>
+                            </div>
+                            <div class="form-group">
+                                <label class="col-sm-3 control-label">{{En cas d'intrusion : lumières}}</label>
+                                <div class="col-sm-6">
+                                    <div class="input-group">
+                                        <textarea class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="intr_lights" rows="2" placeholder="#[Extérieur][Projecteur][On]#"></textarea>
+                                        <span class="input-group-btn"><a class="btn btn-default" id="bt_intrLights" title="{{Ajouter une commande}}"><i class="fas fa-plus"></i></a></span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="col-sm-3 control-label">{{Annonce Alexa}}</label>
+                                <div class="col-sm-3">
+                                    <div class="input-group">
+                                        <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="intr_alexa_cmd" placeholder="{{Commande « parler »}}" />
+                                        <span class="input-group-btn"><a class="btn btn-default" id="bt_intrAlexa"><i class="fas fa-list-alt"></i></a></span>
+                                    </div>
+                                </div>
+                                <div class="col-sm-4">
+                                    <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="intr_alexa_text" placeholder="{{Attention, vous êtes filmé. Le propriétaire est prévenu.}}" />
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="col-sm-3 control-label">{{Messages texte}}
+                                    <sup><i class="fas fa-question-circle tooltips" title="{{Les photos partent par la commande d'envoi de l'agent (onglet Sorties, envoi & programmation, ex. WhatsApp « Envoyer un média »). Mets ici la commande pour les messages sans photo, si elle est différente.}}"></i></sup>
+                                </label>
+                                <div class="col-sm-4">
+                                    <div class="input-group">
+                                        <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="intr_text_cmd" placeholder="{{Vide = commande d'envoi de l'agent}}" />
+                                        <span class="input-group-btn"><a class="btn btn-default" id="bt_intrText"><i class="fas fa-list-alt"></i></a></span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="col-sm-3 control-label">{{Suivi}}</label>
+                                <div class="col-sm-8">
+                                    <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="intr_follow" checked /> {{Après une intrusion : photo analysée toutes les 15 s des caméras qui voient quelqu'un, jusqu'au désarmement (10 min au plus)}}</label>
+                                </div>
+                            </div>
+                            <div class="alert alert-info col-sm-offset-3 col-sm-8">{{Fausse alerte : rien n'est envoyé, c'est noté dans le log ollamaAgent_journal. Intrusion ou doute : la photo encadrée et le verdict partent par la commande d'envoi. Intrusion : lumières, annonce, suivi. L'alarme elle-même n'est jamais touchée.}}</div>
+                            <div class="clearfix"></div>
+                            <div class="alert alert-info col-sm-offset-3 col-sm-8">{{La réponse doit commencer par INTRUSION, RAS ou DOUTE (voir le prompt). Le plugin remplit les commandes Verdict, Intrusion, Fausse alarme et Description. Mémoire coupée, agent prioritaire et modèle toujours chargé d'office.}}</div>
+                        </div>
+                        <?php foreach (ollamaAgent::TYPE_PRESETS as $ptype => $plist) { ?>
+                        <div class="typeOnly" data-types="<?php echo $ptype; ?>">
+                            <legend><i class="fas fa-hand-pointer"></i> {{Boutons prêts à l'emploi}}</legend>
+                            <div class="col-sm-offset-3 col-sm-8 help-block">{{Chaque bouton est une commande action de l'agent qui pose cette question ; la réponse arrive dans « Réponse ». Vide = question par défaut.}}</div>
+                            <?php foreach ($plist as $plid => $pdef) { ?>
+                            <div class="form-group">
+                                <label class="col-sm-3 control-label"><?php echo htmlspecialchars($pdef[0]); ?></label>
+                                <div class="col-sm-6">
+                                    <input type="text" class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="<?php echo $plid; ?>" placeholder="<?php echo htmlspecialchars($pdef[1]); ?>" />
+                                </div>
+                            </div>
+                            <?php } ?>
+                        </div>
+                        <?php } ?>
+                        <div class="typeOnly" data-types="general,majordome,repas,energie,agenda,surveillance,vision">
+                        <legend><i class="fas fa-paper-plane"></i> {{Envoyer la réponse}}</legend>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Commande d'envoi}}
+                                <sup><i class="fas fa-question-circle tooltips" title="{{Commande action de type message : Telegram, Pushover, annonce Alexa… Titre = nom de l'agent, message = réponse. Vide = pas d'envoi.}}"></i></sup>
+                            </label>
+                            <div class="col-sm-6">
+                                <div class="input-group">
+                                    <input type="text" class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="notify_cmd" placeholder="{{Vide = pas d'envoi}}" />
+                                    <span class="input-group-btn"><a class="btn btn-default" id="bt_selectNotifyCmd"><i class="fas fa-list-alt"></i></a></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Options}}</label>
+                            <div class="col-sm-8">
+                                <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="notify_no_errors" /> {{Ne pas envoyer les erreurs}}</label>
+                                <label class="checkbox-inline typeOnly" data-types="vision"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="notify_ras" /> {{Envoyer aussi les RAS (fausses alarmes)}}</label>
+                                <label class="checkbox-inline typeOnly" data-types="general,majordome,vision"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="notify_no_image" /> {{Sans l'image}}</label>
+                            </div>
+                        </div>
+                        </div>
+                        <div class="form-group"><div class="col-sm-offset-1 col-sm-10"><label class="checkbox-inline"><input type="checkbox" id="cb_oaAdvIA" /> <b>{{Réglages IA avancés}}</b> {{(instructions, outils, contexte, délais… : rarement utile)}}</label></div></div>
+                        <div id="div_oaAdvIA" style="display:none">
+                        <legend><i class="fas fa-sliders-h"></i> {{Réglages IA avancés}}</legend>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Instructions Système (Rôle)}}</label>
+                            <div class="col-sm-6">
+                                <textarea class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="system_prompt" rows="4" placeholder="Rôle de l'agent ou laissez vide si piloté par un autre plugin."></textarea>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Contrôle des équipements (Tools)}}</label>
+                            <div class="col-sm-6">
+                                <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="device_control" /> {{Autoriser l'agent à exécuter les commandes actions cochées (équivalent Device control)}}</label>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Sortie JSON structurée}}</label>
+                            <div class="col-sm-6">
+                                <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="json_format" /> {{Forcer une réponse JSON structurée (format: json)}}</label>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Désactiver le raisonnement (think: false)}}</label>
+                            <div class="col-sm-6">
+                                <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="disable_think" /> {{Réponse plus rapide sur les modèles type Qwen3 sur CPU}}</label>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Taille contexte (num_ctx)}}</label>
+                            <div class="col-sm-2">
+                                <input type="number" class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="num_ctx" placeholder="0 = défaut" />
+                            </div>
+                            <label class="col-sm-2 control-label">{{Timeout (sec)}}</label>
+                            <div class="col-sm-2">
+                                <input type="number" class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="timeout" placeholder="300" />
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Appels d'outils max}}</label>
+                            <div class="col-sm-2">
+                                <input type="number" class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="max_turns" placeholder="8" />
+                            </div>
+                            <div class="col-sm-5 help-block">{{Nombre maximum d'allers-retours avec Ollama par demande (lecture de plugins, ajout agenda…).}}</div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Garder le modèle en mémoire}}</label>
+                            <div class="col-sm-4">
+                                <select class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="keep_model">
+                                    <option value="">{{Défaut Ollama (5 min après la dernière demande)}}</option>
+                                    <option value="permanent">{{Toujours chargé (réponse rapide, ex. vision)}}</option>
+                                    <option value="decharger">{{Décharger juste après la réponse}}</option>
+                                </select>
+                            </div>
+                            <div class="col-sm-5 help-block">{{« Toujours chargé » : rechargé automatiquement si un autre agent l'a fait sortir de la carte graphique.}}</div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Agent prioritaire}}</label>
+                            <div class="col-sm-8">
+                                <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="priority" /> {{Passe devant tout : interrompt les autres agents qui utilisent la carte graphique ; ils reprennent leur demande après (ex. vision)}}</label>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Calcul sur le processeur}}</label>
+                            <div class="col-sm-8">
+                                <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="cpu_only" /> {{N'utilise pas la carte graphique (plus lent, mais laisse toute la carte à la vision)}}</label>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Inclure les erreurs des logs}}</label>
+                            <div class="col-sm-6">
+                                <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="include_logs" /> {{Ajoute au contexte les erreurs de tous les logs Jeedom des dernières 24 h}}</label>
+                            </div>
+                        </div>
+                        </div>
+                    </fieldset>
+                </form>
+            </div>
+
+            <div role="tabpanel" class="tab-pane" id="sendtab">
+                <form class="form-horizontal">
+                    <fieldset>
+                        <div class="typeOnly" data-types="general,majordome,repas,energie,agenda,surveillance">
+                        <legend><i class="fab fa-whatsapp"></i> {{Messagerie}}</legend>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Répond sur la messagerie}}</label>
+                            <div class="col-sm-8">
+                                <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="msg_enable" /> {{Les messages reçus (jeeWhatsapp…) peuvent être envoyés à cet agent (réglages dans la configuration du plugin)}}</label>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Sujets de l'agent}}
+                                <sup><i class="fas fa-question-circle tooltips" title="{{Aide l'IA à choisir le bon agent. Vide = description par défaut du type.}}"></i></sup>
+                            </label>
+                            <div class="col-sm-6">
+                                <input type="text" class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="msg_description" placeholder="{{Ex. repas, menus, recettes, courses, frigo}}" />
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Mots-clés d'appel}}
+                                <sup><i class="fas fa-question-circle tooltips" title="{{Un message qui commence par @mot ou « mot: » va directement à cet agent. Le nom et le type de l'agent marchent toujours (@repas, repas: …).}}"></i></sup>
+                            </label>
+                            <div class="col-sm-4">
+                                <input type="text" class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="msg_keywords" placeholder="{{Ex. cuisine, menu}}" />
+                            </div>
+                        </div>
+                        </div>
+                        <div class="typeOnly" data-types="general">
+                        <legend><i class="fas fa-table"></i> {{Sorties structurées}}</legend>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Champs}}
+                                <sup><i class="fas fa-question-circle tooltips" title="{{Une ligne par champ : nom;type;description. Types : binaire, nombre, texte, liste(valeur1|valeur2). Une commande info est créée par champ à la sauvegarde. Après chaque réponse, l'agent les remplit (vide si l'information manque).}}"></i></sup>
+                            </label>
+                            <div class="col-sm-7">
+                                <textarea class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="outputs" rows="5" placeholder="Lave-linge maintenant;binaire;1 s'il faut lancer le lave-linge maintenant&#10;Créneau conseillé;texte;heure conseillée pour lancer les machines, ex. 13h-15h&#10;Batterie ce soir;nombre;charge prévue de la batterie à 20 h, en %&#10;Chauffage;liste(eco|confort|arret);mode de chauffage conseillé"></textarea>
+                                <span class="help-block">{{Ordre de mise à jour : les champs, puis Réponse. Déclenche ton scénario sur Réponse : les champs sont déjà à jour.}}</span>
+                            </div>
+                        </div>
+                        </div>
+                        <div class="typeOnly" data-types="general,majordome,repas,energie,agenda,surveillance">
+                        <legend><i class="fas fa-clock"></i> {{Demandes programmées}}</legend>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Programmation}}
+                                <sup><i class="fas fa-question-circle tooltips" title="{{Une ligne par demande : heure;jours;demande. Jours : * = tous, 1-5 = lundi à vendredi, 6,7 = week-end. Lignes commençant par # ignorées.}}"></i></sup>
+                            </label>
+                            <div class="col-sm-7">
+                                <textarea class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="schedules" rows="5" placeholder="07:00;1-5;Fais le briefing du matin&#10;18:30;5;Qu'est-ce qu'il reste à acheter pour les courses ?&#10;20:00;*;Bilan de la journée"></textarea>
+                                <span class="help-block">{{La réponse arrive dans Réponse, et part sur la commande d'envoi si elle est réglée.}}</span>
+                            </div>
+                        </div>
+                        </div>
                     </fieldset>
                 </form>
             </div>
@@ -1086,7 +1092,7 @@ $eqLogics = eqLogic::byType($plugin->getId());
                                 <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="inject_plugins" /> {{Envoie directement l'état des plugins cochés à chaque demande (utile pour un modèle sans outils ; plus lent). Automatique si le modèle refuse les outils.}}</label>
                             </div>
                         </div>
-                        <div class="typeOnly" data-types="general,majordome,energie">
+                        <div class="typeOnly" data-types="general,majordome">
                         <legend><i class="fas fa-puzzle-piece"></i> {{Plugins lisibles par l'agent (outil lire_plugin)}}</legend>
                         <div class="typeOnly alert alert-info" data-types="energie">{{Coche tes plugins d'énergie (enerSol, Solcast, Victron…). L'agent Énergie lit leurs commandes et leur historique.}}</div>
                         <div style="max-height: 320px; overflow-y: auto; border: 1px solid #ddd; padding: 10px; margin-bottom: 15px;">
@@ -1125,7 +1131,7 @@ $eqLogics = eqLogic::byType($plugin->getId());
                             </table>
                         </div>
                         </div>
-                        <div class="typeOnly" data-types="general,majordome,repas">
+                        <div class="typeOnly" data-types="general,majordome">
                         <legend><i class="fas fa-utensils"></i> {{Repas}}</legend>
                         <div class="typeOnly alert alert-info" data-types="repas">{{Agent Repas : repas du jour, menu de la semaine, courses, frigo, carnet de recettes et goûts du plugin repas (lecture seule).}}</div>
                         <div class="form-group typeOnly" data-types="general,majordome">

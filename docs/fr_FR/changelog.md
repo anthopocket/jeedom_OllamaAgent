@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.19.1 (2026-12-12)
+- **Page de l'agent selon son type** : le premier onglet ne montre que ce qui sert (Énergie : essentiel, ce que l'IA suit, conseil ; Majordome : appareils, règles en phrases, événements ; Vision : image et intrusion ; Repas et Agenda : boutons prêts), puis la commande d'envoi. Modèle Ollama avec le moteur ; les réglages IA techniques sont repliés (« Réglages IA avancés »).
+- Onglets cachés quand ils ne servent pas : Mémoire (Général, Majordome, Repas, Agenda), Messagerie & programmation (pas pour Vision), Plugins & outils (Général, Majordome, Agenda), Surveillance (Général, Majordome, Surveillance), Infos & Actions exposées (Général, Majordome).
+
 ## 2.19.0 (2026-12-12)
 - **Agent Énergie : conseil IA** (le pilotage passe en option) :
   - **Ce que l'IA doit suivre** : une liste de commandes ; l'agent résume leur historique sur 14 jours (moyenne par heure en semaine et le week-end, hier heure par heure, 7 derniers jours) et repère les habitudes ;

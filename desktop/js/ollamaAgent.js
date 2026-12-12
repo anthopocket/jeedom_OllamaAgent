@@ -951,6 +951,9 @@ if (!window.__ollamaAgentEvents) {
     window.__ollamaAgentEvents = true;
 
     document.addEventListener('change', function(e) {
+        if (e.target && e.target.id === 'cb_oaAdvIA') {
+            oaToggle(oaQ('#div_oaAdvIA'), e.target.checked);
+        }
         if (e.target && e.target.classList && (e.target.classList.contains('oaHasCb') || e.target.getAttribute('data-l2key') === 'agent_type')) {
             oaHasApply();
         }
