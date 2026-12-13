@@ -117,6 +117,12 @@ $zs = $zf !== '' ? getimagesize($zf) : [0, 0];
 check('zoom découpé dans la pleine résolution, avec marge', $zf !== '' && $zs[0] >= 400 && $zs[0] < 1600 && $zs[1] < 900, json_encode($zs));
 check('pas de zoom si le cadre couvre toute l\'image', $zm->invoke($v, null, 'TEST', $frame, [0, 0, 100, 100], time()) === '');
 
+$mzr = ollamaAgent::mosaicZone([$frame, $frame, $frame], [70, 30, 80, 90]);
+check('cadre sur la mosaïque → 3e photo, cadre recalculé sur cette photo', is_array($mzr) && $mzr[0] === 2 && $mzr[1][0] >= 5 && $mzr[1][0] <= 15 && $mzr[1][2] >= 35 && $mzr[1][2] <= 45 && $mzr[1][1] == 30, json_encode($mzr));
+$mzr = ollamaAgent::mosaicZone([$frame, $frame, $frame], [40, 20, 60, 80]);
+check('cadre au milieu de la mosaïque → 2e photo', is_array($mzr) && $mzr[0] === 1, json_encode($mzr));
+check('une seule photo : pas de conversion', ollamaAgent::mosaicZone([$frame], [10, 10, 20, 20]) === null);
+
 echo "Sonnette (interphone)\n";
 $ring = cmd::fake('hikinterphone', 'Interphone Hikvision', 'Sonnerie', 'info', 'binary');
 $v->setConfiguration('intr_bells', json_encode([['cmd' => '#' . $ring->getId() . '#', 'cams' => [['id' => (string)$cam->getId(), 'n' => 'x']]]])); $v->save();

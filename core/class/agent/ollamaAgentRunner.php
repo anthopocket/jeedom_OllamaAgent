@@ -459,7 +459,7 @@ trait ollamaAgentRunner {
         if ($this->agentType() == 'vision') {
             $v = self::parseVerdict($reply, $isError);
             $verdict = $v['verdict'];
-            $this->_lastVerdict = [$verdict, $v['description']];
+            $this->_lastVerdict = [$verdict, $v['description'], (string)$reply];
         }
         if ($this->agentType() == 'vision' && empty($context['test'])) {
             // description et binaires d'abord, Verdict en dernier (déclencheur conseillé) : le scénario lit des valeurs à jour

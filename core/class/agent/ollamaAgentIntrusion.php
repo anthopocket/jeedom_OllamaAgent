@@ -546,6 +546,39 @@ trait ollamaAgentIntrusion {
         return ($data !== false && $code >= 200 && $code < 300) ? $data : null;
     }
 
+    /** Plusieurs images Frigate en même temps (une requête par caméra en parallèle) : [clé => données ou null] */
+    private static function frigateGetMany(array $urls, $timeout = 6) {
+        $out = array_fill_keys(array_keys($urls), null);
+        if (empty($urls)) {
+            return $out;
+        }
+        $mh = curl_multi_init();
+        $hs = [];
+        foreach ($urls as $k => $url) {
+            $ch = curl_init($url);
+            curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+            curl_setopt($ch, CURLOPT_TIMEOUT, $timeout);
+            curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 3);
+            curl_multi_add_handle($mh, $ch);
+            $hs[$k] = $ch;
+        }
+        do {
+            $st = curl_multi_exec($mh, $running);
+            if ($running) {
+                curl_multi_select($mh, 0.5);
+            }
+        } while ($running && $st == CURLM_OK);
+        foreach ($hs as $k => $ch) {
+            $data = curl_multi_getcontent($ch);
+            $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            $out[$k] = (is_string($data) && $data !== '' && $code >= 200 && $code < 300) ? $data : null;
+            curl_multi_remove_handle($mh, $ch);
+            curl_close($ch);
+        }
+        curl_multi_close($mh);
+        return $out;
+    }
+
     /** Image encadrée : celle de l'évènement Frigate, sinon l'image en direct (avec cadre) */
     private function frigateImage($cam, $eventId = '') {
         $img = null;
@@ -623,7 +656,7 @@ trait ollamaAgentIntrusion {
      */
     private function zoomPerson($cam, $name, $frame, $zone, $since) {
         if (is_array($cam) && ($cam['base'] ?? '') !== '') {
-            $ev = json_decode((string)self::frigateGet($cam['base'] . '/api/events?cameras=' . rawurlencode($cam['name']) . '&labels=person&limit=1&after=' . ($since - 20)), true);
+            $ev = json_decode((string)self::frigateGet($cam['base'] . '/api/events?cameras=' . rawurlencode($cam['name']) . '&labels=' . rawurlencode(implode(',', $this->intrusionObjects() ?: ['person'])) . '&limit=1&after=' . ($since - 20)), true);
             if (is_array($ev) && !empty($ev[0]['id'])) {
                 $img = self::frigateGet($cam['base'] . '/api/events/' . rawurlencode($ev[0]['id']) . '/snapshot.jpg?crop=1&bbox=0&quality=100', 6);
                 if ($img !== null && strlen($img) >= 1000) {
@@ -673,6 +706,41 @@ trait ollamaAgentIntrusion {
         imagedestroy($out);
         imagedestroy($im);
         return self::saveImage($name . '_zoom', $data);
+    }
+
+    /**
+     * Cadre donné en % de la mosaïque (photos côte à côte, même mise en page que mosaic()) → [n° de photo, cadre en % de cette photo].
+     * La photo est celle qui contient le centre du cadre ; le cadre est rogné à cette photo. null si impossible.
+     */
+    public static function mosaicZone($shots, $zone) {
+        if (!function_exists('imagecreatefromstring') || count($shots) < 2) {
+            return null;
+        }
+        $h = 480;
+        $gap = 8;
+        $widths = [];
+        foreach ($shots as $s) {
+            $im = @imagecreatefromstring($s);
+            if ($im === false) {
+                return null;
+            }
+            $widths[] = (int)round(imagesx($im) * $h / max(1, imagesy($im)));
+            imagedestroy($im);
+        }
+        $total = array_sum($widths) + $gap * (count($widths) - 1);
+        $x1 = $zone[0] / 100 * $total;
+        $x2 = $zone[2] / 100 * $total;
+        $cx = ($x1 + $x2) / 2;
+        $off = 0;
+        foreach ($widths as $i => $w) {
+            if ($cx <= $off + $w + $gap / 2 || $i == count($widths) - 1) {
+                $l = max(0, min(100, ($x1 - $off) / $w * 100));
+                $r = max(0, min(100, ($x2 - $off) / $w * 100));
+                return [$i, [(int)round($l), $zone[1], (int)round($r), $zone[3]]];
+            }
+            $off += $w + $gap;
+        }
+        return null;
     }
 
     /** Images mises côte à côte (de gauche à droite) en une seule, rangée dans data/intrusion. '' si aucune. */
@@ -740,11 +808,12 @@ trait ollamaAgentIntrusion {
         $this->_lastVerdict = null;
         $this->processOllamaRequest($question, $file, $question, ['no_notify' => 1, 'source' => 'intrusion', 'test' => $test ? 1 : 0]);
         if (is_array($this->_lastVerdict)) {
-            return $this->_lastVerdict;
+            return [$this->_lastVerdict[0], $this->_lastVerdict[1], (string)($this->_lastVerdict[2] ?? $this->_lastVerdict[1])];
         }
         $v = $this->getCmd(null, 'verdict');
         $d = $this->getCmd(null, 'description');
-        return [is_object($v) ? (string)$v->execCmd() : 'ERREUR', is_object($d) ? (string)$d->execCmd() : ''];
+        $desc = is_object($d) ? (string)$d->execCmd() : '';
+        return [is_object($v) ? (string)$v->execCmd() : 'ERREUR', $desc, $desc];
     }
 
     /**
@@ -916,7 +985,7 @@ trait ollamaAgentIntrusion {
                 // pleine résolution (réduite pour l'analyse, gardée pour le zoom)
                 $sources[] = [$cam['eq']->getName(), $cam['name'], function () use ($cam) {
                     return self::frigateGet($cam['base'] . '/api/' . rawurlencode($cam['name']) . '/latest.jpg?bbox=1&quality=95', 6);
-                }, $cam];
+                }, $cam, $cam['base'] . '/api/' . rawurlencode($cam['name']) . '/latest.jpg?bbox=1&quality=95'];
             }
         }
         foreach ($det['caps'] ?? [] as $k => $src) {
@@ -932,13 +1001,22 @@ trait ollamaAgentIntrusion {
             if ($i > 0) {
                 sleep(1);
             }
+            // caméras Frigate : toutes en même temps ; captures Jeedom ensuite
+            $urls = [];
             foreach ($sources as $k => $one) {
-                $img = ($one[2])();
+                if (!empty($one[4])) {
+                    $urls[$k] = $one[4];
+                }
+            }
+            $got = self::frigateGetMany($urls, 6);
+            foreach ($sources as $k => $one) {
+                $img = array_key_exists($k, $got) ? $got[$k] : ($one[2])();
                 if ($img !== null && strlen($img) >= 1000) {
                     $shots[$k][] = $img;
                 }
             }
         }
+        log::add('ollamaAgent', 'info', '[Intrusion] ' . $n . ' photo(s) de ' . count($sources) . ' source(s) en ' . (time() - $startTs) . ' s');
         return [$sources, $shots, $followCams, $startTs];
     }
 
@@ -966,14 +1044,17 @@ trait ollamaAgentIntrusion {
                 . ($nb > 1 ? 'Voici ' . $nb . ' photos de la caméra ' . $label . ' prises à 1 seconde d\'intervalle, de gauche à droite. ' : 'Voici la photo de la caméra ' . $label . '. ')
                 . 'Y a-t-il quelqu\'un ou quelque chose d\'anormal ? Est-ce une vraie intrusion ? Après le verdict, 25 mots au plus, en texte simple : le nombre de personnes visibles et ce que fait chacune en quelques mots (ex. « RAS — 2 personnes : une assise sur le canapé à l\'ordinateur, une debout près de la fenêtre »). Pas de titre, pas de liste, rien d\'autre.'
                 . ($nb > 1 ? ' Termine par « (photo N) » : le numéro de la photo où l\'on voit le mieux ce qui se passe.' : '')
-                . ' Si quelqu\'un est visible, ajoute tout à la fin « [zone x1,y1,x2,y2] » : le cadre autour de la ou des personnes sur cette photo, en pourcentage de sa largeur et de sa hauteur (0 à 100).';
-            list($verdict, $desc) = $this->analyzeImage($file, $question, $test);
-            // cadre de la personne donné par l'IA (pour le zoom), retiré du texte
+                . ' Si ton verdict est INTRUSION ou DOUTE, ajoute tout à la fin « [zone x1,y1,x2,y2] » : le cadre autour de la personne, ou de ce qui te fait douter, '
+                . 'en pourcentage de la largeur et de la hauteur de l\'image entière que tu vois' . ($nb > 1 ? ' (les ' . $nb . ' photos ensemble)' : '') . ' (0 à 100).';
+            list($verdict, $desc, $raw) = $this->analyzeImage($file, $question, $test);
+            // cadre donné par l'IA (pour le zoom), cherché dans toute la réponse et retiré du texte
             $zone = null;
-            if (preg_match('/\[\s*zone\s*:?\s*(\d{1,3})\s*[,;]\s*(\d{1,3})\s*[,;]\s*(\d{1,3})\s*[,;]\s*(\d{1,3})\s*\]/iu', $desc, $zm)) {
+            $zoneRe = '/\[\s*zone\s*:?\s*(\d{1,3})\s*[,;]\s*(\d{1,3})\s*[,;]\s*(\d{1,3})\s*[,;]\s*(\d{1,3})\s*\]/iu';
+            if (preg_match($zoneRe, $raw, $zm) || preg_match($zoneRe, $desc, $zm)) {
                 $zone = [(int)$zm[1], (int)$zm[2], (int)$zm[3], (int)$zm[4]];
-                $desc = trim(str_replace($zm[0], '', $desc));
             }
+            $desc = trim(preg_replace($zoneRe, '', $desc));
+            $desc = trim(preg_replace('/\[\s*zone[^\]]*\]?\s*$/iu', '', $desc)); // cadre coupé en fin de texte
             // une seule photo envoyée : celle choisie par l'IA (sinon celle du milieu), pas les 3 côte à côte
             $pick = (int)floor(($nb - 1) / 2);
             if (preg_match('/\(?\s*photo\s*n?°?\s*(\d)\s*\)?\s*\.?\s*$/iu', $desc, $pm)) {
@@ -983,7 +1064,23 @@ trait ollamaAgentIntrusion {
             if ($nb > 1) {
                 $file = self::saveImage($one[1], $shots[$k][$pick]);
             }
-            $zoom = in_array($verdict, ['INTRUSION', 'DOUTE'], true) ? $this->zoomPerson($one[3], $one[1], $shots[$k][$pick] ?? null, $zone, $startTs) : '';
+            $zoom = '';
+            if (in_array($verdict, ['INTRUSION', 'DOUTE'], true)) {
+                // le cadre est donné sur la mosaïque : on retrouve la photo et le cadre sur cette photo
+                $zFrame = $shots[$k][$pick] ?? null;
+                $zLocal = $zone;
+                if ($zone !== null && $nb > 1) {
+                    $mz = self::mosaicZone($shots[$k], $zone);
+                    if ($mz !== null) {
+                        list($zi, $zLocal) = $mz;
+                        $zFrame = $shots[$k][$zi];
+                    }
+                }
+                $zoom = $this->zoomPerson($one[3], $one[1], $zFrame, $zLocal, $startTs);
+                if ($zoom === '') {
+                    $this->journal('Intrusion : pas de zoom pour ' . $label . ' (' . ($zone === null ? 'pas de cadre donné par l\'IA' : 'cadre ' . implode(',', $zone) . ' inutilisable') . ', et Frigate n\'a rien détecté)');
+                }
+            }
             $this->journal(($test ? 'Test : ' : 'Intrusion : ') . $detName . ' / ' . $label . ' → ' . $verdict . ' : ' . $desc);
             if ($test) {
                 // test : un message par caméra avec sa photo ; ni lumières, ni annonce, ni suivi

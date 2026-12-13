@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.38.1
+
+- Zoom : demandé aussi pour un DOUTE (cadre autour de ce qui fait douter), plus seulement quand une personne est visible.
+- Zoom : le cadre donné par l'IA sur la mosaïque des 3 photos est maintenant reporté sur la bonne photo (il était appliqué à la mauvaise échelle, le zoom tombait à côté ou était écarté).
+- Zoom : cadre cherché dans toute la réponse de l'IA (il pouvait être coupé de la description) ; Frigate consulté pour tous les objets suivis, pas seulement les personnes.
+- Pas de zoom : la raison est écrite dans le journal.
+- Photos d'un détecteur : toutes les caméras Frigate sont lues en même temps à chaque tour (au lieu d'une après l'autre) ; durée de la prise de photos dans le log.
+
 ## 2.38.0
 
 - Allègement : le démon ne réévalue plus les règles à chaque petite variation (puissance Victron, Modbus…) : il faut un vrai changement (au moins 5 % pour un nombre, tout changement pour un état).
