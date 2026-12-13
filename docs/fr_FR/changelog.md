@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.41.3
+
+- Questions aux caméras : chaque caméra répond SÛR / PEUT-ÊTRE / RIEN. Dès qu'une caméra voit clairement ce qui est cherché, les « peut-être » des autres caméras sont oubliés (ni photo, ni mention dans la réponse). « Où est… » : une seule caméra, la plus sûre.
+
 ## 2.41.2
 
 - Veille « Absent, alarme pas armée » : si la présence ou l'alarme est inconnue (règle « Tu es là si » vide ou commande introuvable), un avertissement est écrit dans le log (1 fois par heure) au lieu de ne rien faire en silence.

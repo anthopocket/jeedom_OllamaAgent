@@ -463,17 +463,35 @@ trait ollamaAgentIntrusion {
             $looked[] = $one[0];
             $file = self::saveImage($one[1] . '_question', $shots[$k][0]);
             $q = 'Question de l\'utilisateur : « ' . $question . ' ». Voici la photo actuelle de la caméra ' . $one[0] . '. '
-                . 'Commence par UTILE si cette photo aide à répondre (on y voit ce qui est demandé), sinon RIEN. '
+                . 'Commence par SUR si on y voit clairement ce qui est demandé, PEUT-ETRE si tu n\'es pas certain (flou, de dos, en partie caché), sinon RIEN. '
                 . 'Puis, en 20 mots au plus, ce que la photo montre d\'utile pour la question (où, qui, quoi, ouvert ou fermé, allumé ou éteint…). Texte simple.';
             list(, , $raw) = $this->analyzeImage($file, $q, true);
             $raw = trim(preg_replace('/\s+/', ' ', (string)$raw));
-            $useful = (bool)preg_match('/^\W*(?:RAS|INTRUSION|DOUTE)?\W*(UTILE|OUI)\b/iu', $raw);
-            $note = trim(preg_replace('/^\W*(?:RAS|INTRUSION|DOUTE)?\W*(UTILE|RIEN|OUI|NON)\b\W*/iu', '', $raw), " \t—-–.:");
-            $notes[] = $one[0] . ' : ' . ($useful ? '' : '(rien d\'utile) ') . ($note !== '' ? $note : 'rien de particulier');
-            if ($useful) {
-                $hits[] = [$one[0], $note, $file];
+            $sure = (bool)preg_match('/^\W*(?:RAS|INTRUSION|DOUTE)?\W*(S[UÛ]R|UTILE|OUI)\b/iu', $raw);
+            $maybe = !$sure && (bool)preg_match('/^\W*(?:RAS|INTRUSION|DOUTE)?\W*PEUT[- ]?[EÊ]TRE\b/iu', $raw);
+            $note = trim(preg_replace('/^\W*(?:RAS|INTRUSION|DOUTE)?\W*(S[UÛ]R|PEUT[- ]?[EÊ]TRE|UTILE|RIEN|OUI|NON)\b\W*/iu', '', $raw), " \t—-–.:");
+            $notes[] = [$one[0], $sure ? 'sur' : ($maybe ? 'doute' : 'rien'), $note !== '' ? $note : 'rien de particulier'];
+            if ($sure || $maybe) {
+                $hits[] = [$one[0], $note, $file, $sure];
             }
         }
+        // vu avec certitude quelque part : on oublie les doutes des autres caméras
+        $sureHits = array_values(array_filter($hits, function ($h) {
+            return $h[3];
+        }));
+        if (!empty($sureHits)) {
+            $hits = self::isSearch($question) ? [$sureHits[0]] : $sureHits; // « où est… » : un seul endroit
+            $keep = array_column($hits, 0);
+            $notes = array_values(array_filter($notes, function ($n) use ($keep) {
+                return in_array($n[0], $keep, true) || $n[1] == 'rien';
+            }));
+            $notes = array_map(function ($n) {
+                return $n[1] == 'doute' ? [$n[0], 'rien', 'rien de sûr'] : $n;
+            }, $notes);
+        }
+        $notes = array_map(function ($n) {
+            return $n[0] . ' : ' . ($n[1] == 'rien' ? '(rien d\'utile) ' : ($n[1] == 'doute' ? '(pas certain) ' : '')) . $n[2];
+        }, $notes);
         if (empty($looked)) {
             return ['answer' => 'Aucune image de caméra disponible.', 'hits' => [], 'looked' => [], 'notes' => ''];
         }

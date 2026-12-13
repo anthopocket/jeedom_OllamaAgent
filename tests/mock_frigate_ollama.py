@@ -36,7 +36,7 @@ class H(http.server.BaseHTTPRequestHandler):
                 rule = {'nom': 'Été : batterie pour la nuit', 'si': 'ete ET soc_nuit < 30', 'alors': '#[Test][Chauffe-eau][Consigne]# = 50', 'sinon': '', 'duree': 0, 'explication': 'Baisse le chauffe-eau si la batterie risque de manquer la nuit.'}
                 return self.send(200, json.dumps({'message': {'role': 'assistant', 'content': json.dumps(rule)}, 'done': True}).encode())
             v = open(VERDICT_FILE).read().split(';')[0].strip()
-            text = {'INTRUSION': 'INTRUSION : un homme en capuche force la porte du garage.', 'RAS': 'RAS : un chat passe.', 'DOUTE': 'DOUTE : silhouette floue près du portail.', 'OUI': 'OUI — couché sur le canapé.', 'NON': 'NON', 'UTILE': 'UTILE — le chien est couché sur le canapé.', 'RIEN': 'RIEN — pièce vide.'}.get(v, v)
+            text = {'INTRUSION': 'INTRUSION : un homme en capuche force la porte du garage.', 'RAS': 'RAS : un chat passe.', 'DOUTE': 'DOUTE : silhouette floue près du portail.', 'OUI': 'OUI — couché sur le canapé.', 'NON': 'NON', 'UTILE': 'SUR — le chien est couché sur le canapé.', 'PEUT': 'PEUT-ETRE — forme floue près de la porte.', 'RIEN': 'RIEN — pièce vide.'}.get(v, v)
             lines = [json.dumps({'message': {'role': 'assistant', 'content': text}, 'done': False}), json.dumps({'message': {'role': 'assistant', 'content': ''}, 'done': True})]
             return self.send(200, ('\n'.join(lines) + '\n').encode(), 'application/x-ndjson')
         self.send(200, b'{}')

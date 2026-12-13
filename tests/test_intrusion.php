@@ -166,6 +166,9 @@ check('photo demandée ≠ question', ollamaAgent::isPhotoRequest('envoie une ph
 $send->executed = []; file_put_contents($vf, 'UTILE');
 $v->photosNow('où est le chien ?');
 check('question : une réponse avec la photo de la caméra utile', count($send->executed) == 1 && strpos($send->executed[0]['message'], '🔍 ') === 0 && strpos($send->executed[0]['message'], '(Caméra garage)') !== false && isset($send->executed[0]['files']), json_encode($send->executed, JSON_UNESCAPED_UNICODE));
+$send->executed = []; file_put_contents($vf, 'PEUT');
+$r = $v->cameraAnswer('où est le chien ?');
+check('pas certain : gardé, marqué « pas certain »', count($r['hits']) == 1 && $r['hits'][0][3] === false && strpos($r['notes'], '(pas certain)') !== false, json_encode($r, JSON_UNESCAPED_UNICODE));
 $send->executed = []; file_put_contents($vf, 'RIEN');
 $r = $v->cameraAnswer('où est le chien ?');
 check('question : rien d\'utile → pas de photo, constats gardés pour la réponse', empty($r['hits']) && $r['looked'] == ['Caméra garage'] && strpos($r['notes'], 'Caméra garage : (rien d\'utile)') === 0, json_encode($r, JSON_UNESCAPED_UNICODE));
