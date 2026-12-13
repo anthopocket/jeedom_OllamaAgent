@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.27.4 (2026-12-13)
+- Correction : jeeWhatsapp refusait la photo (« Chemin de fichier non autorisé ») parce qu'elle était dans le dossier du plugin. La photo est maintenant copiée dans le dossier temporaire de Jeedom (`jeedom::getTmpFolder`, autorisé) avant l'envoi ; les copies de plus d'une heure sont effacées.
+
 ## 2.27.3 (2026-12-13)
 - Correction : pas de photo dans WhatsApp. jeeWhatsapp envoie les photos par sa commande « Envoyer un média » (titre = chemin du fichier, message = légende), pas par « Envoyer un message ». L'agent la prend tout seul sur le même équipement WhatsApp (intrusion, test, suivi, et réponses avec image).
 - Message de l'agent Vision court : 25 mots demandés à l'IA, et 300 caractères au plus envoyés (coupé à la fin d'une phrase), sans mise en forme.

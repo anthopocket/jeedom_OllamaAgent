@@ -525,7 +525,7 @@ trait ollamaAgentRunner {
         if ($withImage && $cmd->getEqLogic()->getEqType_name() == 'jeewhatsapp' && is_object($m = $cmd->getEqLogic()->getCmd('action', 'send_media'))) {
             // jeeWhatsapp : la photo part par « Envoyer un média » (titre = chemin du fichier, message = légende)
             $cmd = $m;
-            $options = ['title' => realpath($imageFile), 'message' => $options['message']];
+            $options = ['title' => self::mediaPath($imageFile), 'message' => $options['message']];
         } elseif ($withImage) {
             $options['files'] = [$imageFile];
         }

@@ -429,6 +429,24 @@ trait ollamaAgentIntrusion {
         return [is_object($v) ? (string)$v->execCmd() : 'ERREUR', is_object($d) ? (string)$d->execCmd() : ''];
     }
 
+    /**
+     * jeeWhatsapp n'envoie que des fichiers des dossiers de Jeedom (data, tmp, cache) : copie de l'image dans
+     * le dossier temporaire de Jeedom pour le plugin (les copies de plus d'une heure sont effacées).
+     */
+    public static function mediaPath($file) {
+        $dir = class_exists('jeedom') ? jeedom::getTmpFolder('ollamaAgent') . '/media' : sys_get_temp_dir() . '/ollamaAgent_media';
+        if (!is_dir($dir)) {
+            @mkdir($dir, 0775, true);
+        }
+        foreach ((array)glob($dir . '/*') as $old) {
+            if (is_file($old) && time() - (int)@filemtime($old) > 3600) {
+                @unlink($old);
+            }
+        }
+        $dest = $dir . '/' . basename($file);
+        return @copy($file, $dest) ? $dest : realpath($file);
+    }
+
     private function sendPhoto($text, $file) {
         $cmd = self::cmdFromConfig($this->getConfiguration('notify_cmd', ''));
         if (!is_object($cmd) || $cmd->getType() != 'action') {
@@ -450,7 +468,7 @@ trait ollamaAgentIntrusion {
         }
         try {
             if (is_object($media)) {
-                $media->execCmd(['title' => realpath($file), 'message' => $text]);
+                $media->execCmd(['title' => self::mediaPath($file), 'message' => $text]);
             } elseif (!$hasFile && $cmd->getLogicalId() == 'send_media' && is_object($txt = $cmd->getEqLogic()->getCmd('action', 'send_message'))) {
                 $txt->execCmd(['title' => '', 'message' => $text]); // pas de photo : message texte
             } else {

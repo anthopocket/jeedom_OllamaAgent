@@ -101,7 +101,7 @@ $wa = new eqLogic(); $wa->setEqType_name('jeewhatsapp')->setName('WhatsApp')->se
 $waMsg = $mk($wa, 'send_message', 'action', 'message'); $waMedia = $mk($wa, 'send_media', 'action', 'message');
 $v->setConfiguration('notify_cmd', '#' . $waMsg->getId() . '#');
 $m->invoke($v, 'photo test', $img);
-check('jeeWhatsapp : photo envoyée par « Envoyer un média », chemin en titre', count($waMedia->executed) == 1 && $waMedia->executed[0]['title'] === realpath($img) && $waMedia->executed[0]['message'] === 'photo test' && count($waMsg->executed) == 0, json_encode([$waMedia->executed, $waMsg->executed]));
+check('jeeWhatsapp : photo par « Envoyer un média », copiée dans le dossier temporaire de Jeedom (autorisé)', count($waMedia->executed) == 1 && strpos($waMedia->executed[0]['title'], jeedom::getTmpFolder('ollamaAgent') . '/media/') === 0 && is_file($waMedia->executed[0]['title']) && $waMedia->executed[0]['message'] === 'photo test' && count($waMsg->executed) == 0, json_encode([$waMedia->executed, $waMsg->executed]));
 $v->setConfiguration('notify_cmd', '#' . $send->getId() . '#');
 @unlink($img);
 
