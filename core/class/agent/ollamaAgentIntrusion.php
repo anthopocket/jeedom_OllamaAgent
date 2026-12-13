@@ -363,6 +363,65 @@ trait ollamaAgentIntrusion {
         return $this->mosaic($name, $shots);
     }
 
+    /**
+     * Zoom sur la personne, en qualité maximale :
+     * 1) l'image recadrée de Frigate s'il a vu une personne sur cette caméra depuis le déclenchement (la plus précise) ;
+     * 2) sinon le cadre donné par l'IA, découpé dans la photo pleine résolution (avec une marge).
+     */
+    private function zoomPerson($cam, $name, $frame, $zone, $since) {
+        if (is_array($cam) && ($cam['base'] ?? '') !== '') {
+            $ev = json_decode((string)self::frigateGet($cam['base'] . '/api/events?cameras=' . rawurlencode($cam['name']) . '&labels=person&limit=1&after=' . ($since - 20)), true);
+            if (is_array($ev) && !empty($ev[0]['id'])) {
+                $img = self::frigateGet($cam['base'] . '/api/events/' . rawurlencode($ev[0]['id']) . '/snapshot.jpg?crop=1&bbox=0&quality=100', 6);
+                if ($img !== null && strlen($img) >= 1000) {
+                    return self::saveImage($name . '_zoom', $img);
+                }
+            }
+        }
+        if ($frame === null || $zone === null || !function_exists('imagecreatefromstring')) {
+            return '';
+        }
+        $im = @imagecreatefromstring($frame);
+        if ($im === false) {
+            return '';
+        }
+        $w = imagesx($im);
+        $h = imagesy($im);
+        list($x1, $y1, $x2, $y2) = array_map(function ($v) {
+            return max(0, min(100, $v));
+        }, $zone);
+        if ($x2 <= $x1 || $y2 <= $y1) {
+            imagedestroy($im);
+            return '';
+        }
+        // marge de 15 %, au moins un quart de l'image en largeur
+        $mx = ($x2 - $x1) * 0.15;
+        $my = ($y2 - $y1) * 0.15;
+        $l = max(0, ($x1 - $mx) / 100 * $w);
+        $t = max(0, ($y1 - $my) / 100 * $h);
+        $r = min($w, ($x2 + $mx) / 100 * $w);
+        $b = min($h, ($y2 + $my) / 100 * $h);
+        if ($r - $l < $w / 4) {
+            $c = ($l + $r) / 2;
+            $l = max(0, $c - $w / 8);
+            $r = min($w, $c + $w / 8);
+        }
+        $cw = (int)round($r - $l);
+        $ch = (int)round($b - $t);
+        if ($cw < 32 || $ch < 32 || ($cw >= $w * 0.9 && $ch >= $h * 0.9)) {
+            imagedestroy($im);
+            return ''; // pas de zoom utile
+        }
+        $out = imagecreatetruecolor($cw, $ch);
+        imagecopy($out, $im, 0, 0, (int)round($l), (int)round($t), $cw, $ch);
+        ob_start();
+        imagejpeg($out, null, 95);
+        $data = ob_get_clean();
+        imagedestroy($out);
+        imagedestroy($im);
+        return self::saveImage($name . '_zoom', $data);
+    }
+
     /** Images mises côte à côte (de gauche à droite) en une seule, rangée dans data/intrusion. '' si aucune. */
     private function mosaic($name, $shots) {
         $cam = ['name' => $name];
@@ -590,18 +649,20 @@ trait ollamaAgentIntrusion {
                     continue;
                 }
                 $followCams[] = $cam;
+                // pleine résolution (réduite pour l'analyse, gardée pour le zoom)
                 $sources[] = [$cam['eq']->getName(), $cam['name'], function () use ($cam) {
-                    return self::frigateGet($cam['base'] . '/api/' . rawurlencode($cam['name']) . '/latest.jpg?bbox=1&h=480');
-                }];
+                    return self::frigateGet($cam['base'] . '/api/' . rawurlencode($cam['name']) . '/latest.jpg?bbox=1&quality=95', 6);
+                }, $cam];
             }
         }
         foreach ($det['caps'] ?? [] as $k => $src) {
             $c = preg_match('/^#.+#$/', $src) ? self::cmdFromConfig($src) : null;
             $sources[] = [is_object($c) ? $c->getEqLogic()->getName() : 'capture ' . ($k + 1), 'capture' . ($k + 1), function () use ($src) {
                 return self::captureGet($src);
-            }];
+            }, null];
         }
         // photos de toutes les caméras au même moment : 1 tour par seconde, chaque caméra à chaque tour
+        $startTs = time();
         $shots = [];
         for ($i = 0; $i < $n; $i++) {
             if ($i > 0) {
@@ -632,8 +693,15 @@ trait ollamaAgentIntrusion {
             $question = 'Alarme armée, maison vide. Le détecteur « ' . $detName . ' » vient de se déclencher. '
                 . ($nb > 1 ? 'Voici ' . $nb . ' photos de la caméra ' . $label . ' prises à 1 seconde d\'intervalle, de gauche à droite. ' : 'Voici la photo de la caméra ' . $label . '. ')
                 . 'Y a-t-il quelqu\'un ou quelque chose d\'anormal ? Est-ce une vraie intrusion ? Après le verdict, 25 mots au plus, en texte simple : le nombre de personnes visibles et ce que fait chacune en quelques mots (ex. « RAS — 2 personnes : une assise sur le canapé à l\'ordinateur, une debout près de la fenêtre »). Pas de titre, pas de liste, rien d\'autre.'
-                . ($nb > 1 ? ' Termine par « (photo N) » : le numéro de la photo où l\'on voit le mieux ce qui se passe.' : '');
+                . ($nb > 1 ? ' Termine par « (photo N) » : le numéro de la photo où l\'on voit le mieux ce qui se passe.' : '')
+                . ' Si quelqu\'un est visible, ajoute tout à la fin « [zone x1,y1,x2,y2] » : le cadre autour de la ou des personnes sur cette photo, en pourcentage de sa largeur et de sa hauteur (0 à 100).';
             list($verdict, $desc) = $this->analyzeImage($file, $question, $test);
+            // cadre de la personne donné par l'IA (pour le zoom), retiré du texte
+            $zone = null;
+            if (preg_match('/\[\s*zone\s*:?\s*(\d{1,3})\s*[,;]\s*(\d{1,3})\s*[,;]\s*(\d{1,3})\s*[,;]\s*(\d{1,3})\s*\]/iu', $desc, $zm)) {
+                $zone = [(int)$zm[1], (int)$zm[2], (int)$zm[3], (int)$zm[4]];
+                $desc = trim(str_replace($zm[0], '', $desc));
+            }
             // une seule photo envoyée : celle choisie par l'IA (sinon celle du milieu), pas les 3 côte à côte
             $pick = (int)floor(($nb - 1) / 2);
             if (preg_match('/\(?\s*photo\s*n?°?\s*(\d)\s*\)?\s*\.?\s*$/iu', $desc, $pm)) {
@@ -643,10 +711,14 @@ trait ollamaAgentIntrusion {
             if ($nb > 1) {
                 $file = self::saveImage($one[1], $shots[$k][$pick]);
             }
+            $zoom = in_array($verdict, ['INTRUSION', 'DOUTE'], true) ? $this->zoomPerson($one[3], $one[1], $shots[$k][$pick] ?? null, $zone, $startTs) : '';
             $this->journal(($test ? 'Test : ' : 'Intrusion : ') . $detName . ' / ' . $label . ' → ' . $verdict . ' : ' . $desc);
             if ($test) {
                 // test : un message par caméra avec sa photo ; ni lumières, ni annonce, ni suivi
                 $this->sendPhoto('🧪 Test — ' . $detName . ', caméra ' . $label . ' : ' . $verdict . ($desc !== '' ? ' — ' . $desc : ''), $file);
+                if ($zoom !== '') {
+                    $this->sendPhoto('🔍 Zoom — ' . $label, $zoom);
+                }
                 continue;
             }
             if ($verdict == 'RAS') {
@@ -654,6 +726,9 @@ trait ollamaAgentIntrusion {
             }
             $head = $verdict == 'INTRUSION' ? '🚨 INTRUSION' : ($verdict == 'DOUTE' ? '⚠️ Doute' : '⚠️ Analyse impossible');
             $this->sendPhoto($head . ' — ' . $detName . ', caméra ' . $label . ' à ' . date('H:i') . ($desc !== '' ? ' : ' . $desc : ''), $file);
+            if ($zoom !== '') {
+                $this->sendPhoto('🔍 Zoom — ' . $label, $zoom);
+            }
             if ($verdict == 'INTRUSION' && $intrusion === null) {
                 $intrusion = $label;
                 $this->deter($label); // lumières et annonce dès la première caméra qui voit l'intrusion

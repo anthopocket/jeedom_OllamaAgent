@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.29.0 (2026-12-13)
+- **Zoom sur la personne en cas d'intrusion ou de doute** : une seconde photo « 🔍 Zoom », en qualité maximale. D'abord l'image recadrée de Frigate s'il a vu une personne sur cette caméra depuis le déclenchement (lecture seulement) ; sinon le cadre donné par l'IA, découpé dans la photo pleine résolution avec une marge.
+- Les photos sont prises en pleine résolution (réduites seulement pour l'analyse) : la photo envoyée est plus nette.
+
 ## 2.28.1 (2026-12-13)
 - Agent Vision : **une seule photo envoyée** par caméra, celle où l'on voit le mieux ce qui se passe (choisie par l'IA, sinon celle du milieu). L'analyse se fait toujours sur les 3 photos côte à côte.
 
