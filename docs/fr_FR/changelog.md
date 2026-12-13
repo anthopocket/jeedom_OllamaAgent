@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.34.0 (2026-12-13)
+- **Messagerie : mots-clés larges par type d'agent** (repas, énergie, agenda, surveillance, vision, majordome), en plus du nom, du type et des mots saisis. Avec « @agent … », le message va directement à l'agent dont les mots-clés reviennent le plus (« machine » trouve « machines », une expression comme « lave linge » compte double) ; égalité ou aucun mot : l'IA choisit comme avant. Plus rapide et sans appel à Ollama dans la plupart des cas.
+- « @mot » marche avec tous ces mots (@camera, @piscine, @recette…). Descriptions des agents enrichies pour l'IA. La liste des mots compris s'affiche sous « Mots-clés d'appel ».
+
 ## 2.33.0 (2026-12-13)
 - **Agent Vision sur WhatsApp : photo à la demande.** L'agent Vision peut maintenant répondre sur la messagerie (onglet Messagerie, « Répond sur la messagerie »). « @vision qui est devant la maison ? » ou « @agent fais une analyse d'image » : une photo de chacune de ses caméras (radars et sonnette, sans doublon) prise maintenant, analysée selon la demande et envoyée avec la description.
 

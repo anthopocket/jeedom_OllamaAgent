@@ -6,12 +6,34 @@
 class ollamaAgentMessaging {
 
     const TYPE_DESCRIPTIONS = [
-        'repas' => 'repas, menus, recettes, cuisine, courses, frigo, calories, gamelles',
-        'energie' => 'énergie, solaire, batterie, consommation électrique, quand lancer les machines, chauffage, chauffe-eau, piscine',
-        'agenda' => 'agenda, ajouter ou lire un évènement, sorties, absences, invités, sport, qui mange à la maison',
-        'surveillance' => 'état de Jeedom, équipements en panne ou hors ligne, piles, serveurs, démons',
-        'general' => 'questions générales sur la maison',
-        'vision' => 'caméras : photo maintenant, que voit-on dehors, qui est devant la maison, analyse d\'image',
+        'repas' => 'repas et cuisine : menu du jour ou de la semaine, recettes, quoi manger ce midi ou ce soir, liste de courses, frigo et placards, calories et régime, gamelles, sauces maison',
+        'energie' => 'énergie et électricité : solaire, batterie, consommation, achat au réseau, surplus, quand lancer les machines (lave-linge, sèche-linge, lave-vaisselle), chauffe-eau, chauffage et PAC, voiture et borne, piscine, prévisions Solcast',
+        'agenda' => 'agenda : ajouter, lire ou supprimer un évènement, rendez-vous, sorties, absences, vacances, anniversaires, invités, sport (rugby, foot, entraînement, match), école et garde des enfants',
+        'surveillance' => 'santé de Jeedom : équipements en panne ou hors ligne, piles faibles, Zigbee, Z-Wave, Wi-Fi, serveurs, démons, plugins, erreurs dans les logs, sauvegardes, disque et mémoire',
+        'general' => 'questions générales sur la maison et le reste',
+        'majordome' => 'la maison au quotidien : lumières, volets, portes et fenêtres, départ et retour, routines du matin et du soir, présence, alarme armée ou non, état général',
+        'vision' => 'caméras : photo maintenant, que voit-on dehors, qui est devant la maison ou au portail, qui a sonné, livreur, colis, intrusion, radar, analyse d\'image ou de vidéo',
+    ];
+
+    /** Mots-clés par type d'agent (en plus du nom, du type et des mots-clés saisis) : servent au tri sans IA */
+    const TYPE_KEYWORDS = [
+        'repas' => ['repas', 'menu', 'menus', 'recette', 'recettes', 'cuisine', 'cuisiner', 'manger', 'mange', 'diner', 'dejeuner', 'petit dejeuner', 'gouter', 'collation', 'plat', 'plats',
+            'ingredient', 'courses', 'liste de courses', 'frigo', 'frigidaire', 'congelateur', 'placard', 'calorie', 'calories', 'regime', 'diet', 'dieteticienne', 'proteine',
+            'gamelle', 'gamelles', 'sauce', 'sauces', 'legume', 'legumes', 'viande', 'poisson', 'dessert', 'soupe', 'salade', 'faim', 'super u', 'picard', 'grand frais', 'cuisson', 'midi', 'ce soir on'],
+        'energie' => ['energie', 'electricite', 'electrique', 'solaire', 'panneau', 'panneaux', 'photovoltaique', 'production', 'soleil', 'batterie', 'soc', 'multiplus', 'victron', 'onduleur',
+            'reseau electrique', 'edf', 'achat reseau', 'surplus', 'consommation', 'conso', 'kwh', 'watt', 'watts', 'puissance', 'compteur', 'facture', 'machine', 'machines',
+            'lave linge', 'seche linge', 'lave vaisselle', 'lessive', 'chauffe eau', 'eau chaude', 'ballon', 'chauffage', 'chauffer', 'pac', 'pompe a chaleur', 'radiateur',
+            'piscine', 'filtration', 'voiture', 'borne', 'recharge', 'recharger', 'solcast', 'prevision solaire', 'delester'],
+        'agenda' => ['agenda', 'calendrier', 'rendez vous', 'rdv', 'evenement', 'planning', 'sortie', 'absence', 'absent', 'vacances', 'conge', 'conges', 'anniversaire', 'invite', 'invites',
+            'rugby', 'foot', 'football', 'match', 'entrainement', 'sport', 'ecole', 'garde', 'semaine paire', 'semaine impaire', 'rappel', 'noter', 'note'],
+        'surveillance' => ['jeedom', 'panne', 'hors ligne', 'offline', 'pile', 'piles', 'batterie faible', 'equipement', 'equipements', 'zigbee', 'zwave', 'z wave', 'wifi', 'serveur', 'serveurs',
+            'proxmox', 'demon', 'demons', 'plugin', 'plugins', 'log', 'logs', 'erreur', 'erreurs', 'communication', 'capteur', 'sonde', 'ne repond plus', 'mise a jour', 'sauvegarde', 'backup',
+            'disque', 'memoire', 'cpu', 'sante'],
+        'vision' => ['camera', 'cameras', 'photo', 'photos', 'image', 'images', 'video', 'videos', 'filme', 'regarde', 'dehors', 'devant', 'portail', 'jardin', 'qui est la', 'qui a sonne',
+            'quelqu un', 'intrusion', 'intrus', 'radar', 'radars', 'sonnette', 'interphone', 'livreur', 'colis', 'rodeur', 'frigate', 'analyse d image', 'analyse image', 'voir'],
+        'majordome' => ['maison', 'lumiere', 'lumieres', 'lampe', 'eteindre', 'allumer', 'volet', 'volets', 'ouvrir', 'fermer', 'porte', 'fenetre', 'fenetres', 'depart', 'retour',
+            'routine', 'bonjour', 'bonne nuit', 'reveil', 'chez moi', 'presence', 'alarme', 'alexa', 'scenario', 'mode nuit', 'mode absent'],
+        'general' => ['question', 'info', 'aide'],
     ];
 
     public static function enabled() {
@@ -208,6 +230,11 @@ class ollamaAgentMessaging {
 
     private static function keywords($eq) {
         $k = [ollamaAgent::slug($eq->getName()), ollamaAgent::slug($eq->agentType())];
+        foreach (self::TYPE_KEYWORDS[$eq->agentType()] ?? [] as $w) {
+            if (strpos($w, ' ') === false) {
+                $k[] = ollamaAgent::slug($w); // « @camera … », « recette: … »
+            }
+        }
         foreach (explode(',', (string)$eq->getConfiguration('msg_keywords', '')) as $w) {
             $w = ollamaAgent::slug($w);
             if ($w !== '') {
@@ -215,6 +242,52 @@ class ollamaAgentMessaging {
             }
         }
         return array_unique(array_filter($k));
+    }
+
+    /** Tous les mots-clés d'un agent, texte simple (sans accent), mots et expressions */
+    public static function keywordList($eq) {
+        $k = array_merge(self::TYPE_KEYWORDS[$eq->agentType()] ?? [], [$eq->getName(), $eq->agentType()]);
+        foreach (preg_split('/[,;\n]+/', (string)$eq->getConfiguration('msg_keywords', '')) as $w) {
+            $k[] = $w;
+        }
+        return array_values(array_unique(array_filter(array_map(function ($w) {
+            return trim(str_replace('_', ' ', ollamaAgent::slug($w)));
+        }, $k))));
+    }
+
+    /**
+     * Tri sans IA : l'agent dont les mots-clés reviennent le plus dans le message (mot entier ou début de mot :
+     * « machine » trouve « machines »). Égalité ou aucun mot : null (l'IA choisit).
+     */
+    public static function routeByKeywords($text, $agents) {
+        $msg = ' ' . str_replace('_', ' ', ollamaAgent::slug($text)) . ' ';
+        $scores = [];
+        foreach ($agents as $id => $eq) {
+            $n = 0;
+            foreach (self::keywordList($eq) as $w) {
+                if (mb_strlen($w) < 3) {
+                    continue;
+                }
+                // expression : présente telle quelle ; mot : entier, ou début de mot pour les mots de 5 lettres et plus
+                $re = '/ ' . preg_quote($w, '/') . (mb_strlen($w) >= 5 ? '' : ' ') . '/u';
+                if (preg_match($re, $msg)) {
+                    $n += strpos($w, ' ') !== false ? 2 : 1; // une expression compte plus
+                }
+            }
+            if ($n > 0) {
+                $scores[$id] = $n;
+            }
+        }
+        if (empty($scores)) {
+            return null;
+        }
+        arsort($scores);
+        $top = array_slice($scores, 0, 2, true);
+        $ids = array_keys($top);
+        if (count($top) > 1 && $top[$ids[0]] == $top[$ids[1]]) {
+            return null; // égalité : l'IA tranche
+        }
+        return $agents[$ids[0]];
     }
 
     /** « repas: …», « @agenda …» : agent choisi par le premier mot, retiré du message */
@@ -435,6 +508,9 @@ class ollamaAgentMessaging {
         } elseif (count($agents) == 1) {
             $agent = reset($agents);
             $how = 'seul agent';
+        } elseif (($kw = self::routeByKeywords($text, $agents)) !== null) {
+            $agent = $kw;
+            $how = 'mots-clés';
         } else {
             $agent = self::routeByModel($text, $agents, self::lastRoute($sender));
             $how = 'choisi par l\'IA';

@@ -1045,10 +1045,16 @@ $eqLogics = eqLogic::byType($plugin->getId());
                         </div>
                         <div class="form-group">
                             <label class="col-sm-3 control-label">{{Mots-clés d'appel}}
-                                <sup><i class="fas fa-question-circle tooltips" title="{{Un message qui commence par @mot ou « mot: » va directement à cet agent. Le nom et le type de l'agent marchent toujours (@repas, repas: …).}}"></i></sup>
+                                <sup><i class="fas fa-question-circle tooltips" title="{{Un message qui commence par @mot ou « mot: » va directement à cet agent (@repas, @camera, @piscine…). Sinon, avec « @agent … », le message va à l'agent dont les mots-clés reviennent le plus ; en cas d'égalité, l'IA choisit.}}"></i></sup>
                             </label>
                             <div class="col-sm-4">
-                                <input type="text" class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="msg_keywords" placeholder="{{Ex. cuisine, menu}}" />
+                                <input type="text" class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="msg_keywords" placeholder="{{Tes mots en plus, séparés par des virgules}}" />
+                            </div>
+                            <div class="col-sm-offset-3 col-sm-8 help-block">
+                                {{Mots déjà compris pour ce type d'agent (le message va à l'agent dont les mots reviennent le plus ; égalité ou aucun mot : l'IA choisit) :}}
+                                <?php foreach (ollamaAgentMessaging::TYPE_KEYWORDS as $oaT => $oaW) { ?>
+                                <span class="typeOnly" data-types="<?php echo $oaT; ?>"><i><?php echo htmlspecialchars(implode(', ', $oaW)); ?></i></span>
+                                <?php } ?>
                             </div>
                         </div>
                         </div>

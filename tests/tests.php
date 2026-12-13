@@ -69,6 +69,18 @@ $e = ollamaAgentClaude::engineFor(agent('vision', ['engine' => 'claude']), 'x', 
 check('option décochée : image → Ollama', $e['engine'] == 'ollama');
 @unlink($bin);
 
+echo "Tri des messages par mots-clés\n";
+$ags = ['1' => agent('repas'), '2' => agent('energie'), '3' => agent('vision'), '4' => agent('agenda'), '5' => agent('surveillance'), '6' => agent('majordome')];
+$who = function ($t) use ($ags) { $a = ollamaAgentMessaging::routeByKeywords($t, $ags); return $a ? $a->agentType() : null; };
+foreach ([
+    ["qu'est-ce qu'on mange ce midi ?", 'repas'], ['fais moi la liste de courses', 'repas'], ['je peux lancer les machines ?', 'energie'], ['la batterie est à combien', 'energie'],
+    ['le chauffe-eau chauffe ?', 'energie'], ['fais une analyse d\'image', 'vision'], ['qui est devant le portail', 'vision'], ['envoie une photo de la caméra', 'vision'],
+    ['ajoute rugby samedi à l\'agenda', 'agenda'], ['quels équipements sont hors ligne', 'surveillance'], ['les piles des capteurs', 'surveillance'], ['éteins les lumières du salon', 'majordome'],
+] as $c) {
+    check('« ' . $c[0] . ' » → ' . $c[1], $who($c[0]) === $c[1], (string)$who($c[0]));
+}
+check('aucun mot-clé → l\'IA choisit', $who('bof') === null);
+
 echo "Majordome\n";
 $m = agent('majordome');
 check('rythme de base posé à la création', count($m->parseSchedules()) == 4, json_encode($m->parseSchedules()));
