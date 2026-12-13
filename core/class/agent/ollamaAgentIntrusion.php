@@ -6,6 +6,8 @@
 
 trait ollamaAgentIntrusion {
 
+    private $_lastVerdict = null;
+
     /* ---------- Réglages ---------- */
 
     public function intrusionEnabled() {
@@ -104,8 +106,10 @@ trait ollamaAgentIntrusion {
      * Détecteurs associés à des caméras : [cmdId => ['cmd' => commande info, 'cams' => [eqId caméra, …]]]
      * Réglage intr_detectors (JSON) : [{"cmd": "#123#", "cams": ["1493", "1507"]}]
      */
-    public function intrusionDetectors() {
-        $raw = json_decode((string)$this->getConfiguration('intr_detectors', '[]'), true);
+    public function intrusionDetectors($raw = null) {
+        if ($raw === null) {
+            $raw = json_decode((string)$this->getConfiguration('intr_detectors', '[]'), true);
+        }
         $cams = self::frigateCameras();
         $out = [];
         foreach (is_array($raw) ? $raw : [] as $d) {
@@ -414,8 +418,12 @@ trait ollamaAgentIntrusion {
     }
 
     /** Analyse par l'agent Vision lui-même (sans envoi automatique) ; renvoie [verdict, description] */
-    private function analyzeImage($file, $question) {
-        $this->processOllamaRequest($question, $file, $question, ['no_notify' => 1, 'source' => 'intrusion']);
+    private function analyzeImage($file, $question, $test = false) {
+        $this->_lastVerdict = null;
+        $this->processOllamaRequest($question, $file, $question, ['no_notify' => 1, 'source' => 'intrusion', 'test' => $test ? 1 : 0]);
+        if (is_array($this->_lastVerdict)) {
+            return $this->_lastVerdict;
+        }
         $v = $this->getCmd(null, 'verdict');
         $d = $this->getCmd(null, 'description');
         return [is_object($v) ? (string)$v->execCmd() : 'ERREUR', is_object($d) ? (string)$d->execCmd() : ''];
@@ -491,9 +499,20 @@ trait ollamaAgentIntrusion {
         $eq->handleDetection($cams[$camEqId]);
     }
 
-    public static function runDetector($agentId, $detId) {
+    public static function runDetector($agentId, $detId, $test = null) {
         $eq = self::byId((int)$agentId);
         if (!is_object($eq)) {
+            return;
+        }
+        if (is_array($test)) {
+            // bouton Tester : le détecteur tel qu'il est à l'écran (pas besoin de sauvegarder)
+            $dets = $eq->intrusionDetectors([$test]);
+            $det = reset($dets);
+            if ($det) {
+                $eq->handleDetector($det, true);
+            } else {
+                $eq->sendPhoto('🧪 Test : détecteur ou caméra manquant (choisis un détecteur et au moins une caméra).', '');
+            }
             return;
         }
         $dets = $eq->intrusionDetectors();
@@ -502,8 +521,17 @@ trait ollamaAgentIntrusion {
         }
     }
 
+    /** Lance le test d'un détecteur en arrière-plan : photos, analyse, message (sans lumières, annonce ni suivi) */
+    public function testDetector($raw) {
+        $worker = dirname(__FILE__) . '/../../php/worker.php';
+        $phpBin = defined('PHP_BINARY') && !empty(PHP_BINARY) ? PHP_BINARY : 'php';
+        exec(escapeshellcmd($phpBin) . ' ' . escapeshellarg($worker) . ' detector ' . escapeshellarg(base64_encode('')) . ' ' . escapeshellarg(base64_encode(''))
+            . ' ' . escapeshellarg(base64_encode('')) . ' ' . escapeshellarg(base64_encode(json_encode(['agent' => $this->getId(), 'det' => 0, 'test' => $raw])))
+            . ' >> ' . escapeshellarg(log::getPathToLog('ollamaAgent')) . ' 2>&1 &');
+    }
+
     /** Un détecteur s'est déclenché, alarme armée : 3 photos par caméra associée, analyse, même suite que l'intrusion */
-    public function handleDetector($det) {
+    public function handleDetector($det, $test = false) {
         $detName = $det['cmd']->getEqLogic()->getName() . ' › ' . $det['cmd']->getName();
         $cams = self::frigateCameras();
         $rank = ['RAS' => 0, 'ERREUR' => 1, 'DOUTE' => 2, 'INTRUSION' => 3];
@@ -544,17 +572,22 @@ trait ollamaAgentIntrusion {
             $question = 'Alarme armée, maison vide. Le détecteur « ' . $detName . ' » vient de se déclencher. '
                 . ($n > 1 ? 'Voici ' . $n . ' photos de la caméra ' . $label . ' prises à 1 seconde d\'intervalle, de gauche à droite. ' : 'Voici la photo de la caméra ' . $label . '. ')
                 . 'Y a-t-il quelqu\'un ou quelque chose d\'anormal ? Est-ce une vraie intrusion ?';
-            list($verdict, $desc) = $this->analyzeImage($file, $question);
-            $this->journal('Intrusion : ' . $detName . ' / ' . $label . ' → ' . $verdict . ' : ' . $desc);
+            list($verdict, $desc) = $this->analyzeImage($file, $question, $test);
+            $this->journal(($test ? 'Test : ' : 'Intrusion : ') . $detName . ' / ' . $label . ' → ' . $verdict . ' : ' . $desc);
             if ($best === null || ($rank[$verdict] ?? 1) > ($rank[$best[0]] ?? 1)) {
                 $best = [$verdict, $desc, $file, $label];
             }
         }
         if ($best === null) {
-            $this->sendText('⚠️ Alarme armée : ' . $detName . ' déclenché à ' . date('H:i') . ', mais aucune image de caméra.');
+            $this->sendText(($test ? '🧪 Test : ' : '⚠️ Alarme armée : ') . $detName . ($test ? '' : ' déclenché à ' . date('H:i')) . ', mais aucune image de caméra (voir le serveur Frigate et les caméras).');
             return;
         }
         list($verdict, $desc, $file, $label) = $best;
+        if ($test) {
+            // test : toujours un message avec la photo et le verdict ; ni lumières, ni annonce, ni suivi
+            $this->sendPhoto('🧪 Test — ' . $detName . ', caméra ' . $label . ' : ' . $verdict . ($desc !== '' ? ' — ' . $desc : ''), $file);
+            return;
+        }
         if ($verdict == 'RAS') {
             return; // fausse alerte : journal seulement
         }

@@ -77,6 +77,18 @@ $v->setConfiguration('intr_detectors', ''); $v->save();
 check('détecteur retiré : plus écouté', !is_object(listener::byClassAndFunction('ollamaAgent', 'onDetector', ['agent' => (int)$v->getId()])));
 $send->executed = $keep;
 
+echo "Bouton Tester\n";
+file_put_contents($armedFile, '0');
+file_put_contents($vf, 'RAS;person');
+$send->executed = []; $light->executed = [];
+$td = $v->intrusionDetectors([['cmd' => '#' . $zone->getId() . '#', 'cams' => [['id' => (string)$cam->getId(), 'n' => 'x']]]]);
+$v->handleDetector(reset($td), true);
+check('test : message même sur RAS, alarme désarmée', count($send->executed) == 1 && strpos($send->executed[0]['message'], '🧪 Test — Centrale › Z3 Ouvert, caméra Caméra garage : RAS') !== false && is_file($send->executed[0]['files'][0] ?? ''), json_encode($send->executed));
+file_put_contents($vf, 'INTRUSION;person');
+$v->handleDetector(reset($td), true);
+check('test : intrusion → message seulement, ni lumières ni suivi', count($send->executed) == 2 && count($light->executed) == 0 && !$v->followActive());
+check('test : la commande Intrusion de l\'agent n\'est pas touchée (pas de scénario déclenché)', $v->getCmd(null, 'intrusion')->value != 1);
+
 echo "Radar → intrusion + suivi jusqu'au désarmement\n";
 $v->setConfiguration('intr_detectors', json_encode([['cmd' => '#' . $zone->getId() . '#', 'cams' => [['id' => (string)$cam->getId(), 'n' => '[Garage][Caméra garage]']]]])); $v->save();
 $dets = $v->intrusionDetectors();

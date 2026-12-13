@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.27.0 (2026-12-13)
+- **Bouton « Tester » sur chaque détecteur** de l'agent Vision : photos des caméras, analyse, puis message WhatsApp avec la photo et le verdict (même RAS), tout de suite, alarme armée ou non. Pas de lumières, d'annonce ni de suivi, et les commandes Intrusion / Verdict de l'agent ne bougent pas (aucun scénario déclenché). Teste le détecteur tel qu'il est à l'écran, sans sauvegarder.
+
 ## 2.26.0 (2026-12-13)
 - **Agent Vision : radar → photos → analyse, sans les détections Frigate.** L'analyse déclenchée par les détections de Frigate est retirée (ainsi que « Objets à analyser »). Frigate ne sert plus qu'à fournir les images.
 - **Caméras choisies avec un bouton** « Caméra Frigate » (sélecteur des équipements du plugin Frigate), plus de liste en dur.

@@ -471,7 +471,11 @@ trait ollamaAgentRunner {
         if ($this->agentType() == 'vision') {
             $v = self::parseVerdict($reply, $isError);
             $verdict = $v['verdict'];
+            $this->_lastVerdict = [$verdict, $v['description']];
+        }
+        if ($this->agentType() == 'vision' && empty($context['test'])) {
             // description et binaires d'abord, Verdict en dernier (déclencheur conseillé) : le scénario lit des valeurs à jour
+            // (pas pendant un test : les scénarios branchés sur Intrusion ne doivent pas se déclencher)
             $this->checkAndUpdateCmd('description', $v['description']);
             $this->checkAndUpdateCmd('intrusion', $verdict == 'INTRUSION' ? 1 : 0);
             $this->checkAndUpdateCmd('fausse_alarme', $verdict == 'RAS' ? 1 : 0);

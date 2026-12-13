@@ -123,7 +123,7 @@ function oaDetRender(list) {
         inp.value = d.cmd || '';
         var span = document.createElement('span');
         span.className = 'input-group-btn';
-        span.innerHTML = '<a class="btn btn-default oaDetPick" title="{{Choisir}}"><i class="fas fa-list-alt"></i></a><a class="btn btn-danger oaDetDel" title="{{Supprimer}}"><i class="fas fa-trash"></i></a>';
+        span.innerHTML = '<a class="btn btn-default oaDetPick" title="{{Choisir}}"><i class="fas fa-list-alt"></i></a><a class="btn btn-success oaDetTest" title="{{Photos, analyse et message WhatsApp maintenant (sans lumières, annonce ni suivi)}}"><i class="fas fa-vial"></i> {{Tester}}</a><a class="btn btn-danger oaDetDel" title="{{Supprimer}}"><i class="fas fa-trash"></i></a>';
         top.appendChild(inp);
         top.appendChild(span);
         row.appendChild(top);
@@ -1115,6 +1115,21 @@ if (!window.__ollamaAgentEvents) {
                     }
                 });
             }
+            return;
+        }
+        var tst = e.target && e.target.closest ? e.target.closest('.oaDetTest') : null;
+        if (tst) {
+            var trow = tst.closest('.oaDetRow');
+            var one = {cmd: trow.querySelector('.oaDetCmd').value.trim(), cams: trow.oaCams || [], caps: trow.querySelector('.oaDetCaps').value.trim()};
+            if (one.cmd === '' || (!one.cams.length && one.caps === '')) {
+                oaAlert('{{Choisis le détecteur et au moins une caméra}}', 'warning');
+                return;
+            }
+            oaAjax({action: 'intrusionTestDetector', id: oaAgentId(), det: JSON.stringify(one)}, function(r, res) {
+                if (res && res.state === 'ok') {
+                    oaAlert('{{Test lancé : photos, analyse, puis message WhatsApp avec le verdict (quelques secondes à quelques minutes selon le moteur).}}', 'success');
+                }
+            });
             return;
         }
         var det = e.target && e.target.closest ? e.target.closest('#bt_intrDetAdd, .oaDetPick, .oaDetDel, .oaDetCapPick') : null;
