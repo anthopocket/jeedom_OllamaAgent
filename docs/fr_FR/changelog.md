@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.35.1 (2026-12-13)
+- Correction : un agent sur Claude (Majordome, Général, Surveillance) répondait « données vides » à « quel est l'état de Jeedom ? ». Le dossier envoyé à Claude contient maintenant la **santé de Jeedom** (équipements hors ligne par famille, serveurs, démons, piles), sans aucune adresse IP, et pour le Majordome **la maison maintenant** (présence, alarme armée, jour de travail, retour bientôt, parti/rentré depuis, températures si réglées).
+
 ## 2.35.0 (2026-12-13)
 - Agent Surveillance : **analyse du signal radio (LQI) retirée** (seuil LQI retiré de la configuration) et **analyse des erreurs des logs retirée** (case « Inclure les erreurs des logs » retirée, plus d'erreurs de logs dans le bilan santé ni dans l'outil etat_jeedom). Restent : équipements hors ligne par famille, ping IP, serveurs, démons, piles.
 

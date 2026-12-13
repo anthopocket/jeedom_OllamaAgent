@@ -203,8 +203,8 @@ trait ollamaAgentContext {
 
     /**
      * Dossier préparé par l'agent pour Claude : Claude ne lit rien dans Jeedom,
-     * c'est le plugin qui lui donne les infos (plugins autorisés, repas, agenda).
-     * La santé de Jeedom (IP, serveurs) n'est jamais envoyée.
+     * c'est le plugin qui lui donne les infos (plugins autorisés, repas, agenda, santé de Jeedom, état de la maison).
+     * Les adresses IP ne sont jamais envoyées (retirées de la santé).
      */
     private function claudeDossier($alreadyInjected) {
         $parts = [];
@@ -236,6 +236,41 @@ trait ollamaAgentContext {
         }
         if ($this->hasFeature('agenda')) {
             $add('AGENDA (14 prochains jours)', self::agendaRead('today', '+14 days'));
+        }
+        // santé de Jeedom (équipements hors ligne, serveurs, démons, piles), sans les adresses IP
+        if ($this->hasFeature('health') || in_array($this->agentType(), ['surveillance', 'majordome', 'general'], true)) {
+            try {
+                $txt = self::healthText(self::getHealth(), true);
+                $txt = preg_replace('/\b\d{1,3}(\.\d{1,3}){3}(:\d+)?\b/', '[adresse]', $txt);
+                $add('SANTÉ DE JEEDOM (contrôle toutes les 5 min)', $txt);
+            } catch (Throwable $e) {
+                log::add('ollamaAgent', 'warning', '[Santé] ' . $e->getMessage());
+            }
+        }
+        // état de la maison pour le majordome : présence, alarme, départ/retour, températures
+        if ($this->agentType() == 'majordome') {
+            try {
+                $l = [];
+                $hv = $this->homeVars();
+                foreach (['present' => 'Quelqu\'un à la maison', 'alarme' => 'Alarme armée', 'jour_travail' => 'Jour de travail', 'retour_proche' => 'Retour bientôt'] as $k => $t) {
+                    if (isset($hv[$k])) {
+                        $l[] = $t . ' : ' . ($hv[$k][0] ? 'oui' : 'non');
+                    }
+                }
+                foreach (['depuis_depart' => 'Parti depuis', 'depuis_retour' => 'Rentré depuis'] as $k => $t) {
+                    if (isset($hv[$k]) && (int)$hv[$k][0] > 0 && (int)$hv[$k][0] < 9999) {
+                        $l[] = $t . ' : ' . (int)$hv[$k][0] . ' min';
+                    }
+                }
+                foreach (['temp_maison' => ['en_th_temp', 'Température maison'], 'temp_ext' => ['en_th_ext', 'Température extérieure']] as $k => $t) {
+                    if (isset($hv[$k]) && trim((string)$this->getConfiguration($t[0], '')) !== '') {
+                        $l[] = $t[1] . ' : ' . $hv[$k][0] . ' °C';
+                    }
+                }
+                $add('MAISON MAINTENANT', implode("\n", $l));
+            } catch (Throwable $e) {
+                log::add('ollamaAgent', 'warning', '[Maison] ' . $e->getMessage());
+            }
         }
         if ($this->hasFeature('energy')) {
             try {

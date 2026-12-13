@@ -81,6 +81,15 @@ foreach ([
 }
 check('aucun mot-clé → l\'IA choisit', $who('bof') === null);
 
+echo "Dossier Claude : santé et maison\n";
+$hh = ['date' => date('Y-m-d H:i:s'), 'categories' => [], 'serveurs' => ['total' => 1, 'hs' => [['name' => 'Frigate', 'reason' => 'injoignable 192.168.1.20:5000']]], 'demons' => [], 'piles' => [], 'dependances' => [], 'verification' => [], 'nouveaux' => [], 'revenus' => [], 'systeme' => [], 'ping' => true];
+foreach (['zigbee', 'zwave', 'bluetooth', 'ip', 'autres'] as $cc) { $hh['categories'][$cc] = ['total' => 3, 'hs' => []]; }
+$hh['categories']['zigbee']['hs'][] = ['name' => 'Prise salon', 'type' => 'zigbee', 'reason' => 'pas de communication', 'last' => 'hier']; cache::set('ollamaAgent::health', json_encode($hh));
+$mj = agent('majordome');
+$dos = call($mj, 'claudeDossier', false);
+check('majordome : la santé de Jeedom est dans le dossier Claude', strpos($dos, 'SANTÉ DE JEEDOM') !== false && strpos($dos, 'MAISON MAINTENANT') !== false, mb_substr($dos, 0, 300));
+check('aucune adresse IP envoyée à Claude', !preg_match('/\d+\.\d+\.\d+\.\d+/', $dos), $dos);
+
 echo "Majordome\n";
 $m = agent('majordome');
 check('rythme de base posé à la création', count($m->parseSchedules()) == 4, json_encode($m->parseSchedules()));
