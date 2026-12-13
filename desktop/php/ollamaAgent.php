@@ -773,9 +773,21 @@ $eqLogics = eqLogic::byType($plugin->getId());
                                 </div>
                                 <div class="col-sm-6 help-block">{{L'image est réduite avant l'analyse : plus petite = plus rapide. 0 = taille d'origine.}}</div>
                             </div>
-                            <legend><i class="fas fa-user-secret"></i> {{Surveillance intrusion (alarme armée)}}</legend>
+                            <legend><i class="fas fa-shield-alt"></i> {{Surveillance (radars et interphone)}}</legend>
+                            <h4 class="col-sm-offset-1" style="margin-top:18px;border-bottom:1px solid rgba(128,128,128,.3);padding-bottom:4px"><i class="fas fa-video"></i> {{Caméras}}</h4>
+                            <div class="col-sm-offset-1 help-block">{{Où l'agent prend les images en direct (serveur Frigate).}}</div>
+                            <div class="clearfix"></div>
                             <div class="form-group">
-                                <label class="col-sm-3 control-label">{{Activer}}</label>
+                                <label class="col-sm-3 control-label">{{Serveur Frigate}}
+                                    <sup><i class="fas fa-question-circle tooltips" title="{{Adresse du serveur Frigate où l'agent prend les images en direct (/api/CAMERA/latest.jpg). Vide = adresse lue dans l'équipement caméra du plugin Frigate.}}"></i></sup>
+                                </label>
+                                <div class="col-sm-4"><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="intr_frigate_url" placeholder="http://192.168.1.20:5000" /></div>
+                            </div>
+                            <h4 class="col-sm-offset-1" style="margin-top:18px;border-bottom:1px solid rgba(128,128,128,.3);padding-bottom:4px"><i class="fas fa-user-secret"></i> {{Radars : alarme armée}}</h4>
+                            <div class="col-sm-offset-1 help-block">{{Un radar se déclenche → photos → analyse → RAS : journal ; doute : photo ; intrusion : photo, lumières, annonce, suivi.}}</div>
+                            <div class="clearfix"></div>
+                            <div class="form-group">
+                                <label class="col-sm-3 control-label">{{Activer les radars}}</label>
                                 <div class="col-sm-8">
                                     <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="intr_enable" /> {{Quand l'alarme est armée : un détecteur (radar…) se déclenche → photos des caméras associées → analyse}}</label>
                                 </div>
@@ -792,60 +804,18 @@ $eqLogics = eqLogic::byType($plugin->getId());
                                 </div>
                             </div>
                             <div class="form-group">
-                                <label class="col-sm-3 control-label">{{Serveur Frigate}}
-                                    <sup><i class="fas fa-question-circle tooltips" title="{{Adresse du serveur Frigate où l'agent prend les images en direct (/api/CAMERA/latest.jpg). Vide = adresse lue dans l'équipement caméra du plugin Frigate.}}"></i></sup>
-                                </label>
-                                <div class="col-sm-4"><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="intr_frigate_url" placeholder="http://192.168.1.20:5000" /></div>
-                            </div>
-                            <div class="form-group">
-                                <label class="col-sm-3 control-label">{{Détecteurs → caméras}}
+                                <label class="col-sm-3 control-label">{{Radars et caméras}}
                                     <sup><i class="fas fa-question-circle tooltips" title="{{Alarme armée, quand un détecteur se déclenche (radar, zone d'alarme, contact…), l'agent prend 3 photos à 1 s d'écart sur les caméras cochées et sur les captures Jeedom indiquées (commande info dont la valeur est l'URL de l'image), les analyse, puis fait comme pour une intrusion. Rien n'est piloté : l'image est seulement lue.}}"></i></sup>
                                 </label>
                                 <div class="col-sm-8">
                                     <input type="hidden" class="eqLogicAttr" data-l1key="configuration" data-l2key="intr_detectors" />
                                     <div id="div_intrDet"></div>
-                                    <a class="btn btn-default btn-xs" id="bt_intrDetAdd"><i class="fas fa-plus"></i> {{Ajouter un détecteur}}</a>
+                                    <a class="btn btn-default btn-xs" id="bt_intrDetAdd"><i class="fas fa-plus"></i> {{Ajouter un radar}}</a>
                                     <span class="help-block">{{Seulement quand l'alarme est armée. RAS : journal ; doute : photo ; intrusion : photo, lumières, Alexa et suivi.}}</span>
                                 </div>
                             </div>
                             <div class="form-group">
-                                <label class="col-sm-3 control-label">{{Sonnette → caméras}}
-                                    <sup><i class="fas fa-question-circle tooltips" title="{{Quand on sonne (ex. commande Sonnerie de l'interphone), l'agent prend 3 photos des caméras choisies, détermine qui c'est (livreur et société, facteur, visiteur, enfant…) et t'envoie la photo avec la description. Alarme armée ou non. Rien n'est piloté.}}"></i></sup>
-                                </label>
-                                <div class="col-sm-8">
-                                    <input type="hidden" class="eqLogicAttr" data-l1key="configuration" data-l2key="intr_bells" />
-                                    <div id="div_intrBell"></div>
-                                    <a class="btn btn-default btn-xs" id="bt_intrBellAdd"><i class="fas fa-bell"></i> {{Ajouter une sonnette}}</a>
-                                    <span class="help-block">{{Alarme armée ou non : une photo, « qui c'est », puis annonce sur l'enceinte si tu es là, photo et description sur WhatsApp si tu es absent. Une fois par 30 s au plus.}}</span>
-                                </div>
-                            </div>
-                            <div class="form-group">
-                                <label class="col-sm-3 control-label">{{Sonnette : tu es là si}}
-                                    <sup><i class="fas fa-question-circle tooltips" title="{{Commande info de présence, suivie si besoin de ; et la condition (ex. #[Maison][GEO][Présence]# ; =1). Vide = la présence de l'agent Énergie ou Majordome. Inconnue = absent (WhatsApp).}}"></i></sup>
-                                </label>
-                                <div class="col-sm-6">
-                                    <div class="input-group">
-                                        <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="bell_presence" placeholder="#[Maison][GEO][Présence]# ; =1" />
-                                        <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="bell_presence" data-type="info" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="form-group">
-                                <label class="col-sm-3 control-label">{{Sonnette : enceinte}}
-                                    <sup><i class="fas fa-question-circle tooltips" title="{{Commande « parler » de l'enceinte (Alexa…) qui annonce qui sonne quand tu es là. Vide = l'annonce d'intrusion ci-dessous.}}"></i></sup>
-                                </label>
-                                <div class="col-sm-6">
-                                    <div class="input-group">
-                                        <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="bell_speaker_cmd" placeholder="{{Commande « parler »}}" />
-                                        <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="bell_speaker_cmd" data-type="action" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
-                                    </div>
-                                </div>
-                                <div class="col-sm-2">
-                                    <input class="eqLogicAttr form-control" type="number" min="0" max="100" data-l1key="configuration" data-l2key="bell_speaker_volume" placeholder="{{Volume}}" title="{{Volume de l'annonce (0 à 100), vide = volume actuel}}" />
-                                </div>
-                            </div>
-                            <div class="form-group">
-                                <label class="col-sm-3 control-label">{{En cas d'intrusion : lumières}}</label>
+                                <label class="col-sm-3 control-label">{{Lumières à allumer}}</label>
                                 <div class="col-sm-6">
                                     <div class="input-group">
                                         <textarea class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="intr_lights" rows="2" placeholder="#[Extérieur][Projecteur][On]#"></textarea>
@@ -854,7 +824,7 @@ $eqLogics = eqLogic::byType($plugin->getId());
                                 </div>
                             </div>
                             <div class="form-group">
-                                <label class="col-sm-3 control-label">{{Annonce Alexa}}</label>
+                                <label class="col-sm-3 control-label">{{Annonce sur l'enceinte}}</label>
                                 <div class="col-sm-3">
                                     <div class="input-group">
                                         <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="intr_alexa_cmd" placeholder="{{Commande « parler »}}" />
@@ -888,6 +858,46 @@ $eqLogics = eqLogic::byType($plugin->getId());
                             <div class="alert alert-info col-sm-offset-3 col-sm-8">{{Fausse alerte : rien n'est envoyé, c'est noté dans le log ollamaAgent_journal. Intrusion ou doute : la photo encadrée et le verdict partent par la commande d'envoi. Intrusion : lumières, annonce, suivi. L'alarme elle-même n'est jamais touchée.}}</div>
                             <div class="clearfix"></div>
                             <div class="alert alert-info col-sm-offset-3 col-sm-8">{{La réponse doit commencer par INTRUSION, RAS ou DOUTE (voir le prompt). Le plugin remplit les commandes Verdict, Intrusion, Fausse alarme et Description. Mémoire coupée, agent prioritaire et modèle toujours chargé d'office.}}</div>
+                            <div class="clearfix"></div>
+                            <h4 class="col-sm-offset-1" style="margin-top:18px;border-bottom:1px solid rgba(128,128,128,.3);padding-bottom:4px"><i class="fas fa-bell"></i> {{Interphone : on sonne}}</h4>
+                            <div class="col-sm-offset-1 help-block">{{Alarme armée ou non : photo → « qui c'est » → annonce sur l'enceinte si tu es là, photo et description sur WhatsApp si tu es absent.}}</div>
+                            <div class="clearfix"></div>
+                            <div class="form-group">
+                                <label class="col-sm-3 control-label">{{Sonnette et caméras}}
+                                    <sup><i class="fas fa-question-circle tooltips" title="{{Quand on sonne (ex. commande Sonnerie de l'interphone), l'agent prend 3 photos des caméras choisies, détermine qui c'est (livreur et société, facteur, visiteur, enfant…) et t'envoie la photo avec la description. Alarme armée ou non. Rien n'est piloté.}}"></i></sup>
+                                </label>
+                                <div class="col-sm-8">
+                                    <input type="hidden" class="eqLogicAttr" data-l1key="configuration" data-l2key="intr_bells" />
+                                    <div id="div_intrBell"></div>
+                                    <a class="btn btn-default btn-xs" id="bt_intrBellAdd"><i class="fas fa-bell"></i> {{Ajouter une sonnette}}</a>
+                                    <span class="help-block">{{Alarme armée ou non : une photo, « qui c'est », puis annonce sur l'enceinte si tu es là, photo et description sur WhatsApp si tu es absent. Une fois par 30 s au plus.}}</span>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="col-sm-3 control-label">{{Tu es là si}}
+                                    <sup><i class="fas fa-question-circle tooltips" title="{{Commande info de présence, suivie si besoin de ; et la condition (ex. #[Maison][GEO][Présence]# ; =1). Vide = la présence de l'agent Énergie ou Majordome. Inconnue = absent (WhatsApp).}}"></i></sup>
+                                </label>
+                                <div class="col-sm-6">
+                                    <div class="input-group">
+                                        <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="bell_presence" placeholder="#[Maison][GEO][Présence]# ; =1" />
+                                        <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="bell_presence" data-type="info" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="col-sm-3 control-label">{{Annonce sur l'enceinte}}
+                                    <sup><i class="fas fa-question-circle tooltips" title="{{Commande « parler » de l'enceinte (Alexa…) qui annonce qui sonne quand tu es là. Vide = l'enceinte des radars (plus haut).}}"></i></sup>
+                                </label>
+                                <div class="col-sm-6">
+                                    <div class="input-group">
+                                        <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="bell_speaker_cmd" placeholder="{{Commande « parler »}}" />
+                                        <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="bell_speaker_cmd" data-type="action" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
+                                    </div>
+                                </div>
+                                <div class="col-sm-2">
+                                    <input class="eqLogicAttr form-control" type="number" min="0" max="100" data-l1key="configuration" data-l2key="bell_speaker_volume" placeholder="{{Volume}}" title="{{Volume de l'annonce (0 à 100), vide = volume actuel}}" />
+                                </div>
+                            </div>
                         </div>
                         <?php foreach (ollamaAgent::TYPE_PRESETS as $ptype => $plist) { ?>
                         <div class="typeOnly" data-types="<?php echo $ptype; ?>">

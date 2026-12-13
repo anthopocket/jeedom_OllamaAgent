@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.31.2 (2026-12-13)
+- Agent Vision : page réorganisée en trois parties titrées. **Caméras** (serveur Frigate) ; **Radars : alarme armée** (activer, alarme armée si, radars et caméras, lumières, annonce sur l'enceinte avec volume, messages texte, suivi) ; **Interphone : on sonne** (sonnette et caméras, tu es là si, annonce sur l'enceinte avec volume).
+
 ## 2.31.1 (2026-12-13)
 - Agent Vision : **volume des annonces** (0 à 100) pour l'annonce d'intrusion et pour l'annonce de la sonnette. Avec Alexa, le volume passe dans le champ Volume de « Faire parler Alexa ». Vide = volume actuel de l'enceinte.
 
