@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.36.0 (2026-12-13)
+- **Agent Surveillance : veilles de la maison** (pour remplacer des scénarios). Modèles prêts à remplir : **fuite d'eau** (alerte immédiate, annonce sur l'enceinte si tu es là, répétée toutes les 10 min, retour à la normale), **absent et alarme pas armée** (rappel après 15 min, l'alarme n'est jamais armée par l'agent), **gel / trop froid**, **congélateur / trop chaud**, **sonde muette** (plus de nouvelle depuis N min), **consommation anormale**, **tourne trop longtemps**, **fin de cycle** (lave-linge…). Pour chacune : commandes, seuil, durée, « toujours / si tu es absent / la nuit », répétition, annonce, retour à la normale, message personnalisable ({nom}, {valeur}, {duree}, {seuil}), bouton Tester.
+- Message seulement : l'agent prévient par sa commande d'envoi, il n'agit sur rien. Le démon temps réel surveille les commandes des veilles (réaction en quelques secondes, passage chaque minute pour les durées).
+- Réglages de l'onglet Surveillance : « Tu es là si », « Alarme armée si » (sinon ceux des agents Énergie/Majordome et Vision), enceinte et volume.
+
 ## 2.35.2 (2026-12-13)
 - **Aucune clé d'API ne part vers Claude** : dernier contrôle juste avant l'envoi, sur tout le texte (instructions et demande). Sont retirés : les clés exactes de ce Jeedom (clé API du core, clés de chaque plugin, Market, jeton Claude), les paramètres d'URL key=, apikey=, api=, token=, sig=…, les clés reconnues par leur préfixe (sk-, sk-ant-, ghp_, AIza…, xox…), les « clé / key / token / mot de passe : valeur », les jetons Bearer/JWT, les identifiants dans les URL et toute longue chaîne aléatoire de 32 caractères ou plus.
 

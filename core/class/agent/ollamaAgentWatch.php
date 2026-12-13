@@ -1,0 +1,266 @@
+<?php
+/* Veilles de l'agent Surveillance : la maison surveillée en continu (fuite d'eau, absent et alarme pas armée,
+ * températures, sonde muette, consommation, appareil qui tourne trop, fin de cycle). Message seulement :
+ * l'agent prévient (WhatsApp, et annonce sur l'enceinte si tu es là pour les veilles urgentes), il n'agit sur rien. */
+
+trait ollamaAgentWatch {
+
+    /** Types de veille : [libellé, opérateur par défaut, seuil par défaut, durée par défaut (min), message, urgent] */
+    const WATCH_TYPES = [
+        'eau' => ['Fuite d\'eau', '=', '1', 0, '💧 Fuite d\'eau : {nom} !', 1],
+        'alarme' => ['Absent, alarme pas armée', '', '', 15, '🔓 Tu es parti depuis {duree} et l\'alarme n\'est pas armée.', 0],
+        'basse' => ['Valeur trop basse (gel…)', '<', '5', 30, '🥶 {nom} : {valeur} depuis {duree} (seuil {seuil}).', 0],
+        'haute' => ['Valeur trop haute (congélateur…)', '>', '-12', 30, '🌡️ {nom} : {valeur} depuis {duree} (seuil {seuil}).', 0],
+        'muette' => ['Sonde sans nouvelle', 'muette', '', 120, '📵 {nom} ne donne plus de nouvelle depuis {duree} (dernière valeur {valeur}).', 0],
+        'conso' => ['Consommation anormale', '>', '3000', 20, '⚡ {nom} : {valeur} depuis {duree} (seuil {seuil}).', 0],
+        'longue' => ['Tourne trop longtemps', '>', '20', 120, '⏱️ {nom} tourne depuis {duree} ({valeur}).', 0],
+        'fin' => ['Fin de cycle (lave-linge…)', 'fin', '5', 3, '✅ {nom} : cycle terminé.', 0],
+    ];
+
+    public function watchList() {
+        $l = json_decode((string)$this->getConfiguration('sv_watches', '[]'), true);
+        return is_array($l) ? $l : [];
+    }
+
+    /** Commandes écoutées par le démon pour les veilles */
+    public function watchCmdIds() {
+        $ids = [];
+        foreach ($this->watchList() as $w) {
+            if (empty($w['on'])) {
+                continue;
+            }
+            foreach ($this->watchCmds($w) as $c) {
+                $ids[(int)$c->getId()] = 1;
+            }
+        }
+        foreach (['sv_presence', 'sv_alarm'] as $k) {
+            preg_match_all('/#(\d+)#/', (string)$this->getConfiguration($k, ''), $m);
+            foreach ($m[1] as $id) {
+                $ids[(int)$id] = 1;
+            }
+        }
+        return array_keys($ids);
+    }
+
+    private function watchCmds($w) {
+        $out = [];
+        foreach (preg_split('/[\r\n;,]+/', (string)($w['cmds'] ?? '')) as $ref) {
+            $c = self::cmdFromConfig(trim($ref));
+            if (is_object($c) && $c->getType() == 'info') {
+                $out[] = $c;
+            }
+        }
+        return $out;
+    }
+
+    /** Présence : réglage de l'agent (« commande ; condition »), sinon l'agent Énergie ou Majordome ; null = inconnue */
+    public function watchPresent() {
+        $p = $this->enCondition('sv_presence');
+        if ($p !== null) {
+            return $p;
+        }
+        foreach (eqLogic::byType('ollamaAgent', true) as $eq) {
+            if (in_array($eq->agentType(), ['energie', 'majordome'], true) && trim((string)$eq->getConfiguration('en_presence', '')) !== '') {
+                return $eq->isPresent();
+            }
+        }
+        return null;
+    }
+
+    /** Alarme armée : commandes de l'agent, sinon celles de l'agent Vision (lecture seulement) ; null = inconnue */
+    public function watchAlarmArmed() {
+        $cmds = $this->cmdList('sv_alarm');
+        if (!empty($cmds)) {
+            foreach ($cmds as $c) {
+                if (ollamaAgentRules::truthy($c->execCmd())) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        foreach (eqLogic::byType('ollamaAgent', true) as $eq) {
+            if ($eq->agentType() == 'vision' && trim((string)$eq->getConfiguration('intr_armed', '')) !== '') {
+                return $eq->alarmArmed();
+            }
+        }
+        return null;
+    }
+
+    private static function watchCompare($v, $op, $seuil) {
+        if (!is_numeric($v) || !is_numeric($seuil)) {
+            return $op == '=' ? (string)$v === (string)$seuil : ($op == '!=' ? (string)$v !== (string)$seuil : false);
+        }
+        $v = (float)$v;
+        $s = (float)$seuil;
+        switch ($op) {
+            case '=': return abs($v - $s) < 1e-9;
+            case '!=': return abs($v - $s) >= 1e-9;
+            case '>': return $v > $s;
+            case '>=': return $v >= $s;
+            case '<': return $v < $s;
+            case '<=': return $v <= $s;
+        }
+        return false;
+    }
+
+    private static function watchDuration($sec) {
+        $m = (int)round($sec / 60);
+        return $m < 60 ? $m . ' min' : intdiv($m, 60) . ' h' . ($m % 60 ? sprintf('%02d', $m % 60) : '');
+    }
+
+    /**
+     * Un passage : chaque veille, pour chaque commande. État gardé entre deux passages (depuis quand c'est vrai,
+     * dernier message). Renvoie la liste des messages envoyés (pour les tests).
+     */
+    public function watchTick($now = null) {
+        $now = $now ?? time();
+        $key = 'sv_state_' . $this->getId();
+        $state = json_decode((string)config::byKey($key, 'ollamaAgent', '{}'), true) ?: [];
+        $present = null;
+        $presentKnown = false;
+        $sent = [];
+        $hour = (int)date('G', $now);
+        foreach ($this->watchList() as $i => $w) {
+            if (empty($w['on'])) {
+                continue;
+            }
+            $type = (string)($w['type'] ?? 'basse');
+            $def = self::WATCH_TYPES[$type] ?? self::WATCH_TYPES['basse'];
+            // « seulement si » : toujours / absent / nuit (22h-7h)
+            $only = (string)($w['seulement'] ?? 'toujours');
+            if ($only == 'absent' || $type == 'alarme') {
+                if (!$presentKnown) {
+                    $present = $this->watchPresent();
+                    $presentKnown = true;
+                }
+            }
+            $gate = $only == 'toujours' || ($only == 'absent' && $present === false) || ($only == 'nuit' && ($hour >= 22 || $hour < 7));
+            $op = (string)($w['op'] ?? $def[1]);
+            $seuil = trim((string)($w['seuil'] ?? $def[2])) !== '' ? (string)$w['seuil'] : $def[2];
+            $dur = max(0, (int)($w['duree'] ?? $def[3])) * 60;
+            $repeat = max(0, (int)($w['repeter'] ?? ($def[5] ? 10 : 0))) * 60;
+            $targets = $type == 'alarme' ? [null] : $this->watchCmds($w);
+            foreach ($targets as $c) {
+                $sk = $i . ':' . ($c ? $c->getId() : 'alarme');
+                $st = $state[$sk] ?? ['since' => 0, 'sent' => 0, 'high' => 0];
+                $val = $c ? $c->execCmd() : '';
+                $name = $c ? $c->getEqLogic()->getName() . ' ' . $c->getName() : '';
+                if ($type == 'alarme') {
+                    $armed = $this->watchAlarmArmed();
+                    $true = $present === false && $armed === false;
+                    if ($present !== false) {
+                        config::remove('sv_absent_' . $this->getId(), 'ollamaAgent'); // de retour : le compteur d'absence repart de zéro
+                    }
+                } elseif ($type == 'muette') {
+                    $vd = strtotime((string)$c->getValueDate());
+                    $true = $vd !== false && $now - $vd >= $dur;
+                } elseif ($type == 'fin') {
+                    // fin de cycle : était au-dessus du « seuil de marche » puis sous le seuil pendant la durée
+                    $run = is_numeric($w['marche'] ?? '') ? (float)$w['marche'] : 50;
+                    if (is_numeric($val) && (float)$val >= $run) {
+                        $st['high'] = 1;
+                    }
+                    $true = !empty($st['high']) && is_numeric($val) && (float)$val < (float)$seuil;
+                } else {
+                    $true = self::watchCompare($val, $op, $seuil);
+                }
+                $true = $true && $gate;
+                if (!$true) {
+                    if (!empty($st['sent']) && !empty($w['retour']) && $type != 'fin') {
+                        $msg = '👍 Retour à la normale : ' . ($name !== '' ? $name . ' (' . $val . ')' : ($def[0]));
+                        $this->watchSend($msg, false);
+                        $sent[] = $msg;
+                    }
+                    $st = ['since' => 0, 'sent' => 0, 'high' => $type == 'fin' ? (int)($st['high'] ?? 0) : 0];
+                    $state[$sk] = $st;
+                    continue;
+                }
+                if (empty($st['since'])) {
+                    $st['since'] = $now;
+                }
+                $elapsed = $type == 'muette' ? $now - (int)strtotime((string)$c->getValueDate()) : ($type == 'alarme' ? $this->watchAbsentFor($now) : $now - $st['since']);
+                $ready = $type == 'muette' || $type == 'alarme' ? $elapsed >= $dur : $now - $st['since'] >= $dur;
+                if ($ready && (empty($st['sent']) || ($repeat > 0 && $now - $st['sent'] >= $repeat))) {
+                    $tpl = trim((string)($w['message'] ?? '')) !== '' ? (string)$w['message'] : $def[4];
+                    $msg = strtr($tpl, ['{nom}' => $name, '{valeur}' => is_numeric($val) ? round((float)$val, 1) . ($c && $c->getUnite() ? ' ' . $c->getUnite() : '') : (string)$val,
+                        '{duree}' => self::watchDuration(max($elapsed, $dur)), '{seuil}' => $seuil]);
+                    $this->watchSend($msg, !empty($w['annonce']) || $def[5]);
+                    $this->journal('Veille « ' . ($w['nom'] ?? $def[0]) . ' » : ' . $msg);
+                    $sent[] = $msg;
+                    $st['sent'] = $now;
+                    if ($type == 'fin') {
+                        $st['high'] = 0;
+                    }
+                }
+                $state[$sk] = $st;
+            }
+        }
+        config::save($key, json_encode($state), 'ollamaAgent');
+        return $sent;
+    }
+
+    /** Depuis combien de secondes tu es parti (présence de l'agent Énergie / Majordome), sinon depuis le premier passage « absent » */
+    private function watchAbsentFor($now) {
+        foreach (eqLogic::byType('ollamaAgent', true) as $eq) {
+            if (in_array($eq->agentType(), ['energie', 'majordome'], true) && trim((string)$eq->getConfiguration('en_presence', '')) !== '') {
+                $v = $eq->presenceVars();
+                $m = (int)($v['depuis_depart'][0] ?? 0);
+                if ($m > 0 && $m < 9999) {
+                    return $m * 60;
+                }
+            }
+        }
+        $k = 'sv_absent_' . $this->getId();
+        $t = (int)config::byKey($k, 'ollamaAgent', 0);
+        if ($t == 0) {
+            config::save($k, $now, 'ollamaAgent');
+            return 0;
+        }
+        return $now - $t;
+    }
+
+    /** Message de veille : WhatsApp (commande d'envoi de l'agent) ; urgent et tu es là : annonce sur l'enceinte en plus */
+    private function watchSend($msg, $announce) {
+        $cmd = self::cmdFromConfig($this->getConfiguration('notify_cmd', ''));
+        if (is_object($cmd) && $cmd->getType() == 'action') {
+            try {
+                $isWa = $cmd->getEqLogic()->getEqType_name() == 'jeewhatsapp';
+                $cmd->execCmd($isWa ? ['title' => '', 'message' => $msg] : ['title' => $this->getName(), 'message' => $msg]);
+            } catch (Throwable $e) {
+                log::add('ollamaAgent', 'warning', '[Veille] Envoi : ' . $e->getMessage());
+            }
+        } else {
+            log::add('ollamaAgent', 'warning', '[Veille] Pas de commande d\'envoi sur l\'agent ' . $this->getName() . ' : ' . $msg);
+        }
+        if ($announce && $this->watchPresent() === true) {
+            $spk = self::cmdFromConfig($this->getConfiguration('sv_speaker_cmd', ''));
+            if (is_object($spk) && $spk->getType() == 'action' && ollamaAgentData::safetyReason($spk) === null) {
+                try {
+                    self::speak($spk, preg_replace('/[^\p{L}\p{N}\s,.:;!?\'°%-]/u', '', $msg), $this->getConfiguration('sv_speaker_volume', ''));
+                } catch (Throwable $e) {
+                    log::add('ollamaAgent', 'warning', '[Veille] Annonce : ' . $e->getMessage());
+                }
+            }
+        }
+    }
+
+    /** Bouton Tester d'une veille : envoie le message tel qu'il partirait, avec les valeurs actuelles */
+    public function watchTest($w) {
+        $type = (string)($w['type'] ?? 'basse');
+        $def = self::WATCH_TYPES[$type] ?? self::WATCH_TYPES['basse'];
+        $tpl = trim((string)($w['message'] ?? '')) !== '' ? (string)$w['message'] : $def[4];
+        $cmds = $type == 'alarme' ? [null] : $this->watchCmds($w);
+        if (empty($cmds)) {
+            return 'Choisis au moins une commande.';
+        }
+        $out = [];
+        foreach ($cmds as $c) {
+            $val = $c ? $c->execCmd() : '';
+            $msg = '🧪 ' . strtr($tpl, ['{nom}' => $c ? $c->getEqLogic()->getName() . ' ' . $c->getName() : '', '{valeur}' => (string)$val,
+                '{duree}' => self::watchDuration(max(60, (int)($w['duree'] ?? $def[3]) * 60)), '{seuil}' => (string)($w['seuil'] ?? $def[2])]);
+            $this->watchSend($msg, !empty($w['annonce']) || $def[5]);
+            $out[] = $msg;
+        }
+        return implode("\n", $out);
+    }
+}

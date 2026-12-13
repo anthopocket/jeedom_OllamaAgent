@@ -18,6 +18,7 @@ require_once dirname(__FILE__) . '/agent/ollamaAgentRunner.php';
 require_once dirname(__FILE__) . '/agent/ollamaAgentEvents.php';
 require_once dirname(__FILE__) . '/agent/ollamaAgentQuestions.php';
 require_once dirname(__FILE__) . '/agent/ollamaAgentIntrusion.php';
+require_once dirname(__FILE__) . '/agent/ollamaAgentWatch.php';
 require_once dirname(__FILE__) . '/ollamaAgentRules.php';
 require_once dirname(__FILE__) . '/agent/ollamaAgentEnergy.php';
 require_once dirname(__FILE__) . '/agent/ollamaAgentEnergyRules.php';
@@ -45,6 +46,7 @@ class ollamaAgent extends eqLogic {
     use ollamaAgentEvents;
     use ollamaAgentQuestions;
     use ollamaAgentIntrusion;
+    use ollamaAgentWatch;
     use ollamaAgentEnergy;
     use ollamaAgentEnergyRules;
     use ollamaAgentEnergyLearn;
@@ -371,7 +373,7 @@ class ollamaAgent extends eqLogic {
                 log::add('ollamaAgent', 'debug', '[Énergie] Règles faites par le démon : passage des 5 minutes ignoré.');
             }
             foreach ($byDeamon ? [] : eqLogic::byType('ollamaAgent', true) as $eq) {
-                if (in_array($eq->agentType(), ['energie', 'majordome'], true)) {
+                if (in_array($eq->agentType(), ['energie', 'majordome', 'surveillance'], true)) {
                     try {
                         $eq->energyTick();
                     } catch (Throwable $e) {
@@ -585,7 +587,7 @@ class ollamaAgent extends eqLogic {
             DB::Prepare('DELETE FROM `ollamaAgent_message` WHERE `eqLogic_id` = :id', ['id' => $this->getId()], DB::FETCH_TYPE_ROW);
             config::remove($this->notesKey(), 'ollamaAgent');
             config::remove($this->questionKey(), 'ollamaAgent');
-            foreach (['en_rules_state_', 'en_th_model_', 'en_habits_', 'en_learn_date_', 'en_pres_'] as $k) {
+            foreach (['en_rules_state_', 'en_th_model_', 'en_habits_', 'en_learn_date_', 'en_pres_', 'sv_state_', 'sv_absent_'] as $k) {
                 config::remove($k . $this->getId(), 'ollamaAgent');
             }
             foreach (['onEvent', 'onIntrusion', 'onDetector', 'onBell'] as $fn) {

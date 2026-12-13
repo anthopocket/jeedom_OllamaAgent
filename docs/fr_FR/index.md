@@ -155,6 +155,10 @@ Le **démon** du plugin (page du plugin, partie Démon, gestion automatique) éc
 
 Décisions : log `ollamaAgent_journal` et commande *Dernière décision*. Pour le point de la journée, demande-le à l'agent.
 
+## Veilles de la maison (agent Surveillance)
+
+Onglet **Surveillance** d'un agent de type Surveillance, partie « Veilles de la maison » : un bouton par modèle (fuite d'eau, absent et alarme pas armée, gel, congélateur, sonde muette, conso anormale, tourne trop longtemps, fin de cycle). Pour chaque veille : les commandes surveillées, le seuil, depuis combien de minutes, quand (toujours, si tu es absent, la nuit), répéter toutes les N min, annonce sur l'enceinte (si tu es là), message de retour à la normale, message personnalisable avec {nom}, {valeur}, {duree}, {seuil}. Le démon réagit en quelques secondes. **Message seulement** : l'agent ne pilote rien et ne touche jamais à l'alarme.
+
 ## Surveillance intrusion (agent Vision)
 
 Dans l'agent **Vision**, partie « Surveillance intrusion (alarme armée) ». Principe : **radar → photos → analyse**. Les détections de Frigate ne sont plus utilisées, Frigate sert seulement à fournir les images.

@@ -442,6 +442,19 @@ trait ollamaAgentEnergy {
      * la brique voiture, les règles (de haut en bas), la brique machines.
      */
     public function energyTick() {
+        if ($this->agentType() == 'surveillance') {
+            // veilles de l'agent Surveillance
+            if (!empty($this->watchList()) && $this->tickLock()) {
+                try {
+                    $this->watchTick();
+                } catch (Throwable $e) {
+                    log::add('ollamaAgent', 'warning', '[Veille] ' . $e->getMessage() . ' (' . basename($e->getFile()) . ':' . $e->getLine() . ')');
+                } finally {
+                    $this->tickUnlock();
+                }
+            }
+            return;
+        }
         if (!in_array($this->agentType(), ['energie', 'majordome'], true) || !$this->tickLock()) {
             return;
         }

@@ -21,6 +21,8 @@ echo "Apprentissage"
 JT_ROOT="$ROOT" php "$HERE/tests/test_learn.php" || rc=1
 echo "Maison : PAC, majordome"
 JT_ROOT="$ROOT" php "$HERE/tests/test_home.php" || rc=1
+echo "Veilles (surveillance)"
+JT_ROOT="$ROOT" php "$HERE/tests/test_watch.php" || rc=1
 echo "Démon"
 timeout --preserve-status -s TERM 3 php "$ROOT/plugins/ollamaAgent/core/php/daemon.php" > "$ROOT/daemon.out" 2>&1; drc=$?
 if [ $drc -eq 0 ] && ! grep -qi "fatal\|warning\|error" "$ROOT/daemon.out"; then echo "  ok   démarre, tourne, s'arrête proprement sur SIGTERM"; else echo "  ÉCHEC démon (code $drc)"; cat "$ROOT/daemon.out"; rc=1; fi

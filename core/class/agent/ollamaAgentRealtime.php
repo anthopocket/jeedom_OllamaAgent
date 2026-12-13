@@ -7,6 +7,9 @@ trait ollamaAgentRealtime {
 
     /** Commandes info à écouter pour cet agent */
     public function realtimeWatch() {
+        if ($this->agentType() == 'surveillance') {
+            return $this->watchCmdIds();
+        }
         $ids = [];
         $add = function ($text) use (&$ids) {
             preg_match_all('/#(\d+)#/', (string)$text, $m);
@@ -56,7 +59,7 @@ trait ollamaAgentRealtime {
     public static function realtimeMap() {
         $map = [];
         foreach (eqLogic::byType('ollamaAgent', true) as $eq) {
-            if (!in_array($eq->agentType(), ['energie', 'majordome'], true)) {
+            if (!in_array($eq->agentType(), ['energie', 'majordome', 'surveillance'], true)) {
                 continue;
             }
             foreach ($eq->realtimeWatch() as $id) {

@@ -69,6 +69,19 @@ try {
         ajax::success(ollamaAgentClaude::test((string)init('token'), (string)init('model')));
     }
 
+    if (init('action') == 'watchTest') {
+        $eqLogic = ollamaAgent::byId(init('id'));
+        if (!is_object($eqLogic) || $eqLogic->getEqType_name() != 'ollamaAgent') {
+            throw new Exception(__('Agent introuvable (sauvegarde-le d\'abord)', __FILE__));
+        }
+        $w = json_decode((string)init('watch'), true);
+        if (!is_array($w)) {
+            throw new Exception('Veille illisible');
+        }
+        $w['cmds'] = jeedom::fromHumanReadable((string)($w['cmds'] ?? ''));
+        ajax::success($eqLogic->watchTest($w));
+    }
+
     if (init('action') == 'intrusionTestDetector') {
         $eqLogic = ollamaAgent::byId(init('id'));
         if (!is_object($eqLogic) || $eqLogic->getEqType_name() != 'ollamaAgent') {

@@ -36,7 +36,7 @@ while ($running) {
             $agents = [];
             foreach (eqLogic::byType('ollamaAgent', true) as $eq) {
                 $delays[(int)$eq->getId()] = max(5, (int)$eq->getConfiguration('en_rt_delay', 20) ?: 20);
-                if (in_array($eq->agentType(), ['energie', 'majordome'], true)) {
+                if (in_array($eq->agentType(), ['energie', 'majordome', 'surveillance'], true)) {
                     $agents[] = (int)$eq->getId();
                 }
             }

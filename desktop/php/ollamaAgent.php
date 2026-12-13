@@ -1261,6 +1261,33 @@ $eqLogics = eqLogic::byType($plugin->getId());
                             </div>
                         </div>
                         <pre id="pre_healthResult" style="display:none; white-space:pre-wrap; max-height:500px; overflow-y:auto;"></pre>
+                        <div class="typeOnly" data-types="surveillance">
+                        <legend><i class="fas fa-eye"></i> {{Veilles de la maison}}</legend>
+                        <div class="alert alert-info col-sm-offset-1 col-sm-10">{{Chaque veille surveille des commandes en continu (le démon réagit en quelques secondes) et te prévient par la commande d'envoi de l'agent. Les veilles urgentes (fuite d'eau, ou « Annonce » cochée) sont aussi annoncées sur l'enceinte si tu es là. Message seulement : l'agent n'agit sur rien, et ne touche jamais à l'alarme.}}</div>
+                        <div class="clearfix"></div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Tu es là si}}
+                                <sup><i class="fas fa-question-circle tooltips" title="{{Commande de présence ; condition (ex. #[Maison][GEO][Présence]# ; =1). Vide = la présence de l'agent Énergie ou Majordome.}}"></i></sup>
+                            </label>
+                            <div class="col-sm-6"><div class="input-group"><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="sv_presence" placeholder="#[Maison][GEO][Présence]# ; =1" /><span class="input-group-btn"><a class="btn btn-default oaPick" data-key="sv_presence" data-type="info" data-mode="set"><i class="fas fa-list-alt"></i></a></span></div></div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Alarme armée si}}
+                                <sup><i class="fas fa-question-circle tooltips" title="{{Commandes qui valent 1 quand l'alarme est armée (lecture seulement). Vide = celles de l'agent Vision.}}"></i></sup>
+                            </label>
+                            <div class="col-sm-6"><div class="input-group"><textarea class="eqLogicAttr form-control" rows="2" data-l1key="configuration" data-l2key="sv_alarm" placeholder="#[Alarme][Centrale Risco][P1 Armé]#"></textarea><span class="input-group-btn"><a class="btn btn-default oaPick" data-key="sv_alarm" data-type="info" data-mode="append"><i class="fas fa-plus"></i></a></span></div></div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Annonce sur l'enceinte}}</label>
+                            <div class="col-sm-5"><div class="input-group"><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="sv_speaker_cmd" placeholder="{{Commande « parler »}}" /><span class="input-group-btn"><a class="btn btn-default oaPick" data-key="sv_speaker_cmd" data-type="action" data-mode="set"><i class="fas fa-list-alt"></i></a></span></div></div>
+                            <div class="col-sm-2"><input class="eqLogicAttr form-control" type="number" min="0" max="100" data-l1key="configuration" data-l2key="sv_speaker_volume" placeholder="{{Volume}}" /></div>
+                        </div>
+                        <input type="hidden" class="eqLogicAttr" data-l1key="configuration" data-l2key="sv_watches" />
+                        <div class="col-sm-offset-1 col-sm-10">
+                            <div id="div_watches"></div>
+                            <div><a class="btn btn-default btn-xs oaWatchAdd" data-type="eau" style="margin:2px">+ {{Fuite d'eau}}</a><a class="btn btn-default btn-xs oaWatchAdd" data-type="alarme" style="margin:2px">+ {{Absent, alarme pas armée}}</a><a class="btn btn-default btn-xs oaWatchAdd" data-type="basse" style="margin:2px">+ {{Gel / trop froid}}</a><a class="btn btn-default btn-xs oaWatchAdd" data-type="haute" style="margin:2px">+ {{Congélateur / trop chaud}}</a><a class="btn btn-default btn-xs oaWatchAdd" data-type="muette" style="margin:2px">+ {{Sonde muette}}</a><a class="btn btn-default btn-xs oaWatchAdd" data-type="conso" style="margin:2px">+ {{Conso anormale}}</a><a class="btn btn-default btn-xs oaWatchAdd" data-type="longue" style="margin:2px">+ {{Tourne trop longtemps}}</a><a class="btn btn-default btn-xs oaWatchAdd" data-type="fin" style="margin:2px">+ {{Fin de cycle}}</a></div>
+                        </div>
+                        </div>
                     </fieldset>
                 </form>
             </div>
