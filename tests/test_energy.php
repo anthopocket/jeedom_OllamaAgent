@@ -23,7 +23,7 @@ check('batterie presque pleine : pleine vers midi, puis surplus vendu', $big['fu
 $vb = implode(' ', ollamaAgent::energyVerdict($big, $day + 8 * 3600));
 check('verdict : batterie pleine → vrai surplus, moment des machines', strpos($vb, 'VRAI SURPLUS AUJOURD\'HUI de ') !== false, $vb);
 $vs = implode(' ', ollamaAgent::energyVerdict($heavy, $day + 8 * 3600));
-check('verdict : batterie pas pleine → pas de machine pour le soleil', strpos($vs, 'PAS DE SURPLUS AUJOURD\'HUI') !== false && strpos($vs, 'Ne conseille pas de machine') !== false, $vs);
+check('verdict : batterie pas pleine → pas de machine pour le soleil', strpos($vs, 'PAS DE SURPLUS AUJOURD\'HUI') !== false && strpos($vs, 'Rien à conseiller pour les machines') !== false, $vs);
 $slot = ollamaAgent::bestMachineSlot($big['rows'], 1.0, 2, $day + 18 * 3600, $day + 8 * 3600);
 check('machine : premier créneau où le soleil couvre le cycle', $slot['ok'] && (int)date('G', $slot['start']) >= 11 && (int)date('G', $slot['start']) <= 13, date('H:i', (int)$slot['start']));
 $slot2 = ollamaAgent::bestMachineSlot($sim['rows'], 3.0, 2, $day + 18 * 3600, $day + 8 * 3600);
@@ -140,7 +140,7 @@ check('machine plus en contrôle distant : état remis à zéro', config::byKey(
 
 echo "Prévision pour l'IA\n";
 $txt = $a->energyText();
-check('texte de prévision lisible', strpos($txt, 'Batterie pleine vers') !== false && strpos($txt, 'Point le plus bas cette nuit') !== false);
+check('texte de prévision lisible', strpos($txt, 'Batterie pleine vers') !== false && strpos($txt, 'NE PAS l\'annoncer') !== false && strpos($txt, 'cette nuit') === false);
 check('l\'agent Énergie lit la prévision', $a->hasFeature('energy'));
 
 echo "Réévaluation sur évènement\n";
@@ -164,6 +164,17 @@ check('désactivé → rien', $a->adviceEvents(false) === []);
 $a->setConfiguration('en_adv_off', 0);
 $short = $a->adviceShortDossier();
 check('situation courte sans historiques', strpos($short, 'Maintenant :') === 0 && strpos($short, 'HISTORIQUES') === false);
+
+echo "Conseils calculés\n";
+$pd = ollamaAgent::planDays(3000, 15000, 3000, [2 => 4000, 3 => 18000, 4 => 9000], 3000, 6000);
+check('jour gris : batterie pas pleine, pas de surplus', $pd[2]['surplus'] == 0 && !$pd[2]['full'], json_encode($pd));
+check('jour très ensoleillé : batterie pleine puis vrai surplus', $pd[3]['full'] && $pd[3]['surplus'] > 2000, json_encode($pd[3]));
+check('le lendemain repart de la batterie de la veille moins la nuit', $pd[4]['surplus'] == 0 && $pd[4]['soc_end'] == 15000, json_encode($pd[4]));
+$plan = $a->advicePlan();
+check('conseil machines toujours donné', (bool)preg_grep('/^Machines/', $plan), json_encode($plan));
+check('chauffe-eau : pas de montée sans soleil', (bool)preg_grep('/^Chauffe-eau : rester à/', $plan) || !preg_grep('/^Chauffe-eau/', $plan), json_encode($plan));
+check('dossier commence par les conseils calculés', strpos($a->adviceDossier(), "CONSEILS CALCULÉS PAR L'AGENT (tarif Base 0,2 €/kWh") !== false);
+check('consigne : seulement les conseils calculés', strpos(ollamaAgent::adviceInstruction(), 'seuls conseils à donner') !== false);
 
 echo "\n$ok réussi(s), $ko échec(s)\n";
 exit($ko ? 1 : 0);

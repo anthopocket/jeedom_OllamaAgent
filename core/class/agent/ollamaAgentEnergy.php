@@ -317,8 +317,7 @@ trait ollamaAgentEnergy {
             $l[] = 'VRAI SURPLUS AUJOURD\'HUI de ' . $span($today) . ' (batterie pleine' . ($f['full_at'] ? ' vers ' . date('G\hi', $f['full_at']) : '') . ') : c\'est le moment des machines et des gros appareils, pas avant.';
         } else {
             $l[] = 'PAS DE SURPLUS AUJOURD\'HUI : la batterie ne sera pas pleine (' . ($f['soc_sunset'] !== null ? $f['soc_sunset'] . ' % au coucher du soleil' : 'charge insuffisante')
-                . '), toute la production solaire part dans la batterie. Une machine lancée maintenant vide la batterie d\'autant, et ces kWh sont rachetés au réseau cette nuit : '
-                . 'ça ne fait rien gagner. Ne conseille pas de machine « pour profiter du soleil » ; si elle doit tourner aujourd\'hui, le moment ne change pas le coût.';
+                . '), toute la production solaire part dans la batterie. Rien à conseiller pour les machines aujourd\'hui : ne dis ni de les lancer, ni quand, ni que « le coût est le même ».';
         }
         if (empty($today)) {
             $l[] = !empty($next) ? 'Demain : vrai surplus prévu de ' . $span($next) . ' → c\'est là qu\'il faut placer les machines qui peuvent attendre.'
@@ -339,8 +338,7 @@ trait ollamaAgentEnergy {
         $l[] = '- Production prévue aujourd\'hui (reste de la journée) : ' . $f['pv_today'] . ' kWh';
         $l[] = '- Batterie pleine vers : ' . ($f['full_at'] ? $h($f['full_at']) : 'pas aujourd\'hui');
         $l[] = '- Charge de la batterie au coucher du soleil : ' . ($f['soc_sunset'] !== null ? $f['soc_sunset'] . ' %' : '—');
-        $l[] = '- Point le plus bas cette nuit : ' . $f['soc_min_night'] . ' % vers ' . $h($f['soc_min_at']);
-        $l[] = '- Achat réseau prévu : ' . $f['import_today'] . ' kWh d\'ici minuit, ' . $f['import_night'] . ' kWh cette nuit ; surplus vendu : ' . $f['export_today'] . ' kWh';
+        $l[] = '- Surplus vendu prévu : ' . $f['export_today'] . ' kWh. Achat réseau : estimation incertaine (le chauffage de la nuit peut tout changer), NE PAS l\'annoncer.';
         $win = [];
         foreach ($f['rows'] as $r) {
             if ($r['t'] < strtotime('tomorrow') && $r['export'] >= 500) {

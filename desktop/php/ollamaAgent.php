@@ -218,6 +218,16 @@ $eqLogics = eqLogic::byType($plugin->getId());
                             </div>
                         </div>
                         <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Prix du kWh}}
+                                <sup><i class="fas fa-question-circle tooltips" title="{{Tarif Base : seul le vrai surplus (batterie pleine) fait gagner. Les conseils donnent le gain en euros avec ce prix.}}"></i></sup>
+                            </label>
+                            <div class="col-sm-8">
+                                <input class="eqLogicAttr form-control input-sm" style="display:inline-block;width:80px" data-l1key="configuration" data-l2key="en_price_kwh" placeholder="0.20" /> €
+                                <span style="margin-left:15px">{{Cycle de machine}}</span> <input class="eqLogicAttr form-control input-sm" style="display:inline-block;width:60px" data-l1key="configuration" data-l2key="en_mach_cycle_kwh" placeholder="1" /> kWh
+                                <span style="margin-left:15px">{{Chauffe-eau}}</span> <input class="eqLogicAttr form-control input-sm" style="display:inline-block;width:60px" data-l1key="configuration" data-l2key="en_wh_liters" placeholder="200" /> L
+                            </div>
+                        </div>
+                        <div class="form-group">
                             <label class="col-sm-3 control-label">{{Réévaluer quand il se passe quelque chose}}
                                 <sup><i class="fas fa-question-circle tooltips" title="{{L'IA renvoie un message court tout de suite quand la voiture est branchée, qu'une machine hOn est prête, que quelqu'un rentre ou qu'un gros appareil démarre (hausse de consommation). 10 min au moins entre deux messages, une fois par heure au plus pour un gros appareil.}}"></i></sup>
                             </label>

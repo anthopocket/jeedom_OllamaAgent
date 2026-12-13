@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.22.0 (2026-12-13)
+- **Vrais conseils, calculés par l'agent.** Avec un tarif Base, seul le vrai surplus (batterie pleine) fait gagner. L'agent fait le bilan jour par jour (simulation heure par heure pour aujourd'hui et demain, puis prévisions Solcast jusqu'à J+9 avec la batterie et ta consommation habituelle) et calcule :
+  - **Machines** : le prochain jour et l'heure où le soleil paie un cycle, avec le gain en euros ; sinon « pas de surplus d'ici N jours, le moment ne change rien ».
+  - **Chauffe-eau** : monter à la consigne haute seulement sur un vrai surplus (kWh stockés et euros), sinon rester à la consigne normale.
+  - **Chauffage** : +1 °C pendant le surplus (la maison stocke le soleil) ; sans soleil, chauffer aux heures les plus douces de la semaine, où la PAC rend mieux.
+- L'IA ne fait plus que reformuler ces conseils (3 lignes, jour, heure et gain), sans rien ajouter.
+- Nouveaux réglages dans « Conseil de l'IA » : prix du kWh (0,20 € par défaut), énergie d'un cycle de machine (1 kWh), volume du chauffe-eau (200 L).
+
+## 2.21.2 (2026-12-13)
+- **Conseil IA : plus de chiffre pour la nuit.** L'achat réseau et la batterie de la nuit ne sont plus envoyés à l'IA comme des certitudes (le chauffage peut tout changer) ; elle ne les annonce plus.
+- Plus de phrase vague (« évite les usages inutiles », « lance quand tu veux, le coût est le même »). Sans surplus aujourd'hui : une seule ligne, le créneau de surplus de demain, sinon « Rien à faire aujourd'hui. »
+
 ## 2.21.1 (2026-12-13)
 - **Conseil IA : production solaire ≠ surplus.** L'agent calcule lui-même ce que la prévision veut dire et le met en tête du dossier : vrai surplus seulement quand la batterie est pleine (heures données), sinon « pas de surplus aujourd'hui », car une machine lancée au soleil vide la batterie et se paie au réseau la nuit. Il donne alors le créneau de surplus de demain. L'IA ne conseille plus de lancer une machine « pour profiter du soleil » quand la batterie ne se remplira pas.
 
