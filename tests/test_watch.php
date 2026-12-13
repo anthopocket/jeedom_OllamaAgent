@@ -9,13 +9,14 @@ $leak = cmd::fake('zigbee', 'Détecteur eau cuisine', 'Fuite', 'info', 'binary')
 $freezer = cmd::fake('zigbee', 'Congélateur', 'Température', 'info', 'numeric'); $freezer->value = -18;
 $pres = cmd::fake('owntracks', 'GEO', 'Présence', 'info', 'binary'); $pres->value = 1;
 $armed = cmd::fake('risco', 'Centrale', 'Armé', 'info', 'binary'); $armed->value = 0;
-$wash = cmd::fake('zigbee', 'Lave-linge', 'Puissance', 'info', 'numeric'); $wash->value = 2;
+$wash = cmd::fake('hon', 'Lave-linge', 'Mode machine', 'info', 'numeric'); $wash->logicalId = 'machMode'; $wash->value = 1; $wash->save();
+$fridge = cmd::fake('zigbee', 'Réfrigérateur', 'Température', 'info', 'numeric'); $fridge->value = 4;
 $siren = cmd::fake('virtual', 'Sirène', 'On');
 $a = new ollamaAgent(); $a->setEqType_name('ollamaAgent')->setName('Surveillance')->setIsEnable(1);
 $tag = function ($c) { return '#' . $c->getId() . '#'; };
 foreach (['agent_type' => 'surveillance', 'notify_cmd' => $tag($send), 'sv_presence' => $tag($pres) . ' ; =1', 'sv_alarm' => $tag($armed), 'sv_speaker_cmd' => $tag($spk),
     'sv_eau_on' => 1, 'sv_eau_cmds' => $tag($leak), 'sv_alarme_on' => 1, 'sv_haute_on' => 1, 'sv_haute_cmds' => $tag($freezer), 'sv_fin_on' => 1, 'sv_fin_cmds' => $tag($wash),
-    'sv_basse_on' => 0, 'sv_basse_cmds' => $tag($freezer)] as $k => $v) { $a->setConfiguration($k, $v); }
+    'sv_frigo_on' => 0, 'sv_frigo_cmds' => $tag($fridge)] as $k => $v) { $a->setConfiguration($k, $v); }
 $a->save();
 $t = time();
 echo "Écoute\n";
@@ -25,7 +26,7 @@ echo "Fuite d'eau\n";
 $leak->value = 1; $send->executed = []; $spk->executed = [];
 $m = $a->watchTick($t + 5);
 check('alerte immédiate + annonce (tu es là)', count($m) == 1 && strpos($m[0], '💧 Fuite d\'eau : Détecteur eau cuisine Fuite') !== false && count($send->executed) == 1 && count($spk->executed) == 1, json_encode($m, JSON_UNESCAPED_UNICODE));
-check('carte non cochée : pas de veille (gel)', count($a->watchList()) == 4);
+check('carte non cochée : pas de veille (réfrigérateur)', count($a->watchList()) == 4);
 check('pas de répétition avant 10 min', $a->watchTick($t + 60) === []);
 check('répétée après 10 min', count($a->watchTick($t + 5 + 601)) == 1);
 $leak->value = 0;
@@ -49,14 +50,21 @@ check('pas tout de suite', $a->watchTick($t + 5000) === []);
 $m = $a->watchTick($t + 5000 + 30 * 60);
 check('trop chaud depuis 30 min', count($m) == 1 && strpos($m[0], 'Congélateur Température : -8') !== false, json_encode($m, JSON_UNESCAPED_UNICODE));
 $freezer->value = -18; $a->watchTick($t + 8000);
-echo "Fin de cycle\n";
-$wash->value = 2;
-check('jamais lancé : rien', $a->watchTick($t + 9000 + 300) === []);
-$wash->value = 1800; $a->watchTick($t + 10000);
-$wash->value = 2; $a->watchTick($t + 10100);
-$m = $a->watchTick($t + 10100 + 181);
-check('cycle terminé après 3 min sous le seuil', count($m) == 1 && strpos($m[0], 'Lave-linge Puissance : cycle terminé') !== false, json_encode($m, JSON_UNESCAPED_UNICODE));
-check('une seule fois par cycle', $a->watchTick($t + 10100 + 900) === []);
+echo "Fin de cycle hOn\n";
+check('machine prête, jamais lancée : rien', $a->watchTick($t + 9000) === []);
+$wash->value = 2; $a->watchTick($t + 10000);
+check('en marche : rien', $a->watchTick($t + 10050) === []);
+$wash->value = 7;
+$m = $a->watchTick($t + 10100);
+check('mode 7 après la marche : cycle terminé', count($m) == 1 && strpos($m[0], '✅ Lave-linge : cycle terminé') === 0, json_encode($m, JSON_UNESCAPED_UNICODE));
+$wash->value = 1;
+check('une seule fois par cycle', $a->watchTick($t + 10200) === []);
+check('état machine en texte compris', ollamaAgent::honCycle(cmd::fake('hon', 'Sèche-linge', 'État machine', 'info', 'string'), 'Séchage en cours') === [true, false] && ollamaAgent::honCycle(cmd::fake('hon', 'Sèche-linge', 'État machine', 'info', 'string'), 'Terminé')[1] === true);
+echo "Réfrigérateur\n";
+$a->setConfiguration('sv_frigo_on', 1); $fridge->value = 11;
+$a->watchTick($t + 20000);
+$m = $a->watchTick($t + 20000 + 30 * 60);
+check('réfrigérateur trop chaud depuis 30 min', count($m) == 1 && strpos($m[0], 'Réfrigérateur Température : 11') !== false, json_encode($m, JSON_UNESCAPED_UNICODE));
 echo "Test\n";
 $send->executed = [];
 $r = $a->watchTest(ollamaAgent::watchFromCard('haute', $tag($freezer), ''));

@@ -157,18 +157,16 @@ Décisions : log `ollamaAgent_journal` et commande *Dernière décision*. Pour l
 
 ## Veilles de la maison (agent Surveillance)
 
-Onglet **Surveillance** d'un agent de type Surveillance, partie « Veilles de la maison » : une carte par veille, le moteur est dans le plugin, tu coches **Activer** et tu remplis les **commandes** (et le seuil pour gel, congélateur, conso).
+Onglet **Surveillance** d'un agent de type Surveillance, partie « Veilles de la maison » : une carte par veille, le moteur est dans le plugin, tu coches **Activer** et tu remplis les **commandes** (et le seuil pour réfrigérateur et congélateur).
 
 | Veille | Ce que tu remplis | Ce que fait l'agent |
 |---|---|---|
 | Fuite d'eau | détecteurs d'eau | alerte tout de suite, annonce si tu es là, toutes les 10 min, puis « retour à la normale » |
 | Absent, alarme pas armée | rien (présence et alarme en haut) | rappel après 15 min d'absence, puis toutes les heures ; n'arme jamais l'alarme |
-| Gel / trop froid | sondes, seuil (5 °C) | sous le seuil 30 min → message, rappel 2 h, retour à la normale |
+| Réfrigérateur trop chaud | sondes, seuil (8 °C) | au-dessus 30 min → message (annonce si tu es là), rappel 1 h, retour à la normale |
 | Congélateur / trop chaud | sondes, seuil (-12 °C) | au-dessus 30 min → message + annonce, rappel 1 h, retour à la normale |
 | Sonde muette | commandes info | plus de nouvelle depuis 3 h → message, retour à la normale |
-| Conso anormale | puissance, seuil (3000 W) | au-dessus 20 min → message, rappel 1 h |
-| Tourne trop longtemps | puissance | plus de 20 W pendant 2 h → message, rappel 2 h |
-| Fin de cycle | puissance | a tourné (> 50 W) puis < 5 W pendant 3 min → « cycle terminé » |
+| Fin de cycle (hOn) | commande info hOn « Mode machine » (ou « État machine ») de chaque machine | la machine tournait (mode 2 à 6) puis a fini (7 ou 1) → « Lave-linge : cycle terminé (programme) », une fois par cycle |
 
 Le démon réagit en quelques secondes. **Message seulement** : l'agent ne pilote rien et ne touche jamais à l'alarme.
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.36.2
+
+- Veilles : la fin de cycle lit maintenant le plugin hOn (« Mode machine » ou « État machine ») : message « Lave-linge : cycle terminé (programme) » une fois par cycle.
+- Veilles : la carte « gel » est remplacée par « Réfrigérateur trop chaud » (seuil 8 °C, annonce si tu es là).
+- Veilles : cartes « Conso anormale » et « Tourne trop longtemps » supprimées.
+
 ## 2.36.1 (2026-12-13)
 - Veilles : **le moteur est dans le code, tu ne remplis que les commandes**. Une carte fixe par veille (fuite d'eau, absent et alarme pas armée, gel, congélateur, sonde muette, conso anormale, tourne trop longtemps, fin de cycle) : case Activer, commandes, et un seuil seulement pour gel, congélateur et conso. Durées, répétitions, annonces et messages sont fixés dans le plugin (détail sous chaque carte). Bouton Tester par carte.
 

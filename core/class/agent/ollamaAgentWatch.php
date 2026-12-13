@@ -9,12 +9,10 @@ trait ollamaAgentWatch {
     const WATCH_TYPES = [
         'eau' => ['Fuite d\'eau', '=', '1', 0, '💧 Fuite d\'eau : {nom} !', 1],
         'alarme' => ['Absent, alarme pas armée', '', '', 15, '🔓 Tu es parti depuis {duree} et l\'alarme n\'est pas armée.', 0],
-        'basse' => ['Valeur trop basse (gel…)', '<', '5', 30, '🥶 {nom} : {valeur} depuis {duree} (seuil {seuil}).', 0],
-        'haute' => ['Valeur trop haute (congélateur…)', '>', '-12', 30, '🌡️ {nom} : {valeur} depuis {duree} (seuil {seuil}).', 0],
+        'frigo' => ['Réfrigérateur trop chaud', '>', '8', 30, '🥛 {nom} : {valeur} depuis {duree} (seuil {seuil}).', 0],
+        'haute' => ['Congélateur trop chaud', '>', '-12', 30, '🧊 {nom} : {valeur} depuis {duree} (seuil {seuil}).', 0],
         'muette' => ['Sonde sans nouvelle', 'muette', '', 120, '📵 {nom} ne donne plus de nouvelle depuis {duree} (dernière valeur {valeur}).', 0],
-        'conso' => ['Consommation anormale', '>', '3000', 20, '⚡ {nom} : {valeur} depuis {duree} (seuil {seuil}).', 0],
-        'longue' => ['Tourne trop longtemps', '>', '20', 120, '⏱️ {nom} tourne depuis {duree} ({valeur}).', 0],
-        'fin' => ['Fin de cycle (lave-linge…)', 'fin', '5', 3, '✅ {nom} : cycle terminé.', 0],
+        'fin' => ['Fin de cycle hOn (lave-linge, sèche-linge)', 'fin', '', 0, '✅ {machine} : cycle terminé{programme}.', 0],
     ];
 
     /**
@@ -24,12 +22,10 @@ trait ollamaAgentWatch {
     const WATCH_DEFAULTS = [
         'eau' => ['=', '1', 0, 10, 1, 1, 'toujours'],
         'alarme' => ['', '', 15, 60, 0, 0, 'absent'],
-        'basse' => ['<', '5', 30, 120, 0, 1, 'toujours'],
+        'frigo' => ['>', '8', 30, 60, 1, 1, 'toujours'],
         'haute' => ['>', '-12', 30, 60, 1, 1, 'toujours'],
         'muette' => ['', '', 180, 0, 0, 1, 'toujours'],
-        'conso' => ['>', '3000', 20, 60, 0, 0, 'toujours'],
-        'longue' => ['>', '20', 120, 120, 0, 0, 'toujours'],
-        'fin' => ['<', '5', 3, 0, 0, 0, 'toujours'],
+        'fin' => ['', '', 0, 0, 0, 0, 'toujours'],
     ];
 
     /** Une veille à partir de sa carte : commandes (et seuil) saisis, le reste fixé dans le code */
@@ -37,7 +33,7 @@ trait ollamaAgentWatch {
         $d = self::WATCH_DEFAULTS[$type] ?? self::WATCH_DEFAULTS['basse'];
         return ['on' => 1, 'nom' => self::WATCH_TYPES[$type][0] ?? $type, 'type' => $type, 'cmds' => (string)$cmds, 'op' => $d[0],
             'seuil' => trim((string)$seuil) !== '' ? str_replace(',', '.', trim((string)$seuil)) : $d[1], 'duree' => $d[2], 'repeter' => $d[3], 'annonce' => $d[4], 'retour' => $d[5],
-            'seulement' => $d[6], 'marche' => '50'];
+            'seulement' => $d[6]];
     }
 
     /** Veilles actives : une par carte cochée (sv_<type>_on, sv_<type>_cmds, sv_<type>_seuil) */
@@ -184,12 +180,12 @@ trait ollamaAgentWatch {
                     $vd = strtotime((string)$c->getValueDate());
                     $true = $vd !== false && $now - $vd >= $dur;
                 } elseif ($type == 'fin') {
-                    // fin de cycle : était au-dessus du « seuil de marche » puis sous le seuil pendant la durée
-                    $run = is_numeric($w['marche'] ?? '') ? (float)$w['marche'] : 50;
-                    if (is_numeric($val) && (float)$val >= $run) {
+                    // fin de cycle hOn : la machine tournait, puis elle a fini
+                    list($running, $ended) = self::honCycle($c, $val);
+                    if ($running) {
                         $st['high'] = 1;
                     }
-                    $true = !empty($st['high']) && is_numeric($val) && (float)$val < (float)$seuil;
+                    $true = !empty($st['high']) && $ended;
                 } else {
                     $true = self::watchCompare($val, $op, $seuil);
                 }
@@ -211,7 +207,12 @@ trait ollamaAgentWatch {
                 $ready = $type == 'muette' || $type == 'alarme' ? $elapsed >= $dur : $now - $st['since'] >= $dur;
                 if ($ready && (empty($st['sent']) || ($repeat > 0 && $now - $st['sent'] >= $repeat))) {
                     $tpl = trim((string)($w['message'] ?? '')) !== '' ? (string)$w['message'] : $def[4];
-                    $msg = strtr($tpl, ['{nom}' => $name, '{valeur}' => is_numeric($val) ? round((float)$val, 1) . ($c && $c->getUnite() ? ' ' . $c->getUnite() : '') : (string)$val,
+                    $prog = '';
+                    if ($c && $type == 'fin') {
+                        $pc = $c->getEqLogic()->getCmd('info', 'prCodeTranslated');
+                        $prog = is_object($pc) && trim((string)$pc->execCmd()) !== '' ? ' (' . trim((string)$pc->execCmd()) . ')' : '';
+                    }
+                    $msg = strtr($tpl, ['{machine}' => $c ? $c->getEqLogic()->getName() : '', '{programme}' => $prog, '{nom}' => $name, '{valeur}' => is_numeric($val) ? round((float)$val, 1) . ($c && $c->getUnite() ? ' ' . $c->getUnite() : '') : (string)$val,
                         '{duree}' => self::watchDuration(max($elapsed, $dur)), '{seuil}' => $seuil]);
                     $this->watchSend($msg, !empty($w['annonce']) || $def[5]);
                     $this->journal('Veille « ' . ($w['nom'] ?? $def[0]) . ' » : ' . $msg);
@@ -226,6 +227,24 @@ trait ollamaAgentWatch {
         }
         config::save($key, json_encode($state), 'ollamaAgent');
         return $sent;
+    }
+
+    /**
+     * Commande du plugin hOn → [en marche, terminé]. Mode machine (machMode) : 2 à 6 = en marche, 7 = terminé ;
+     * Phase programme (prPhase) ou Temps restant : plus de 0 = en marche, 0 = fini ; État machine (texte) : « Terminé / Fin » = fini.
+     */
+    public static function honCycle($c, $val) {
+        $lid = (string)$c->getLogicalId();
+        $v = is_numeric($val) ? (int)$val : null;
+        if ($lid == 'machMode') {
+            return [$v !== null && $v >= 2 && $v <= 6, $v === 7 || $v === 1];
+        }
+        if ($lid == 'machine_state' || !is_numeric($val)) {
+            $t = mb_strtolower(trim((string)$val));
+            $done = (bool)preg_match('/termin|fin\b|prêt|pret|arr[eê]t|veille/u', $t);
+            return [$t !== '' && !$done, $done];
+        }
+        return [$v > 0, $v === 0];
     }
 
     /** Depuis combien de secondes tu es parti (présence de l'agent Énergie / Majordome), sinon depuis le premier passage « absent » */
@@ -285,7 +304,7 @@ trait ollamaAgentWatch {
         $out = [];
         foreach ($cmds as $c) {
             $val = $c ? $c->execCmd() : '';
-            $msg = '🧪 ' . strtr($tpl, ['{nom}' => $c ? $c->getEqLogic()->getName() . ' ' . $c->getName() : '', '{valeur}' => (string)$val,
+            $msg = '🧪 ' . strtr($tpl, ['{machine}' => $c ? $c->getEqLogic()->getName() : '', '{programme}' => '', '{nom}' => $c ? $c->getEqLogic()->getName() . ' ' . $c->getName() : '', '{valeur}' => (string)$val,
                 '{duree}' => self::watchDuration(max(60, (int)($w['duree'] ?? $def[3]) * 60)), '{seuil}' => (string)($w['seuil'] ?? $def[2])]);
             $this->watchSend($msg, !empty($w['annonce']) || $def[5]);
             $out[] = $msg;
