@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.36.1 (2026-12-13)
+- Veilles : **le moteur est dans le code, tu ne remplis que les commandes**. Une carte fixe par veille (fuite d'eau, absent et alarme pas armée, gel, congélateur, sonde muette, conso anormale, tourne trop longtemps, fin de cycle) : case Activer, commandes, et un seuil seulement pour gel, congélateur et conso. Durées, répétitions, annonces et messages sont fixés dans le plugin (détail sous chaque carte). Bouton Tester par carte.
+
 ## 2.36.0 (2026-12-13)
 - **Agent Surveillance : veilles de la maison** (pour remplacer des scénarios). Modèles prêts à remplir : **fuite d'eau** (alerte immédiate, annonce sur l'enceinte si tu es là, répétée toutes les 10 min, retour à la normale), **absent et alarme pas armée** (rappel après 15 min, l'alarme n'est jamais armée par l'agent), **gel / trop froid**, **congélateur / trop chaud**, **sonde muette** (plus de nouvelle depuis N min), **consommation anormale**, **tourne trop longtemps**, **fin de cycle** (lave-linge…). Pour chacune : commandes, seuil, durée, « toujours / si tu es absent / la nuit », répétition, annonce, retour à la normale, message personnalisable ({nom}, {valeur}, {duree}, {seuil}), bouton Tester.
 - Message seulement : l'agent prévient par sa commande d'envoi, il n'agit sur rien. Le démon temps réel surveille les commandes des veilles (réaction en quelques secondes, passage chaque minute pour les durées).

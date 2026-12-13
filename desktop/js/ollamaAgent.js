@@ -171,79 +171,6 @@ function oaDetSave(kind) {
     return list;
 }
 
-/* ---------- Veilles de l'agent Surveillance : sv_watches = [{on, nom, type, cmds, op, seuil, duree, seulement, repeter, annonce, retour, message, marche}] ---------- */
-
-var OA_WATCH = {
-    eau: ['Fuite d\'eau', '=', '1', 0, 10, 1], alarme: ['Absent, alarme pas armée', '', '', 15, 60, 0], basse: ['Gel / trop froid', '<', '5', 30, 60, 0],
-    haute: ['Congélateur / trop chaud', '>', '-12', 30, 60, 0], muette: ['Sonde muette', '', '', 120, 0, 0], conso: ['Conso anormale', '>', '3000', 20, 60, 0],
-    longue: ['Tourne trop longtemps', '>', '20', 120, 60, 0], fin: ['Fin de cycle', '<', '5', 3, 0, 0]
-};
-var oaWatches = [];
-
-function oaWatchLoad(_eqLogic) {
-    try {
-        oaWatches = JSON.parse(((_eqLogic && _eqLogic.configuration) || {}).sv_watches || '[]');
-    } catch (e) {
-        oaWatches = [];
-    }
-    if (!Array.isArray(oaWatches)) {
-        oaWatches = [];
-    }
-    oaWatchRender();
-}
-
-function oaWatchSave() {
-    oaVal(oaQ('.eqLogicAttr[data-l2key="sv_watches"]'), oaWatches.length ? JSON.stringify(oaWatches) : '');
-}
-
-function oaWatchRender() {
-    var div = oaQ('#div_watches');
-    if (!div) {
-        return;
-    }
-    if (!oaWatches.length) {
-        div.innerHTML = '<p class="text-muted">{{Aucune veille : ajoute-en une avec les boutons ci-dessous.}}</p>';
-        oaWatchSave();
-        return;
-    }
-    var h = '';
-    oaWatches.forEach(function(w, i) {
-        var d = OA_WATCH[w.type] || OA_WATCH.basse;
-        var inp = function(k, ph, width, type) {
-            return '<input class="form-control input-sm oaWIn" data-i="' + i + '" data-k="' + k + '" ' + (type ? 'type="' + type + '" ' : '') + 'style="display:inline-block;width:' + width + '" value="' + oaEscAttr(w[k] === undefined ? '' : w[k]) + '" placeholder="' + oaEscAttr(ph) + '" />';
-        };
-        var cb = function(k, label) {
-            return '<label class="checkbox-inline"><input type="checkbox" class="oaWIn" data-i="' + i + '" data-k="' + k + '"' + (w[k] ? ' checked' : '') + ' /> ' + label + '</label>';
-        };
-        h += '<div style="border:1px solid rgba(128,128,128,.3);border-radius:4px;padding:6px;margin-bottom:6px">';
-        h += cb('on', '') + ' <b>' + oaEsc(d[0]) + '</b> ' + inp('nom', '{{Nom}}', '220px');
-        h += ' <a class="btn btn-success btn-xs oaWAct" data-a="test" data-i="' + i + '"><i class="fas fa-vial"></i> {{Tester}}</a> <a class="btn btn-danger btn-xs oaWAct" data-a="del" data-i="' + i + '"><i class="fas fa-trash"></i></a>';
-        if (w.type !== 'alarme') {
-            h += '<div class="input-group input-group-sm" style="margin-top:4px">' + '<input class="form-control oaWIn" data-i="' + i + '" data-k="cmds" value="' + oaEscAttr(w.cmds || '') + '" placeholder="{{Commandes info surveillées, séparées par ;}}" />'
-                + '<span class="input-group-btn"><a class="btn btn-default oaWAct" data-a="pick" data-i="' + i + '"><i class="fas fa-plus"></i></a></span></div>';
-        }
-        h += '<div style="margin-top:4px">';
-        if (['basse', 'haute', 'conso', 'longue', 'eau'].indexOf(w.type) !== -1) {
-            h += '{{Si}} <select class="form-control input-sm oaWIn" data-i="' + i + '" data-k="op" style="display:inline-block;width:65px">' + ['=', '!=', '>', '>=', '<', '<='].map(function(o) {
-                return '<option' + ((w.op || d[1]) === o ? ' selected' : '') + '>' + o + '</option>';
-            }).join('') + '</select> ' + inp('seuil', d[2], '80px') + ' ';
-        }
-        if (w.type === 'fin') {
-            h += '{{En marche au-dessus de}} ' + inp('marche', '50', '70px') + ' {{puis sous}} ' + inp('seuil', d[2], '60px') + ' ';
-        }
-        h += (w.type === 'muette' ? '{{sans nouvelle depuis}} ' : (w.type === 'alarme' ? '{{parti depuis}} ' : '{{depuis}} ')) + inp('duree', String(d[3]), '65px', 'number') + ' min';
-        if (w.type !== 'alarme') {
-            h += ' · <select class="form-control input-sm oaWIn" data-i="' + i + '" data-k="seulement" style="display:inline-block;width:150px">' + [['toujours', '{{toujours}}'], ['absent', '{{si tu es absent}}'], ['nuit', '{{la nuit (22h-7h)}}']].map(function(o) {
-                return '<option value="' + o[0] + '"' + ((w.seulement || 'toujours') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>';
-            }).join('') + '</select>';
-        }
-        h += ' · {{répéter toutes les}} ' + inp('repeter', String(d[4]), '60px', 'number') + ' min ' + cb('annonce', '{{Annonce}}') + ' ' + cb('retour', '{{Retour à la normale}}');
-        h += '</div><div style="margin-top:4px">' + inp('message', '{{Message (vide = message par défaut ; {nom}, {valeur}, {duree}, {seuil})}}', '100%') + '</div></div>';
-    });
-    div.innerHTML = h;
-    oaWatchSave();
-}
-
 function oaSelectCmd(filter, target) {
     jeedom.cmd.getSelectModal({cmd: filter}, function(result) {
         oaVal(target, result.human);
@@ -1070,7 +997,6 @@ function printEqLogic(_eqLogic) {
         oaDetRender(oaDetLoad(k), k);
     });
     oaRulesLoad(_eqLogic);
-    oaWatchLoad(_eqLogic);
     var conf0 = _eqLogic.configuration || {};
     var modeSel = oaQ('.eqLogicAttr[data-l2key="en_mode"]');
     if (modeSel && !conf0.en_mode) {
@@ -1111,14 +1037,6 @@ if (!window.__ollamaAgentEvents) {
     window.__ollamaAgentEvents = true;
 
     document.addEventListener('change', function(e) {
-        if (e.target && e.target.classList && e.target.classList.contains('oaWIn')) {
-            var ww = oaWatches[parseInt(e.target.getAttribute('data-i'), 10)];
-            if (ww) {
-                ww[e.target.getAttribute('data-k')] = e.target.type === 'checkbox' ? (e.target.checked ? 1 : 0) : e.target.value;
-                oaWatchSave();
-            }
-            return;
-        }
         if (e.target && e.target.id === 'cb_oaAdvIA') {
             oaToggle(oaQ('#div_oaAdvIA'), e.target.checked);
         }
@@ -1170,10 +1088,6 @@ if (!window.__ollamaAgentEvents) {
     });
 
     document.addEventListener('input', function(e) {
-        if (e.target && e.target.classList && e.target.classList.contains('oaWIn') && e.target.type !== 'checkbox') {
-            oaWatches[parseInt(e.target.getAttribute('data-i'), 10)][e.target.getAttribute('data-k')] = e.target.value;
-            oaWatchSave();
-        }
         if (e.target && e.target.classList && e.target.classList.contains('enRuleIn') && e.target.type !== 'checkbox') {
             var ri = parseInt(e.target.getAttribute('data-i'), 10);
             if (oaRules[ri]) {
@@ -1218,32 +1132,16 @@ if (!window.__ollamaAgentEvents) {
             }
             return;
         }
-        var wadd = e.target && e.target.closest ? e.target.closest('.oaWatchAdd, .oaWAct') : null;
-        if (wadd) {
-            if (wadd.classList.contains('oaWatchAdd')) {
-                var t = wadd.getAttribute('data-type');
-                var d = OA_WATCH[t];
-                oaWatches.push({on: 1, nom: d[0], type: t, cmds: '', op: d[1], seuil: d[2], duree: d[3], repeter: d[4], annonce: d[5], seulement: 'toujours', retour: t === 'eau' ? 1 : 0});
-                oaWatchRender();
-            } else {
-                var wi = parseInt(wadd.getAttribute('data-i'), 10);
-                var a = wadd.getAttribute('data-a');
-                if (a === 'del') {
-                    oaWatches.splice(wi, 1);
-                    oaWatchRender();
-                } else if (a === 'pick') {
-                    jeedom.cmd.getSelectModal({cmd: {type: 'info'}}, function(result) {
-                        oaWatches[wi].cmds = (String(oaWatches[wi].cmds || '').trim() ? String(oaWatches[wi].cmds).trim() + ' ; ' : '') + result.human;
-                        oaWatchRender();
-                    });
-                } else if (a === 'test') {
-                    oaAjax({action: 'watchTest', id: oaAgentId(), watch: JSON.stringify(oaWatches[wi])}, function(r) {
-                        if (r !== null) {
-                            oaAlert(r || '{{Envoyé}}', 'success');
-                        }
-                    });
+        var wt = e.target && e.target.closest ? e.target.closest('.oaWatchTest') : null;
+        if (wt) {
+            var wty = wt.getAttribute('data-type');
+            var wc = oaQ('.eqLogicAttr[data-l2key="sv_' + wty + '_cmds"]');
+            var ws = oaQ('.eqLogicAttr[data-l2key="sv_' + wty + '_seuil"]');
+            oaAjax({action: 'watchTest', id: oaAgentId(), type: wty, cmds: wc ? oaVal(wc) : '', seuil: ws ? oaVal(ws) : ''}, function(r) {
+                if (r !== null) {
+                    oaAlert(r || '{{Envoyé}}', 'success');
                 }
-            }
+            });
             return;
         }
         var tst = e.target && e.target.closest ? e.target.closest('.oaDetTest') : null;

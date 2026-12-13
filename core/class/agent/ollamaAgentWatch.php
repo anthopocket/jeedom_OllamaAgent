@@ -17,9 +17,38 @@ trait ollamaAgentWatch {
         'fin' => ['Fin de cycle (lave-linge…)', 'fin', '5', 3, '✅ {nom} : cycle terminé.', 0],
     ];
 
+    /**
+     * Réglages fixes de chaque veille (le moteur est dans le code, tu ne remplis que les commandes) :
+     * [opérateur, seuil, durée (min), répéter (min), annonce, retour à la normale, quand]
+     */
+    const WATCH_DEFAULTS = [
+        'eau' => ['=', '1', 0, 10, 1, 1, 'toujours'],
+        'alarme' => ['', '', 15, 60, 0, 0, 'absent'],
+        'basse' => ['<', '5', 30, 120, 0, 1, 'toujours'],
+        'haute' => ['>', '-12', 30, 60, 1, 1, 'toujours'],
+        'muette' => ['', '', 180, 0, 0, 1, 'toujours'],
+        'conso' => ['>', '3000', 20, 60, 0, 0, 'toujours'],
+        'longue' => ['>', '20', 120, 120, 0, 0, 'toujours'],
+        'fin' => ['<', '5', 3, 0, 0, 0, 'toujours'],
+    ];
+
+    /** Une veille à partir de sa carte : commandes (et seuil) saisis, le reste fixé dans le code */
+    public static function watchFromCard($type, $cmds, $seuil = '') {
+        $d = self::WATCH_DEFAULTS[$type] ?? self::WATCH_DEFAULTS['basse'];
+        return ['on' => 1, 'nom' => self::WATCH_TYPES[$type][0] ?? $type, 'type' => $type, 'cmds' => (string)$cmds, 'op' => $d[0],
+            'seuil' => trim((string)$seuil) !== '' ? str_replace(',', '.', trim((string)$seuil)) : $d[1], 'duree' => $d[2], 'repeter' => $d[3], 'annonce' => $d[4], 'retour' => $d[5],
+            'seulement' => $d[6], 'marche' => '50'];
+    }
+
+    /** Veilles actives : une par carte cochée (sv_<type>_on, sv_<type>_cmds, sv_<type>_seuil) */
     public function watchList() {
-        $l = json_decode((string)$this->getConfiguration('sv_watches', '[]'), true);
-        return is_array($l) ? $l : [];
+        $l = [];
+        foreach (array_keys(self::WATCH_TYPES) as $type) {
+            if ($this->getConfiguration('sv_' . $type . '_on', 0) == 1 && ($type == 'alarme' || trim((string)$this->getConfiguration('sv_' . $type . '_cmds', '')) !== '')) {
+                $l[] = self::watchFromCard($type, $this->getConfiguration('sv_' . $type . '_cmds', ''), $this->getConfiguration('sv_' . $type . '_seuil', ''));
+            }
+        }
+        return $l;
     }
 
     /** Commandes écoutées par le démon pour les veilles */
@@ -141,7 +170,7 @@ trait ollamaAgentWatch {
             $repeat = max(0, (int)($w['repeter'] ?? ($def[5] ? 10 : 0))) * 60;
             $targets = $type == 'alarme' ? [null] : $this->watchCmds($w);
             foreach ($targets as $c) {
-                $sk = $i . ':' . ($c ? $c->getId() : 'alarme');
+                $sk = $type . ':' . ($c ? $c->getId() : 'alarme');
                 $st = $state[$sk] ?? ['since' => 0, 'sent' => 0, 'high' => 0];
                 $val = $c ? $c->execCmd() : '';
                 $name = $c ? $c->getEqLogic()->getName() . ' ' . $c->getName() : '';

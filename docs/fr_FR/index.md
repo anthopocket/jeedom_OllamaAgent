@@ -157,7 +157,20 @@ Décisions : log `ollamaAgent_journal` et commande *Dernière décision*. Pour l
 
 ## Veilles de la maison (agent Surveillance)
 
-Onglet **Surveillance** d'un agent de type Surveillance, partie « Veilles de la maison » : un bouton par modèle (fuite d'eau, absent et alarme pas armée, gel, congélateur, sonde muette, conso anormale, tourne trop longtemps, fin de cycle). Pour chaque veille : les commandes surveillées, le seuil, depuis combien de minutes, quand (toujours, si tu es absent, la nuit), répéter toutes les N min, annonce sur l'enceinte (si tu es là), message de retour à la normale, message personnalisable avec {nom}, {valeur}, {duree}, {seuil}. Le démon réagit en quelques secondes. **Message seulement** : l'agent ne pilote rien et ne touche jamais à l'alarme.
+Onglet **Surveillance** d'un agent de type Surveillance, partie « Veilles de la maison » : une carte par veille, le moteur est dans le plugin, tu coches **Activer** et tu remplis les **commandes** (et le seuil pour gel, congélateur, conso).
+
+| Veille | Ce que tu remplis | Ce que fait l'agent |
+|---|---|---|
+| Fuite d'eau | détecteurs d'eau | alerte tout de suite, annonce si tu es là, toutes les 10 min, puis « retour à la normale » |
+| Absent, alarme pas armée | rien (présence et alarme en haut) | rappel après 15 min d'absence, puis toutes les heures ; n'arme jamais l'alarme |
+| Gel / trop froid | sondes, seuil (5 °C) | sous le seuil 30 min → message, rappel 2 h, retour à la normale |
+| Congélateur / trop chaud | sondes, seuil (-12 °C) | au-dessus 30 min → message + annonce, rappel 1 h, retour à la normale |
+| Sonde muette | commandes info | plus de nouvelle depuis 3 h → message, retour à la normale |
+| Conso anormale | puissance, seuil (3000 W) | au-dessus 20 min → message, rappel 1 h |
+| Tourne trop longtemps | puissance | plus de 20 W pendant 2 h → message, rappel 2 h |
+| Fin de cycle | puissance | a tourné (> 50 W) puis < 5 W pendant 3 min → « cycle terminé » |
+
+Le démon réagit en quelques secondes. **Message seulement** : l'agent ne pilote rien et ne touche jamais à l'alarme.
 
 ## Surveillance intrusion (agent Vision)
 
