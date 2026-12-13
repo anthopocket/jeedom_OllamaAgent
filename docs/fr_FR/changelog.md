@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.41.2
+
+- Veille « Absent, alarme pas armée » : si la présence ou l'alarme est inconnue (règle « Tu es là si » vide ou commande introuvable), un avertissement est écrit dans le log (1 fois par heure) au lieu de ne rien faire en silence.
+- Bouton Tester de cette veille : dit si tu es là / absent, si l'alarme est armée, et si la veille peut fonctionner.
+
 ## 2.41.1
 
 - Messagerie : un message court (6 mots au plus) dans les 15 min après une réponse va au même agent, sans demander à l'IA (« @agent enregistre-la », « @agent oui », « @agent et pour 2 ? »).

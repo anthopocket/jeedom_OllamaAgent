@@ -280,6 +280,16 @@ trait ollamaAgentWatch {
                 if ($type == 'alarme') {
                     $armed = $this->watchAlarmArmed();
                     $true = $present === false && $armed === false;
+                    if ($present === null || $armed === null) {
+                        // réglage manquant ou commande introuvable : la veille ne peut rien voir, on le dit (1 fois par heure)
+                        $wk = 'sv_warn_' . $this->getId();
+                        if ($now - (int)config::byKey($wk, 'ollamaAgent', 0) >= 3600) {
+                            config::save($wk, $now, 'ollamaAgent');
+                            log::add('ollamaAgent', 'warning', '[Veille] « Absent, alarme pas armée » ne peut pas fonctionner : '
+                                . ($present === null ? 'présence inconnue (règle « Tu es là si », ex. #[Famille][GEO][Présence]# ; =1) ' : '')
+                                . ($armed === null ? 'alarme inconnue (règle « Alarme armée si »)' : ''));
+                        }
+                    }
                     if ($present !== false) {
                         config::remove('sv_absent_' . $this->getId(), 'ollamaAgent'); // de retour : le compteur d'absence repart de zéro
                     }
@@ -433,6 +443,16 @@ trait ollamaAgentWatch {
             }
             $msg = '🧪 ' . strtr($tpl, ['{nom}' => (string)$w['nom'], '{valeur}' => $res, '{machine}' => '', '{programme}' => '', '{duree}' => self::watchDuration(max(60, (int)$w['duree'] * 60)), '{seuil}' => ''])
                 . ' (condition ' . ($ok ? 'VRAIE' : 'fausse') . ' maintenant, résultat : ' . $res . ')';
+            $this->watchSend($msg, false);
+            return $msg;
+        }
+        if ($type == 'alarme') {
+            $present = $this->watchPresent();
+            $armed = $this->watchAlarmArmed();
+            $msg = '🧪 Test — voici le message que tu recevras : « ' . strtr($tpl, ['{duree}' => self::watchDuration(max(60, (int)($w['duree'] ?? $def[3]) * 60))]) . ' » En ce moment : '
+                . ($present === null ? 'présence INCONNUE (règle « Tu es là si » vide ou commande introuvable)' : ($present ? 'tu es là' : 'tu es absent'))
+                . ', alarme ' . ($armed === null ? 'INCONNUE (règle « Alarme armée si »)' : ($armed ? 'armée' : 'pas armée'))
+                . ($present === false && $armed === false ? ' → alerte quand l\'absence aura duré ' . (int)($w['duree'] ?? $def[3]) . ' min.' : ($present === null || $armed === null ? ' → la veille ne peut pas fonctionner.' : ' → pas d\'alerte.'));
             $this->watchSend($msg, false);
             return $msg;
         }
