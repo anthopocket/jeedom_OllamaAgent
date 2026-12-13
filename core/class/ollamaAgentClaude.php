@@ -8,7 +8,7 @@
  * Claude ne fait que RÉPONDRE :
  *  - il ne lit rien dans Jeedom : l'agent lui donne les infos dans le contexte ;
  *  - aucun outil (ni Jeedom, ni fichiers, ni commandes) : --tools "" ;
- *  - jamais d'image : une demande avec image part toujours sur Ollama.
+ *  - pas d'image : une demande avec image part sur Ollama, sauf si l'option « Images vers Claude (essais) » est cochée.
  *
  * Même entrée / même sortie que ollamaAgent::chatOllama() pour garder une seule boucle.
  */
@@ -68,15 +68,21 @@ class ollamaAgentClaude {
      * Choix du moteur pour une demande.
      * Retourne ['engine' => 'claude'|'ollama', 'why' => texte pour le log]
      */
+    /** Option de la configuration du plugin « Images vers Claude (essais) » : décochée par défaut, les images restent en local */
+    public static function imagesAllowed() {
+        return config::byKey('claude_images', 'ollamaAgent', 0) == 1;
+    }
+
     public static function engineFor($eq, $prompt, $hasImage) {
         $choice = (string)$eq->getConfiguration('engine', 'ollama');
         if ($choice !== 'claude' && $choice !== 'auto') {
             return ['engine' => 'ollama', 'why' => 'moteur de l\'agent = Ollama'];
         }
-        if ($hasImage) {
+        $imgOk = self::imagesAllowed();
+        if ($hasImage && !$imgOk) {
             return ['engine' => 'ollama', 'why' => 'image : analyse toujours en local'];
         }
-        if (in_array($eq->agentType(), ['vision', 'surveillance'], true)) {
+        if (!$imgOk && in_array($eq->agentType(), ['vision', 'surveillance'], true)) {
             return ['engine' => 'ollama', 'why' => 'agent ' . $eq->agentType() . ' : toujours en local'];
         }
         if (self::token() === '') {
@@ -157,7 +163,7 @@ class ollamaAgentClaude {
     /**
      * Lance `claude -p`. Retourne ['ok', 'text', 'error', 'cost', 'seconds'].
      */
-    public static function run($system, $prompt, $timeout = 180, $token = '', $model = '') {
+    public static function run($system, $prompt, $timeout = 180, $token = '', $model = '', $images = []) {
         $out = ['ok' => false, 'text' => '', 'error' => '', 'cost' => 0.0, 'seconds' => 0.0];
         $token = trim((string)$token) !== '' ? trim((string)$token) : self::token();
         $model = trim((string)$model) !== '' ? trim((string)$model) : self::model();
@@ -187,6 +193,20 @@ class ollamaAgentClaude {
             '--no-session-persistence',
             '--max-turns', '1',
         ];
+        if (!empty($images)) {
+            // images (option « Images vers Claude ») : message en JSON, avec les images en base64
+            $cmd[3] = 'stream-json';
+            array_push($cmd, '--input-format', 'stream-json', '--verbose');
+            $content = [];
+            foreach ($images as $b64) {
+                $raw = base64_decode((string)$b64, true);
+                $mime = ($raw !== false && substr($raw, 0, 8) === "\x89PNG\r\n\x1a\n") ? 'image/png' : 'image/jpeg';
+                $content[] = ['type' => 'image', 'source' => ['type' => 'base64', 'media_type' => $mime, 'data' => (string)$b64]];
+            }
+            $content[] = ['type' => 'text', 'text' => $prompt];
+            $prompt = json_encode(['type' => 'user', 'message' => ['role' => 'user', 'content' => $content]], JSON_UNESCAPED_UNICODE) . "\n";
+            log::add('ollamaAgent', 'info', '[Claude] ' . count($images) . ' image(s) envoyée(s) à Claude (option « Images vers Claude »)');
+        }
         $env = [
             'HOME' => self::homeDir(),
             'PATH' => '/usr/local/bin:/usr/bin:/bin',
@@ -263,6 +283,15 @@ class ollamaAgentClaude {
             return $out;
         }
         $j = json_decode(trim($stdout), true);
+        if (!empty($images)) {
+            $j = null;
+            foreach (preg_split('/\r?\n/', trim($stdout)) as $line) {
+                $x = json_decode($line, true);
+                if (is_array($x) && ($x['type'] ?? '') === 'result') {
+                    $j = $x;
+                }
+            }
+        }
         if (!is_array($j)) {
             $msg = trim($stderr) !== '' ? trim($stderr) : trim($stdout);
             $out['error'] = 'Claude Code : ' . mb_substr(ollamaAgentData::maskSecrets($msg), 0, 300);
@@ -289,6 +318,15 @@ class ollamaAgentClaude {
     public static function chat($payload, $timeout = 180) {
         $res = ['ok' => false, 'data' => null, 'error' => '', 'http' => 0, 'raw' => '', 'interrupted' => false, 'timeout' => false];
         list($system, $prompt) = self::buildPrompt($payload['messages'] ?? []);
+        $images = [];
+        if (self::imagesAllowed()) {
+            foreach (array_reverse((array)($payload['messages'] ?? [])) as $m) {
+                if (($m['role'] ?? '') === 'user' && !empty($m['images'])) {
+                    $images = array_values((array)$m['images']);
+                    break;
+                }
+            }
+        }
         $format = $payload['format'] ?? null;
         if ($format === 'json') {
             $system .= "\n\nRéponds uniquement avec un objet JSON valide, sans texte autour.";
@@ -296,7 +334,7 @@ class ollamaAgentClaude {
             $system .= "\n\nRéponds uniquement avec un objet JSON valide, sans texte autour, qui respecte ce schéma :\n" . json_encode($format, JSON_UNESCAPED_UNICODE);
         }
         log::add('ollamaAgent', 'debug', '[Claude] Demande modèle=' . self::model() . ' taille=' . round((strlen($system) + strlen($prompt)) / 1024, 1) . ' Ko');
-        $r = self::run($system, $prompt, $timeout);
+        $r = self::run($system, $prompt, $timeout, '', '', $images);
         if (empty($r['stopped'])) {
             config::save('claude_fail_count', $r['ok'] ? 0 : (int)config::byKey('claude_fail_count', 'ollamaAgent', 0) + 1, 'ollamaAgent');
             if (!$r['ok']) {

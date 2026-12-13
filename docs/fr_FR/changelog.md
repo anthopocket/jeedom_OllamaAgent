@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.25.0 (2026-12-13)
+- **Option « Images vers Claude (essais) »** dans la configuration du plugin, décochée par défaut. Cochée, les images des agents dont le Moteur IA est Claude (agent Vision et photos d'intrusion compris) partent vers Claude : pratique pour tester sans carte graphique. Décochée, rien ne change : les images ne quittent jamais la maison. Si Claude ne répond pas, le secours Ollama reste actif.
+
 ## 2.24.0 (2026-12-13)
 - **Agent Vision : captures Jeedom sur les détecteurs.** Chaque détecteur (radar, zone d'alarme…) peut avoir, en plus ou à la place des caméras Frigate, des **captures Jeedom** : une commande info dont la valeur est l'URL de l'image (ex. « SNAPSHOT LIVE » de Frigate ou l'URL d'une caméra), ou une URL. Bouton « Capture » pour les choisir. Alarme armée, quand le détecteur se déclenche : 3 images à 1 s d'écart, analysées, même suite que l'intrusion. L'image est seulement lue, rien n'est piloté.
 - La partie s'appelle « Surveillance intrusion (alarme armée) » ; la ligne des caméras Frigate devient « Détections Frigate analysées » (décocher tout = seuls les détecteurs déclenchent).

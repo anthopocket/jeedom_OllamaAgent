@@ -81,6 +81,13 @@ if (!isConnect('admin')) {
             </div>
         </div>
         <div class="form-group">
+            <label class="col-lg-4 control-label">{{Images vers Claude (essais)}}</label>
+            <div class="col-lg-6">
+                <input type="checkbox" class="configKey" data-l1key="claude_images" />
+                <span class="help-block" style="color:var(--al-warning-color, #e67e22)">{{Décoché (conseillé) : les images ne quittent jamais la maison, elles sont analysées par Ollama. Coché : les images des agents dont le Moteur IA est Claude (y compris l'agent Vision et les photos d'intrusion) partent vers Claude. Pour tester sans carte graphique ; à décocher ensuite.}}</span>
+            </div>
+        </div>
+        <div class="form-group">
             <label class="col-lg-4 control-label">{{Mots sensibles (mode Auto)}}
                 <sup><i class="fas fa-question-circle tooltips" title="{{Séparés par des virgules. En mode Auto, une demande qui contient l'un de ces mots reste sur Ollama. Les images, la vision et la surveillance restent toujours en local.}}"></i></sup>
             </label>

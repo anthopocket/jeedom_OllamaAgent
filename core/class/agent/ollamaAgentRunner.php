@@ -50,7 +50,14 @@ trait ollamaAgentRunner {
                 if ($sys !== '') {
                     $msgs[] = ['role' => 'system', 'content' => ollamaAgentData::maskSecrets($sys)];
                 }
-                $msgs[] = ['role' => 'user', 'content' => ollamaAgentData::maskSecrets((string)$prompt)];
+                $um = ['role' => 'user', 'content' => ollamaAgentData::maskSecrets((string)$prompt)];
+                if (trim((string)$imagePath) !== '' && ollamaAgentClaude::imagesAllowed()) {
+                    $img = $agent->loadImage($imagePath);
+                    if ($img !== null) {
+                        $um['images'] = [base64_encode($img)];
+                    }
+                }
+                $msgs[] = $um;
                 $payload = ['messages' => $msgs];
                 if (!empty($options['format'])) {
                     $payload['format'] = $options['format'];

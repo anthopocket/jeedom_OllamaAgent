@@ -51,6 +51,24 @@ check('auto + mot sensible → Ollama', $e['engine'] == 'ollama' && strpos($e['w
 $e = ollamaAgentClaude::engineFor(agent('repas'), 'x', false);
 check('moteur par défaut → Ollama', $e['engine'] == 'ollama');
 
+echo "Images vers Claude (option d'essai)\n";
+config::save('claude_images', 1, 'ollamaAgent');
+$e = ollamaAgentClaude::engineFor(agent('vision', ['engine' => 'claude']), 'x', true);
+check('option cochée : vision + image ne sont plus forcées en local', strpos($e['why'], 'local') === false, $e['why']);
+// faux Claude Code : vérifie qu'il reçoit l'image en JSON et répond en stream-json
+$bin = ollamaAgentClaude::binary();
+@mkdir(dirname($bin), 0775, true);
+file_put_contents($bin, "#!/bin/bash\nin=\$(cat)\nif echo \"\$*\" | grep -q 'input-format stream-json' && echo \"\$in\" | grep -q '\"type\":\"image\"'; then\n echo '{\"type\":\"system\"}'\n echo '{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"result\":\"VERDICT: RAS\",\"total_cost_usd\":0.01}'\nelse\n echo '{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"result\":\"PAS D IMAGE\"}'\nfi\n");
+chmod($bin, 0755);
+$res = ollamaAgentClaude::chat(['messages' => [['role' => 'user', 'content' => 'regarde', 'images' => [base64_encode(str_repeat('x', 50))]]]], 30);
+check('image envoyée à Claude et réponse lue', $res['ok'] && $res['data']['message']['content'] === 'VERDICT: RAS', json_encode($res));
+config::save('claude_images', 0, 'ollamaAgent');
+$res = ollamaAgentClaude::chat(['messages' => [['role' => 'user', 'content' => 'regarde', 'images' => [base64_encode('x')]]]], 30);
+check('option décochée : aucune image ne part', $res['ok'] && $res['data']['message']['content'] === 'PAS D IMAGE', json_encode($res));
+$e = ollamaAgentClaude::engineFor(agent('vision', ['engine' => 'claude']), 'x', true);
+check('option décochée : image → Ollama', $e['engine'] == 'ollama');
+@unlink($bin);
+
 echo "Majordome\n";
 $m = agent('majordome');
 check('rythme de base posé à la création', count($m->parseSchedules()) == 4, json_encode($m->parseSchedules()));
