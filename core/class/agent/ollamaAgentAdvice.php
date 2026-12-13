@@ -242,62 +242,24 @@ trait ollamaAgentAdvice {
             return null;
         };
         $horizon = max(array_keys($days));
-        $l = [];
-        // machines
-        $cycle = $this->enNum('en_mach_cycle_kwh', 1.0) * 1000;
-        $d = $first($cycle);
-        if ($d === 0) {
-            $l[] = 'Machines : ' . $when(0) . ', sur le surplus solaire (environ ' . $kwh($days[0]['surplus']) . ').';
-        } elseif ($d !== null) {
-            $l[] = 'Machines qui peuvent attendre : ' . $when($d) . ' (vrai surplus d\'environ ' . $kwh($days[$d]['surplus']) . ').';
-        } else {
-            $l[] = 'Machines : pas de surplus solaire prévu d\'ici ' . ($horizon + 1) . ' jours.';
-        }
-        // chauffe-eau
+        // pragmatique : un seul message, selon qu'il y a du soleil en trop aujourd'hui ou pas
+        $what = ['les machines'];
         if ($this->getConfiguration('en_has_wh', 0) == 1 || $this->getConfiguration('en_wh_cmd', '') !== '') {
-            $n = $this->enNum('en_wh_normal', 50);
-            $b = $this->enNum('en_wh_boost', 60);
-            $store = max(0, $b - $n) * $this->enNum('en_wh_liters', 200) * 1.163;
-            $d = $first($store);
-            if ($d !== null && $d <= 1) {
-                $l[] = 'Chauffe-eau : monter à ' . $b . ' °C ' . $when($d) . ' → ' . $kwh($store) . ' stockés gratuitement.';
-            } else {
-                $l[] = 'Chauffe-eau : rester à ' . $n . ' °C' . ($d !== null ? ', monter à ' . $b . ' °C ' . $when($d) : '') . ' ; plus chaud sans soleil = plus de pertes, rien à gagner.';
-            }
+            $what[] = 'le chauffe-eau à ' . $this->enNum('en_wh_boost', 60) . ' °C';
         }
-        // chauffage : préchauffer sur le surplus, sinon chauffer aux heures douces
-        $m = $this->thermalModel();
-        $kd = $m['kwh_degre'] !== null ? $m['kwh_degre'] * 1000 : null;
-        $d = $first($kd ?? 2000);
-        if ($d !== null && $d <= 1) {
-            $l[] = 'Chauffage : +1 °C ' . $when($d) . ', la maison stocke ' . ($kd !== null ? 'environ ' . $kwh($kd) : 'la chaleur') . ' de soleil, puis consigne normale le soir.';
-        } else {
-            $ext = $this->enCmd('en_th_ext');
-            if (!is_object($ext)) {
-                foreach ($this->followedCmds() as $c) {
-                    if (preg_match('/ext[ée]rieur|\bext\b|t ext|outdoor/iu', $c->getName() . ' ' . $c->getEqLogic()->getName())) {
-                        $ext = $c;
-                        break;
-                    }
-                }
-            }
-            $byHour = [];
-            foreach (self::historySeries($ext, 7) as $p) {
-                $byHour[(int)date('G', $p[0])][] = (float)$p[1];
-            }
-            if (count($byHour) >= 20) {
-                $avg = array_map(function ($v) {
-                    return array_sum($v) / count($v);
-                }, $byHour);
-                $warm = array_search(max($avg), $avg);
-                $cold = array_search(min($avg), $avg);
-                if (max($avg) - min($avg) >= 4) {
-                    $l[] = 'Chauffage : sans soleil, la PAC rend mieux quand il fait doux (' . round(max($avg)) . ' °C vers ' . $warm . 'h contre ' . round(min($avg)) . ' °C vers ' . $cold . 'h en moyenne cette semaine) : +1 °C en début d\'après-midi et −1 °C la nuit consomme moins pour le même confort.';
-                }
-            }
+        $what[] = 'les gros appareils';
+        $list = implode(', ', array_slice($what, 0, -1)) . ' et ' . end($what);
+        if ($days[0]['surplus'] >= 500) {
+            $h = $days[0]['hours'];
+            return ['☀️ Soleil en trop aujourd\'hui' . (!empty($h) ? ' de ' . min($h) . 'h à ' . (max($h) + 1) . 'h' : '') . ' (environ ' . $kwh($days[0]['surplus']) . ') : c\'est le moment pour ' . $list . '. Avant, décale ce qui peut attendre.'];
         }
-        return $l;
+        $d = $first(1000);
+        if ($d !== null) {
+            return ['☁️ Journée sans soleil : décale ce qui peut attendre (' . $list . ') à ' . $when($d) . ', si tu peux.'];
+        }
+        return ['☁️ Journée sans soleil, et pas de surplus prévu d\'ici ' . ($horizon + 1) . ' jours : décale ce qui peut attendre, si tu peux.'];
     }
+
 
     /** Les conseils calculés, en tête du dossier */
     public function advicePlanText() {
@@ -419,10 +381,20 @@ trait ollamaAgentAdvice {
     }
 
     /** Demande le conseil (le matin à l'heure réglée, « Conseil du jour », ou le bouton) */
+    /** Conseil du jour : calculé par l'agent, envoyé tel quel (un seul message, pragmatique) */
     public function adviceRequest($source = 'advice') {
-        $this->journal('Conseil IA demandé (' . $source . ')');
-        $prompt = self::adviceInstruction() . "\n\nDOSSIER :\n" . $this->adviceDossier();
-        $this->triggerAsyncRequest($prompt, '', 'Conseil énergie du jour', ['source' => $source]);
+        try {
+            $text = implode("\n", $this->advicePlan());
+            $err = false;
+        } catch (Throwable $e) {
+            $text = 'Conseil impossible : ' . $e->getMessage();
+            $err = true;
+        }
+        $this->journal('Conseil (' . $source . ') : ' . $text);
+        $this->checkAndUpdateCmd('reponse', $text);
+        $this->checkAndUpdateCmd('statut', $err ? 'Erreur' : 'Prêt');
+        $this->notify($text, $err, null, '');
+        return $text;
     }
 
     /** Chaque minute : conseil du matin à l'heure réglée, une fois par jour */

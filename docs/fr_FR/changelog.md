@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.23.0 (2026-12-13)
+- **Conseil du jour pragmatique, un seul message**, calculé par l'agent et envoyé tel quel (plus d'IA pour ça) :
+  - soleil en trop aujourd'hui : « ☀️ Soleil en trop aujourd'hui de 12h à 15h : c'est le moment pour les machines, le chauffe-eau à 60 °C et les gros appareils. »
+  - sinon : « ☁️ Journée sans soleil : décale ce qui peut attendre à mardi entre 12h et 15h, si tu peux. » (ou « pas de surplus prévu d'ici N jours »).
+- Retirés : l'astuce chauffage aux heures douces, la ligne « chauffe-eau reste à 50 °C », les réglages cycle de machine et volume du chauffe-eau.
+- La réévaluation sur évènement (voiture branchée, machine prête…) passe toujours par l'IA.
+
 ## 2.22.1 (2026-12-13)
 - Conseil IA : plus aucun prix ni euro (réglage « Prix du kWh » retiré). Les conseils donnent le moment et les kWh en jeu ; sans surplus, simplement « pas de surplus solaire prévu d'ici N jours », sans « lance-les quand tu veux ».
 

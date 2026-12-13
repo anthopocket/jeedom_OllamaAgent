@@ -209,21 +209,12 @@ $eqLogics = eqLogic::byType($plugin->getId());
                         <legend><i class="fas fa-lightbulb"></i> {{3. Conseil de l'IA}}</legend>
                         <div class="form-group">
                             <label class="col-sm-3 control-label">{{Chaque matin à}}
-                                <sup><i class="fas fa-question-circle tooltips" title="{{L'IA propose les décisions de la journée (machines, chauffe-eau, chauffage, voiture…), envoyées par la commande de notification de l'agent. Vide = seulement quand tu demandes (« Conseil du jour » ou un message à l'agent).}}"></i></sup>
+                                <sup><i class="fas fa-question-circle tooltips" title="{{Un seul message pragmatique, calculé par l'agent (batterie, Solcast) : soleil en trop aujourd'hui et à quelle heure, ou journée sans soleil et quand décaler ce qui peut attendre. Vide = seulement quand tu demandes.}}"></i></sup>
                             </label>
                             <div class="col-sm-2"><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_advice_time" placeholder="07:00" /></div>
                             <div class="col-sm-5">
                                 <a id="bt_enAdvice" class="btn btn-primary btn-sm"><i class="fas fa-lightbulb"></i> {{Demander un conseil maintenant}}</a>
                                 <a id="bt_enDossier" class="btn btn-default btn-sm"><i class="fas fa-folder-open"></i> {{Voir ce que l'agent envoie à l'IA}}</a>
-                            </div>
-                        </div>
-                        <div class="form-group">
-                            <label class="col-sm-3 control-label">{{Machines et chauffe-eau}}
-                                <sup><i class="fas fa-question-circle tooltips" title="{{Pour calculer quand le surplus solaire suffit : énergie d'un cycle de machine et volume du chauffe-eau.}}"></i></sup>
-                            </label>
-                            <div class="col-sm-8">
-                                <span>{{Cycle de machine}}</span> <input class="eqLogicAttr form-control input-sm" style="display:inline-block;width:60px" data-l1key="configuration" data-l2key="en_mach_cycle_kwh" placeholder="1" /> kWh
-                                <span style="margin-left:15px">{{Chauffe-eau}}</span> <input class="eqLogicAttr form-control input-sm" style="display:inline-block;width:60px" data-l1key="configuration" data-l2key="en_wh_liters" placeholder="200" /> L
                             </div>
                         </div>
                         <div class="form-group">
@@ -242,7 +233,7 @@ $eqLogics = eqLogic::byType($plugin->getId());
                         </div>
                         <div class="col-sm-offset-1 col-sm-10"><div id="div_enAdvice" class="alert alert-info" style="display:none;white-space:pre-wrap"></div></div>
                         <div class="col-sm-offset-1 col-sm-10"><pre id="pre_enDossier" style="display:none;white-space:pre-wrap;max-height:400px;overflow:auto"></pre>
-                            <div class="help-block">{{L'agent ne pilote rien : il prépare le dossier (prévision, habitudes, historiques), l'IA propose, tu décides. La réponse s'affiche ici, dans la commande Réponse et par la commande « Envoyer la réponse » si elle est réglée.}}</div>
+                            <div class="help-block">{{L'agent ne pilote rien : il calcule, tu décides. Le message s'affiche ici, dans la commande Réponse et par la commande « Envoyer la réponse » si elle est réglée.}}</div>
                         </div>
                         <div class="form-group"><div class="col-sm-offset-1 col-sm-10"><label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr oaHasCb" data-l1key="configuration" data-l2key="en_has_pilot" /> <b>{{Piloter les appareils}}</b> {{(plus tard : l'agent agit lui-même)}}</label></div></div>
                         </div>

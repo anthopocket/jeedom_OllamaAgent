@@ -171,8 +171,10 @@ check('jour gris : batterie pas pleine, pas de surplus', $pd[2]['surplus'] == 0 
 check('jour très ensoleillé : batterie pleine puis vrai surplus', $pd[3]['full'] && $pd[3]['surplus'] > 2000, json_encode($pd[3]));
 check('le lendemain repart de la batterie de la veille moins la nuit', $pd[4]['surplus'] == 0 && $pd[4]['soc_end'] == 15000, json_encode($pd[4]));
 $plan = $a->advicePlan();
-check('conseil machines toujours donné', (bool)preg_grep('/^Machines/', $plan), json_encode($plan));
-check('chauffe-eau : pas de montée sans soleil', (bool)preg_grep('/^Chauffe-eau : rester à/', $plan) || !preg_grep('/^Chauffe-eau/', $plan), json_encode($plan));
+check('un seul message pragmatique', count($plan) == 1 && strpos($plan[0], 'Journée sans soleil') !== false && strpos($plan[0], 'décale ce qui peut attendre') !== false, json_encode($plan, JSON_UNESCAPED_UNICODE));
+$send->executed = [];
+$txt2 = $a->adviceRequest('button');
+check('conseil envoyé tel quel, sans IA', $txt2 === $plan[0] && count($send->executed) == 1 && $send->executed[0]['message'] === $plan[0]);
 check('dossier commence par les conseils calculés', strpos($a->adviceDossier(), "CONSEILS CALCULÉS PAR L'AGENT (seul le vrai surplus") !== false);
 check('aucun prix dans les conseils', strpos(implode(' ', $a->advicePlan()), '€') === false && strpos(ollamaAgent::adviceInstruction(), 'Ne parle jamais de prix') !== false);
 check('consigne : seulement les conseils calculés', strpos(ollamaAgent::adviceInstruction(), 'seuls conseils à donner') !== false);
