@@ -23,7 +23,7 @@ check('batterie presque pleine : pleine vers midi, puis surplus vendu', $big['fu
 $vb = implode(' ', ollamaAgent::energyVerdict($big, $day + 8 * 3600));
 check('verdict : batterie pleine → vrai surplus, moment des machines', strpos($vb, 'VRAI SURPLUS AUJOURD\'HUI de ') !== false, $vb);
 $vs = implode(' ', ollamaAgent::energyVerdict($heavy, $day + 8 * 3600));
-check('verdict : batterie pas pleine → pas de machine pour le soleil', strpos($vs, 'PAS DE SURPLUS AUJOURD\'HUI') !== false && strpos($vs, 'Ne conseille pas de machine') !== false, $vs);
+check('verdict : batterie pas pleine → pas de machine pour le soleil', strpos($vs, 'PAS DE SURPLUS AUJOURD\'HUI') !== false && strpos($vs, 'Rien à conseiller pour les machines') !== false, $vs);
 $slot = ollamaAgent::bestMachineSlot($big['rows'], 1.0, 2, $day + 18 * 3600, $day + 8 * 3600);
 check('machine : premier créneau où le soleil couvre le cycle', $slot['ok'] && (int)date('G', $slot['start']) >= 11 && (int)date('G', $slot['start']) <= 13, date('H:i', (int)$slot['start']));
 $slot2 = ollamaAgent::bestMachineSlot($sim['rows'], 3.0, 2, $day + 18 * 3600, $day + 8 * 3600);
@@ -140,7 +140,7 @@ check('machine plus en contrôle distant : état remis à zéro', config::byKey(
 
 echo "Prévision pour l'IA\n";
 $txt = $a->energyText();
-check('texte de prévision lisible', strpos($txt, 'Batterie pleine vers') !== false && strpos($txt, 'Point le plus bas cette nuit') !== false);
+check('texte de prévision lisible', strpos($txt, 'Batterie pleine vers') !== false && strpos($txt, 'NE PAS l\'annoncer') !== false && strpos($txt, 'cette nuit') === false);
 check('l\'agent Énergie lit la prévision', $a->hasFeature('energy'));
 
 echo "Réévaluation sur évènement\n";

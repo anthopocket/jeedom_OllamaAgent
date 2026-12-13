@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.21.2 (2026-12-13)
+- **Conseil IA : plus de chiffre pour la nuit.** L'achat réseau et la batterie de la nuit ne sont plus envoyés à l'IA comme des certitudes (le chauffage peut tout changer) ; elle ne les annonce plus.
+- Plus de phrase vague (« évite les usages inutiles », « lance quand tu veux, le coût est le même »). Sans surplus aujourd'hui : une seule ligne, le créneau de surplus de demain, sinon « Rien à faire aujourd'hui. »
+
 ## 2.21.1 (2026-12-13)
 - **Conseil IA : production solaire ≠ surplus.** L'agent calcule lui-même ce que la prévision veut dire et le met en tête du dossier : vrai surplus seulement quand la batterie est pleine (heures données), sinon « pas de surplus aujourd'hui », car une machine lancée au soleil vide la batterie et se paie au réseau la nuit. Il donne alors le créneau de surplus de demain. L'IA ne conseille plus de lancer une machine « pour profiter du soleil » quand la batterie ne se remplira pas.
 
