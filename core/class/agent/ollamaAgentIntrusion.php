@@ -321,6 +321,7 @@ trait ollamaAgentIntrusion {
         if (!is_object($eq)) {
             return;
         }
+        log::add('ollamaAgent', 'info', '[Vidéo] Extrait demandé pour ' . ($ctx['label'] ?? $ctx['name'] ?? '?') . ' (' . date('H:i:s', (int)($ctx['ts'] ?? time())) . ')');
         $before = max(5, min(120, (int)$eq->getConfiguration('intr_clip_before', 30)));
         $after = max(5, min(120, (int)$eq->getConfiguration('intr_clip_after', 30)));
         $ts = (int)($ctx['ts'] ?? time());
@@ -333,6 +334,7 @@ trait ollamaAgentIntrusion {
         }
         $url = rtrim((string)$ctx['base'], '/') . '/api/' . rawurlencode((string)$ctx['name']) . '/start/' . ($ts - $before) . '/end/' . ($ts + $after) . '/clip.mp4';
         $data = self::frigateGet($url, 120);
+        log::add('ollamaAgent', 'info', '[Vidéo] ' . $url . ' → ' . ($data === null ? 'aucune réponse' : round(strlen($data) / 1048576, 1) . ' Mo'));
         $label = (string)($ctx['label'] ?? $ctx['name']);
         $pre = !empty($ctx['test']) ? '🧪 ' : '';
         if ($data === null || strlen($data) < 10000) {
@@ -943,8 +945,14 @@ trait ollamaAgentIntrusion {
                 if ($zoom !== '') {
                     $this->sendPhoto('🔍 Zoom — ' . $label, $zoom);
                 }
-                if (in_array($verdict, ['INTRUSION', 'DOUTE'], true)) {
+                // test : la vidéo est toujours demandée (quel que soit le verdict), pour vérifier les enregistrements Frigate
+                if ($this->getConfiguration('intr_clip', 1) != 1) {
+                    $this->journal('Test : vidéo non demandée (case « Envoyer la vidéo » décochée)');
+                } elseif (!is_array($one[3])) {
+                    $this->journal('Test : pas de vidéo pour ' . $label . ' (ce n\'est pas une caméra Frigate)');
+                } else {
                     $this->requestClip($one[3], $label, $startTs, true);
+                    $this->sendText('🧪 🎥 Vidéo de ' . $label . ' en préparation : elle arrive dans environ ' . ((int)$this->getConfiguration('intr_clip_after', 30) + 15) . ' s.');
                 }
                 continue;
             }

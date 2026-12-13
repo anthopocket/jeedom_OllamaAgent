@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.32.1 (2026-12-13)
+- Bouton Tester : la vidéo est toujours demandée (même sur RAS) pour vérifier les enregistrements Frigate, avec un message « vidéo en préparation, elle arrive dans environ 45 s ». Le log ollamaAgent note l'adresse demandée à Frigate et la taille reçue (« [Vidéo] »).
+
 ## 2.32.0 (2026-12-13)
 - **Vidéo de l'intrusion** : intrusion avérée sur une caméra Frigate → l'extrait de ses enregistrements de 30 s avant à 30 s après le déclenchement (réglable, 5 à 120 s) est récupéré (`/api/<caméra>/start/…/end/…/clip.mp4`) et envoyé sur WhatsApp, environ 45 s après. Il faut que Frigate enregistre la caméra. Plus de 15 Mo : réduit en 720p si ffmpeg est installé. Le bouton Tester l'envoie aussi sur un doute ou une intrusion. Réglage « Vidéo de l'intrusion » dans la partie Radars.
 
