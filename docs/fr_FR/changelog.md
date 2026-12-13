@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.30.0 (2026-12-13)
+- **Agent Vision : sonnette → « qui c'est ».** Nouvelle ligne « Sonnette → caméras » : la commande qui signale qu'on sonne (ex. Sonnerie de l'interphone) et ses caméras (bouton Caméra Frigate). Quand on sonne, alarme armée ou non : 3 photos, l'IA dit qui c'est (livreur et société, facteur, visiteur, enfant, démarcheur…, combien, ce qu'ils tiennent), puis la meilleure photo part sur WhatsApp avec la description. Une fois par 30 s au plus, bouton Tester, aucune commande d'intrusion touchée, rien de piloté.
+
 ## 2.29.0 (2026-12-13)
 - **Zoom sur la personne en cas d'intrusion ou de doute** : une seconde photo « 🔍 Zoom », en qualité maximale. D'abord l'image recadrée de Frigate s'il a vu une personne sur cette caméra depuis le déclenchement (lecture seulement) ; sinon le cadre donné par l'IA, découpé dans la photo pleine résolution avec une marge.
 - Les photos sont prises en pleine résolution (réduites seulement pour l'analyse) : la photo envoyée est plus nette.

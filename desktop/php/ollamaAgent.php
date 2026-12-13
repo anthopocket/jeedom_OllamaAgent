@@ -809,6 +809,17 @@ $eqLogics = eqLogic::byType($plugin->getId());
                                 </div>
                             </div>
                             <div class="form-group">
+                                <label class="col-sm-3 control-label">{{Sonnette → caméras}}
+                                    <sup><i class="fas fa-question-circle tooltips" title="{{Quand on sonne (ex. commande Sonnerie de l'interphone), l'agent prend 3 photos des caméras choisies, détermine qui c'est (livreur et société, facteur, visiteur, enfant…) et t'envoie la photo avec la description. Alarme armée ou non. Rien n'est piloté.}}"></i></sup>
+                                </label>
+                                <div class="col-sm-8">
+                                    <input type="hidden" class="eqLogicAttr" data-l1key="configuration" data-l2key="intr_bells" />
+                                    <div id="div_intrBell"></div>
+                                    <a class="btn btn-default btn-xs" id="bt_intrBellAdd"><i class="fas fa-bell"></i> {{Ajouter une sonnette}}</a>
+                                    <span class="help-block">{{Toujours actif (alarme armée ou non) : photo et « qui c'est » sur WhatsApp, une fois par 30 s au plus.}}</span>
+                                </div>
+                            </div>
+                            <div class="form-group">
                                 <label class="col-sm-3 control-label">{{En cas d'intrusion : lumières}}</label>
                                 <div class="col-sm-6">
                                     <div class="input-group">

@@ -117,6 +117,19 @@ $zs = $zf !== '' ? getimagesize($zf) : [0, 0];
 check('zoom découpé dans la pleine résolution, avec marge', $zf !== '' && $zs[0] >= 400 && $zs[0] < 1600 && $zs[1] < 900, json_encode($zs));
 check('pas de zoom si le cadre couvre toute l\'image', $zm->invoke($v, null, 'TEST', $frame, [0, 0, 100, 100], time()) === '');
 
+echo "Sonnette (interphone)\n";
+$ring = cmd::fake('hikinterphone', 'Interphone Hikvision', 'Sonnerie', 'info', 'binary');
+$v->setConfiguration('intr_bells', json_encode([['cmd' => '#' . $ring->getId() . '#', 'cams' => [['id' => (string)$cam->getId(), 'n' => 'x']]]])); $v->save();
+check('sonnette écoutée (alarme armée ou non)', is_object(listener::byClassAndFunction('ollamaAgent', 'onBell', ['agent' => (int)$v->getId()])));
+file_put_contents($armedFile, '0'); file_put_contents($vf, 'RAS;person');
+$send->executed = []; $before = $v->getCmd(null, 'intrusion')->value;
+$rows = $v->bellRows();
+$v->handleBell($rows[(int)$ring->getId()]);
+check('on sonne : photo + qui c\'est sur WhatsApp, alarme désarmée', count($send->executed) == 1 && strpos($send->executed[0]['message'], '🔔 On sonne — Caméra garage') !== false && isset($send->executed[0]['files']), json_encode($send->executed, JSON_UNESCAPED_UNICODE));
+check('sonnette : la commande Intrusion n\'est pas touchée', $v->getCmd(null, 'intrusion')->value == $before);
+$v->setConfiguration('intr_bells', ''); $v->save();
+check('sonnette retirée : plus écoutée', !is_object(listener::byClassAndFunction('ollamaAgent', 'onBell', ['agent' => (int)$v->getId()])));
+
 echo "Radar → intrusion + suivi jusqu'au désarmement\n";
 $v->setConfiguration('intr_detectors', json_encode([['cmd' => '#' . $zone->getId() . '#', 'cams' => [['id' => (string)$cam->getId(), 'n' => '[Garage][Caméra garage]']]]])); $v->save();
 $dets = $v->intrusionDetectors();

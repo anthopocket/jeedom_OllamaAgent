@@ -166,7 +166,13 @@ trait ollamaAgentIntrusion {
     }
 
     /** Écoute des détecteurs associés aux caméras */
+    /** Sonnettes : même forme que les détecteurs, réglage intr_bells */
+    public function bellRows() {
+        return $this->intrusionDetectors(json_decode((string)$this->getConfiguration('intr_bells', '[]'), true) ?: []);
+    }
+
     public function syncDetectorListener() {
+        $this->syncBellListener();
         $listener = listener::byClassAndFunction('ollamaAgent', 'onDetector', ['agent' => (int)$this->getId()]);
         $ids = ($this->getIsEnable() && $this->intrusionEnabled()) ? array_map('strval', array_keys($this->intrusionDetectors())) : [];
         if (empty($ids)) {
@@ -231,6 +237,101 @@ trait ollamaAgentIntrusion {
         exec(escapeshellcmd($phpBin) . ' ' . escapeshellarg($worker) . ' detector ' . escapeshellarg(base64_encode('')) . ' ' . escapeshellarg(base64_encode(''))
             . ' ' . escapeshellarg(base64_encode('')) . ' ' . escapeshellarg(base64_encode(json_encode(['agent' => $eq->getId(), 'det' => $id])))
             . ' >> ' . escapeshellarg(log::getPathToLog('ollamaAgent')) . ' 2>&1 &');
+    }
+
+    /** Écoute des sonnettes (agent actif, alarme armée ou non) */
+    public function syncBellListener() {
+        $listener = listener::byClassAndFunction('ollamaAgent', 'onBell', ['agent' => (int)$this->getId()]);
+        $ids = $this->getIsEnable() ? array_map('strval', array_keys($this->bellRows())) : [];
+        if (empty($ids)) {
+            if (is_object($listener)) {
+                $listener->remove();
+            }
+            return;
+        }
+        $want = array_map(function ($id) {
+            return '#' . $id . '#';
+        }, $ids);
+        sort($want);
+        if (is_object($listener)) {
+            $have = (array)$listener->getEvent();
+            sort($have);
+            if ($have == $want) {
+                return;
+            }
+        } else {
+            $listener = new listener();
+            $listener->setClass('ollamaAgent');
+            $listener->setFunction('onBell');
+            $listener->setOption(['agent' => (int)$this->getId()]);
+        }
+        $listener->emptyEvent();
+        foreach ($ids as $id) {
+            $listener->addEvent($id);
+        }
+        $listener->save();
+    }
+
+    /** Appelée par Jeedom quand une sonnette change : photos et « qui c'est » */
+    public static function onBell($_option) {
+        $eq = self::byId((int)($_option['agent'] ?? 0));
+        if (!is_object($eq) || !$eq->getIsEnable()) {
+            return;
+        }
+        $val = $_option['value'] ?? 0;
+        if ($val === '' || $val === null || (is_numeric($val) && (float)$val == 0)) {
+            return;
+        }
+        $id = (int)($_option['event_id'] ?? 0);
+        $rows = $eq->bellRows();
+        if (!isset($rows[$id])) {
+            return;
+        }
+        $key = 'intr_bell_' . $eq->getId() . '_' . $id;
+        if (time() - (int)config::byKey($key, 'ollamaAgent', 0) < 30) {
+            return;
+        }
+        config::save($key, time(), 'ollamaAgent');
+        $worker = dirname(__FILE__) . '/../../php/worker.php';
+        $phpBin = defined('PHP_BINARY') && !empty(PHP_BINARY) ? PHP_BINARY : 'php';
+        exec(escapeshellcmd($phpBin) . ' ' . escapeshellarg($worker) . ' detector ' . escapeshellarg(base64_encode('')) . ' ' . escapeshellarg(base64_encode(''))
+            . ' ' . escapeshellarg(base64_encode('')) . ' ' . escapeshellarg(base64_encode(json_encode(['agent' => $eq->getId(), 'det' => $id, 'kind' => 'bell'])))
+            . ' >> ' . escapeshellarg(log::getPathToLog('ollamaAgent')) . ' 2>&1 &');
+    }
+
+    /** On a sonné : photos des caméras de la sonnette, « qui c'est », photo et description sur WhatsApp */
+    public function handleBell($det, $test = false) {
+        $bellName = $det['cmd']->getEqLogic()->getName();
+        $n = max(1, (int)$this->getConfiguration('intr_det_shots', 3));
+        list($sources, $shots) = $this->captureSet($det, $n);
+        $any = false;
+        foreach ($sources as $k => $one) {
+            $label = $one[0];
+            $file = $this->mosaic($one[1] . '_sonnette', $shots[$k] ?? []);
+            if ($file === '') {
+                continue;
+            }
+            $any = true;
+            $nb = count($shots[$k]);
+            $question = 'Quelqu\'un vient de sonner (' . $bellName . '). '
+                . ($nb > 1 ? 'Voici ' . $nb . ' photos de la caméra ' . $label . ' prises à 1 seconde d\'intervalle, de gauche à droite. ' : 'Voici la photo de la caméra ' . $label . '. ')
+                . 'Commence par RAS, puis dis en 25 mots au plus, en texte simple, qui c\'est : livreur (et la société si on la voit : Amazon, La Poste, Chronopost, DPD, UPS…), facteur, visiteur, enfant, voisin, démarcheur… combien de personnes, et ce qu\'elles tiennent (colis, lettre…). Si personne n\'est visible, dis-le.'
+                . ($nb > 1 ? ' Termine par « (photo N) » : la photo où l\'on voit le mieux la personne.' : '');
+            list($verdict, $desc) = $this->analyzeImage($file, $question, true); // ne touche pas aux commandes d'intrusion
+            $pick = (int)floor(($nb - 1) / 2);
+            if (preg_match('/\(?\s*photo\s*n?°?\s*(\d)\s*\)?\s*\.?\s*$/iu', $desc, $pm)) {
+                $pick = max(0, min($nb - 1, (int)$pm[1] - 1));
+                $desc = trim(preg_replace('/\(?\s*photo\s*n?°?\s*\d\s*\)?\s*\.?\s*$/iu', '', $desc), " \t—-–.");
+            }
+            if ($nb > 1) {
+                $file = self::saveImage($one[1] . '_sonnette', $shots[$k][$pick]);
+            }
+            $this->journal(($test ? 'Test sonnette : ' : 'Sonnette : ') . $bellName . ' / ' . $label . ' → ' . $desc);
+            $this->sendPhoto(($test ? '🧪 ' : '') . '🔔 On sonne — ' . $label . ' à ' . date('H:i') . ($desc !== '' ? ' : ' . $desc : ''), $file);
+        }
+        if (!$any) {
+            $this->sendText(($test ? '🧪 ' : '') . '🔔 On sonne (' . $bellName . ') à ' . date('H:i') . ', mais aucune image de caméra (voir le serveur Frigate et les caméras).');
+        }
     }
 
     private function followLockFile() {
@@ -601,7 +702,7 @@ trait ollamaAgentIntrusion {
         $eq->handleDetection($cams[$camEqId]);
     }
 
-    public static function runDetector($agentId, $detId, $test = null) {
+    public static function runDetector($agentId, $detId, $test = null, $kind = 'det') {
         $eq = self::byId((int)$agentId);
         if (!is_object($eq)) {
             return;
@@ -610,10 +711,19 @@ trait ollamaAgentIntrusion {
             // bouton Tester : le détecteur tel qu'il est à l'écran (pas besoin de sauvegarder)
             $dets = $eq->intrusionDetectors([$test]);
             $det = reset($dets);
-            if ($det) {
+            if ($det && $kind === 'bell') {
+                $eq->handleBell($det, true);
+            } elseif ($det) {
                 $eq->handleDetector($det, true);
             } else {
                 $eq->sendPhoto('🧪 Test : détecteur ou caméra manquant (choisis un détecteur et au moins une caméra).', '');
+            }
+            return;
+        }
+        if ($kind === 'bell') {
+            $rows = $eq->bellRows();
+            if (isset($rows[$detId])) {
+                $eq->handleBell($rows[$detId]);
             }
             return;
         }
@@ -624,19 +734,21 @@ trait ollamaAgentIntrusion {
     }
 
     /** Lance le test d'un détecteur en arrière-plan : photos, analyse, message (sans lumières, annonce ni suivi) */
-    public function testDetector($raw) {
+    public function testDetector($raw, $kind = 'det') {
         $worker = dirname(__FILE__) . '/../../php/worker.php';
         $phpBin = defined('PHP_BINARY') && !empty(PHP_BINARY) ? PHP_BINARY : 'php';
         exec(escapeshellcmd($phpBin) . ' ' . escapeshellarg($worker) . ' detector ' . escapeshellarg(base64_encode('')) . ' ' . escapeshellarg(base64_encode(''))
-            . ' ' . escapeshellarg(base64_encode('')) . ' ' . escapeshellarg(base64_encode(json_encode(['agent' => $this->getId(), 'det' => 0, 'test' => $raw])))
+            . ' ' . escapeshellarg(base64_encode('')) . ' ' . escapeshellarg(base64_encode(json_encode(['agent' => $this->getId(), 'det' => 0, 'test' => $raw, 'kind' => $kind])))
             . ' >> ' . escapeshellarg(log::getPathToLog('ollamaAgent')) . ' 2>&1 &');
     }
 
     /** Un détecteur s'est déclenché, alarme armée : 3 photos par caméra associée, analyse, même suite que l'intrusion */
-    public function handleDetector($det, $test = false) {
-        $detName = $det['cmd']->getEqLogic()->getName() . ' › ' . $det['cmd']->getName();
+    /**
+     * Photos des caméras et captures d'un détecteur ou d'une sonnette, toutes au même moment
+     * (1 tour par seconde, chaque caméra à chaque tour). [sources, photos par source, caméras Frigate, début]
+     */
+    private function captureSet($det, $n) {
         $cams = self::frigateCameras();
-        $n = max(1, (int)$this->getConfiguration('intr_det_shots', 3));
         // chaque source : [nom affiché, nom de fichier, lecture d'une image]
         $sources = [];
         $followCams = [];
@@ -675,6 +787,14 @@ trait ollamaAgentIntrusion {
                 }
             }
         }
+        return [$sources, $shots, $followCams, $startTs];
+    }
+
+    public function handleDetector($det, $test = false) {
+        $detName = $det['cmd']->getEqLogic()->getName() . ' › ' . $det['cmd']->getName();
+        $cams = self::frigateCameras();
+        $n = max(1, (int)$this->getConfiguration('intr_det_shots', 3));
+        list($sources, $shots, $followCams, $startTs) = $this->captureSet($det, $n);
         // chaque caméra est analysée et a son message (test : toujours ; alarme : sauf RAS)
         $any = false;
         $intrusion = null;

@@ -80,7 +80,7 @@ try {
         }
         $raw['cmd'] = jeedom::fromHumanReadable((string)$raw['cmd']);
         $raw['caps'] = jeedom::fromHumanReadable((string)($raw['caps'] ?? ''));
-        $eqLogic->testDetector($raw);
+        $eqLogic->testDetector($raw, init('kind') === 'bell' ? 'bell' : 'det');
         ajax::success();
     }
 

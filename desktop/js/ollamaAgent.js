@@ -95,18 +95,28 @@ function oaCamChips(list, target) {
 
 /* Détecteurs associés à des caméras : intr_detectors = [{cmd: "#…#", cams: [{id, n}], caps: "…"}] */
 
-function oaDetLoad() {
+/* deux listes de même forme : détecteurs (alarme armée) et sonnettes (toujours) */
+var OA_DET_KINDS = {det: {div: '#div_intrDet', key: 'intr_detectors'}, bell: {div: '#div_intrBell', key: 'intr_bells'}};
+
+function oaDetKind(el) {
+    var row = el && el.closest ? el.closest('[data-kind]') : null;
+    return row ? row.getAttribute('data-kind') : 'det';
+}
+
+function oaDetLoad(kind) {
+    kind = kind || 'det';
     var list = [];
     try {
-        list = JSON.parse(oaVal(oaQ('.eqLogicAttr[data-l2key="intr_detectors"]')) || '[]');
+        list = JSON.parse(oaVal(oaQ('.eqLogicAttr[data-l2key="' + OA_DET_KINDS[kind].key + '"]')) || '[]');
     } catch (e) {
         list = [];
     }
     return Array.isArray(list) ? list : [];
 }
 
-function oaDetRender(list) {
-    var div = oaQ('#div_intrDet');
+function oaDetRender(list, kind) {
+    kind = kind || 'det';
+    var div = oaQ(OA_DET_KINDS[kind].div);
     if (!div) {
         return;
     }
@@ -114,12 +124,13 @@ function oaDetRender(list) {
     list.forEach(function(d, i) {
         var row = document.createElement('div');
         row.className = 'oaDetRow';
+        row.setAttribute('data-kind', kind);
         row.style.cssText = 'border:1px solid rgba(128,128,128,.3);border-radius:4px;padding:5px;margin-bottom:5px';
         var top = document.createElement('div');
         top.className = 'input-group input-group-sm';
         var inp = document.createElement('input');
         inp.className = 'form-control oaDetCmd';
-        inp.placeholder = '{{Détecteur (commande info)}}';
+        inp.placeholder = kind === 'bell' ? '{{Sonnette (commande info, ex. Sonnerie de l\'interphone)}}' : '{{Détecteur (commande info)}}';
         inp.value = d.cmd || '';
         var span = document.createElement('span');
         span.className = 'input-group-btn';
@@ -150,12 +161,13 @@ function oaDetRender(list) {
     });
 }
 
-function oaDetSave() {
+function oaDetSave(kind) {
+    kind = kind || 'det';
     var list = [];
-    oaQA('#div_intrDet .oaDetRow').forEach(function(row) {
+    oaQA(OA_DET_KINDS[kind].div + ' .oaDetRow').forEach(function(row) {
         list.push({cmd: row.querySelector('.oaDetCmd').value.trim(), cams: row.oaCams || [], caps: row.querySelector('.oaDetCaps').value.trim()});
     });
-    oaVal(oaQ('.eqLogicAttr[data-l2key="intr_detectors"]'), list.length ? JSON.stringify(list) : '');
+    oaVal(oaQ('.eqLogicAttr[data-l2key="' + OA_DET_KINDS[kind].key + '"]'), list.length ? JSON.stringify(list) : '');
     return list;
 }
 
@@ -977,10 +989,13 @@ function printEqLogic(_eqLogic) {
         ollamaAgentMemory('getMemory', {});
     }
     oaExposedInit(_eqLogic);
-    if (_eqLogic.configuration && _eqLogic.configuration.intr_detectors !== undefined) {
-        oaVal(oaQ('.eqLogicAttr[data-l2key="intr_detectors"]'), _eqLogic.configuration.intr_detectors || '');
-    }
-    oaDetRender(oaDetLoad());
+    ['det', 'bell'].forEach(function(k) {
+        var key = OA_DET_KINDS[k].key;
+        if (_eqLogic.configuration && _eqLogic.configuration[key] !== undefined) {
+            oaVal(oaQ('.eqLogicAttr[data-l2key="' + key + '"]'), _eqLogic.configuration[key] || '');
+        }
+        oaDetRender(oaDetLoad(k), k);
+    });
     oaRulesLoad(_eqLogic);
     var conf0 = _eqLogic.configuration || {};
     var modeSel = oaQ('.eqLogicAttr[data-l2key="en_mode"]');
@@ -1041,7 +1056,7 @@ if (!window.__ollamaAgentEvents) {
             return;
         }
         if (e.target && e.target.classList && (e.target.classList.contains('oaDetCmd') || e.target.classList.contains('oaDetCaps'))) {
-            oaDetSave();
+            oaDetSave(oaDetKind(e.target));
         }
         if (e.target && e.target.classList && e.target.classList.contains('enMach')) {
             var off = [];
@@ -1102,7 +1117,7 @@ if (!window.__ollamaAgentEvents) {
             var list = drow.oaCams;
             var done = function() {
                 drow.querySelector('.oaDetChips').innerHTML = oaCamChips(drow.oaCams, 'det');
-                oaDetSave();
+                oaDetSave(oaDetKind(drow));
             };
             if (cam.classList.contains('oaCamDel')) {
                 list.splice(parseInt(cam.getAttribute('data-i'), 10), 1);
@@ -1125,34 +1140,35 @@ if (!window.__ollamaAgentEvents) {
                 oaAlert('{{Choisis le détecteur et au moins une caméra}}', 'warning');
                 return;
             }
-            oaAjax({action: 'intrusionTestDetector', id: oaAgentId(), det: JSON.stringify(one)}, function(r, res) {
+            oaAjax({action: 'intrusionTestDetector', id: oaAgentId(), det: JSON.stringify(one), kind: oaDetKind(trow)}, function(r, res) {
                 if (res && res.state === 'ok') {
                     oaAlert('{{Test lancé : photos, analyse, puis message WhatsApp avec le verdict (quelques secondes à quelques minutes selon le moteur).}}', 'success');
                 }
             });
             return;
         }
-        var det = e.target && e.target.closest ? e.target.closest('#bt_intrDetAdd, .oaDetPick, .oaDetDel, .oaDetCapPick') : null;
+        var det = e.target && e.target.closest ? e.target.closest('#bt_intrDetAdd, #bt_intrBellAdd, .oaDetPick, .oaDetDel, .oaDetCapPick') : null;
         if (det) {
-            if (det.id === 'bt_intrDetAdd') {
-                var l = oaDetSave();
+            var dk = det.id === 'bt_intrBellAdd' ? 'bell' : (det.id === 'bt_intrDetAdd' ? 'det' : oaDetKind(det));
+            if (det.id === 'bt_intrDetAdd' || det.id === 'bt_intrBellAdd') {
+                var l = oaDetSave(dk);
                 l.push({cmd: '', cams: []});
-                oaDetRender(l);
-                oaDetSave();
+                oaDetRender(l, dk);
+                oaDetSave(dk);
             } else if (det.classList.contains('oaDetCapPick')) {
                 var ci = det.closest('.oaDetRow').querySelector('.oaDetCaps');
                 jeedom.cmd.getSelectModal({cmd: {type: 'info'}}, function(result) {
                     ci.value = (ci.value.trim() ? ci.value.trim() + ' ; ' : '') + result.human;
-                    oaDetSave();
+                    oaDetSave(dk);
                 });
             } else if (det.classList.contains('oaDetDel')) {
                 det.closest('.oaDetRow').remove();
-                oaDetSave();
+                oaDetSave(dk);
             } else {
                 var inp = det.closest('.oaDetRow').querySelector('.oaDetCmd');
                 jeedom.cmd.getSelectModal({cmd: {type: 'info'}}, function(result) {
                     inp.value = result.human;
-                    oaDetSave();
+                    oaDetSave(dk);
                 });
             }
             return;
