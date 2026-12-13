@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.39.0
+
+- Agent Vision : toute question par la messagerie (« où est le chien ? », « le portail est ouvert ? », « combien de voitures devant ? ») → photos de toutes les caméras en même temps, chaque photo regardée avec la question, puis UNE réponse rédigée, avec la photo des caméras utiles. « Envoie une photo » / « montre les caméras » gardent les photos commentées une par une.
+- Nouvel outil regarder_cameras pour les agents Majordome / général (ou avec « lecture de tout Jeedom ») : ils peuvent regarder les caméras via l'agent Vision en plus de lire Jeedom, pour répondre à n'importe quelle question sur la maison (moteur Ollama : Claude n'appelle pas d'outils).
+- Tri de la messagerie : le Majordome / l'agent général sont décrits comme « toute question sur la maison ».
+
 ## 2.38.4
 
 - « @agent où est le chien ? » : envoyé à l'agent Vision (mots-clés où est, chien, chat, animal, cherche…), qui prend une photo de toutes les caméras en même temps, cherche sur chacune et répond où c'est (avec la photo des caméras qui le voient), ou « Pas vu » avec la liste des caméras regardées.

@@ -10,8 +10,8 @@ class ollamaAgentMessaging {
         'energie' => 'énergie et électricité : solaire, batterie, consommation, achat au réseau, surplus, quand lancer les machines (lave-linge, sèche-linge, lave-vaisselle), chauffe-eau, chauffage et PAC, voiture et borne, piscine, prévisions Solcast',
         'agenda' => 'agenda : ajouter, lire ou supprimer un évènement, rendez-vous, sorties, absences, vacances, anniversaires, invités, sport (rugby, foot, entraînement, match), école et garde des enfants',
         'surveillance' => 'santé de Jeedom : équipements en panne ou hors ligne, piles faibles, Zigbee, Z-Wave, Wi-Fi, serveurs, démons, plugins, erreurs dans les logs, sauvegardes, disque et mémoire',
-        'general' => 'questions générales sur la maison et le reste',
-        'majordome' => 'la maison au quotidien : lumières, volets, portes et fenêtres, départ et retour, routines du matin et du soir, présence, alarme armée ou non, état général',
+        'general' => 'toute question sur la maison (il lit Jeedom et peut regarder les caméras) et le reste',
+        'majordome' => 'toute question sur la maison, il trouve la réponse dans Jeedom et les caméras (où est le chien, températures, qui est là, état des équipements) ; la maison au quotidien : lumières, volets, portes et fenêtres, départ et retour, routines du matin et du soir, présence, alarme armée ou non, état général',
         'vision' => 'caméras : photo maintenant, où est quelqu\'un ou un animal dans la maison (chien, chat : recherche sur toutes les caméras), que voit-on dehors, qui est devant la maison ou au portail, qui a sonné, livreur, colis, intrusion, radar, analyse d\'image ou de vidéo',
     ];
 

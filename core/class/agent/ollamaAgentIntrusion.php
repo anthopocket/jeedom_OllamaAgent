@@ -396,23 +396,15 @@ trait ollamaAgentIntrusion {
 
     /** Demande par la messagerie : une photo de chaque caméra maintenant, analysée selon la demande, envoyée avec sa description */
     public function photosNow($request) {
-        $row = $this->allCamerasRow();
-        $sources = [];
-        $shots = [];
-        if (!empty($row['cams']) || $row['caps'] !== '') {
-            // un détecteur factice : seulement pour réutiliser la prise de photos
-            $det = ['cmd' => null, 'cams' => array_values(array_filter(self::camIds($row['cams']), function ($id) {
-                return isset(self::frigateCameras()[$id]);
-            })), 'caps' => array_values(array_filter(array_map('trim', explode(';', $row['caps']))))];
-            list($sources, $shots) = $this->captureSet($det, 1);
-        }
+        list($sources, $shots) = $this->cameraShots();
         if (empty($sources)) {
             $this->sendText('📷 Aucune caméra réglée dans l\'agent ' . $this->getName() . ' (ajoute-les dans Radars ou Sonnette).');
             return;
         }
         $this->journal('Photos à la demande : ' . $request);
-        if (self::isSearch($request)) {
-            $this->searchCameras($request, $sources, $shots);
+        if (!self::isPhotoRequest($request)) {
+            // une vraie question (« où est le chien ? », « le portail est ouvert ? ») : une seule réponse
+            $this->askCameras($request, $sources, $shots);
             return;
         }
         foreach ($sources as $k => $one) {
@@ -433,40 +425,106 @@ trait ollamaAgentIntrusion {
         return (bool)preg_match('/^\W*(o[uù]\s+(est|sont|se trouve)|cherche|trouve|vois[- ]tu|tu vois|est-ce qu.{0,3}on voit)/u', $t);
     }
 
+    /** « envoie une photo », « montre-moi les caméras » : photos commentées, une par caméra (sinon : question) */
+    public static function isPhotoRequest($request) {
+        $t = mb_strtolower(trim((string)$request));
+        return $t === '' || (bool)preg_match('/\b(photos?|images?|montre|envoie|capture|snapshot|cam[ée]ras?)\b/u', $t) && !preg_match('/\?\s*$/u', $t);
+    }
+
+    /** Photos de toutes les caméras de l'agent, toutes en même temps : [sources, photos] */
+    public function cameraShots() {
+        $row = $this->allCamerasRow();
+        if (empty($row['cams']) && $row['caps'] === '') {
+            return [[], []];
+        }
+        $det = ['cmd' => null, 'cams' => array_values(array_filter(self::camIds($row['cams']), function ($id) {
+            return isset(self::frigateCameras()[$id]);
+        })), 'caps' => array_values(array_filter(array_map('trim', explode(';', $row['caps']))))];
+        list($sources, $shots) = $this->captureSet($det, 1);
+        return [$sources, $shots];
+    }
+
     /**
-     * Recherche : chaque caméra est regardée (photos prises en même temps), puis une seule réponse :
-     * où c'est, avec la photo des caméras qui le voient ; sinon « pas vu » avec la liste des caméras regardées.
+     * Répond à une question avec les caméras : chaque photo est regardée avec la question (utile ou non, et ce qu'on y voit),
+     * puis une seule réponse est rédigée à partir de ces constats.
+     * ['answer' => texte, 'hits' => [[caméra, constat, fichier]], 'looked' => [caméras], 'notes' => texte des constats]
      */
-    public function searchCameras($request, $sources, $shots) {
-        $found = [];
+    public function cameraAnswer($question, $sources = null, $shots = null) {
+        if ($sources === null) {
+            list($sources, $shots) = $this->cameraShots();
+        }
+        $hits = [];
         $looked = [];
+        $notes = [];
         foreach ($sources as $k => $one) {
             if (empty($shots[$k])) {
                 continue;
             }
             $looked[] = $one[0];
-            $file = self::saveImage($one[1] . '_recherche', $shots[$k][0]);
-            $q = 'Recherche demandée : « ' . $request . ' ». Voici la photo actuelle de la caméra ' . $one[0] . '. '
-                . 'Commence par OUI si ce qui est cherché est visible sur cette photo, sinon NON. '
-                . 'Si OUI, ajoute en 15 mots au plus où exactement dans la pièce et ce qu\'il fait (ex. « OUI — couché sur le canapé »). Texte simple, rien d\'autre.';
+            $file = self::saveImage($one[1] . '_question', $shots[$k][0]);
+            $q = 'Question de l\'utilisateur : « ' . $question . ' ». Voici la photo actuelle de la caméra ' . $one[0] . '. '
+                . 'Commence par UTILE si cette photo aide à répondre (on y voit ce qui est demandé), sinon RIEN. '
+                . 'Puis, en 20 mots au plus, ce que la photo montre d\'utile pour la question (où, qui, quoi, ouvert ou fermé, allumé ou éteint…). Texte simple.';
             list(, , $raw) = $this->analyzeImage($file, $q, true);
-            $raw = trim((string)$raw);
-            if (preg_match('/^\W*(?:RAS|INTRUSION|DOUTE)?\W*OUI\b\W*(.*)$/isu', $raw, $m)) {
-                $found[] = [$one[0], trim(preg_replace('/\s+/', ' ', $m[1]), " \t—-–.:"), $file];
+            $raw = trim(preg_replace('/\s+/', ' ', (string)$raw));
+            $useful = (bool)preg_match('/^\W*(?:RAS|INTRUSION|DOUTE)?\W*(UTILE|OUI)\b/iu', $raw);
+            $note = trim(preg_replace('/^\W*(?:RAS|INTRUSION|DOUTE)?\W*(UTILE|RIEN|OUI|NON)\b\W*/iu', '', $raw), " \t—-–.:");
+            $notes[] = $one[0] . ' : ' . ($useful ? '' : '(rien d\'utile) ') . ($note !== '' ? $note : 'rien de particulier');
+            if ($useful) {
+                $hits[] = [$one[0], $note, $file];
             }
         }
-        $this->journal('Recherche « ' . $request . ' » : ' . (empty($found) ? 'pas vu' : implode(', ', array_column($found, 0))) . ' (' . count($looked) . ' caméra(s))');
         if (empty($looked)) {
-            $this->sendText('🔍 Aucune image de caméra disponible pour chercher.');
+            return ['answer' => 'Aucune image de caméra disponible.', 'hits' => [], 'looked' => [], 'notes' => ''];
+        }
+        $notesText = implode("\n", $notes);
+        $answer = '';
+        $res = self::chatOllama([
+            'model' => $this->modelName(),
+            'think' => false,
+            'options' => ['temperature' => 0.2],
+            'messages' => [
+                ['role' => 'system', 'content' => 'Tu réponds à une question sur la maison à partir de ce que les caméras montrent maintenant. Réponds en français, en 2 phrases au plus, directement (ex. « Le chien est dans le salon, couché sur le canapé. »). Si les caméras ne permettent pas de répondre, dis-le simplement. N\'invente rien.'],
+                ['role' => 'user', 'content' => 'Question : ' . $question . "\nCe que montre chaque caméra :\n" . $notesText],
+            ],
+        ], 60, true);
+        if (!empty($res['ok'])) {
+            $answer = trim((string)($res['data']['message']['content'] ?? ''));
+        }
+        if ($answer === '') {
+            // pas de rédaction possible : les constats utiles tels quels
+            $answer = empty($hits) ? 'Pas vu sur les caméras (' . implode(', ', $looked) . ').' : implode(' ; ', array_map(function ($h) {
+                return $h[0] . ' : ' . $h[1];
+            }, $hits));
+        }
+        return ['answer' => $answer, 'hits' => $hits, 'looked' => $looked, 'notes' => $notesText];
+    }
+
+    /** Question par la messagerie : la réponse, puis la photo des caméras utiles */
+    public function askCameras($request, $sources = null, $shots = null) {
+        $r = $this->cameraAnswer($request, $sources, $shots);
+        $this->journal('Question caméras « ' . $request . ' » : ' . $r['answer']);
+        if (count($r['hits']) == 1) {
+            $this->sendPhoto('🔍 ' . $r['answer'] . ' (' . $r['hits'][0][0] . ')', $r['hits'][0][2]);
             return;
         }
-        if (empty($found)) {
-            $this->sendText('🔍 Pas vu sur les caméras (' . implode(', ', $looked) . ').');
-            return;
+        $this->sendText('🔍 ' . $r['answer']);
+        foreach ($r['hits'] as $h) {
+            $this->sendPhoto('📷 ' . $h[0] . ($h[1] !== '' ? ' : ' . $h[1] : ''), $h[2]);
         }
-        foreach ($found as $f) {
-            $this->sendPhoto('🔍 ' . $f[0] . ($f[1] !== '' ? ' : ' . $f[1] : ''), $f[2]);
+    }
+
+    /** Agent Vision actif qui a des caméras (pour l'outil regarder_cameras des autres agents) */
+    public static function visionAgent() {
+        foreach (eqLogic::byType('ollamaAgent', true) as $eq) {
+            if ($eq->agentType() == 'vision') {
+                $row = $eq->allCamerasRow();
+                if (!empty($row['cams']) || $row['caps'] !== '') {
+                    return $eq;
+                }
+            }
         }
+        return null;
     }
 
     /** Présence pour la sonnette : réglage de l'agent, sinon l'agent Énergie ou Majordome ; null = inconnue */

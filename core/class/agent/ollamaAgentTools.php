@@ -70,6 +70,11 @@ trait ollamaAgentTools {
                 'piece' => ['type' => 'string', 'description' => 'Optionnel : nom de la pièce (ex. salon). Vide = toute la maison'],
             ]);
         }
+        if ($this->agentType() != 'vision' && (in_array($this->agentType(), ['general', 'majordome'], true) || $this->isFullRead()) && self::visionAgent() !== null) {
+            $tools[] = self::tool('regarder_cameras', 'Regarde maintenant toutes les caméras de la maison (photos prises par l\'agent Vision) pour répondre à une question visuelle : où est quelqu\'un ou un animal, porte ou portail ouvert, lumière allumée, voitures, colis… Donne la réponse et ce que montre chaque caméra.', [
+                'question' => ['type' => 'string', 'description' => 'La question à poser aux caméras (ex. où est le chien ?)'],
+            ], ['question']);
+        }
         if ($this->hasFeature('health')) {
             $tools[] = self::tool('etat_jeedom', 'Donne l\'état complet de Jeedom : équipements Zigbee, Z-Wave, Bluetooth et IP hors ligne, serveurs, démons, piles faibles.');
         }
@@ -305,6 +310,13 @@ trait ollamaAgentTools {
                     return empty($out) ? 'Aucun ID de commande donné.' : implode("\n", $out);
                 case 'resume_pieces':
                     return (in_array($this->agentType(), ['general', 'majordome'], true) || $this->isFullRead()) ? ollamaAgentData::roomsText($args['piece'] ?? '') : 'Résumés des pièces non autorisés.';
+                case 'regarder_cameras':
+                    $vis = self::visionAgent();
+                    if ($vis === null || $this->agentType() == 'vision') {
+                        return 'Pas d\'agent Vision avec des caméras.';
+                    }
+                    $r = $vis->cameraAnswer((string)($args['question'] ?? ''));
+                    return 'Réponse des caméras : ' . $r['answer'] . "\nCe que montre chaque caméra :\n" . $r['notes'];
                 case 'etat_jeedom':
                     return self::healthText(self::getHealth(), true, true);
                 case 'lire_agenda':
