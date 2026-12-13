@@ -90,6 +90,12 @@ $dos = call($mj, 'claudeDossier', false);
 check('majordome : la santé de Jeedom est dans le dossier Claude', strpos($dos, 'SANTÉ DE JEEDOM') !== false && strpos($dos, 'MAISON MAINTENANT') !== false, mb_substr($dos, 0, 300));
 check('aucune adresse IP envoyée à Claude', !preg_match('/\d+\.\d+\.\d+\.\d+/', $dos), $dos);
 
+echo "Aucune clé d'API vers l'extérieur\n";
+config::save('api', 'JeedomCoreKey0123456789abcdefXYZ', 'core');
+$ms = ollamaAgentData::maskSecrets('url http://x/core/api/jeeApi.php?apikey=AAA111&type=cmd https://x.jeedom.link/plugins/frigate/core/ajax/frigate.proxy.php?url=abc&key=k0123 sk-ant-oat01-abcdefghijklmnopqrstuvwx Bearer abcdefghijkl ghp_abcdefghijklmnopqrstuvwxyz12 clé du core JeedomCoreKey0123456789abcdefXYZ key: s3cr3t token=abc');
+check('apikey=, key=, sk-…, Bearer, ghp_, clé du core, key:, token= masqués', strpos($ms, 'AAA111') === false && strpos($ms, 'k0123') === false && strpos($ms, 'oat01') === false && strpos($ms, 'abcdefghijkl') === false && strpos($ms, 'ghp_') === false && strpos($ms, 'JeedomCoreKey') === false && strpos($ms, 's3cr3t') === false && strpos($ms, 'token=abc') === false, $ms);
+check('le texte normal reste lisible', ollamaAgentData::maskSecrets('La batterie est à 25 %, passage du facteur à 10h') === 'La batterie est à 25 %, passage du facteur à 10h');
+
 echo "Majordome\n";
 $m = agent('majordome');
 check('rythme de base posé à la création', count($m->parseSchedules()) == 4, json_encode($m->parseSchedules()));

@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.35.2 (2026-12-13)
+- **Aucune clé d'API ne part vers Claude** : dernier contrôle juste avant l'envoi, sur tout le texte (instructions et demande). Sont retirés : les clés exactes de ce Jeedom (clé API du core, clés de chaque plugin, Market, jeton Claude), les paramètres d'URL key=, apikey=, api=, token=, sig=…, les clés reconnues par leur préfixe (sk-, sk-ant-, ghp_, AIza…, xox…), les « clé / key / token / mot de passe : valeur », les jetons Bearer/JWT, les identifiants dans les URL et toute longue chaîne aléatoire de 32 caractères ou plus.
+
 ## 2.35.1 (2026-12-13)
 - Correction : un agent sur Claude (Majordome, Général, Surveillance) répondait « données vides » à « quel est l'état de Jeedom ? ». Le dossier envoyé à Claude contient maintenant la **santé de Jeedom** (équipements hors ligne par famille, serveurs, démons, piles), sans aucune adresse IP, et pour le Majordome **la maison maintenant** (présence, alarme armée, jour de travail, retour bientôt, parti/rentré depuis, températures si réglées).
 

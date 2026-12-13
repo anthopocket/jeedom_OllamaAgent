@@ -9,7 +9,7 @@ class ollamaAgentData {
      * Secrets : jamais envoyés au modèle ni écrits dans les logs
      * ============================================================ */
 
-    const SECRET_WORDS = 'apikey|api_key|api-key|token|access_token|refresh_token|accesstoken|refreshtoken|client_secret|clientsecret|secret|password|passwd|pass|pwd|mot_de_passe|motdepasse|jeton|cle_api';
+    const SECRET_WORDS = 'apikey|api_key|api-key|apiKey|clef|cle|key|token|access_token|refresh_token|accesstoken|refreshtoken|client_secret|clientsecret|secret|password|passwd|pass|pwd|mot_de_passe|motdepasse|jeton|cle_api';
 
     /** Le nom d'une commande ou d'une clé désigne-t-il un secret ? */
     public static function isSecretName($name) {
@@ -18,11 +18,47 @@ class ollamaAgentData {
     }
 
     /** Remplace les secrets d'un texte par *** (clé=valeur, JSON, Bearer, JWT, identifiants dans une URL, longues clés) */
+    /** Valeurs secrètes connues de ce Jeedom (clés API du core et des plugins, jeton Claude), retirées partout */
+    private static $knownSecrets = null;
+
+    public static function knownSecrets() {
+        if (self::$knownSecrets !== null) {
+            return self::$knownSecrets;
+        }
+        $list = [];
+        try {
+            if (class_exists('config')) {
+                foreach (['api', 'apipro', 'apimarket', 'market::password', 'market::apikey'] as $k) {
+                    $list[] = (string)config::byKey($k, 'core', '');
+                }
+                $list[] = (string)config::byKey('claude_token', 'ollamaAgent', '');
+            }
+            if (class_exists('jeedom') && method_exists('jeedom', 'getApiKey') && class_exists('plugin')) {
+                foreach ((array)plugin::listPlugin(true) as $pl) {
+                    $list[] = (string)jeedom::getApiKey($pl->getId());
+                }
+            }
+        } catch (Throwable $e) {
+        }
+        self::$knownSecrets = array_values(array_unique(array_filter($list, function ($v) {
+            return strlen(trim($v)) >= 8;
+        })));
+        return self::$knownSecrets;
+    }
+
     public static function maskSecrets($text) {
         $t = (string)$text;
         if ($t === '') {
             return $t;
         }
+        // valeurs exactes des clés de ce Jeedom
+        foreach (self::knownSecrets() as $sec) {
+            $t = str_replace($sec, '***', $t);
+        }
+        // paramètre d'URL key=, apikey=, api=, token=, jeton=, sig=, signature=
+        $t = preg_replace('/([?&](?:key|apikey|api|api_key|token|access_token|jeton|sig|signature|auth|code)=)[^&\s"\'<>]+/i', '$1***', $t);
+        // clés d'API connues par leur préfixe (Anthropic, OpenAI, GitHub, Google, Slack…)
+        $t = preg_replace('/\b(?:sk-[A-Za-z0-9_\-]{16,}|sk-ant-[A-Za-z0-9_\-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|AIza[0-9A-Za-z_\-]{20,}|xox[abprs]-[A-Za-z0-9\-]{10,})\b/', '***', $t);
         $w = self::SECRET_WORDS;
         // "token":"xxx" / 'token' => 'xxx'
         $t = preg_replace('/(["\']?\b(?:' . $w . ')\b["\']?\s*(?::|=>)\s*["\'])[^"\']+(["\'])/i', '$1***$2', $t);

@@ -315,6 +315,9 @@ class ollamaAgentClaude {
     public static function chat($payload, $timeout = 180) {
         $res = ['ok' => false, 'data' => null, 'error' => '', 'http' => 0, 'raw' => '', 'interrupted' => false, 'timeout' => false];
         list($system, $prompt) = self::buildPrompt($payload['messages'] ?? []);
+        // dernier contrôle avant de sortir de la maison : aucune clé d'API, aucun jeton, aucun mot de passe
+        $system = ollamaAgentData::maskSecrets($system);
+        $prompt = ollamaAgentData::maskSecrets($prompt);
         $images = [];
         if (self::imagesAllowed()) {
             foreach (array_reverse((array)($payload['messages'] ?? [])) as $m) {
