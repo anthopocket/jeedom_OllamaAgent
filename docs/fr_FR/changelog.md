@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.27.2 (2026-12-13)
+- Agent Vision : réponse courte après le verdict, le nombre de personnes visibles et ce que fait chacune en quelques mots (ex. « 2 personnes : une assise sur le canapé à l'ordinateur, une debout près de la fenêtre »). Même chose pendant le suivi.
+
 ## 2.27.1 (2026-12-13)
 - Agent Vision : description complète dans WhatsApp. Une légende de photo est limitée par WhatsApp : si la description est longue, la photo part avec le début, puis la description complète suit dans un second message. Mise en forme de l'IA (astérisques, titres) retirée.
 - L'analyse demande combien de personnes sont visibles et décrit chacune (où, quoi, tenue).

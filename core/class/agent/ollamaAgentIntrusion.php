@@ -579,7 +579,7 @@ trait ollamaAgentIntrusion {
             }
             $question = 'Alarme armée, maison vide. Le détecteur « ' . $detName . ' » vient de se déclencher. '
                 . ($n > 1 ? 'Voici ' . $n . ' photos de la caméra ' . $label . ' prises à 1 seconde d\'intervalle, de gauche à droite. ' : 'Voici la photo de la caméra ' . $label . '. ')
-                . 'Y a-t-il quelqu\'un ou quelque chose d\'anormal ? Est-ce une vraie intrusion ? Dis combien de personnes tu vois et décris chacune (où elle est, ce qu\'elle fait, sa tenue). Réponds en texte simple, sans mise en forme.';
+                . 'Y a-t-il quelqu\'un ou quelque chose d\'anormal ? Est-ce une vraie intrusion ? Après le verdict, réponds court, en texte simple : le nombre de personnes visibles, puis ce que fait chacune en quelques mots (ex. « 2 personnes : une assise sur le canapé à l\'ordinateur, une debout près de la fenêtre »). Rien d\'autre.';
             list($verdict, $desc) = $this->analyzeImage($file, $question, $test);
             $this->journal(($test ? 'Test : ' : 'Intrusion : ') . $detName . ' / ' . $label . ' → ' . $verdict . ' : ' . $desc);
             if ($best === null || ($rank[$verdict] ?? 1) > ($rank[$best[0]] ?? 1)) {
@@ -670,7 +670,7 @@ trait ollamaAgentIntrusion {
                     if ($file === '') {
                         continue;
                     }
-                    list($verdict, $desc) = $this->analyzeImage($file, 'Suivi d\'une intrusion, caméra ' . $cam['eq']->getName() . ' : y a-t-il encore quelqu\'un ? Si oui, décris en une phrase où est la personne et ce qu\'elle fait.');
+                    list($verdict, $desc) = $this->analyzeImage($file, 'Suivi d\'une intrusion, caméra ' . $cam['eq']->getName() . ' : y a-t-il encore quelqu\'un ? Si oui, donne court le nombre de personnes et ce que fait chacune en quelques mots.');
                     if ($verdict != 'RAS') {
                         $seen = true;
                         $this->sendPhoto('👁 Suivi — ' . $cam['eq']->getName() . ' à ' . date('H:i:s') . ($desc !== '' ? ' : ' . $desc : ''), $file);
