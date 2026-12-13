@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.38.3
+
+- Messagerie : le tri peut répondre « aucun » quand aucun agent ne s'occupe du sujet (ex. « où est le chien ? ») : le message va à l'agent par défaut, sinon au Majordome / agent général, sinon une réponse liste les agents. Avant, il choisissait un agent hors sujet (Repas).
+- Machines hOn avec commandes texte (État machine, Mode machine ou Phase traduits) : marche / fin de cycle lues par le texte (« Prêt », « Terminé » = fini ; « Lavage », « Pause » = en marche ; « Hors ligne » = ni l'un ni l'autre). Le Mode machine en texte n'était jamais compris.
+- Apprentissage des démarrages de machines : fonctionne aussi avec des commandes texte (Phase, sinon Mode, sinon État machine).
+
 ## 2.38.2
 
 - Vidéo de l'intrusion envoyée aussi pour un DOUTE (pas seulement pour une INTRUSION), pour lever le doute.

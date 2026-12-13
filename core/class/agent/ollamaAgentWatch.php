@@ -285,15 +285,19 @@ trait ollamaAgentWatch {
      * Phase programme (prPhase) ou Temps restant : plus de 0 = en marche, 0 = fini ; État machine (texte) : « Terminé / Fin » = fini.
      */
     public static function honCycle($c, $val) {
-        $lid = (string)$c->getLogicalId();
-        $v = is_numeric($val) ? (int)$val : null;
-        if ($lid == 'machMode') {
-            return [$v !== null && $v >= 2 && $v <= 6, $v === 7 || $v === 1];
-        }
-        if ($lid == 'machine_state' || !is_numeric($val)) {
+        $lid = is_object($c) ? (string)$c->getLogicalId() : '';
+        // commandes texte (État machine, Mode machine ou Phase traduits en français) : lues par leur texte
+        if (!is_numeric($val)) {
             $t = mb_strtolower(trim((string)$val));
-            $done = (bool)preg_match('/termin|fin\b|prêt|pret|arr[eê]t|veille/u', $t);
-            return [$t !== '' && !$done, $done];
+            if ($t === '' || preg_match('/hors ligne|d[ée]connect|offline|indisponible|inconnu/u', $t)) {
+                return [false, false]; // machine injoignable : ni en marche, ni finie
+            }
+            $done = (bool)preg_match('/termin|fin\b|fini|prêt|pret|arr[eê]t|veille|[ée]teint|repos|inactif|\\bidle\\b|\\bready\\b|\\bend\\b/u', $t);
+            return [!$done, $done];
+        }
+        $v = (int)$val;
+        if ($lid == 'machMode') {
+            return [$v >= 2 && $v <= 6, $v === 7 || $v === 1];
         }
         return [$v > 0, $v === 0];
     }

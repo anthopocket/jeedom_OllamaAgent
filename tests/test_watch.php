@@ -104,6 +104,11 @@ $m = $b->watchTick($t2 + 3000 + 20 * 60);
 check('porte ouverte depuis 20 min', count($m) == 1 && strpos($m[0], 'Porte du garage est ouvert') !== false, json_encode($m, JSON_UNESCAPED_UNICODE));
 $b->setConfiguration('sv_list', '[]');
 check('liste vidée : plus aucune veille (pas de retour des anciennes cartes)', $b->watchList() === []);
+$mm = cmd::fake('hon', 'Lave-linge', 'Mode machine', 'info', 'string'); $mm->logicalId = 'machMode';
+check('mode machine traduit en texte : « Lavage » en marche, « Prêt » fini', ollamaAgent::honCycle($mm, 'Lavage') === [true, false] && ollamaAgent::honCycle($mm, 'Prêt') === [false, true]);
+check('machine hors ligne : ni en marche ni finie', ollamaAgent::honCycle($mm, 'Hors ligne') === [false, false]);
+check('« Suspendu » reste en marche', ollamaAgent::honCycle($mm, 'Suspendu') === [true, false]);
+
 echo "Test\n";
 $send->executed = [];
 $r = $a->watchTest(ollamaAgent::watchFromCard('haute', $tag($freezer), ''));

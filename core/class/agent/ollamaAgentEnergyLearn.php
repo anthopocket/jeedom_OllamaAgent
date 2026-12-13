@@ -241,11 +241,12 @@ trait ollamaAgentEnergyLearn {
 
     /** Machines hOn : démarrages (phase qui quitte 0) */
     private static function machineStarts($eq) {
-        $c = $eq->getCmd('info', 'prPhase');
+        // phase du programme, sinon mode machine, sinon état machine (commandes numériques ou texte)
+        $c = $eq->getCmd('info', 'prPhase') ?: ($eq->getCmd('info', 'machMode') ?: $eq->getCmd('info', 'machine_state'));
         $out = [];
         $prev = null;
         foreach (self::historySeries($c) as $p) {
-            $run = (float)$p[1] != 0;
+            $run = self::honCycle($c, $p[1])[0]; // numérique ou texte (phase traduite)
             if ($prev === false && $run) {
                 $out[] = [$p[0], 'start'];
             }

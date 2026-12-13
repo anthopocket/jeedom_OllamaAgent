@@ -392,6 +392,22 @@ class ollamaAgentMessaging {
         return reset($agents);
     }
 
+    /** Agent pour un message hors sujet : celui réglé par défaut, sinon un Majordome ou un agent général ; null sinon */
+    private static function fallbackAgent($agents) {
+        $id = (string)config::byKey('msg_default_agent', 'ollamaAgent', '');
+        if ($id !== '' && isset($agents[$id])) {
+            return $agents[$id];
+        }
+        foreach (['majordome', 'general'] as $type) {
+            foreach ($agents as $eq) {
+                if ($eq->agentType() == $type) {
+                    return $eq;
+                }
+            }
+        }
+        return null;
+    }
+
     /** Petit appel à Ollama (sans outils, réponse imposée) pour choisir l'agent */
     public static function routeByModel($text, $agents, $last) {
         $default = self::defaultAgent($agents);
@@ -411,10 +427,11 @@ class ollamaAgentMessaging {
             'model' => $model,
             'stream' => false,
             'think' => false,
-            'format' => ['type' => 'object', 'properties' => ['agent' => ['type' => 'string', 'enum' => array_map('strval', array_keys($agents))]], 'required' => ['agent']],
+            'format' => ['type' => 'object', 'properties' => ['agent' => ['type' => 'string', 'enum' => array_merge(array_map('strval', array_keys($agents)), ['aucun'])]], 'required' => ['agent']],
             'options' => ['temperature' => 0],
             'messages' => [
-                ['role' => 'system', 'content' => "Tu choisis quel assistant de la maison doit répondre au message. Réponds uniquement en JSON avec l'identifiant de l'assistant.\nAssistants :\n" . implode("\n", $lines) . $hint],
+                ['role' => 'system', 'content' => "Tu choisis quel assistant de la maison doit répondre au message. Réponds uniquement en JSON avec l'identifiant de l'assistant. "
+                    . "Si aucun assistant ne s'occupe du sujet du message, réponds « aucun » : ne choisis jamais un assistant hors sujet.\nAssistants :\n" . implode("\n", $lines) . $hint],
                 ['role' => 'user', 'content' => $text],
             ],
         ];
@@ -435,6 +452,9 @@ class ollamaAgentMessaging {
             $id = is_array($data) ? (string)($data['agent'] ?? '') : '';
             if (isset($agents[$id])) {
                 return $agents[$id];
+            }
+            if ($id === 'aucun') {
+                return null; // aucun agent pour ce sujet
             }
             log::add('ollamaAgent', 'warning', '[Messagerie] Tri illisible : ' . mb_substr((string)($res['data']['message']['content'] ?? ''), 0, 200));
         }
@@ -514,6 +534,18 @@ class ollamaAgentMessaging {
         } else {
             $agent = self::routeByModel($text, $agents, self::lastRoute($sender));
             $how = 'choisi par l\'IA';
+            if ($agent === null) {
+                // hors sujet pour tous : agent par défaut réglé, sinon Majordome / général, sinon on le dit
+                $agent = self::fallbackAgent($agents);
+                $how = 'aucun agent du sujet, agent par défaut';
+                if ($agent === null) {
+                    log::add('ollamaAgent', 'info', '[Messagerie] Aucun agent pour : ' . mb_substr($text, 0, 120));
+                    self::sendReply('Aucun de mes agents ne s\'occupe de ça. Agents : ' . implode(', ', array_map(function ($eq) {
+                        return $eq->getName() . ' (' . self::description($eq) . ')';
+                    }, $agents)) . '. Pour une question sur toute la maison, crée un agent Majordome ou choisis un « agent par défaut » dans la configuration.', $sender, '');
+                    return;
+                }
+            }
         }
         log::add('ollamaAgent', 'info', '[Messagerie] → ' . $agent->getName() . ' (' . $how . ')');
         self::saveRoute($sender, $agent);
