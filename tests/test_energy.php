@@ -173,7 +173,8 @@ check('le lendemain repart de la batterie de la veille moins la nuit', $pd[4]['s
 $plan = $a->advicePlan();
 check('conseil machines toujours donné', (bool)preg_grep('/^Machines/', $plan), json_encode($plan));
 check('chauffe-eau : pas de montée sans soleil', (bool)preg_grep('/^Chauffe-eau : rester à/', $plan) || !preg_grep('/^Chauffe-eau/', $plan), json_encode($plan));
-check('dossier commence par les conseils calculés', strpos($a->adviceDossier(), "CONSEILS CALCULÉS PAR L'AGENT (tarif Base 0,2 €/kWh") !== false);
+check('dossier commence par les conseils calculés', strpos($a->adviceDossier(), "CONSEILS CALCULÉS PAR L'AGENT (seul le vrai surplus") !== false);
+check('aucun prix dans les conseils', strpos(implode(' ', $a->advicePlan()), '€') === false && strpos(ollamaAgent::adviceInstruction(), 'Ne parle jamais de prix') !== false);
 check('consigne : seulement les conseils calculés', strpos(ollamaAgent::adviceInstruction(), 'seuls conseils à donner') !== false);
 
 echo "\n$ok réussi(s), $ko échec(s)\n";

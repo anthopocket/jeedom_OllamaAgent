@@ -187,15 +187,11 @@ trait ollamaAgentAdvice {
     }
 
     /**
-     * Conseils calculés par l'agent (tarif Base : seul le vrai surplus fait gagner) : machines, chauffe-eau,
-     * chauffage. Chaque ligne donne le moment et le gain en kWh et en euros.
+     * Conseils calculés par l'agent (seul le vrai surplus, batterie pleine, fait gagner) : machines, chauffe-eau,
+     * chauffage. Chaque ligne donne le moment et les kWh en jeu.
      */
     public function advicePlan() {
         $now = $this->enNow();
-        $price = $this->enNum('en_price_kwh', 0.20);
-        $eur = function ($wh) use ($price) {
-            return str_replace('.', ',', sprintf('%.2f', $wh / 1000 * $price)) . ' €';
-        };
         $kwh = function ($wh) {
             return str_replace('.', ',', (string)round($wh / 1000, 1)) . ' kWh';
         };
@@ -251,11 +247,11 @@ trait ollamaAgentAdvice {
         $cycle = $this->enNum('en_mach_cycle_kwh', 1.0) * 1000;
         $d = $first($cycle);
         if ($d === 0) {
-            $l[] = 'Machines : ' . $when(0) . ', le soleil les paie (environ ' . $kwh($days[0]['surplus']) . ' de surplus) → ' . $eur($cycle) . ' gagnés par cycle.';
+            $l[] = 'Machines : ' . $when(0) . ', sur le surplus solaire (environ ' . $kwh($days[0]['surplus']) . ').';
         } elseif ($d !== null) {
-            $l[] = 'Machines qui peuvent attendre : ' . $when($d) . ' (vrai surplus d\'environ ' . $kwh($days[$d]['surplus']) . ') → ' . $eur($cycle) . ' gagnés par cycle. Avant, le moment ne change rien.';
+            $l[] = 'Machines qui peuvent attendre : ' . $when($d) . ' (vrai surplus d\'environ ' . $kwh($days[$d]['surplus']) . ').';
         } else {
-            $l[] = 'Machines : pas de surplus prévu d\'ici ' . ($horizon + 1) . ' jours, lance-les quand tu en as besoin, le moment ne change rien (tarif Base).';
+            $l[] = 'Machines : pas de surplus solaire prévu d\'ici ' . ($horizon + 1) . ' jours.';
         }
         // chauffe-eau
         if ($this->getConfiguration('en_has_wh', 0) == 1 || $this->getConfiguration('en_wh_cmd', '') !== '') {
@@ -264,7 +260,7 @@ trait ollamaAgentAdvice {
             $store = max(0, $b - $n) * $this->enNum('en_wh_liters', 200) * 1.163;
             $d = $first($store);
             if ($d !== null && $d <= 1) {
-                $l[] = 'Chauffe-eau : monter à ' . $b . ' °C ' . $when($d) . ' → ' . $kwh($store) . ' stockés gratuitement (' . $eur($store) . ').';
+                $l[] = 'Chauffe-eau : monter à ' . $b . ' °C ' . $when($d) . ' → ' . $kwh($store) . ' stockés gratuitement.';
             } else {
                 $l[] = 'Chauffe-eau : rester à ' . $n . ' °C' . ($d !== null ? ', monter à ' . $b . ' °C ' . $when($d) : '') . ' ; plus chaud sans soleil = plus de pertes, rien à gagner.';
             }
@@ -274,7 +270,7 @@ trait ollamaAgentAdvice {
         $kd = $m['kwh_degre'] !== null ? $m['kwh_degre'] * 1000 : null;
         $d = $first($kd ?? 2000);
         if ($d !== null && $d <= 1) {
-            $l[] = 'Chauffage : +1 °C ' . $when($d) . ', la maison stocke ' . ($kd !== null ? 'environ ' . $kwh($kd) : 'la chaleur') . ' de soleil, puis consigne normale le soir' . ($kd !== null ? ' → ' . $eur($kd) . ' gagnés' : '') . '.';
+            $l[] = 'Chauffage : +1 °C ' . $when($d) . ', la maison stocke ' . ($kd !== null ? 'environ ' . $kwh($kd) : 'la chaleur') . ' de soleil, puis consigne normale le soir.';
         } else {
             $ext = $this->enCmd('en_th_ext');
             if (!is_object($ext)) {
@@ -310,15 +306,15 @@ trait ollamaAgentAdvice {
         } catch (Throwable $e) {
             return "CONSEILS CALCULÉS PAR L'AGENT : indisponibles (" . $e->getMessage() . ')';
         }
-        return "CONSEILS CALCULÉS PAR L'AGENT (tarif Base " . str_replace('.', ',', (string)$this->enNum('en_price_kwh', 0.20)) . " €/kWh, seul le vrai surplus fait gagner) :\n- " . implode("\n- ", $p);
+        return "CONSEILS CALCULÉS PAR L'AGENT (seul le vrai surplus, batterie pleine, fait gagner) :\n- " . implode("\n- ", $p);
     }
 
     /** Consigne donnée à l'IA avec le dossier : court et concret */
     public static function adviceInstruction() {
         return "Tu es le conseiller énergie de la maison, tu écris un SMS. Le dossier contient « CONSEILS CALCULÉS PAR L'AGENT » : ce sont les seuls conseils à donner. "
-            . "Reformule-les en 3 lignes au plus (400 caractères maximum), en français simple, une ligne par conseil qui commence par un emoji, en gardant le jour, l'heure et le gain en euros. "
+            . "Reformule-les en 3 lignes au plus (400 caractères maximum), en français simple, une ligne par conseil qui commence par un emoji, en gardant le jour et l'heure. Ne parle jamais de prix ni d'euros. "
             . "N'ajoute aucun autre conseil, aucun chiffre, rien sur la nuit (le chauffage peut tout changer), pas de phrase vague, pas de numéro de règle, pas de politesse. "
-            . "Garde en priorité ce qui fait gagner quelque chose ; une ligne qui dit « le moment ne change rien » passe en dernier ou saute s'il n'y a pas la place. "
+            . "Garde en priorité ce qui fait gagner quelque chose ; « pas de surplus » passe en dernier, sans ajouter « quand tu veux ». "
             . "Le confort passe avant les économies. Ne parle jamais d'alarme, de portes ni de caméras.";
     }
 

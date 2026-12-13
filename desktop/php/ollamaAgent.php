@@ -218,12 +218,11 @@ $eqLogics = eqLogic::byType($plugin->getId());
                             </div>
                         </div>
                         <div class="form-group">
-                            <label class="col-sm-3 control-label">{{Prix du kWh}}
-                                <sup><i class="fas fa-question-circle tooltips" title="{{Tarif Base : seul le vrai surplus (batterie pleine) fait gagner. Les conseils donnent le gain en euros avec ce prix.}}"></i></sup>
+                            <label class="col-sm-3 control-label">{{Machines et chauffe-eau}}
+                                <sup><i class="fas fa-question-circle tooltips" title="{{Pour calculer quand le surplus solaire suffit : énergie d'un cycle de machine et volume du chauffe-eau.}}"></i></sup>
                             </label>
                             <div class="col-sm-8">
-                                <input class="eqLogicAttr form-control input-sm" style="display:inline-block;width:80px" data-l1key="configuration" data-l2key="en_price_kwh" placeholder="0.20" /> €
-                                <span style="margin-left:15px">{{Cycle de machine}}</span> <input class="eqLogicAttr form-control input-sm" style="display:inline-block;width:60px" data-l1key="configuration" data-l2key="en_mach_cycle_kwh" placeholder="1" /> kWh
+                                <span>{{Cycle de machine}}</span> <input class="eqLogicAttr form-control input-sm" style="display:inline-block;width:60px" data-l1key="configuration" data-l2key="en_mach_cycle_kwh" placeholder="1" /> kWh
                                 <span style="margin-left:15px">{{Chauffe-eau}}</span> <input class="eqLogicAttr form-control input-sm" style="display:inline-block;width:60px" data-l1key="configuration" data-l2key="en_wh_liters" placeholder="200" /> L
                             </div>
                         </div>

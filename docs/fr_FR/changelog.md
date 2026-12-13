@@ -1,12 +1,15 @@
 # Changelog
 
+## 2.22.1 (2026-12-13)
+- Conseil IA : plus aucun prix ni euro (réglage « Prix du kWh » retiré). Les conseils donnent le moment et les kWh en jeu ; sans surplus, simplement « pas de surplus solaire prévu d'ici N jours », sans « lance-les quand tu veux ».
+
 ## 2.22.0 (2026-12-13)
 - **Vrais conseils, calculés par l'agent.** Avec un tarif Base, seul le vrai surplus (batterie pleine) fait gagner. L'agent fait le bilan jour par jour (simulation heure par heure pour aujourd'hui et demain, puis prévisions Solcast jusqu'à J+9 avec la batterie et ta consommation habituelle) et calcule :
   - **Machines** : le prochain jour et l'heure où le soleil paie un cycle, avec le gain en euros ; sinon « pas de surplus d'ici N jours, le moment ne change rien ».
   - **Chauffe-eau** : monter à la consigne haute seulement sur un vrai surplus (kWh stockés et euros), sinon rester à la consigne normale.
   - **Chauffage** : +1 °C pendant le surplus (la maison stocke le soleil) ; sans soleil, chauffer aux heures les plus douces de la semaine, où la PAC rend mieux.
 - L'IA ne fait plus que reformuler ces conseils (3 lignes, jour, heure et gain), sans rien ajouter.
-- Nouveaux réglages dans « Conseil de l'IA » : prix du kWh (0,20 € par défaut), énergie d'un cycle de machine (1 kWh), volume du chauffe-eau (200 L).
+- Nouveaux réglages dans « Conseil de l'IA » : énergie d'un cycle de machine (1 kWh), volume du chauffe-eau (200 L).
 
 ## 2.21.2 (2026-12-13)
 - **Conseil IA : plus de chiffre pour la nuit.** L'achat réseau et la batterie de la nuit ne sont plus envoyés à l'IA comme des certitudes (le chauffage peut tout changer) ; elle ne les annonce plus.
