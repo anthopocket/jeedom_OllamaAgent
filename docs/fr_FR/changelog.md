@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.41.1
+
+- Messagerie : un message court (6 mots au plus) dans les 15 min après une réponse va au même agent, sans demander à l'IA (« @agent enregistre-la », « @agent oui », « @agent et pour 2 ? »).
+- Tri par l'IA : « aucun » n'est plus retenu quand c'est la suite d'une conversation de moins de 30 min.
+
 ## 2.41.0
 
 - Agent Repas : peut créer une recette dans le carnet du plugin repas quand tu le demandes (WhatsApp « @agent crée-moi une recette de … »). Avec Claude : bloc d'action « recette » ; avec Ollama : outil repas_creer_recette. C'est le plugin repas qui l'enregistre et l'adapte au plan (origine « IA »). Un nom déjà pris est refusé.

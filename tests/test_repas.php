@@ -33,5 +33,11 @@ $run = new ReflectionMethod($a, 'runClaudeActions'); $run->setAccessible(true);
 list($clean, $done) = $run->invoke($a, "Voici ta recette.\n```actions\n[{\"faire\":\"recette\",\"nom\":\"Curry de pois chiches\",\"moment\":\"midi\",\"proteine\":\"autre\",\"ingredients\":[\"150 g pois chiches\"],\"etapes\":[\"Cuire\"]}]\n```", []);
 check('Claude : le bloc « recette » crée la recette (si le plugin repas est autorisé)', $clean === 'Voici ta recette.' && (count(repas::$db) == 3 || strpos(implode(' ', $done), 'non autorisé') !== false), json_encode([$done, count(repas::$db)], JSON_UNESCAPED_UNICODE));
 
+// « @agent enregistre-la » juste après : même agent
+$ag = [(string)$a->getId() => $a];
+check('suite courte juste après : même agent', ollamaAgentMessaging::followUp('enregistre la', $ag, ['agent' => $a->getId(), 'ts' => time() - 60]) === $a);
+check('trop tard (20 min) : pas de suite', ollamaAgentMessaging::followUp('enregistre la', $ag, ['agent' => $a->getId(), 'ts' => time() - 1200]) === null);
+check('message long : l\'IA choisit', ollamaAgentMessaging::followUp('quelle est la température du salon et de la chambre ce soir', $ag, ['agent' => $a->getId(), 'ts' => time() - 60]) === null);
+
 echo "\n$ok réussi(s), $ko échec(s)\n";
 exit($ko ? 1 : 0);

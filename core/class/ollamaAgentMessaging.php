@@ -393,6 +393,15 @@ class ollamaAgentMessaging {
         return reset($agents);
     }
 
+    /** Message court juste après une réponse (moins de 15 min) : la suite de la même conversation */
+    public static function followUp($text, $agents, $last) {
+        if (!is_array($last) || !isset($agents[(string)$last['agent']]) || time() - (int)$last['ts'] > 900) {
+            return null;
+        }
+        $words = preg_split('/\s+/u', trim((string)$text), -1, PREG_SPLIT_NO_EMPTY);
+        return count($words) <= 6 ? $agents[(string)$last['agent']] : null;
+    }
+
     /** Agent pour un message hors sujet : celui réglé par défaut, sinon un Majordome ou un agent général ; null sinon */
     private static function fallbackAgent($agents) {
         $id = (string)config::byKey('msg_default_agent', 'ollamaAgent', '');
@@ -455,6 +464,10 @@ class ollamaAgentMessaging {
                 return $agents[$id];
             }
             if ($id === 'aucun') {
+                // hors sujet pour tous… sauf si c'est la suite d'une conversation récente
+                if (is_array($last) && isset($agents[(string)$last['agent']]) && time() - (int)$last['ts'] < 1800) {
+                    return $agents[(string)$last['agent']];
+                }
                 return null; // aucun agent pour ce sujet
             }
             log::add('ollamaAgent', 'warning', '[Messagerie] Tri illisible : ' . mb_substr((string)($res['data']['message']['content'] ?? ''), 0, 200));
@@ -532,6 +545,10 @@ class ollamaAgentMessaging {
         } elseif (($kw = self::routeByKeywords($text, $agents)) !== null) {
             $agent = $kw;
             $how = 'mots-clés';
+        } elseif (($follow = self::followUp($text, $agents, self::lastRoute($sender))) !== null) {
+            // « enregistre-la », « oui », « et pour 2 ? » juste après une réponse : même agent, sans demander à l'IA
+            $agent = $follow;
+            $how = 'suite de la conversation';
         } else {
             $agent = self::routeByModel($text, $agents, self::lastRoute($sender));
             $how = 'choisi par l\'IA';
