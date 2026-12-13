@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.23.1 (2026-12-13)
+- Correction : avec WhatsApp (jeeWhatsapp) comme commande « Envoyer la réponse », les réponses et le conseil du jour n'arrivaient pas : le nom de l'agent partait dans le titre, que jeeWhatsapp lit comme un numéro. Maintenant titre vide (groupe canal) et « [Agent] » en tête du message.
+
 ## 2.23.0 (2026-12-13)
 - **Conseil du jour pragmatique, un seul message**, calculé par l'agent et envoyé tel quel (plus d'IA pour ça) :
   - soleil en trop aujourd'hui : « ☀️ Soleil en trop aujourd'hui de 12h à 15h : c'est le moment pour les machines, le chauffe-eau à 60 °C et les gros appareils. »

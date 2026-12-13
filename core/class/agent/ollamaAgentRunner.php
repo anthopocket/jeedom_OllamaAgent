@@ -503,7 +503,13 @@ trait ollamaAgentRunner {
         if ($verdict == 'RAS' && $this->getConfiguration('notify_ras', 0) != 1) {
             return;
         }
-        $options = ['title' => $this->getName() . ($verdict !== null ? ' : ' . $verdict : ''), 'message' => $reply];
+        $head = $this->getName() . ($verdict !== null ? ' : ' . $verdict : '');
+        if ($cmd->getEqLogic()->getEqType_name() == 'jeewhatsapp') {
+            // jeeWhatsapp lit le titre comme un numéro : sans titre = groupe canal, le nom de l'agent va dans le message
+            $options = ['title' => '', 'message' => '[' . $head . '] ' . $reply];
+        } else {
+            $options = ['title' => $head, 'message' => $reply];
+        }
         if ($imageFile !== '' && is_file($imageFile) && $this->getConfiguration('notify_no_image', 0) != 1) {
             $options['files'] = [$imageFile];
         }
