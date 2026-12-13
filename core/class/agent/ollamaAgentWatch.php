@@ -7,14 +7,14 @@ trait ollamaAgentWatch {
 
     /** Types de veille : [libellé, opérateur, seuil par défaut, durée par défaut (min), message, urgent] */
     const WATCH_TYPES = [
-        'eau' => ['Fuite d\'eau', '=', '1', 0, '💧 Fuite d\'eau : {nom} !', 1],
+        'eau' => ['Fuite d\'eau', '=', '1', 0, '💧 Fuite d\'eau détectée : {nom} !', 1],
         'alarme' => ['Absent, alarme pas armée', '', '', 15, '🔓 Tu es parti depuis {duree} et l\'alarme n\'est pas armée.', 0],
-        'frigo' => ['Réfrigérateur trop chaud', '>', '8', 30, '🥛 {nom} : {valeur} depuis {duree} (seuil {seuil}).', 0],
-        'haute' => ['Congélateur trop chaud', '>', '-12', 30, '🧊 {nom} : {valeur} depuis {duree} (seuil {seuil}).', 0],
-        'sup' => ['Valeur trop haute', '>', '', 15, '🔺 {nom} : {valeur} depuis {duree} (seuil {seuil}).', 0],
-        'inf' => ['Valeur trop basse', '<', '', 15, '🔻 {nom} : {valeur} depuis {duree} (seuil {seuil}).', 0],
-        'ouvert' => ['Ouvert / allumé trop longtemps', 'on', '', 30, '🚪 {nom} est ouvert / allumé depuis {duree}.', 0],
-        'muette' => ['Sonde sans nouvelle', 'muette', '', 120, '📵 {nom} ne donne plus de nouvelle depuis {duree} (dernière valeur {valeur}).', 0],
+        'frigo' => ['Réfrigérateur trop chaud', '>', '8', 30, '🥛 {nom} trop chaud : {valeur} depuis {duree} (alerte au-dessus de {seuil}).', 0],
+        'haute' => ['Congélateur trop chaud', '>', '-12', 30, '🧊 {nom} trop chaud : {valeur} depuis {duree} (alerte au-dessus de {seuil}).', 0],
+        'sup' => ['Valeur trop haute', '>', '', 15, '🔺 {nom} trop haut : {valeur} depuis {duree} (alerte au-dessus de {seuil}).', 0],
+        'inf' => ['Valeur trop basse', '<', '', 15, '🔻 {nom} trop bas : {valeur} depuis {duree} (alerte en dessous de {seuil}).', 0],
+        'ouvert' => ['Ouvert / allumé trop longtemps', 'on', '', 30, '🚪 {nom} : ouvert / allumé depuis {duree}.', 0],
+        'muette' => ['Sonde sans nouvelle', 'muette', '', 120, '📵 {nom} : plus aucune nouvelle depuis {duree} (dernière valeur {valeur}).', 0],
         'fin' => ['Fin de cycle hOn (lave-linge, sèche-linge)', 'fin', '', 0, '✅ {machine} : cycle terminé{programme}.', 0],
         'equation' => ['Équation Jeedom', 'eq', '', 0, '🔔 {nom}', 0],
     ];
@@ -191,6 +191,15 @@ trait ollamaAgentWatch {
         return null;
     }
 
+    /** Valeur lisible : 5,1 °C (virgule, 1 décimale, unité de la commande) */
+    public static function watchFmt($v, $c = null) {
+        if (!is_numeric($v)) {
+            return (string)$v;
+        }
+        $u = ($c && $c->getUnite()) ? ' ' . $c->getUnite() : '';
+        return str_replace('.', ',', (string)round((float)$v, 1)) . $u;
+    }
+
     private static function watchCompare($v, $op, $seuil) {
         if (!is_numeric($v) || !is_numeric($seuil)) {
             return $op == '=' ? (string)$v === (string)$seuil : ($op == '!=' ? (string)$v !== (string)$seuil : false);
@@ -322,8 +331,8 @@ trait ollamaAgentWatch {
                         $pc = $c->getEqLogic()->getCmd('info', 'prCodeTranslated');
                         $prog = is_object($pc) && trim((string)$pc->execCmd()) !== '' ? ' (' . trim((string)$pc->execCmd()) . ')' : '';
                     }
-                    $msg = strtr($tpl, ['{machine}' => $c ? $c->getEqLogic()->getName() : '', '{programme}' => $prog, '{nom}' => $name, '{valeur}' => is_numeric($val) ? round((float)$val, 1) . ($c && $c->getUnite() ? ' ' . $c->getUnite() : '') : (string)$val,
-                        '{duree}' => self::watchDuration(max($elapsed, $dur)), '{seuil}' => $seuil]);
+                    $msg = strtr($tpl, ['{machine}' => $c ? $c->getEqLogic()->getName() : '', '{programme}' => $prog, '{nom}' => $name, '{valeur}' => self::watchFmt($val, $c),
+                        '{duree}' => self::watchDuration(max($elapsed, $dur)), '{seuil}' => is_numeric($seuil) ? self::watchFmt($seuil, $c) : $seuil]);
                     $this->watchSend($msg, !empty($w['annonce']) || $def[5]);
                     $this->journal('Veille « ' . ($w['nom'] ?? $def[0]) . ' » : ' . $msg);
                     $sent[] = $msg;
@@ -434,8 +443,20 @@ trait ollamaAgentWatch {
         $out = [];
         foreach ($cmds as $c) {
             $val = $c ? $c->execCmd() : '';
-            $msg = '🧪 ' . strtr($tpl, ['{machine}' => $c ? $c->getEqLogic()->getName() : '', '{programme}' => '', '{nom}' => $c ? self::watchName($w, $c) : '', '{valeur}' => (string)$val,
-                '{duree}' => self::watchDuration(max(60, (int)($w['duree'] ?? $def[3]) * 60)), '{seuil}' => (string)($w['seuil'] ?? $def[2])]);
+            $seuil = (string)($w['seuil'] ?? $def[2]);
+            $msg = strtr($tpl, ['{machine}' => $c ? $c->getEqLogic()->getName() : '', '{programme}' => '', '{nom}' => $c ? self::watchName($w, $c) : '', '{valeur}' => self::watchFmt($val, $c),
+                '{duree}' => self::watchDuration(max(60, (int)($w['duree'] ?? $def[3]) * 60)), '{seuil}' => is_numeric($seuil) ? self::watchFmt($seuil, $c) : $seuil]);
+            // ce que dit la veille en ce moment, en clair
+            $now = '';
+            if (in_array($type, ['frigo', 'haute', 'sup', 'inf', 'eau'], true) && $c) {
+                $alert = self::watchCompare($val, (string)($w['op'] ?? $def[1]), $seuil);
+                $now = 'En ce moment : ' . self::watchFmt($val, $c) . ($alert ? ' → condition remplie, alerte si ça dure.' : ' → tout va bien, pas d\'alerte.');
+            } elseif ($type == 'ouvert' && $c) {
+                $now = 'En ce moment : ' . (ollamaAgentRules::truthy($val) ? 'ouvert / allumé.' : 'fermé / éteint, pas d\'alerte.');
+            } elseif ($type == 'muette' && $c) {
+                $now = 'Dernière nouvelle il y a ' . self::watchDuration(max(60, time() - (int)strtotime((string)$c->getValueDate()))) . '.';
+            }
+            $msg = '🧪 Test — voici le message que tu recevras : « ' . $msg . ' »' . ($now !== '' ? ' ' . $now : '');
             $this->watchSend($msg, !empty($w['annonce']) || $def[5]);
             $out[] = $msg;
         }

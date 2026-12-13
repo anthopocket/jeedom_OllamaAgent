@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.40.1
+
+- Veilles : messages clairs (« 🥛 Réfrigérateur trop chaud : 9,2 °C depuis 30 min (alerte au-dessus de 8 °C) »), virgule et unité sur la valeur et le seuil.
+- Bouton Tester : « Test — voici le message que tu recevras : « … » En ce moment : 5,1 °C → tout va bien, pas d'alerte. »
+
 ## 2.40.0
 
 - Veilles : nouveau type « Équation Jeedom » : tu écris ta condition comme dans un scénario (#[Objet][Équipement][Commande]# == "Terminé", &&, ||, >, <, matches, stateDuration()…), évaluée par Jeedom lui-même. Durée 0 = message une fois quand elle devient vraie ; sinon quand elle est vraie depuis N min. Message libre ({valeur} = résultat). Pas de message si elle est déjà vraie au démarrage. Le bouton liste insère la commande à l'endroit du curseur ; Tester dit si elle est vraie maintenant.
