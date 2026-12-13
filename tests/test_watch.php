@@ -65,6 +65,45 @@ $a->setConfiguration('sv_frigo_on', 1); $fridge->value = 11;
 $a->watchTick($t + 20000);
 $m = $a->watchTick($t + 20000 + 30 * 60);
 check('réfrigérateur trop chaud depuis 30 min', count($m) == 1 && strpos($m[0], 'Réfrigérateur Température : 11') !== false, json_encode($m, JSON_UNESCAPED_UNICODE));
+echo "Liste libre (sv_list)\n";
+$dry = cmd::fake('hon', 'Sèche-linge', 'Mode machine', 'info', 'numeric'); $dry->logicalId = 'machMode'; $dry->value = 1; $dry->save();
+$door = cmd::fake('zigbee', 'Porte garage', 'Ouverture', 'info', 'binary'); $door->value = 0;
+$hum = cmd::fake('zigbee', 'Cave', 'Humidité', 'info', 'numeric'); $hum->value = 60;
+$fridge->value = 4;
+$b = new ollamaAgent(); $b->setEqType_name('ollamaAgent')->setName('Veilles')->setIsEnable(1);
+foreach (['agent_type' => 'surveillance', 'notify_cmd' => $tag($send), 'sv_presence' => $tag($pres) . ' ; =1', 'sv_eau_on' => 1, 'sv_eau_cmds' => $tag($leak),
+    'sv_list' => json_encode([
+        ['on' => 1, 'type' => 'fin', 'nom' => 'Lave-linge', 'cmd' => $tag($wash)],
+        ['on' => 1, 'type' => 'fin', 'nom' => 'Sèche-linge', 'cmd' => $tag($dry)],
+        ['on' => 1, 'type' => 'frigo', 'nom' => 'Frigo cuisine', 'cmd' => $tag($fridge), 'seuil' => '6', 'duree' => '10'],
+        ['on' => 1, 'type' => 'sup', 'nom' => 'Humidité cave', 'cmd' => $tag($hum), 'seuil' => '80', 'duree' => '5'],
+        ['on' => 1, 'type' => 'sup', 'nom' => 'Sans seuil', 'cmd' => $tag($hum)],
+        ['on' => 1, 'type' => 'ouvert', 'nom' => 'Porte du garage', 'cmd' => $tag($door), 'duree' => '20'],
+        ['on' => 0, 'type' => 'eau', 'cmd' => $tag($leak)],
+    ])] as $k => $v) { $b->setConfiguration($k, $v); }
+$b->save();
+check('la liste remplace les anciennes cartes (5 veilles actives, sans seuil ignorée)', count($b->watchList()) == 5, json_encode($b->watchList(), JSON_UNESCAPED_UNICODE));
+$t2 = $t + 50000;
+$b->watchTick($t2);
+$wash->value = 3; $dry->value = 3; $b->watchTick($t2 + 10);
+$wash->value = 7;
+$m = $b->watchTick($t2 + 20);
+check('deux fins de cycle séparées : lave-linge fini', count($m) == 1 && strpos($m[0], 'Lave-linge : cycle terminé') !== false, json_encode($m, JSON_UNESCAPED_UNICODE));
+$dry->value = 7;
+$m = $b->watchTick($t2 + 30);
+check('puis sèche-linge fini', count($m) == 1 && strpos($m[0], 'Sèche-linge : cycle terminé') !== false, json_encode($m, JSON_UNESCAPED_UNICODE));
+$fridge->value = 7; $b->watchTick($t2 + 100);
+$m = $b->watchTick($t2 + 100 + 10 * 60);
+check('seuil et durée du réfrigérateur réglés par toi (6 °C, 10 min)', count($m) == 1 && strpos($m[0], 'Frigo cuisine : 7') !== false && strpos($m[0], 'seuil 6') !== false, json_encode($m, JSON_UNESCAPED_UNICODE));
+$hum->value = 85; $b->watchTick($t2 + 2000);
+$m = $b->watchTick($t2 + 2000 + 5 * 60);
+check('valeur trop haute avec ton seuil', count($m) == 1 && strpos($m[0], 'Humidité cave : 85') !== false, json_encode($m, JSON_UNESCAPED_UNICODE));
+$door->value = 1; $b->watchTick($t2 + 3000);
+check('porte ouverte : pas avant la durée', $b->watchTick($t2 + 3000 + 60) === []);
+$m = $b->watchTick($t2 + 3000 + 20 * 60);
+check('porte ouverte depuis 20 min', count($m) == 1 && strpos($m[0], 'Porte du garage est ouvert') !== false, json_encode($m, JSON_UNESCAPED_UNICODE));
+$b->setConfiguration('sv_list', '[]');
+check('liste vidée : plus aucune veille (pas de retour des anciennes cartes)', $b->watchList() === []);
 echo "Test\n";
 $send->executed = [];
 $r = $a->watchTest(ollamaAgent::watchFromCard('haute', $tag($freezer), ''));

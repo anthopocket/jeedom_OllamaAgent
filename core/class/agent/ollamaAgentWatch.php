@@ -1,47 +1,90 @@
 <?php
-/* Veilles de l'agent Surveillance : la maison surveillée en continu (fuite d'eau, absent et alarme pas armée,
- * températures, sonde muette, consommation, appareil qui tourne trop, fin de cycle). Message seulement :
+/* Veilles de l'agent Surveillance : la maison surveillée en continu. Tu ajoutes autant de veilles que tu veux
+ * (type, nom, commande, seuil, durée) ; le moteur est dans le code. Message seulement :
  * l'agent prévient (WhatsApp, et annonce sur l'enceinte si tu es là pour les veilles urgentes), il n'agit sur rien. */
 
 trait ollamaAgentWatch {
 
-    /** Types de veille : [libellé, opérateur par défaut, seuil par défaut, durée par défaut (min), message, urgent] */
+    /** Types de veille : [libellé, opérateur, seuil par défaut, durée par défaut (min), message, urgent] */
     const WATCH_TYPES = [
         'eau' => ['Fuite d\'eau', '=', '1', 0, '💧 Fuite d\'eau : {nom} !', 1],
         'alarme' => ['Absent, alarme pas armée', '', '', 15, '🔓 Tu es parti depuis {duree} et l\'alarme n\'est pas armée.', 0],
         'frigo' => ['Réfrigérateur trop chaud', '>', '8', 30, '🥛 {nom} : {valeur} depuis {duree} (seuil {seuil}).', 0],
         'haute' => ['Congélateur trop chaud', '>', '-12', 30, '🧊 {nom} : {valeur} depuis {duree} (seuil {seuil}).', 0],
+        'sup' => ['Valeur trop haute', '>', '', 15, '🔺 {nom} : {valeur} depuis {duree} (seuil {seuil}).', 0],
+        'inf' => ['Valeur trop basse', '<', '', 15, '🔻 {nom} : {valeur} depuis {duree} (seuil {seuil}).', 0],
+        'ouvert' => ['Ouvert / allumé trop longtemps', 'on', '', 30, '🚪 {nom} est ouvert / allumé depuis {duree}.', 0],
         'muette' => ['Sonde sans nouvelle', 'muette', '', 120, '📵 {nom} ne donne plus de nouvelle depuis {duree} (dernière valeur {valeur}).', 0],
         'fin' => ['Fin de cycle hOn (lave-linge, sèche-linge)', 'fin', '', 0, '✅ {machine} : cycle terminé{programme}.', 0],
     ];
 
-    /**
-     * Réglages fixes de chaque veille (le moteur est dans le code, tu ne remplis que les commandes) :
-     * [opérateur, seuil, durée (min), répéter (min), annonce, retour à la normale, quand]
-     */
+    /** Réglages du moteur par type : [répéter (min), annonce, retour à la normale, quand, seuil réglable, durée réglable] */
     const WATCH_DEFAULTS = [
-        'eau' => ['=', '1', 0, 10, 1, 1, 'toujours'],
-        'alarme' => ['', '', 15, 60, 0, 0, 'absent'],
-        'frigo' => ['>', '8', 30, 60, 1, 1, 'toujours'],
-        'haute' => ['>', '-12', 30, 60, 1, 1, 'toujours'],
-        'muette' => ['', '', 180, 0, 0, 1, 'toujours'],
-        'fin' => ['', '', 0, 0, 0, 0, 'toujours'],
+        'eau' => [10, 1, 1, 'toujours', 0, 0],
+        'alarme' => [60, 0, 0, 'absent', 0, 1],
+        'frigo' => [60, 1, 1, 'toujours', 1, 1],
+        'haute' => [60, 1, 1, 'toujours', 1, 1],
+        'sup' => [60, 0, 1, 'toujours', 1, 1],
+        'inf' => [60, 0, 1, 'toujours', 1, 1],
+        'ouvert' => [60, 0, 1, 'toujours', 0, 1],
+        'muette' => [0, 0, 1, 'toujours', 0, 1],
+        'fin' => [0, 0, 0, 'toujours', 0, 0],
     ];
 
-    /** Une veille à partir de sa carte : commandes (et seuil) saisis, le reste fixé dans le code */
-    public static function watchFromCard($type, $cmds, $seuil = '') {
-        $d = self::WATCH_DEFAULTS[$type] ?? self::WATCH_DEFAULTS['basse'];
-        return ['on' => 1, 'nom' => self::WATCH_TYPES[$type][0] ?? $type, 'type' => $type, 'cmds' => (string)$cmds, 'op' => $d[0],
-            'seuil' => trim((string)$seuil) !== '' ? str_replace(',', '.', trim((string)$seuil)) : $d[1], 'duree' => $d[2], 'repeter' => $d[3], 'annonce' => $d[4], 'retour' => $d[5],
-            'seulement' => $d[6]];
+    /** Une veille complète à partir d'une ligne saisie (type, nom, commande(s), seuil, durée) : le reste vient du moteur */
+    public static function watchFromRow($r) {
+        $type = isset(self::WATCH_TYPES[$r['type'] ?? '']) ? $r['type'] : 'sup';
+        $t = self::WATCH_TYPES[$type];
+        $d = self::WATCH_DEFAULTS[$type];
+        $seuil = str_replace(',', '.', trim((string)($r['seuil'] ?? '')));
+        $duree = trim((string)($r['duree'] ?? ''));
+        return ['on' => isset($r['on']) ? (int)!empty($r['on']) : 1, 'type' => $type,
+            'nom' => trim((string)($r['nom'] ?? '')) !== '' ? trim((string)$r['nom']) : $t[0],
+            'cmds' => (string)($r['cmd'] ?? ($r['cmds'] ?? '')), 'op' => $t[1],
+            'seuil' => $d[4] && $seuil !== '' ? $seuil : $t[2],
+            'duree' => $d[5] && is_numeric($duree) ? max(0, (int)$duree) : $t[3],
+            'repeter' => $d[0], 'annonce' => $d[1], 'retour' => $d[2], 'seulement' => $d[3]];
     }
 
-    /** Veilles actives : une par carte cochée (sv_<type>_on, sv_<type>_cmds, sv_<type>_seuil) */
+    /** Compatibilité : une veille à partir d'une ancienne carte */
+    public static function watchFromCard($type, $cmds, $seuil = '') {
+        return self::watchFromRow(['type' => $type, 'cmd' => $cmds, 'seuil' => $seuil]);
+    }
+
+    /** Lignes saisies (sv_list) ; tant que la liste n'a jamais été enregistrée, reprise des anciennes cartes */
+    public function watchRows() {
+        $raw = $this->getConfiguration('sv_list', null);
+        if (is_string($raw) && trim($raw) !== '') {
+            $raw = json_decode($raw, true);
+        }
+        if (is_array($raw)) {
+            return array_values(array_filter($raw, 'is_array'));
+        }
+        $rows = [];
+        foreach (['eau', 'alarme', 'frigo', 'basse', 'haute', 'muette', 'fin'] as $type) {
+            if ($this->getConfiguration('sv_' . $type . '_on', 0) != 1) {
+                continue;
+            }
+            if ($type == 'alarme') {
+                $rows[] = ['on' => 1, 'type' => 'alarme'];
+                continue;
+            }
+            foreach (preg_split('/[\r\n;,]+/', (string)$this->getConfiguration('sv_' . $type . '_cmds', '')) as $ref) {
+                if (trim($ref) !== '') {
+                    $rows[] = ['on' => 1, 'type' => $type == 'basse' ? 'inf' : $type, 'cmd' => trim($ref), 'seuil' => $this->getConfiguration('sv_' . $type . '_seuil', '')];
+                }
+            }
+        }
+        return $rows;
+    }
+
+    /** Veilles actives */
     public function watchList() {
         $l = [];
-        foreach (array_keys(self::WATCH_TYPES) as $type) {
-            if ($this->getConfiguration('sv_' . $type . '_on', 0) == 1 && ($type == 'alarme' || trim((string)$this->getConfiguration('sv_' . $type . '_cmds', '')) !== '')) {
-                $l[] = self::watchFromCard($type, $this->getConfiguration('sv_' . $type . '_cmds', ''), $this->getConfiguration('sv_' . $type . '_seuil', ''));
+        foreach ($this->watchRows() as $r) {
+            $w = self::watchFromRow($r);
+            if ($w['on'] && ($w['type'] == 'alarme' || trim($w['cmds']) !== '') && (!self::WATCH_DEFAULTS[$w['type']][4] || $w['seuil'] !== '')) {
+                $l[] = $w;
             }
         }
         return $l;
@@ -149,8 +192,8 @@ trait ollamaAgentWatch {
             if (empty($w['on'])) {
                 continue;
             }
-            $type = (string)($w['type'] ?? 'basse');
-            $def = self::WATCH_TYPES[$type] ?? self::WATCH_TYPES['basse'];
+            $type = (string)($w['type'] ?? 'sup');
+            $def = self::WATCH_TYPES[$type] ?? self::WATCH_TYPES['sup'];
             // « seulement si » : toujours / absent / nuit (22h-7h)
             $only = (string)($w['seulement'] ?? 'toujours');
             if ($only == 'absent' || $type == 'alarme') {
@@ -163,13 +206,13 @@ trait ollamaAgentWatch {
             $op = (string)($w['op'] ?? $def[1]);
             $seuil = trim((string)($w['seuil'] ?? $def[2])) !== '' ? (string)$w['seuil'] : $def[2];
             $dur = max(0, (int)($w['duree'] ?? $def[3])) * 60;
-            $repeat = max(0, (int)($w['repeter'] ?? ($def[5] ? 10 : 0))) * 60;
+            $repeat = max(0, (int)($w['repeter'] ?? 0)) * 60;
             $targets = $type == 'alarme' ? [null] : $this->watchCmds($w);
             foreach ($targets as $c) {
-                $sk = $type . ':' . ($c ? $c->getId() : 'alarme');
+                $sk = $type . ':' . ($c ? $c->getId() : 'alarme') . ':' . $seuil;
                 $st = $state[$sk] ?? ['since' => 0, 'sent' => 0, 'high' => 0];
                 $val = $c ? $c->execCmd() : '';
-                $name = $c ? $c->getEqLogic()->getName() . ' ' . $c->getName() : '';
+                $name = $c ? self::watchName($w, $c) : '';
                 if ($type == 'alarme') {
                     $armed = $this->watchAlarmArmed();
                     $true = $present === false && $armed === false;
@@ -186,6 +229,8 @@ trait ollamaAgentWatch {
                         $st['high'] = 1;
                     }
                     $true = !empty($st['high']) && $ended;
+                } elseif ($type == 'ouvert') {
+                    $true = ollamaAgentRules::truthy($val);
                 } else {
                     $true = self::watchCompare($val, $op, $seuil);
                 }
@@ -227,6 +272,12 @@ trait ollamaAgentWatch {
         }
         config::save($key, json_encode($state), 'ollamaAgent');
         return $sent;
+    }
+
+    /** Nom dans le message : le nom donné à la veille, sinon « équipement commande » */
+    private static function watchName($w, $c) {
+        $t = self::WATCH_TYPES[$w['type']][0] ?? '';
+        return ($w['nom'] ?? '') !== '' && $w['nom'] !== $t ? $w['nom'] : $c->getEqLogic()->getName() . ' ' . $c->getName();
     }
 
     /**
@@ -294,8 +345,8 @@ trait ollamaAgentWatch {
 
     /** Bouton Tester d'une veille : envoie le message tel qu'il partirait, avec les valeurs actuelles */
     public function watchTest($w) {
-        $type = (string)($w['type'] ?? 'basse');
-        $def = self::WATCH_TYPES[$type] ?? self::WATCH_TYPES['basse'];
+        $type = (string)($w['type'] ?? 'sup');
+        $def = self::WATCH_TYPES[$type] ?? self::WATCH_TYPES['sup'];
         $tpl = trim((string)($w['message'] ?? '')) !== '' ? (string)$w['message'] : $def[4];
         $cmds = $type == 'alarme' ? [null] : $this->watchCmds($w);
         if (empty($cmds)) {
@@ -304,7 +355,7 @@ trait ollamaAgentWatch {
         $out = [];
         foreach ($cmds as $c) {
             $val = $c ? $c->execCmd() : '';
-            $msg = '🧪 ' . strtr($tpl, ['{machine}' => $c ? $c->getEqLogic()->getName() : '', '{programme}' => '', '{nom}' => $c ? $c->getEqLogic()->getName() . ' ' . $c->getName() : '', '{valeur}' => (string)$val,
+            $msg = '🧪 ' . strtr($tpl, ['{machine}' => $c ? $c->getEqLogic()->getName() : '', '{programme}' => '', '{nom}' => $c ? self::watchName($w, $c) : '', '{valeur}' => (string)$val,
                 '{duree}' => self::watchDuration(max(60, (int)($w['duree'] ?? $def[3]) * 60)), '{seuil}' => (string)($w['seuil'] ?? $def[2])]);
             $this->watchSend($msg, !empty($w['annonce']) || $def[5]);
             $out[] = $msg;

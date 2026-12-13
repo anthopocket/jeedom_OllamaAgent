@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.37.0
+
+- Veilles : liste libre « Mes veilles » avec **Ajouter une veille** : type, nom, commande, seuil et durée réglables pour chaque ligne (plus de valeur en dur pour le réfrigérateur et le congélateur).
+- Fin de cycle : une ligne par machine (lave-linge, sèche-linge…), message séparé pour chacune.
+- Nouveaux types : valeur trop haute, valeur trop basse, ouvert / allumé trop longtemps.
+- Les anciennes cartes sont reprises automatiquement dans la liste.
+
 ## 2.36.2
 
 - Veilles : la fin de cycle lit maintenant le plugin hOn (« Mode machine » ou « État machine ») : message « Lave-linge : cycle terminé (programme) » une fois par cycle.

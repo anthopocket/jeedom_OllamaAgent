@@ -171,6 +171,157 @@ function oaDetSave(kind) {
     return list;
 }
 
+/* ---------- Veilles de l'agent Surveillance : sv_list = [{on, type, nom, cmd, seuil, duree}] ---------- */
+var OA_SV_TYPES = {
+    eau: {l: '{{Fuite d\'eau}}', seuil: '', duree: '', cmd: '{{Détecteur d\'eau (vaut 1 en cas de fuite)}}'},
+    alarme: {l: '{{Absent, alarme pas armée}}', seuil: '', duree: '15', cmd: ''},
+    frigo: {l: '{{Réfrigérateur trop chaud}}', seuil: '8', duree: '30', cmd: '{{Sonde de température du réfrigérateur}}', u: '°C'},
+    haute: {l: '{{Congélateur trop chaud}}', seuil: '-12', duree: '30', cmd: '{{Sonde de température du congélateur}}', u: '°C'},
+    sup: {l: '{{Valeur trop haute}}', seuil: '?', duree: '15', cmd: '{{Commande info}}'},
+    inf: {l: '{{Valeur trop basse}}', seuil: '?', duree: '15', cmd: '{{Commande info}}'},
+    ouvert: {l: '{{Ouvert / allumé trop longtemps}}', seuil: '', duree: '30', cmd: '{{Porte, fenêtre, lumière (vaut 1 quand ouvert / allumé)}}'},
+    muette: {l: '{{Sonde sans nouvelle}}', seuil: '', duree: '120', cmd: '{{Sonde ou capteur}}'},
+    fin: {l: '{{Fin de cycle hOn}}', seuil: '', duree: '', cmd: '{{Commande « Mode machine » du plugin hOn}}'}
+};
+
+function oaSvLegacy(conf) {
+    var rows = [];
+    ['eau', 'alarme', 'frigo', 'basse', 'haute', 'muette', 'fin'].forEach(function(t) {
+        if (String(conf['sv_' + t + '_on'] || '0') !== '1') {
+            return;
+        }
+        if (t === 'alarme') {
+            rows.push({on: 1, type: 'alarme'});
+            return;
+        }
+        String(conf['sv_' + t + '_cmds'] || '').split(/[\r\n;,]+/).forEach(function(c) {
+            if (c.trim() !== '') {
+                rows.push({on: 1, type: t === 'basse' ? 'inf' : t, cmd: c.trim(), seuil: conf['sv_' + t + '_seuil'] || ''});
+            }
+        });
+    });
+    return rows;
+}
+
+function oaSvLoad(conf) {
+    var raw = conf ? conf.sv_list : undefined;
+    var list = null;
+    if (Array.isArray(raw)) {
+        list = raw;
+    } else if (typeof raw === 'string' && raw.trim() !== '') {
+        try { list = JSON.parse(raw); } catch (e) { list = null; }
+    }
+    if (!Array.isArray(list)) {
+        list = oaSvLegacy(conf || {});
+    }
+    oaSvRender(list);
+    oaSvSave();
+}
+
+function oaSvRender(list) {
+    var div = oaQ('#div_svList');
+    if (!div) {
+        return;
+    }
+    div.innerHTML = '';
+    list.forEach(function(w) {
+        var t = OA_SV_TYPES[w.type] ? w.type : 'sup';
+        var row = document.createElement('div');
+        row.className = 'oaSvRow';
+        row.style.cssText = 'border:1px solid rgba(128,128,128,.3);border-radius:4px;padding:5px;margin-bottom:5px';
+        var opts = Object.keys(OA_SV_TYPES).map(function(k) {
+            return '<option value="' + k + '"' + (k === t ? ' selected' : '') + '>' + OA_SV_TYPES[k].l + '</option>';
+        }).join('');
+        row.innerHTML = '<div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap">'
+            + '<label class="checkbox-inline" style="margin:0"><input type="checkbox" class="oaSvOn"' + (w.on === undefined || w.on ? ' checked' : '') + '/> {{Active}}</label>'
+            + '<select class="form-control input-sm oaSvType" style="width:auto">' + opts + '</select>'
+            + '<input class="form-control input-sm oaSvNom" style="flex:1;min-width:120px" placeholder="{{Nom (ex. Lave-linge, Frigo cuisine)}}"/>'
+            + '<a class="btn btn-success btn-sm oaSvTest" title="{{Envoie le message tel qu\'il partirait}}"><i class="fas fa-vial"></i> {{Tester}}</a>'
+            + '<a class="btn btn-danger btn-sm oaSvDel" title="{{Supprimer}}"><i class="fas fa-trash"></i></a></div>'
+            + '<div class="input-group input-group-sm oaSvCmdBox" style="margin-top:4px"><input class="form-control oaSvCmd"/><span class="input-group-btn"><a class="btn btn-default oaSvPick"><i class="fas fa-list-alt"></i></a></span></div>'
+            + '<div style="margin-top:4px;display:flex;gap:10px;flex-wrap:wrap">'
+            + '<span class="oaSvSeuilBox">{{Seuil}} <input class="form-control input-sm oaSvSeuil" style="display:inline-block;width:80px"/> <span class="oaSvUnit"></span></span>'
+            + '<span class="oaSvDureeBox">{{pendant}} <input type="number" min="0" class="form-control input-sm oaSvDuree" style="display:inline-block;width:80px"/> {{min}}</span></div>';
+        row.querySelector('.oaSvNom').value = w.nom || '';
+        row.querySelector('.oaSvCmd').value = w.cmd || '';
+        row.querySelector('.oaSvSeuil').value = w.seuil !== undefined ? w.seuil : '';
+        row.querySelector('.oaSvDuree').value = w.duree !== undefined ? w.duree : '';
+        oaSvApply(row);
+        div.appendChild(row);
+    });
+}
+
+/* champs visibles et valeurs proposées selon le type */
+function oaSvApply(row) {
+    var t = OA_SV_TYPES[row.querySelector('.oaSvType').value] || OA_SV_TYPES.sup;
+    row.querySelector('.oaSvCmdBox').style.display = t.cmd ? '' : 'none';
+    row.querySelector('.oaSvCmd').placeholder = t.cmd;
+    row.querySelector('.oaSvSeuilBox').style.display = t.seuil !== '' ? '' : 'none';
+    row.querySelector('.oaSvSeuil').placeholder = t.seuil === '?' ? '' : t.seuil;
+    row.querySelector('.oaSvUnit').textContent = t.u || '';
+    row.querySelector('.oaSvDureeBox').style.display = t.duree !== '' ? '' : 'none';
+    row.querySelector('.oaSvDuree').placeholder = t.duree;
+}
+
+function oaSvRow(row) {
+    return {on: row.querySelector('.oaSvOn').checked ? 1 : 0, type: row.querySelector('.oaSvType').value, nom: row.querySelector('.oaSvNom').value.trim(),
+        cmd: row.querySelector('.oaSvCmd').value.trim(), seuil: row.querySelector('.oaSvSeuil').value.trim(), duree: row.querySelector('.oaSvDuree').value.trim()};
+}
+
+function oaSvSave() {
+    var list = oaQA('#div_svList .oaSvRow').map(oaSvRow);
+    var h = oaQ('.eqLogicAttr[data-l2key="sv_list"]');
+    if (h) {
+        oaVal(h, JSON.stringify(list));
+    }
+    return list;
+}
+
+document.addEventListener('change', function(e) {
+    var row = e.target && e.target.closest ? e.target.closest('.oaSvRow') : null;
+    if (row) {
+        if (e.target.classList.contains('oaSvType')) {
+            oaSvApply(row);
+        }
+        oaSvSave();
+    }
+});
+document.addEventListener('input', function(e) {
+    if (e.target && e.target.closest && e.target.closest('.oaSvRow')) {
+        oaSvSave();
+    }
+});
+document.addEventListener('click', function(e) {
+    var el = e.target && e.target.closest ? e.target.closest('#bt_svAdd, .oaSvDel, .oaSvPick, .oaSvTest') : null;
+    if (!el) {
+        return;
+    }
+    e.preventDefault();
+    if (el.id === 'bt_svAdd') {
+        var l = oaSvSave();
+        l.push({on: 1, type: 'sup'});
+        oaSvRender(l);
+        oaSvSave();
+        return;
+    }
+    var row = el.closest('.oaSvRow');
+    if (el.classList.contains('oaSvDel')) {
+        row.remove();
+        oaSvSave();
+    } else if (el.classList.contains('oaSvPick')) {
+        jeedom.cmd.getSelectModal({cmd: {type: 'info'}}, function(r) {
+            row.querySelector('.oaSvCmd').value = r.human;
+            oaSvSave();
+        });
+    } else {
+        oaAjax({action: 'watchTest', id: oaAgentId(), watch: JSON.stringify(oaSvRow(row))}, function(r) {
+            if (r !== null) {
+                oaAlert(r || '{{Envoyé}}', 'success');
+            }
+        });
+    }
+});
+
 function oaSelectCmd(filter, target) {
     jeedom.cmd.getSelectModal({cmd: filter}, function(result) {
         oaVal(target, result.human);
@@ -997,6 +1148,7 @@ function printEqLogic(_eqLogic) {
         oaDetRender(oaDetLoad(k), k);
     });
     oaRulesLoad(_eqLogic);
+    oaSvLoad(_eqLogic.configuration || {});
     var conf0 = _eqLogic.configuration || {};
     var modeSel = oaQ('.eqLogicAttr[data-l2key="en_mode"]');
     if (modeSel && !conf0.en_mode) {
@@ -1130,18 +1282,6 @@ if (!window.__ollamaAgentEvents) {
                     }
                 });
             }
-            return;
-        }
-        var wt = e.target && e.target.closest ? e.target.closest('.oaWatchTest') : null;
-        if (wt) {
-            var wty = wt.getAttribute('data-type');
-            var wc = oaQ('.eqLogicAttr[data-l2key="sv_' + wty + '_cmds"]');
-            var ws = oaQ('.eqLogicAttr[data-l2key="sv_' + wty + '_seuil"]');
-            oaAjax({action: 'watchTest', id: oaAgentId(), type: wty, cmds: wc ? oaVal(wc) : '', seuil: ws ? oaVal(ws) : ''}, function(r) {
-                if (r !== null) {
-                    oaAlert(r || '{{Envoyé}}', 'success');
-                }
-            });
             return;
         }
         var tst = e.target && e.target.closest ? e.target.closest('.oaDetTest') : null;
@@ -1383,4 +1523,13 @@ if (!window.__ollamaAgentEvents) {
         }
         e.preventDefault();
     });
+}
+
+/* Appelé par le Core avant l'enregistrement : la liste des veilles telle qu'affichée */
+function saveEqLogic(_eqLogic) {
+    if (oaQ('#div_svList')) {
+        _eqLogic.configuration = _eqLogic.configuration || {};
+        _eqLogic.configuration.sv_list = JSON.stringify(oaSvSave());
+    }
+    return _eqLogic;
 }

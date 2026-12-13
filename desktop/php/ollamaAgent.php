@@ -1282,59 +1282,15 @@ $eqLogics = eqLogic::byType($plugin->getId());
                             <div class="col-sm-5"><div class="input-group"><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="sv_speaker_cmd" placeholder="{{Commande « parler »}}" /><span class="input-group-btn"><a class="btn btn-default oaPick" data-key="sv_speaker_cmd" data-type="action" data-mode="set"><i class="fas fa-list-alt"></i></a></span></div></div>
                             <div class="col-sm-2"><input class="eqLogicAttr form-control" type="number" min="0" max="100" data-l1key="configuration" data-l2key="sv_speaker_volume" placeholder="{{Volume}}" /></div>
                         </div>
-                        <div class="form-group oaWatchCard" data-type="eau">
-                            <label class="col-sm-3 control-label"><i class="fas fa-tint"></i> {{Fuite d'eau}}</label>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Mes veilles}}
+                                <sup><i class="fas fa-question-circle tooltips" title="{{Une ligne par veille : choisis le type, donne un nom, la commande, et règle le seuil et la durée. Ajoute-en autant que tu veux (ex. une fin de cycle pour le lave-linge et une pour le sèche-linge).}}"></i></sup>
+                            </label>
                             <div class="col-sm-8">
-                                <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="sv_eau_on" /> {{Activer}}</label>
-                                <a class="btn btn-success btn-xs oaWatchTest" data-type="eau" style="margin-left:10px"><i class="fas fa-vial"></i> {{Tester}}</a>
-                                <div class="input-group input-group-sm" style="margin-top:4px"><textarea class="eqLogicAttr form-control" rows="1" data-l1key="configuration" data-l2key="sv_eau_cmds" placeholder="{{Détecteurs d'eau (valent 1 en cas de fuite)}}"></textarea><span class="input-group-btn"><a class="btn btn-default oaPick" data-key="sv_eau_cmds" data-type="info" data-mode="append"><i class="fas fa-plus"></i></a></span></div>
-                                <span class="help-block">{{Alerte tout de suite, annonce si tu es là, répétée toutes les 10 min, puis « retour à la normale ».}}</span>
-                            </div>
-                        </div>
-                        <div class="form-group oaWatchCard" data-type="alarme">
-                            <label class="col-sm-3 control-label"><i class="fas fa-unlock"></i> {{Absent, alarme pas armée}}</label>
-                            <div class="col-sm-8">
-                                <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="sv_alarme_on" /> {{Activer}}</label>
-                                <a class="btn btn-success btn-xs oaWatchTest" data-type="alarme" style="margin-left:10px"><i class="fas fa-vial"></i> {{Tester}}</a>
-                                <span class="help-block">{{Rappel quand tu es parti depuis 15 min et que l'alarme n'est pas armée, puis toutes les heures. L'agent n'arme jamais l'alarme.}}</span>
-                            </div>
-                        </div>
-                        <div class="form-group oaWatchCard" data-type="frigo">
-                            <label class="col-sm-3 control-label"><i class="fas fa-temperature-low"></i> {{Réfrigérateur trop chaud}}</label>
-                            <div class="col-sm-8">
-                                <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="sv_frigo_on" /> {{Activer}}</label>
-                                <a class="btn btn-success btn-xs oaWatchTest" data-type="frigo" style="margin-left:10px"><i class="fas fa-vial"></i> {{Tester}}</a>
-                                <div class="input-group input-group-sm" style="margin-top:4px"><textarea class="eqLogicAttr form-control" rows="1" data-l1key="configuration" data-l2key="sv_frigo_cmds" placeholder="{{Sondes de température du réfrigérateur}}"></textarea><span class="input-group-btn"><a class="btn btn-default oaPick" data-key="sv_frigo_cmds" data-type="info" data-mode="append"><i class="fas fa-plus"></i></a></span></div>
-                                <div style="margin-top:4px">{{Seuil}} <input class="eqLogicAttr form-control input-sm" style="display:inline-block;width:80px" data-l1key="configuration" data-l2key="sv_frigo_seuil" placeholder="8" /> °C</div>
-                                <span class="help-block">{{Au-dessus du seuil pendant 30 min, annonce si tu es là (rappel toutes les heures, retour à la normale).}}</span>
-                            </div>
-                        </div>
-                        <div class="form-group oaWatchCard" data-type="haute">
-                            <label class="col-sm-3 control-label"><i class="fas fa-temperature-high"></i> {{Congélateur trop chaud}}</label>
-                            <div class="col-sm-8">
-                                <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="sv_haute_on" /> {{Activer}}</label>
-                                <a class="btn btn-success btn-xs oaWatchTest" data-type="haute" style="margin-left:10px"><i class="fas fa-vial"></i> {{Tester}}</a>
-                                <div class="input-group input-group-sm" style="margin-top:4px"><textarea class="eqLogicAttr form-control" rows="1" data-l1key="configuration" data-l2key="sv_haute_cmds" placeholder="{{Sondes de température}}"></textarea><span class="input-group-btn"><a class="btn btn-default oaPick" data-key="sv_haute_cmds" data-type="info" data-mode="append"><i class="fas fa-plus"></i></a></span></div>
-                                <div style="margin-top:4px">{{Seuil}} <input class="eqLogicAttr form-control input-sm" style="display:inline-block;width:80px" data-l1key="configuration" data-l2key="sv_haute_seuil" placeholder="-12" /> °C</div>
-                                <span class="help-block">{{Au-dessus du seuil pendant 30 min, annonce si tu es là (rappel toutes les heures, retour à la normale).}}</span>
-                            </div>
-                        </div>
-                        <div class="form-group oaWatchCard" data-type="muette">
-                            <label class="col-sm-3 control-label"><i class="fas fa-wifi"></i> {{Sonde muette}}</label>
-                            <div class="col-sm-8">
-                                <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="sv_muette_on" /> {{Activer}}</label>
-                                <a class="btn btn-success btn-xs oaWatchTest" data-type="muette" style="margin-left:10px"><i class="fas fa-vial"></i> {{Tester}}</a>
-                                <div class="input-group input-group-sm" style="margin-top:4px"><textarea class="eqLogicAttr form-control" rows="1" data-l1key="configuration" data-l2key="sv_muette_cmds" placeholder="{{Commandes info qui doivent donner des nouvelles}}"></textarea><span class="input-group-btn"><a class="btn btn-default oaPick" data-key="sv_muette_cmds" data-type="info" data-mode="append"><i class="fas fa-plus"></i></a></span></div>
-                                <span class="help-block">{{Plus aucune nouvelle depuis 3 h (comme « thermostat KO »), retour à la normale.}}</span>
-                            </div>
-                        </div>
-                        <div class="form-group oaWatchCard" data-type="fin">
-                            <label class="col-sm-3 control-label"><i class="fas fa-check-circle"></i> {{Fin de cycle (hOn)}}</label>
-                            <div class="col-sm-8">
-                                <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="sv_fin_on" /> {{Activer}}</label>
-                                <a class="btn btn-success btn-xs oaWatchTest" data-type="fin" style="margin-left:10px"><i class="fas fa-vial"></i> {{Tester}}</a>
-                                <div class="input-group input-group-sm" style="margin-top:4px"><textarea class="eqLogicAttr form-control" rows="1" data-l1key="configuration" data-l2key="sv_fin_cmds" placeholder="{{Commande info hOn : Mode machine (ou État machine) du lave-linge, du sèche-linge}}"></textarea><span class="input-group-btn"><a class="btn btn-default oaPick" data-key="sv_fin_cmds" data-type="info" data-mode="append"><i class="fas fa-plus"></i></a></span></div>
-                                <span class="help-block">{{Lit le plugin hOn : la machine tournait (Mode machine 2 à 6) puis a fini (7 ou 1) → « Lave-linge : cycle terminé (programme) ». Mets une commande par machine.}}</span>
+                                <input type="hidden" class="eqLogicAttr" data-l1key="configuration" data-l2key="sv_list" />
+                                <div id="div_svList"></div>
+                                <a class="btn btn-success btn-sm" id="bt_svAdd"><i class="fas fa-plus-circle"></i> {{Ajouter une veille}}</a>
+                                <span class="help-block">{{Fuite d'eau : alerte tout de suite, rappel 10 min. Réfrigérateur, congélateur : au-dessus du seuil pendant la durée, annonce si tu es là, rappel 1 h. Valeur trop haute / trop basse : n'importe quelle commande et ton seuil. Ouvert / allumé trop longtemps : porte, fenêtre, lumière qui vaut 1 pendant la durée. Fin de cycle : commande « Mode machine » du plugin hOn, une ligne par machine. Sonde sans nouvelle : aucune nouvelle valeur pendant la durée.}}</span>
                             </div>
                         </div>
                         </div>

@@ -74,11 +74,12 @@ try {
         if (!is_object($eqLogic) || $eqLogic->getEqType_name() != 'ollamaAgent') {
             throw new Exception(__('Agent introuvable (sauvegarde-le d\'abord)', __FILE__));
         }
-        $type = (string)init('type');
-        if (!isset(ollamaAgent::WATCH_TYPES[$type])) {
+        $row = json_decode((string)init('watch'), true);
+        if (!is_array($row) || !isset(ollamaAgent::WATCH_TYPES[$row['type'] ?? ''])) {
             throw new Exception('Veille inconnue');
         }
-        $w = ollamaAgent::watchFromCard($type, jeedom::fromHumanReadable((string)init('cmds')), (string)init('seuil'));
+        $row['cmd'] = jeedom::fromHumanReadable((string)($row['cmd'] ?? ''));
+        $w = ollamaAgent::watchFromRow($row);
         ajax::success($eqLogic->watchTest($w));
     }
 

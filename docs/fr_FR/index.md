@@ -157,16 +157,20 @@ Décisions : log `ollamaAgent_journal` et commande *Dernière décision*. Pour l
 
 ## Veilles de la maison (agent Surveillance)
 
-Onglet **Surveillance** d'un agent de type Surveillance, partie « Veilles de la maison » : une carte par veille, le moteur est dans le plugin, tu coches **Activer** et tu remplis les **commandes** (et le seuil pour réfrigérateur et congélateur).
+Onglet **Surveillance** d'un agent de type Surveillance, partie « Mes veilles » : **Ajouter une veille** autant de fois que tu veux. Chaque ligne : le type, un nom, la commande, et selon le type le **seuil** et la **durée** (réglables, valeurs proposées en gris). Le moteur est dans le plugin.
 
-| Veille | Ce que tu remplis | Ce que fait l'agent |
+| Type | Ce que tu remplis | Ce que fait l'agent |
 |---|---|---|
-| Fuite d'eau | détecteurs d'eau | alerte tout de suite, annonce si tu es là, toutes les 10 min, puis « retour à la normale » |
-| Absent, alarme pas armée | rien (présence et alarme en haut) | rappel après 15 min d'absence, puis toutes les heures ; n'arme jamais l'alarme |
-| Réfrigérateur trop chaud | sondes, seuil (8 °C) | au-dessus 30 min → message (annonce si tu es là), rappel 1 h, retour à la normale |
-| Congélateur / trop chaud | sondes, seuil (-12 °C) | au-dessus 30 min → message + annonce, rappel 1 h, retour à la normale |
-| Sonde muette | commandes info | plus de nouvelle depuis 3 h → message, retour à la normale |
-| Fin de cycle (hOn) | commande info hOn « Mode machine » (ou « État machine ») de chaque machine | la machine tournait (mode 2 à 6) puis a fini (7 ou 1) → « Lave-linge : cycle terminé (programme) », une fois par cycle |
+| Fuite d'eau | détecteur d'eau | alerte tout de suite, annonce si tu es là, toutes les 10 min, puis « retour à la normale » |
+| Absent, alarme pas armée | durée (15 min) ; présence et alarme en haut | rappel après la durée d'absence, puis toutes les heures ; n'arme jamais l'alarme |
+| Réfrigérateur trop chaud | sonde, seuil (8 °C), durée (30 min) | au-dessus pendant la durée → message + annonce si tu es là, rappel 1 h, retour à la normale |
+| Congélateur trop chaud | sonde, seuil (-12 °C), durée (30 min) | idem |
+| Valeur trop haute / trop basse | n'importe quelle commande, ton seuil, durée | au-dessus / en dessous pendant la durée → message, rappel 1 h, retour à la normale |
+| Ouvert / allumé trop longtemps | porte, fenêtre, lumière, durée (30 min) | vaut 1 pendant la durée → message, rappel 1 h, retour à la normale |
+| Sonde sans nouvelle | commande, durée (120 min) | plus de nouvelle valeur pendant la durée → message |
+| Fin de cycle hOn | commande « Mode machine » du plugin hOn, **une ligne par machine** | la machine tournait (mode 2 à 6) puis a fini (7 ou 1) → « Lave-linge : cycle terminé (programme) », une fois par cycle |
+
+Les anciennes cartes sont reprises automatiquement dans la liste à l'ouverture de l'agent.
 
 Le démon réagit en quelques secondes. **Message seulement** : l'agent ne pilote rien et ne touche jamais à l'alarme.
 
