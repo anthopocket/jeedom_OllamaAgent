@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.38.2
+
+- Vidéo de l'intrusion envoyée aussi pour un DOUTE (pas seulement pour une INTRUSION), pour lever le doute.
+
 ## 2.38.1
 
 - Zoom : demandé aussi pour un DOUTE (cadre autour de ce qui fait douter), plus seulement quand une personne est visible.

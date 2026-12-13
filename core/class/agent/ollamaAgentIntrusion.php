@@ -1107,8 +1107,8 @@ trait ollamaAgentIntrusion {
             if ($zoom !== '') {
                 $this->sendPhoto('🔍 Zoom — ' . $label, $zoom);
             }
-            if ($verdict == 'INTRUSION') {
-                $this->requestClip($one[3], $label, $startTs);
+            if (in_array($verdict, ['INTRUSION', 'DOUTE'], true)) {
+                $this->requestClip($one[3], $label, $startTs); // vidéo aussi pour un doute : pour lever le doute
             }
             if ($verdict == 'INTRUSION' && $intrusion === null) {
                 $intrusion = $label;

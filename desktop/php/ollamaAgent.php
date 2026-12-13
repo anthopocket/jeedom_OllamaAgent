@@ -857,7 +857,7 @@ $eqLogics = eqLogic::byType($plugin->getId());
                             </div>
                             <div class="form-group">
                                 <label class="col-sm-3 control-label">{{Vidéo de l'intrusion}}
-                                    <sup><i class="fas fa-question-circle tooltips" title="{{Intrusion avérée : l'extrait vidéo des enregistrements Frigate autour du déclenchement est envoyé (environ 45 s après, le temps d'enregistrer l'« après »). Il faut que Frigate enregistre la caméra (record). Réduit en 720p si trop lourd et si ffmpeg est installé.}}"></i></sup>
+                                    <sup><i class="fas fa-question-circle tooltips" title="{{Intrusion ou doute : l'extrait vidéo des enregistrements Frigate autour du déclenchement est envoyé (environ 45 s après, le temps d'enregistrer l'« après »). Il faut que Frigate enregistre la caméra (record). Réduit en 720p si trop lourd et si ffmpeg est installé.}}"></i></sup>
                                 </label>
                                 <div class="col-sm-8">
                                     <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="intr_clip" checked /> {{Envoyer la vidéo}}</label>
