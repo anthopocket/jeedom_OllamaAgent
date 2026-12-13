@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.28.1 (2026-12-13)
+- Agent Vision : **une seule photo envoyée** par caméra, celle où l'on voit le mieux ce qui se passe (choisie par l'IA, sinon celle du milieu). L'analyse se fait toujours sur les 3 photos côte à côte.
+
 ## 2.28.0 (2026-12-13)
 - **Plusieurs caméras sur un radar : chacune est analysée et a son message** (avant : seule la conclusion la plus grave partait). Les photos de toutes les caméras sont prises au même moment (un tour par seconde, chaque caméra à chaque tour), puis analysées une par une. Test : un message par caméra. Alarme : un message par caméra qui n'est pas RAS ; lumières et annonce dès la première caméra qui voit une intrusion, puis suivi de toutes les caméras.
 

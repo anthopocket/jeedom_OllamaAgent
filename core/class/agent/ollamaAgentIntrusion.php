@@ -631,8 +631,18 @@ trait ollamaAgentIntrusion {
             $nb = count($shots[$k]);
             $question = 'Alarme armée, maison vide. Le détecteur « ' . $detName . ' » vient de se déclencher. '
                 . ($nb > 1 ? 'Voici ' . $nb . ' photos de la caméra ' . $label . ' prises à 1 seconde d\'intervalle, de gauche à droite. ' : 'Voici la photo de la caméra ' . $label . '. ')
-                . 'Y a-t-il quelqu\'un ou quelque chose d\'anormal ? Est-ce une vraie intrusion ? Après le verdict, 25 mots au plus, en texte simple : le nombre de personnes visibles et ce que fait chacune en quelques mots (ex. « RAS — 2 personnes : une assise sur le canapé à l\'ordinateur, une debout près de la fenêtre »). Pas de titre, pas de liste, rien d\'autre.';
+                . 'Y a-t-il quelqu\'un ou quelque chose d\'anormal ? Est-ce une vraie intrusion ? Après le verdict, 25 mots au plus, en texte simple : le nombre de personnes visibles et ce que fait chacune en quelques mots (ex. « RAS — 2 personnes : une assise sur le canapé à l\'ordinateur, une debout près de la fenêtre »). Pas de titre, pas de liste, rien d\'autre.'
+                . ($nb > 1 ? ' Termine par « (photo N) » : le numéro de la photo où l\'on voit le mieux ce qui se passe.' : '');
             list($verdict, $desc) = $this->analyzeImage($file, $question, $test);
+            // une seule photo envoyée : celle choisie par l'IA (sinon celle du milieu), pas les 3 côte à côte
+            $pick = (int)floor(($nb - 1) / 2);
+            if (preg_match('/\(?\s*photo\s*n?°?\s*(\d)\s*\)?\s*\.?\s*$/iu', $desc, $pm)) {
+                $pick = max(0, min($nb - 1, (int)$pm[1] - 1));
+                $desc = trim(preg_replace('/\(?\s*photo\s*n?°?\s*\d\s*\)?\s*\.?\s*$/iu', '', $desc), " \t—-–.");
+            }
+            if ($nb > 1) {
+                $file = self::saveImage($one[1], $shots[$k][$pick]);
+            }
             $this->journal(($test ? 'Test : ' : 'Intrusion : ') . $detName . ' / ' . $label . ' → ' . $verdict . ' : ' . $desc);
             if ($test) {
                 // test : un message par caméra avec sa photo ; ni lumières, ni annonce, ni suivi
