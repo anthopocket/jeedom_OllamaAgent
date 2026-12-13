@@ -151,6 +151,19 @@ function oaDetRender(list) {
             box.appendChild(l);
         });
         row.appendChild(box);
+        var cap = document.createElement('div');
+        cap.className = 'input-group input-group-sm';
+        cap.style.marginTop = '4px';
+        var capIn = document.createElement('input');
+        capIn.className = 'form-control oaDetCaps';
+        capIn.placeholder = '{{Captures Jeedom : commande info dont la valeur est l\'URL de l\'image (ex. SNAPSHOT LIVE), séparées par ;}}';
+        capIn.value = d.caps || '';
+        var capBtn = document.createElement('span');
+        capBtn.className = 'input-group-btn';
+        capBtn.innerHTML = '<a class="btn btn-default oaDetCapPick" title="{{Ajouter une capture}}"><i class="fas fa-camera"></i> {{Capture}}</a>';
+        cap.appendChild(capIn);
+        cap.appendChild(capBtn);
+        row.appendChild(cap);
         div.appendChild(row);
     });
 }
@@ -164,7 +177,7 @@ function oaDetSave() {
                 cams.push(cb.getAttribute('data-id'));
             }
         });
-        list.push({cmd: row.querySelector('.oaDetCmd').value.trim(), cams: cams});
+        list.push({cmd: row.querySelector('.oaDetCmd').value.trim(), cams: cams, caps: row.querySelector('.oaDetCaps').value.trim()});
     });
     oaVal(oaQ('.eqLogicAttr[data-l2key="intr_detectors"]'), list.length ? JSON.stringify(list) : '');
     return list;
@@ -1052,7 +1065,7 @@ if (!window.__ollamaAgentEvents) {
             }
             return;
         }
-        if (e.target && e.target.classList && (e.target.classList.contains('oaDetCam') || e.target.classList.contains('oaDetCmd'))) {
+        if (e.target && e.target.classList && (e.target.classList.contains('oaDetCam') || e.target.classList.contains('oaDetCmd') || e.target.classList.contains('oaDetCaps'))) {
             oaDetSave();
         }
         if (e.target && e.target.classList && e.target.classList.contains('intrCam')) {
@@ -1111,13 +1124,19 @@ if (!window.__ollamaAgentEvents) {
     });
 
     document.addEventListener('click', function(e) {
-        var det = e.target && e.target.closest ? e.target.closest('#bt_intrDetAdd, .oaDetPick, .oaDetDel') : null;
+        var det = e.target && e.target.closest ? e.target.closest('#bt_intrDetAdd, .oaDetPick, .oaDetDel, .oaDetCapPick') : null;
         if (det) {
             if (det.id === 'bt_intrDetAdd') {
                 var l = oaDetSave();
                 l.push({cmd: '', cams: []});
                 oaDetRender(l);
                 oaDetSave();
+            } else if (det.classList.contains('oaDetCapPick')) {
+                var ci = det.closest('.oaDetRow').querySelector('.oaDetCaps');
+                jeedom.cmd.getSelectModal({cmd: {type: 'info'}}, function(result) {
+                    ci.value = (ci.value.trim() ? ci.value.trim() + ' ; ' : '') + result.human;
+                    oaDetSave();
+                });
             } else if (det.classList.contains('oaDetDel')) {
                 det.closest('.oaDetRow').remove();
                 oaDetSave();

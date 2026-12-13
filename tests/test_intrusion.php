@@ -87,6 +87,15 @@ check('doute : photo envoyée avec le nom du détecteur', count($send->executed)
 $sz = is_file($f) ? getimagesize($f) : [0, 0];
 check('3 photos côte à côte, non réduites (640 par photo)', strpos($f, '_x3_') !== false && $sz[0] > 2 * $sz[1] && strpos(file_get_contents(getenv('MOCK_LOG')), 'images=1') !== false, $f . ' ' . json_encode($sz));
 check('aucune lumière sur un doute', count($light->executed) == 0);
+echo "Capture Jeedom (commande info = URL de l'image)\n";
+$capCmd = cmd::fake('frigate', 'Caméra cour', 'SNAPSHOT LIVE', 'info', 'string');
+$capCmd->value = '/plugins/frigate/core/ajax/frigate.proxy.php?url=' . rawurlencode('http://127.0.0.1:' . $port . '/api/GARAGE/latest.jpg?h=480');
+$v->setConfiguration('intr_detectors', json_encode([['cmd' => '#' . $zone->getId() . '#', 'cams' => [], 'caps' => '#' . $capCmd->getId() . '#']])); $v->save();
+$dets = $v->intrusionDetectors();
+check('détecteur avec seulement une capture Jeedom', isset($dets[(int)$zone->getId()]) && $dets[(int)$zone->getId()]['caps'] == ['#' . $capCmd->getId() . '#'], json_encode(array_map(function ($d) { return $d['caps']; }, $dets)));
+file_put_contents($vf, 'DOUTE;person'); $send->executed = [];
+$v->handleDetector($dets[(int)$zone->getId()]);
+check('capture lue par le lien du proxy, photo envoyée', count($send->executed) == 1 && strpos($send->executed[0]['message'], 'Caméra cour') !== false && strpos($send->executed[0]['files'][0] ?? '', 'capture1_x3_') !== false, json_encode($send->executed));
 $v->setConfiguration('intr_detectors', ''); $v->save();
 check('détecteur retiré : plus écouté', !is_object(listener::byClassAndFunction('ollamaAgent', 'onDetector', ['agent' => (int)$v->getId()])));
 $send->executed = $keep;

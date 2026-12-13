@@ -773,11 +773,11 @@ $eqLogics = eqLogic::byType($plugin->getId());
                                 </div>
                                 <div class="col-sm-6 help-block">{{L'image est réduite avant l'analyse : plus petite = plus rapide. 0 = taille d'origine.}}</div>
                             </div>
-                            <legend><i class="fas fa-user-secret"></i> {{Surveillance intrusion (Frigate + alarme)}}</legend>
+                            <legend><i class="fas fa-user-secret"></i> {{Surveillance intrusion (alarme armée)}}</legend>
                             <div class="form-group">
                                 <label class="col-sm-3 control-label">{{Activer}}</label>
                                 <div class="col-sm-8">
-                                    <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="intr_enable" /> {{Quand l'alarme est armée, chaque détection Frigate est analysée sur l'image encadrée par Frigate}}</label>
+                                    <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="intr_enable" /> {{Quand l'alarme est armée : analyse sur les détecteurs (radars…) et, si cochées, sur les détections Frigate}}</label>
                                 </div>
                             </div>
                             <div class="form-group">
@@ -792,7 +792,7 @@ $eqLogics = eqLogic::byType($plugin->getId());
                                 </div>
                             </div>
                             <div class="form-group">
-                                <label class="col-sm-3 control-label">{{Caméras surveillées}}
+                                <label class="col-sm-3 control-label">{{Détections Frigate analysées}}
                                     <sup><i class="fas fa-question-circle tooltips" title="{{Toutes les caméras Frigate de Jeedom. Une nouvelle caméra est surveillée d'office ; décoche celles à ignorer.}}"></i></sup>
                                 </label>
                                 <div class="col-sm-8">
@@ -810,7 +810,7 @@ $eqLogics = eqLogic::byType($plugin->getId());
                             </div>
                             <div class="form-group">
                                 <label class="col-sm-3 control-label">{{Détecteurs → caméras}}
-                                    <sup><i class="fas fa-question-circle tooltips" title="{{Alarme armée, quand un détecteur se déclenche (zone d'alarme, contact, mouvement…), l'agent prend 3 photos à 1 s d'écart sur les caméras cochées, les analyse ensemble, puis fait comme pour une intrusion.}}"></i></sup>
+                                    <sup><i class="fas fa-question-circle tooltips" title="{{Alarme armée, quand un détecteur se déclenche (radar, zone d'alarme, contact…), l'agent prend 3 photos à 1 s d'écart sur les caméras cochées et sur les captures Jeedom indiquées (commande info dont la valeur est l'URL de l'image), les analyse, puis fait comme pour une intrusion. Rien n'est piloté : l'image est seulement lue.}}"></i></sup>
                                 </label>
                                 <div class="col-sm-8">
                                     <input type="hidden" class="eqLogicAttr" data-l1key="configuration" data-l2key="intr_detectors" />

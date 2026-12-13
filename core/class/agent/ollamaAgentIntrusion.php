@@ -75,8 +75,9 @@ trait ollamaAgentIntrusion {
             $ids = array_values(array_filter(array_map('strval', (array)($d['cams'] ?? [])), function ($id) use ($cams) {
                 return isset($cams[$id]);
             }));
-            if (is_object($c) && $c->getType() == 'info' && !empty($ids)) {
-                $out[(int)$c->getId()] = ['cmd' => $c, 'cams' => $ids];
+            $caps = array_values(array_filter(array_map('trim', preg_split('/[\r\n;,]+/', (string)($d['caps'] ?? '')))));
+            if (is_object($c) && $c->getType() == 'info' && (!empty($ids) || !empty($caps))) {
+                $out[(int)$c->getId()] = ['cmd' => $c, 'cams' => $ids, 'caps' => $caps];
             }
         }
         return $out;
@@ -270,12 +271,49 @@ trait ollamaAgentIntrusion {
      * pour que l'IA voie le mouvement. Sans GD : la première photo.
      */
     private function frigateBurst($cam, $n = 3, $gap = 1) {
+        return $this->burst($cam['name'], function () use ($cam) {
+            return self::frigateGet($cam['base'] . '/api/' . rawurlencode($cam['name']) . '/latest.jpg?bbox=1&h=480');
+        }, $n, $gap);
+    }
+
+    /**
+     * Image d'une capture Jeedom : commande info dont la valeur est une URL ou un chemin (ex. « SNAPSHOT LIVE » de Frigate,
+     * URL d'une caméra), ou une URL / un chemin saisi directement. Une URL relative de Jeedom est complétée,
+     * et le lien du proxy (…?url=http://…) est suivi jusqu'à l'image.
+     */
+    public static function captureGet($src, $depth = 0) {
+        $src = trim((string)$src);
+        if ($src === '' || $depth > 2) {
+            return null;
+        }
+        if (preg_match('/^#.+#$/', $src)) {
+            $c = self::cmdFromConfig($src);
+            return (is_object($c) && $c->getType() == 'info') ? self::captureGet((string)$c->execCmd(), $depth + 1) : null;
+        }
+        if (preg_match('/[?&]url=(https?%3A[^&]+|https?:[^&]+)/i', $src, $m)) {
+            $src = urldecode($m[1]);
+        }
+        if (!preg_match('#^https?://#i', $src)) {
+            if (is_file($src)) {
+                $d = @file_get_contents($src);
+                return $d === false ? null : $d;
+            }
+            if (class_exists('network')) {
+                $src = rtrim((string)network::getNetworkAccess('internal'), '/') . '/' . ltrim($src, '/');
+            }
+        }
+        return self::frigateGet($src);
+    }
+
+    /** $n images à $gap s d'écart, mises côte à côte (de gauche à droite) en une seule image. Sans GD : la première. */
+    private function burst($name, $fetch, $n = 3, $gap = 1) {
+        $cam = ['name' => $name];
         $shots = [];
         for ($i = 0; $i < $n; $i++) {
             if ($i > 0) {
                 sleep($gap);
             }
-            $img = self::frigateGet($cam['base'] . '/api/' . rawurlencode($cam['name']) . '/latest.jpg?bbox=1&h=480');
+            $img = $fetch();
             if ($img !== null && strlen($img) >= 1000) {
                 $shots[] = $img;
             }
@@ -433,13 +471,27 @@ trait ollamaAgentIntrusion {
         $rank = ['RAS' => 0, 'ERREUR' => 1, 'DOUTE' => 2, 'INTRUSION' => 3];
         $best = null;
         $n = max(1, (int)$this->getConfiguration('intr_det_shots', 3));
+        $sources = [];
         foreach ($det['cams'] as $id) {
-            if (!isset($cams[$id])) {
-                continue;
+            if (isset($cams[$id])) {
+                $cam = $cams[$id];
+                $sources[] = [$cam['eq']->getName(), function () use ($cam, $n) {
+                    return $this->frigateBurst($cam, $n, 1);
+                }];
             }
-            $cam = $cams[$id];
-            $label = $cam['eq']->getName();
-            $file = $this->frigateBurst($cam, $n, 1);
+        }
+        foreach ($det['caps'] ?? [] as $k => $src) {
+            $c = preg_match('/^#.+#$/', $src) ? self::cmdFromConfig($src) : null;
+            $label = is_object($c) ? $c->getEqLogic()->getName() : 'capture ' . ($k + 1);
+            $sources[] = [$label, function () use ($src, $n, $k) {
+                return $this->burst('capture' . ($k + 1), function () use ($src) {
+                    return self::captureGet($src);
+                }, $n, 1);
+            }];
+        }
+        foreach ($sources as $one) {
+            list($label, $take) = $one;
+            $file = $take();
             if ($file === '') {
                 $this->journal('Intrusion : ' . $detName . ', image de ' . $label . ' indisponible');
                 continue;
