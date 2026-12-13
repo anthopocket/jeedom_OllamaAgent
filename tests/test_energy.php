@@ -165,5 +165,16 @@ $a->setConfiguration('en_adv_off', 0);
 $short = $a->adviceShortDossier();
 check('situation courte sans historiques', strpos($short, 'Maintenant :') === 0 && strpos($short, 'HISTORIQUES') === false);
 
+echo "Conseils calculés\n";
+$pd = ollamaAgent::planDays(3000, 15000, 3000, [2 => 4000, 3 => 18000, 4 => 9000], 3000, 6000);
+check('jour gris : batterie pas pleine, pas de surplus', $pd[2]['surplus'] == 0 && !$pd[2]['full'], json_encode($pd));
+check('jour très ensoleillé : batterie pleine puis vrai surplus', $pd[3]['full'] && $pd[3]['surplus'] > 2000, json_encode($pd[3]));
+check('le lendemain repart de la batterie de la veille moins la nuit', $pd[4]['surplus'] == 0 && $pd[4]['soc_end'] == 15000, json_encode($pd[4]));
+$plan = $a->advicePlan();
+check('conseil machines toujours donné', (bool)preg_grep('/^Machines/', $plan), json_encode($plan));
+check('chauffe-eau : pas de montée sans soleil', (bool)preg_grep('/^Chauffe-eau : rester à/', $plan) || !preg_grep('/^Chauffe-eau/', $plan), json_encode($plan));
+check('dossier commence par les conseils calculés', strpos($a->adviceDossier(), "CONSEILS CALCULÉS PAR L'AGENT (tarif Base 0,2 €/kWh") !== false);
+check('consigne : seulement les conseils calculés', strpos(ollamaAgent::adviceInstruction(), 'seuls conseils à donner') !== false);
+
 echo "\n$ok réussi(s), $ko échec(s)\n";
 exit($ko ? 1 : 0);
