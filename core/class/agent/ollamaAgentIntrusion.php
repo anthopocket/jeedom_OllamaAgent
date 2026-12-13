@@ -299,6 +299,16 @@ trait ollamaAgentIntrusion {
             . ' >> ' . escapeshellarg(log::getPathToLog('ollamaAgent')) . ' 2>&1 &');
     }
 
+    /** Fait parler une enceinte, au volume voulu (Alexa : le volume passe dans le titre de « Faire parler Alexa ») */
+    public static function speak($cmd, $text, $volume = '') {
+        $o = ['message' => $text];
+        $v = trim((string)$volume);
+        if ($v !== '' && is_numeric($v)) {
+            $o['title'] = (string)max(0, min(100, (int)$v));
+        }
+        $cmd->execCmd($o);
+    }
+
     /** Présence pour la sonnette : réglage de l'agent, sinon l'agent Énergie ou Majordome ; null = inconnue */
     public function bellPresent() {
         $p = $this->enCondition('bell_presence');
@@ -345,7 +355,11 @@ trait ollamaAgentIntrusion {
             $spk = self::cmdFromConfig($this->getConfiguration('bell_speaker_cmd', '')) ?: self::cmdFromConfig($this->getConfiguration('intr_alexa_cmd', ''));
             if (is_object($spk) && $spk->getType() == 'action' && ollamaAgentData::safetyReason($spk) === null) {
                 try {
-                    $spk->execCmd(['message' => 'On sonne : ' . implode('. ', array_unique($said))]);
+                    $vol = $this->getConfiguration('bell_speaker_volume', '');
+                    if (trim((string)$vol) === '' && trim((string)$this->getConfiguration('bell_speaker_cmd', '')) === '') {
+                        $vol = $this->getConfiguration('intr_alexa_volume', ''); // même enceinte que l'intrusion
+                    }
+                    self::speak($spk, 'On sonne : ' . implode('. ', array_unique($said)), $vol);
                 } catch (Throwable $e) {
                     log::add('ollamaAgent', 'warning', '[Sonnette] Annonce : ' . $e->getMessage());
                 }
@@ -704,7 +718,7 @@ trait ollamaAgentIntrusion {
         if (is_object($alexa) && $alexa->getType() == 'action') {
             $txt = trim((string)$this->getConfiguration('intr_alexa_text', '')) ?: 'Attention, vous êtes filmé. Le propriétaire est prévenu.';
             try {
-                $alexa->execCmd(['message' => $txt]);
+                self::speak($alexa, $txt, $this->getConfiguration('intr_alexa_volume', ''));
                 $this->journal('Intrusion : annonce Alexa');
             } catch (Throwable $e) {
                 log::add('ollamaAgent', 'warning', '[Intrusion] Alexa : ' . $e->getMessage());

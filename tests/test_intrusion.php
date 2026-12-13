@@ -124,7 +124,7 @@ check('sonnette écoutée (alarme armée ou non)', is_object(listener::byClassAn
 file_put_contents($armedFile, '0'); file_put_contents($vf, 'RAS;person');
 $pres = cmd::fake('owntracks', 'GEO', 'Présence', 'info', 'binary'); $pres->value = 0;
 $spk = cmd::fake('alexaapiv2', 'Echo cuisine', 'Parler', 'action', 'message');
-$v->setConfiguration('bell_presence', '#' . $pres->getId() . '# ; =1'); $v->setConfiguration('bell_speaker_cmd', '#' . $spk->getId() . '#');
+$v->setConfiguration('bell_presence', '#' . $pres->getId() . '# ; =1'); $v->setConfiguration('bell_speaker_cmd', '#' . $spk->getId() . '#'); $v->setConfiguration('bell_speaker_volume', '45');
 $send->executed = []; $before = $v->getCmd(null, 'intrusion')->value;
 $rows = $v->bellRows();
 $mlBefore = substr_count(file_get_contents(getenv('MOCK_LOG')), 'latest.jpg');
@@ -133,7 +133,7 @@ check('absent : une seule photo prise, photo + qui c\'est sur WhatsApp, pas d\'a
 check('sonnette : la commande Intrusion n\'est pas touchée', $v->getCmd(null, 'intrusion')->value == $before);
 $pres->value = 1; $send->executed = [];
 $v->handleBell($rows[(int)$ring->getId()]);
-check('présent : annonce sur l\'enceinte, rien sur WhatsApp', count($spk->executed) == 1 && strpos($spk->executed[0]['message'], 'On sonne : ') === 0 && count($send->executed) == 0, json_encode([$spk->executed, $send->executed], JSON_UNESCAPED_UNICODE));
+check('présent : annonce sur l\'enceinte au volume choisi, rien sur WhatsApp', count($spk->executed) == 1 && strpos($spk->executed[0]['message'], 'On sonne : ') === 0 && ($spk->executed[0]['title'] ?? '') === '45' && count($send->executed) == 0, json_encode([$spk->executed, $send->executed], JSON_UNESCAPED_UNICODE));
 $send->executed = []; $spk->executed = [];
 $v->handleBell($rows[(int)$ring->getId()], true);
 check('test présent : annonce + WhatsApp pour voir le résultat', count($spk->executed) == 1 && count($send->executed) == 1 && strpos($send->executed[0]['message'], 'tu es là : annonce sur l\'enceinte') !== false);

@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.31.1 (2026-12-13)
+- Agent Vision : **volume des annonces** (0 à 100) pour l'annonce d'intrusion et pour l'annonce de la sonnette. Avec Alexa, le volume passe dans le champ Volume de « Faire parler Alexa ». Vide = volume actuel de l'enceinte.
+
 ## 2.31.0 (2026-12-13)
 - **Sonnette : une seule photo, et selon ta présence.** Tu es là : l'enceinte annonce qui sonne (« On sonne : livreur Amazon avec un colis »). Tu es absent (ou présence inconnue) : photo + description sur WhatsApp. Nouveaux réglages « Sonnette : tu es là si » (vide = présence de l'agent Énergie ou Majordome) et « Sonnette : enceinte » (vide = enceinte de l'annonce d'intrusion). Le bouton Tester fait les deux et dit quelle voie aurait été prise.
 

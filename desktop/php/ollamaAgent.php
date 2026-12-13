@@ -840,6 +840,9 @@ $eqLogics = eqLogic::byType($plugin->getId());
                                         <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="bell_speaker_cmd" data-type="action" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
                                     </div>
                                 </div>
+                                <div class="col-sm-2">
+                                    <input class="eqLogicAttr form-control" type="number" min="0" max="100" data-l1key="configuration" data-l2key="bell_speaker_volume" placeholder="{{Volume}}" title="{{Volume de l'annonce (0 à 100), vide = volume actuel}}" />
+                                </div>
                             </div>
                             <div class="form-group">
                                 <label class="col-sm-3 control-label">{{En cas d'intrusion : lumières}}</label>
@@ -858,8 +861,11 @@ $eqLogics = eqLogic::byType($plugin->getId());
                                         <span class="input-group-btn"><a class="btn btn-default" id="bt_intrAlexa"><i class="fas fa-list-alt"></i></a></span>
                                     </div>
                                 </div>
-                                <div class="col-sm-4">
+                                <div class="col-sm-3">
                                     <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="intr_alexa_text" placeholder="{{Attention, vous êtes filmé. Le propriétaire est prévenu.}}" />
+                                </div>
+                                <div class="col-sm-1">
+                                    <input class="eqLogicAttr form-control" type="number" min="0" max="100" data-l1key="configuration" data-l2key="intr_alexa_volume" placeholder="{{Vol.}}" title="{{Volume de l'annonce (0 à 100), vide = volume actuel}}" />
                                 </div>
                             </div>
                             <div class="form-group">
