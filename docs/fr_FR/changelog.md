@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.39.1
+
+- Veille « Fin de cycle » avec une commande texte (État machine) : notification au passage à « Terminé », et seulement là (plus sur « Prêt », un cycle annulé ne notifie pas). Une seule notification par passage.
+
 ## 2.39.0
 
 - Agent Vision : toute question par la messagerie (« où est le chien ? », « le portail est ouvert ? », « combien de voitures devant ? ») → photos de toutes les caméras en même temps, chaque photo regardée avec la question, puis UNE réponse rédigée, avec la photo des caméras utiles. « Envoie une photo » / « montre les caméras » gardent les photos commentées une par une.

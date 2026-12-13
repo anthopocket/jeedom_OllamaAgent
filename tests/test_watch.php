@@ -60,6 +60,17 @@ check('mode 7 après la marche : cycle terminé', count($m) == 1 && strpos($m[0]
 $wash->value = 1;
 check('une seule fois par cycle', $a->watchTick($t + 10200) === []);
 check('état machine en texte compris', ollamaAgent::honCycle(cmd::fake('hon', 'Sèche-linge', 'État machine', 'info', 'string'), 'Séchage en cours') === [true, false] && ollamaAgent::honCycle(cmd::fake('hon', 'Sèche-linge', 'État machine', 'info', 'string'), 'Terminé')[1] === true);
+$wash->value = 'Prêt'; $a->watchTick($t + 11000);
+$wash->value = 'Lavage';
+check('texte : en lavage, rien', $a->watchTick($t + 11100) === []);
+$wash->value = 'Prêt';
+check('texte : retour à « Prêt » (annulé), rien', $a->watchTick($t + 11200) === []);
+$wash->value = 'Terminé';
+$m = $a->watchTick($t + 11300);
+check('texte : passage à « Terminé » → notification', count($m) == 1 && strpos($m[0], '✅ Lave-linge : cycle terminé') === 0, json_encode($m, JSON_UNESCAPED_UNICODE));
+check('texte : reste « Terminé », pas de deuxième notification', $a->watchTick($t + 11400) === []);
+$wash->value = 'Prêt'; $a->watchTick($t + 11500); $wash->value = 'Terminé';
+check('texte : nouveau passage à « Terminé » → nouvelle notification', count($a->watchTick($t + 11600)) == 1);
 echo "Réfrigérateur\n";
 $a->setConfiguration('sv_frigo_on', 1); $fridge->value = 11;
 $a->watchTick($t + 20000);

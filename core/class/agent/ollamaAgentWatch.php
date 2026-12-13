@@ -222,8 +222,16 @@ trait ollamaAgentWatch {
                 } elseif ($type == 'muette') {
                     $vd = strtotime((string)$c->getValueDate());
                     $true = $vd !== false && $now - $vd >= $dur;
+                } elseif ($type == 'fin' && !is_numeric($val)) {
+                    // commande texte (État machine…) : notification au passage à « Terminé », et seulement là
+                    $isEnd = (bool)preg_match('/termin/iu', (string)$val);
+                    if ($isEnd && array_key_exists('last', $st) && (string)$st['last'] !== (string)$val) {
+                        $st['high'] = 1;
+                    }
+                    $st['last'] = (string)$val;
+                    $true = !empty($st['high']) && $isEnd;
                 } elseif ($type == 'fin') {
-                    // fin de cycle hOn : la machine tournait, puis elle a fini
+                    // fin de cycle hOn (valeur numérique) : la machine tournait, puis elle a fini
                     list($running, $ended) = self::honCycle($c, $val);
                     if ($running) {
                         $st['high'] = 1;
@@ -241,7 +249,7 @@ trait ollamaAgentWatch {
                         $this->watchSend($msg, false);
                         $sent[] = $msg;
                     }
-                    $st = ['since' => 0, 'sent' => 0, 'high' => $type == 'fin' ? (int)($st['high'] ?? 0) : 0];
+                    $st = ['since' => 0, 'sent' => 0, 'high' => $type == 'fin' ? (int)($st['high'] ?? 0) : 0] + (array_key_exists('last', $st) ? ['last' => $st['last']] : []);
                     $state[$sk] = $st;
                     continue;
                 }
