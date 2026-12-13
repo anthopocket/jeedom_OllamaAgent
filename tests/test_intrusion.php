@@ -89,6 +89,15 @@ $v->handleDetector(reset($td), true);
 check('test : intrusion → message seulement, ni lumières ni suivi', count($send->executed) == 2 && count($light->executed) == 0 && !$v->followActive());
 check('test : la commande Intrusion de l\'agent n\'est pas touchée (pas de scénario déclenché)', $v->getCmd(null, 'intrusion')->value != 1);
 
+echo "Longue description\n";
+$send->executed = [];
+$fx = glob(sys_get_temp_dir() . '/*') ?: [];
+$img = tempnam(sys_get_temp_dir(), 'img'); file_put_contents($img, 'x');
+$m = new ReflectionMethod($v, 'sendPhoto'); $m->setAccessible(true);
+$m->invoke($v, '**Ce que je vois** : ' . str_repeat('deux personnes sur le canapé. ', 40), $img);
+check('photo avec le début, puis la description complète, sans astérisques', count($send->executed) == 2 && isset($send->executed[0]['files']) && !isset($send->executed[1]['files']) && mb_strlen($send->executed[1]['message']) > 900 && strpos($send->executed[1]['message'], '*') === false, json_encode(array_map(function ($x) { return mb_strlen($x['message']); }, $send->executed)));
+@unlink($img);
+
 echo "Radar → intrusion + suivi jusqu'au désarmement\n";
 $v->setConfiguration('intr_detectors', json_encode([['cmd' => '#' . $zone->getId() . '#', 'cams' => [['id' => (string)$cam->getId(), 'n' => '[Garage][Caméra garage]']]]])); $v->save();
 $dets = $v->intrusionDetectors();

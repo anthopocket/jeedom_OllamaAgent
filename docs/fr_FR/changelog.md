@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.27.1 (2026-12-13)
+- Agent Vision : description complète dans WhatsApp. Une légende de photo est limitée par WhatsApp : si la description est longue, la photo part avec le début, puis la description complète suit dans un second message. Mise en forme de l'IA (astérisques, titres) retirée.
+- L'analyse demande combien de personnes sont visibles et décrit chacune (où, quoi, tenue).
+
 ## 2.27.0 (2026-12-13)
 - **Bouton « Tester » sur chaque détecteur** de l'agent Vision : photos des caméras, analyse, puis message WhatsApp avec la photo et le verdict (même RAS), tout de suite, alarme armée ou non. Pas de lumières, d'annonce ni de suivi, et les commandes Intrusion / Verdict de l'agent ne bougent pas (aucun scénario déclenché). Teste le détecteur tel qu'il est à l'écran, sans sauvegarder.
 

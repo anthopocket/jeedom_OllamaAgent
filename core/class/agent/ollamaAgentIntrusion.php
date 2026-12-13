@@ -435,12 +435,20 @@ trait ollamaAgentIntrusion {
             log::add('ollamaAgent', 'warning', '[Intrusion] Pas de commande d\'envoi réglée sur l\'agent ' . $this->getName());
             return;
         }
-        $o = ['message' => $text];
-        if ($file !== '' && is_file($file)) {
+        // mise en forme de l'IA retirée (astérisques, titres), texte complet gardé
+        $text = trim(preg_replace(['/\*\*?|__|`/u', '/^#+\s*/mu'], '', (string)$text));
+        $hasFile = $file !== '' && is_file($file);
+        // légende d'une photo WhatsApp limitée (~1000 caractères) : photo avec le début, puis la description complète
+        $long = $hasFile && mb_strlen($text) > 900;
+        $o = ['message' => $long ? mb_substr($text, 0, 300) . '… (description complète ci-dessous)' : $text];
+        if ($hasFile) {
             $o['files'] = [$file];
         }
         try {
             $cmd->execCmd($o);
+            if ($long) {
+                $cmd->execCmd(['message' => $text]);
+            }
         } catch (Throwable $e) {
             log::add('ollamaAgent', 'warning', '[Intrusion] Envoi : ' . $e->getMessage());
         }
@@ -571,7 +579,7 @@ trait ollamaAgentIntrusion {
             }
             $question = 'Alarme armée, maison vide. Le détecteur « ' . $detName . ' » vient de se déclencher. '
                 . ($n > 1 ? 'Voici ' . $n . ' photos de la caméra ' . $label . ' prises à 1 seconde d\'intervalle, de gauche à droite. ' : 'Voici la photo de la caméra ' . $label . '. ')
-                . 'Y a-t-il quelqu\'un ou quelque chose d\'anormal ? Est-ce une vraie intrusion ?';
+                . 'Y a-t-il quelqu\'un ou quelque chose d\'anormal ? Est-ce une vraie intrusion ? Dis combien de personnes tu vois et décris chacune (où elle est, ce qu\'elle fait, sa tenue). Réponds en texte simple, sans mise en forme.';
             list($verdict, $desc) = $this->analyzeImage($file, $question, $test);
             $this->journal(($test ? 'Test : ' : 'Intrusion : ') . $detName . ' / ' . $label . ' → ' . $verdict . ' : ' . $desc);
             if ($best === null || ($rank[$verdict] ?? 1) > ($rank[$best[0]] ?? 1)) {
