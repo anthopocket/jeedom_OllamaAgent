@@ -290,13 +290,52 @@ trait ollamaAgentEnergy {
             $this->pvForecast(), $this->loadProfile(), time());
     }
 
+    /**
+     * Ce que la prévision veut dire pour les machines, en clair : le soleil n'est gratuit que quand la batterie
+     * est pleine (vrai surplus). Tant qu'elle se charge, une machine prend l'énergie de la batterie, rachetée la nuit.
+     */
+    public static function energyVerdict($f, $from = null) {
+        $from = $from ?? time();
+        $tomorrow = strtotime('tomorrow', $from);
+        $today = [];
+        $next = [];
+        foreach ($f['rows'] as $r) {
+            if ($r['export'] < 300) {
+                continue;
+            }
+            if ($r['t'] < $tomorrow) {
+                $today[] = (int)date('G', $r['t']);
+            } elseif ($r['t'] < $tomorrow + 86400) {
+                $next[] = (int)date('G', $r['t']);
+            }
+        }
+        $span = function ($hs) {
+            return min($hs) . 'h-' . (max($hs) + 1) . 'h';
+        };
+        $l = [];
+        if (!empty($today)) {
+            $l[] = 'VRAI SURPLUS AUJOURD\'HUI de ' . $span($today) . ' (batterie pleine' . ($f['full_at'] ? ' vers ' . date('G\hi', $f['full_at']) : '') . ') : c\'est le moment des machines et des gros appareils, pas avant.';
+        } else {
+            $l[] = 'PAS DE SURPLUS AUJOURD\'HUI : la batterie ne sera pas pleine (' . ($f['soc_sunset'] !== null ? $f['soc_sunset'] . ' % au coucher du soleil' : 'charge insuffisante')
+                . '), toute la production solaire part dans la batterie. Une machine lancée maintenant vide la batterie d\'autant, et ces kWh sont rachetés au réseau cette nuit : '
+                . 'ça ne fait rien gagner. Ne conseille pas de machine « pour profiter du soleil » ; si elle doit tourner aujourd\'hui, le moment ne change pas le coût.';
+        }
+        if (empty($today)) {
+            $l[] = !empty($next) ? 'Demain : vrai surplus prévu de ' . $span($next) . ' → c\'est là qu\'il faut placer les machines qui peuvent attendre.'
+                : 'Demain : pas de surplus prévu non plus.';
+        }
+        return $l;
+    }
+
     /** Texte de la prévision, pour l'IA (rapports à la demande) */
     public function energyText() {
         $f = $this->energyForecast();
         $h = function ($t) {
             return $t ? date('H\hi', $t) : '—';
         };
-        $l = ['Calculé par le plugin (Solcast, batterie, consommation habituelle) :'];
+        $l = array_merge(['CE QUE ÇA VEUT DIRE (calculé par l\'agent, à respecter) :'], array_map(function ($x) {
+            return '- ' . $x;
+        }, self::energyVerdict($f)), ['', 'Calculé par le plugin (Solcast, batterie, consommation habituelle) :']);
         $l[] = '- Production prévue aujourd\'hui (reste de la journée) : ' . $f['pv_today'] . ' kWh';
         $l[] = '- Batterie pleine vers : ' . ($f['full_at'] ? $h($f['full_at']) : 'pas aujourd\'hui');
         $l[] = '- Charge de la batterie au coucher du soleil : ' . ($f['soc_sunset'] !== null ? $f['soc_sunset'] . ' %' : '—');

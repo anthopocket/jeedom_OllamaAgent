@@ -20,6 +20,10 @@ check('achat réseau la nuit quand la batterie est au minimum', $heavy['import_n
 check('maison sobre : la batterie tient la nuit, pas d\'achat', $sim['import_night'] == 0);
 $big = ollamaAgent::simulateEnergy(90, 10, 20, $pv, $load, $day + 8 * 3600);
 check('batterie presque pleine : pleine vers midi, puis surplus vendu', $big['full_at'] !== null && $big['export_today'] > 2, json_encode(['full' => date('H:i', (int)$big['full_at']), 'exp' => $big['export_today']]));
+$vb = implode(' ', ollamaAgent::energyVerdict($big, $day + 8 * 3600));
+check('verdict : batterie pleine → vrai surplus, moment des machines', strpos($vb, 'VRAI SURPLUS AUJOURD\'HUI de ') !== false, $vb);
+$vs = implode(' ', ollamaAgent::energyVerdict($heavy, $day + 8 * 3600));
+check('verdict : batterie pas pleine → pas de machine pour le soleil', strpos($vs, 'PAS DE SURPLUS AUJOURD\'HUI') !== false && strpos($vs, 'Ne conseille pas de machine') !== false, $vs);
 $slot = ollamaAgent::bestMachineSlot($big['rows'], 1.0, 2, $day + 18 * 3600, $day + 8 * 3600);
 check('machine : premier créneau où le soleil couvre le cycle', $slot['ok'] && (int)date('G', $slot['start']) >= 11 && (int)date('G', $slot['start']) <= 13, date('H:i', (int)$slot['start']));
 $slot2 = ollamaAgent::bestMachineSlot($sim['rows'], 3.0, 2, $day + 18 * 3600, $day + 8 * 3600);

@@ -158,6 +158,7 @@ trait ollamaAgentAdvice {
             . "Réponds en 3 lignes au plus (400 caractères maximum), en français simple, comme un humain : seulement ce qu'il faut FAIRE ou ÉVITER aujourd'hui, avec l'heure. "
             . "Une ligne par action, qui commence par un emoji. Ne cite rien qui reste comme il est (appareil qui reste arrêté, consigne inchangée, voiture pas branchée). "
             . "Pas de numéro de règle, pas de nom de commande, pas d'explication technique, pas de fourchette de prévision, pas de formule de politesse. "
+            . "Production solaire n'est pas surplus : le soleil n'est gratuit que quand la batterie est pleine. Suis « CE QUE ÇA VEUT DIRE » : s'il n'y a pas de surplus aujourd'hui, ne dis jamais de lancer une machine maintenant, propose le créneau de surplus de demain s'il existe. "
             . "N'invente aucun chiffre. Le confort passe avant les économies. Ne parle jamais d'alarme, de portes ni de caméras. "
             . "Si rien d'utile à faire, réponds seulement : « Rien à faire aujourd'hui. »";
     }
@@ -166,7 +167,7 @@ trait ollamaAgentAdvice {
     public static function adviceEventInstruction($event) {
         return "Tu es le conseiller énergie de la maison, tu écris un SMS. Il vient de se passer : " . $event . ". "
             . "En 1 ou 2 phrases (250 caractères maximum), dis ce qu'il vaut mieux faire maintenant, avec une heure si c'est utile, d'après la situation ci-dessous. "
-            . "Commence par un emoji. Pas de numéro de règle, pas de nom de commande, pas de chiffre inventé, pas de politesse.";
+            . "Le soleil n'est gratuit que quand la batterie est pleine : suis « CE QUE ÇA VEUT DIRE ». Commence par un emoji. Pas de numéro de règle, pas de nom de commande, pas de chiffre inventé, pas de politesse.";
     }
 
     /** Situation courte (sans les historiques) pour une réévaluation */
