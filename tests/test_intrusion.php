@@ -95,7 +95,14 @@ $fx = glob(sys_get_temp_dir() . '/*') ?: [];
 $img = tempnam(sys_get_temp_dir(), 'img'); file_put_contents($img, 'x');
 $m = new ReflectionMethod($v, 'sendPhoto'); $m->setAccessible(true);
 $m->invoke($v, '**Ce que je vois** : ' . str_repeat('deux personnes sur le canapé. ', 40), $img);
-check('photo avec le début, puis la description complète, sans astérisques', count($send->executed) == 2 && isset($send->executed[0]['files']) && !isset($send->executed[1]['files']) && mb_strlen($send->executed[1]['message']) > 900 && strpos($send->executed[1]['message'], '*') === false, json_encode(array_map(function ($x) { return mb_strlen($x['message']); }, $send->executed)));
+check('message court (300 caractères au plus), sans astérisques, avec la photo', count($send->executed) == 1 && isset($send->executed[0]['files']) && mb_strlen($send->executed[0]['message']) <= 301 && strpos($send->executed[0]['message'], '*') === false, json_encode(array_map(function ($x) { return mb_strlen($x['message']); }, $send->executed)));
+// jeeWhatsapp : photo par « Envoyer un média » (titre = chemin)
+$wa = new eqLogic(); $wa->setEqType_name('jeewhatsapp')->setName('WhatsApp')->setIsEnable(1); $wa->save();
+$waMsg = $mk($wa, 'send_message', 'action', 'message'); $waMedia = $mk($wa, 'send_media', 'action', 'message');
+$v->setConfiguration('notify_cmd', '#' . $waMsg->getId() . '#');
+$m->invoke($v, 'photo test', $img);
+check('jeeWhatsapp : photo envoyée par « Envoyer un média », chemin en titre', count($waMedia->executed) == 1 && $waMedia->executed[0]['title'] === realpath($img) && $waMedia->executed[0]['message'] === 'photo test' && count($waMsg->executed) == 0, json_encode([$waMedia->executed, $waMsg->executed]));
+$v->setConfiguration('notify_cmd', '#' . $send->getId() . '#');
 @unlink($img);
 
 echo "Radar → intrusion + suivi jusqu'au désarmement\n";

@@ -435,19 +435,30 @@ trait ollamaAgentIntrusion {
             log::add('ollamaAgent', 'warning', '[Intrusion] Pas de commande d\'envoi réglée sur l\'agent ' . $this->getName());
             return;
         }
-        // mise en forme de l'IA retirée (astérisques, titres), texte complet gardé
-        $text = trim(preg_replace(['/\*\*?|__|`/u', '/^#+\s*/mu'], '', (string)$text));
+        // mise en forme de l'IA retirée (astérisques, titres) et message court : 300 caractères au plus, coupé à la fin d'une phrase
+        $text = trim(preg_replace(['/\*\*?|__|`/u', '/^#+\s*/mu', '/\s+/u'], ['', '', ' '], (string)$text));
+        if (mb_strlen($text) > 300) {
+            $cut = mb_substr($text, 0, 300);
+            $p = max(mb_strrpos($cut, '. ') ?: 0, mb_strrpos($cut, ' ; ') ?: 0);
+            $text = $p > 120 ? mb_substr($cut, 0, $p + 1) : rtrim($cut) . '…';
+        }
         $hasFile = $file !== '' && is_file($file);
-        // légende d'une photo WhatsApp limitée (~1000 caractères) : photo avec le début, puis la description complète
-        $long = $hasFile && mb_strlen($text) > 900;
-        $o = ['message' => $long ? mb_substr($text, 0, 300) . '… (description complète ci-dessous)' : $text];
-        if ($hasFile) {
-            $o['files'] = [$file];
+        // jeeWhatsapp : la photo part par « Envoyer un média » (titre = chemin du fichier, message = légende)
+        $media = null;
+        if ($hasFile && $cmd->getEqLogic()->getEqType_name() == 'jeewhatsapp') {
+            $media = $cmd->getEqLogic()->getCmd('action', 'send_media');
         }
         try {
-            $cmd->execCmd($o);
-            if ($long) {
-                $cmd->execCmd(['message' => $text]);
+            if (is_object($media)) {
+                $media->execCmd(['title' => realpath($file), 'message' => $text]);
+            } elseif (!$hasFile && $cmd->getLogicalId() == 'send_media' && is_object($txt = $cmd->getEqLogic()->getCmd('action', 'send_message'))) {
+                $txt->execCmd(['title' => '', 'message' => $text]); // pas de photo : message texte
+            } else {
+                $o = ['message' => $text];
+                if ($hasFile) {
+                    $o['files'] = [$file];
+                }
+                $cmd->execCmd($o);
             }
         } catch (Throwable $e) {
             log::add('ollamaAgent', 'warning', '[Intrusion] Envoi : ' . $e->getMessage());
@@ -579,7 +590,7 @@ trait ollamaAgentIntrusion {
             }
             $question = 'Alarme armée, maison vide. Le détecteur « ' . $detName . ' » vient de se déclencher. '
                 . ($n > 1 ? 'Voici ' . $n . ' photos de la caméra ' . $label . ' prises à 1 seconde d\'intervalle, de gauche à droite. ' : 'Voici la photo de la caméra ' . $label . '. ')
-                . 'Y a-t-il quelqu\'un ou quelque chose d\'anormal ? Est-ce une vraie intrusion ? Après le verdict, réponds court, en texte simple : le nombre de personnes visibles, puis ce que fait chacune en quelques mots (ex. « 2 personnes : une assise sur le canapé à l\'ordinateur, une debout près de la fenêtre »). Rien d\'autre.';
+                . 'Y a-t-il quelqu\'un ou quelque chose d\'anormal ? Est-ce une vraie intrusion ? Après le verdict, 25 mots au plus, en texte simple : le nombre de personnes visibles et ce que fait chacune en quelques mots (ex. « RAS — 2 personnes : une assise sur le canapé à l\'ordinateur, une debout près de la fenêtre »). Pas de titre, pas de liste, rien d\'autre.';
             list($verdict, $desc) = $this->analyzeImage($file, $question, $test);
             $this->journal(($test ? 'Test : ' : 'Intrusion : ') . $detName . ' / ' . $label . ' → ' . $verdict . ' : ' . $desc);
             if ($best === null || ($rank[$verdict] ?? 1) > ($rank[$best[0]] ?? 1)) {

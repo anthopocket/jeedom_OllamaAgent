@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.27.3 (2026-12-13)
+- Correction : pas de photo dans WhatsApp. jeeWhatsapp envoie les photos par sa commande « Envoyer un média » (titre = chemin du fichier, message = légende), pas par « Envoyer un message ». L'agent la prend tout seul sur le même équipement WhatsApp (intrusion, test, suivi, et réponses avec image).
+- Message de l'agent Vision court : 25 mots demandés à l'IA, et 300 caractères au plus envoyés (coupé à la fin d'une phrase), sans mise en forme.
+
 ## 2.27.2 (2026-12-13)
 - Agent Vision : réponse courte après le verdict, le nombre de personnes visibles et ce que fait chacune en quelques mots (ex. « 2 personnes : une assise sur le canapé à l'ordinateur, une debout près de la fenêtre »). Même chose pendant le suivi.
 
