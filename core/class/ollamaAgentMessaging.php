@@ -12,7 +12,7 @@ class ollamaAgentMessaging {
         'surveillance' => 'santé de Jeedom : équipements en panne ou hors ligne, piles faibles, Zigbee, Z-Wave, Wi-Fi, serveurs, démons, plugins, erreurs dans les logs, sauvegardes, disque et mémoire',
         'general' => 'questions générales sur la maison et le reste',
         'majordome' => 'la maison au quotidien : lumières, volets, portes et fenêtres, départ et retour, routines du matin et du soir, présence, alarme armée ou non, état général',
-        'vision' => 'caméras : photo maintenant, que voit-on dehors, qui est devant la maison ou au portail, qui a sonné, livreur, colis, intrusion, radar, analyse d\'image ou de vidéo',
+        'vision' => 'caméras : photo maintenant, où est quelqu\'un ou un animal dans la maison (chien, chat : recherche sur toutes les caméras), que voit-on dehors, qui est devant la maison ou au portail, qui a sonné, livreur, colis, intrusion, radar, analyse d\'image ou de vidéo',
     ];
 
     /** Mots-clés par type d'agent (en plus du nom, du type et des mots-clés saisis) : servent au tri sans IA */
@@ -30,7 +30,8 @@ class ollamaAgentMessaging {
             'proxmox', 'demon', 'demons', 'plugin', 'plugins', 'log', 'logs', 'erreur', 'erreurs', 'communication', 'capteur', 'sonde', 'ne repond plus', 'mise a jour', 'sauvegarde', 'backup',
             'disque', 'memoire', 'cpu', 'sante'],
         'vision' => ['camera', 'cameras', 'photo', 'photos', 'image', 'images', 'video', 'videos', 'filme', 'regarde', 'dehors', 'devant', 'portail', 'jardin', 'qui est la', 'qui a sonne',
-            'quelqu un', 'intrusion', 'intrus', 'radar', 'radars', 'sonnette', 'interphone', 'livreur', 'colis', 'rodeur', 'frigate', 'analyse d image', 'analyse image', 'voir'],
+            'quelqu un', 'intrusion', 'intrus', 'radar', 'radars', 'sonnette', 'interphone', 'livreur', 'colis', 'rodeur', 'frigate', 'analyse d image', 'analyse image', 'voir',
+            'ou est', 'ou sont', 'chien', 'chat', 'animal', 'animaux', 'cherche', 'trouve'],
         'majordome' => ['maison', 'lumiere', 'lumieres', 'lampe', 'eteindre', 'allumer', 'volet', 'volets', 'ouvrir', 'fermer', 'porte', 'fenetre', 'fenetres', 'depart', 'retour',
             'routine', 'bonjour', 'bonne nuit', 'reveil', 'chez moi', 'presence', 'alarme', 'alexa', 'scenario', 'mode nuit', 'mode absent'],
         'general' => ['question', 'info', 'aide'],

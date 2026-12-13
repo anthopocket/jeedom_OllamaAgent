@@ -411,6 +411,10 @@ trait ollamaAgentIntrusion {
             return;
         }
         $this->journal('Photos à la demande : ' . $request);
+        if (self::isSearch($request)) {
+            $this->searchCameras($request, $sources, $shots);
+            return;
+        }
         foreach ($sources as $k => $one) {
             if (empty($shots[$k])) {
                 $this->sendText('📷 ' . $one[0] . ' : image indisponible.');
@@ -420,6 +424,48 @@ trait ollamaAgentIntrusion {
             $q = 'Demande de l\'utilisateur : « ' . $request . ' ». Voici la photo actuelle de la caméra ' . $one[0] . '. Commence par RAS, puis réponds à la demande en 25 mots au plus, en texte simple : ce que tu vois (personnes, véhicules, animaux, ce qu\'ils font).';
             list($verdict, $desc) = $this->analyzeImage($file, $q, true);
             $this->sendPhoto('📷 ' . $one[0] . ' à ' . date('H:i') . ($desc !== '' ? ' : ' . $desc : ''), $file);
+        }
+    }
+
+    /** « où est le chien ? », « cherche le chat », « vois-tu Armand ? » : une recherche sur toutes les caméras */
+    public static function isSearch($request) {
+        $t = mb_strtolower(trim((string)$request));
+        return (bool)preg_match('/^\W*(o[uù]\s+(est|sont|se trouve)|cherche|trouve|vois[- ]tu|tu vois|est-ce qu.{0,3}on voit)/u', $t);
+    }
+
+    /**
+     * Recherche : chaque caméra est regardée (photos prises en même temps), puis une seule réponse :
+     * où c'est, avec la photo des caméras qui le voient ; sinon « pas vu » avec la liste des caméras regardées.
+     */
+    public function searchCameras($request, $sources, $shots) {
+        $found = [];
+        $looked = [];
+        foreach ($sources as $k => $one) {
+            if (empty($shots[$k])) {
+                continue;
+            }
+            $looked[] = $one[0];
+            $file = self::saveImage($one[1] . '_recherche', $shots[$k][0]);
+            $q = 'Recherche demandée : « ' . $request . ' ». Voici la photo actuelle de la caméra ' . $one[0] . '. '
+                . 'Commence par OUI si ce qui est cherché est visible sur cette photo, sinon NON. '
+                . 'Si OUI, ajoute en 15 mots au plus où exactement dans la pièce et ce qu\'il fait (ex. « OUI — couché sur le canapé »). Texte simple, rien d\'autre.';
+            list(, , $raw) = $this->analyzeImage($file, $q, true);
+            $raw = trim((string)$raw);
+            if (preg_match('/^\W*(?:RAS|INTRUSION|DOUTE)?\W*OUI\b\W*(.*)$/isu', $raw, $m)) {
+                $found[] = [$one[0], trim(preg_replace('/\s+/', ' ', $m[1]), " \t—-–.:"), $file];
+            }
+        }
+        $this->journal('Recherche « ' . $request . ' » : ' . (empty($found) ? 'pas vu' : implode(', ', array_column($found, 0))) . ' (' . count($looked) . ' caméra(s))');
+        if (empty($looked)) {
+            $this->sendText('🔍 Aucune image de caméra disponible pour chercher.');
+            return;
+        }
+        if (empty($found)) {
+            $this->sendText('🔍 Pas vu sur les caméras (' . implode(', ', $looked) . ').');
+            return;
+        }
+        foreach ($found as $f) {
+            $this->sendPhoto('🔍 ' . $f[0] . ($f[1] !== '' ? ' : ' . $f[1] : ''), $f[2]);
         }
     }
 

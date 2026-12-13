@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.38.4
+
+- « @agent où est le chien ? » : envoyé à l'agent Vision (mots-clés où est, chien, chat, animal, cherche…), qui prend une photo de toutes les caméras en même temps, cherche sur chacune et répond où c'est (avec la photo des caméras qui le voient), ou « Pas vu » avec la liste des caméras regardées.
+
 ## 2.38.3
 
 - Messagerie : le tri peut répondre « aucun » quand aucun agent ne s'occupe du sujet (ex. « où est le chien ? ») : le message va à l'agent par défaut, sinon au Majordome / agent général, sinon une réponse liste les agents. Avant, il choisissait un agent hors sujet (Repas).

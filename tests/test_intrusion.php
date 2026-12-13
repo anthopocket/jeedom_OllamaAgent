@@ -162,6 +162,14 @@ $v->setConfiguration('intr_bells', json_encode([['cmd' => '#' . $zone->getId() .
 $send->executed = []; file_put_contents($vf, 'RAS;person');
 $v->photosNow('qui est devant la maison ?');
 check('photo de chaque caméra (sans doublon) analysée et envoyée', count($send->executed) == 1 && strpos($send->executed[0]['message'], '📷 Caméra garage à') === 0 && isset($send->executed[0]['files']), json_encode($send->executed, JSON_UNESCAPED_UNICODE));
+check('« où est le chien ? » = recherche', ollamaAgent::isSearch('où est le chien ?') && ollamaAgent::isSearch('Ou est Armand') && !ollamaAgent::isSearch('qui est devant la maison ?'));
+$send->executed = []; file_put_contents($vf, 'OUI');
+$v->photosNow('où est le chien ?');
+check('recherche : trouvé → une photo avec l\'endroit', count($send->executed) == 1 && strpos($send->executed[0]['message'], '🔍 Caméra garage : couché sur le canapé') === 0 && isset($send->executed[0]['files']), json_encode($send->executed, JSON_UNESCAPED_UNICODE));
+$send->executed = []; file_put_contents($vf, 'NON');
+$v->photosNow('où est le chien ?');
+check('recherche : pas vu → un seul message avec les caméras regardées', count($send->executed) == 1 && strpos($send->executed[0]['message'], '🔍 Pas vu sur les caméras (Caméra garage)') === 0, json_encode($send->executed, JSON_UNESCAPED_UNICODE));
+file_put_contents($vf, 'RAS;person');
 $v->setConfiguration('msg_enable', 1); $v->save();
 check('l\'agent Vision peut répondre sur la messagerie', isset(ollamaAgentMessaging::agents()[(string)$v->getId()]));
 $v->setConfiguration('msg_enable', 0); $v->setConfiguration('intr_bells', ''); $v->save();
