@@ -15,7 +15,15 @@ class log {
 }
 class message { public static $list = []; public static function add($p, $m) { self::$list[] = $m; } }
 class cache { public static $c = []; public static function set($k, $v) { self::$c[$k] = $v; } public static function byKey($k) { return new class(self::$c[$k] ?? null) { function __construct(public $v) {} function getValue($d = '') { return $this->v ?? $d; } }; } }
-class jeedom { public static function getTmpFolder($p) { $d = '/tmp/jt_tmp_' . $p; @mkdir($d, 0777, true); return $d; } public static function version() { return '4.6.2'; } }
+class jeedom { public static function getTmpFolder($p) { $d = '/tmp/jt_tmp_' . $p; @mkdir($d, 0777, true); return $d; } public static function version() { return '4.6.2'; }
+    public static function fromHumanReadable($s) { return $s; }
+    // évaluation simplifiée pour les tests (le vrai Jeedom a son propre évaluateur)
+    public static function evaluateExpression($e) {
+        $e = preg_replace_callback('/#(\d+)#/', function ($m) { $c = cmd::byId((int)$m[1]); return var_export(is_object($c) ? $c->value : '', true); }, $e);
+        if (strpos($e, '#') !== false || preg_match('/[;`$]/', $e)) { throw new Exception('Expression invalide'); }
+        return eval('return (' . $e . ');');
+    }
+}
 class plugin { public static function byId($id) { return new class { function isActive() { return 1; } }; } public static function listPlugin() { return []; } }
 class DB { const FETCH_TYPE_ROW = 0; const FETCH_TYPE_ALL = 1; public static $rows = []; public static function Prepare($q, $p = [], $t = 0) { return $t ? [] : null; } }
 class history {

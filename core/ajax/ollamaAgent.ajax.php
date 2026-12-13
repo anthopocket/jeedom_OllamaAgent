@@ -78,7 +78,9 @@ try {
         if (!is_array($row) || !isset(ollamaAgent::WATCH_TYPES[$row['type'] ?? ''])) {
             throw new Exception('Veille inconnue');
         }
-        $row['cmd'] = jeedom::fromHumanReadable((string)($row['cmd'] ?? ''));
+        if (($row['type'] ?? '') != 'equation') {
+            $row['cmd'] = jeedom::fromHumanReadable((string)($row['cmd'] ?? ''));
+        }
         $w = ollamaAgent::watchFromRow($row);
         ajax::success($eqLogic->watchTest($w));
     }

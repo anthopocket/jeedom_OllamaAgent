@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.40.0
+
+- Veilles : nouveau type « Équation Jeedom » : tu écris ta condition comme dans un scénario (#[Objet][Équipement][Commande]# == "Terminé", &&, ||, >, <, matches, stateDuration()…), évaluée par Jeedom lui-même. Durée 0 = message une fois quand elle devient vraie ; sinon quand elle est vraie depuis N min. Message libre ({valeur} = résultat). Pas de message si elle est déjà vraie au démarrage. Le bouton liste insère la commande à l'endroit du curseur ; Tester dit si elle est vraie maintenant.
+
 ## 2.39.1
 
 - Veille « Fin de cycle » avec une commande texte (État machine) : notification au passage à « Terminé », et seulement là (plus sur « Prêt », un cycle annulé ne notifie pas). Une seule notification par passage.

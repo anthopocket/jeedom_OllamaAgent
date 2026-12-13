@@ -16,6 +16,7 @@ trait ollamaAgentWatch {
         'ouvert' => ['Ouvert / allumé trop longtemps', 'on', '', 30, '🚪 {nom} est ouvert / allumé depuis {duree}.', 0],
         'muette' => ['Sonde sans nouvelle', 'muette', '', 120, '📵 {nom} ne donne plus de nouvelle depuis {duree} (dernière valeur {valeur}).', 0],
         'fin' => ['Fin de cycle hOn (lave-linge, sèche-linge)', 'fin', '', 0, '✅ {machine} : cycle terminé{programme}.', 0],
+        'equation' => ['Équation Jeedom', 'eq', '', 0, '🔔 {nom}', 0],
     ];
 
     /** Réglages du moteur par type : [répéter (min), annonce, retour à la normale, quand, seuil réglable, durée réglable] */
@@ -29,6 +30,7 @@ trait ollamaAgentWatch {
         'ouvert' => [60, 0, 1, 'toujours', 0, 1],
         'muette' => [0, 0, 1, 'toujours', 0, 1],
         'fin' => [0, 0, 0, 'toujours', 0, 0],
+        'equation' => [0, 0, 0, 'toujours', 0, 1],
     ];
 
     /** Une veille complète à partir d'une ligne saisie (type, nom, commande(s), seuil, durée) : le reste vient du moteur */
@@ -43,7 +45,30 @@ trait ollamaAgentWatch {
             'cmds' => (string)($r['cmd'] ?? ($r['cmds'] ?? '')), 'op' => $t[1],
             'seuil' => $d[4] && $seuil !== '' ? $seuil : $t[2],
             'duree' => $d[5] && is_numeric($duree) ? max(0, (int)$duree) : $t[3],
-            'repeter' => $d[0], 'annonce' => $d[1], 'retour' => $d[2], 'seulement' => $d[3]];
+            'repeter' => $d[0], 'annonce' => $d[1], 'retour' => $d[2], 'seulement' => $d[3],
+            'message' => trim((string)($r['message'] ?? ''))];
+    }
+
+    /**
+     * Veille « Équation Jeedom » : la condition est évaluée par Jeedom lui-même (mêmes règles que les scénarios :
+     * #[Objet][Équipement][Commande]#, ==, !=, >, <, &&, ||, matches, guillemets pour le texte, fonctions comme stateDuration…).
+     * Retourne [vrai ?, résultat brut, erreur]
+     */
+    public static function watchEvaluate($expr) {
+        $expr = trim((string)$expr);
+        if ($expr === '') {
+            return [false, '', 'condition vide'];
+        }
+        try {
+            if (class_exists('jeedom') && method_exists('jeedom', 'fromHumanReadable')) {
+                $expr = jeedom::fromHumanReadable($expr);
+            }
+            $res = jeedom::evaluateExpression($expr);
+        } catch (Throwable $e) {
+            return [false, '', $e->getMessage()];
+        }
+        $true = $res === true || (is_numeric($res) && (float)$res != 0) || (is_string($res) && in_array(mb_strtolower(trim($res)), ['true', 'vrai', 'on'], true));
+        return [$true, is_bool($res) ? ($res ? 'vrai' : 'faux') : (string)$res, ''];
     }
 
     /** Compatibilité : une veille à partir d'une ancienne carte */
@@ -112,6 +137,18 @@ trait ollamaAgentWatch {
 
     private function watchCmds($w) {
         $out = [];
+        if (($w['type'] ?? '') == 'equation') {
+            // commandes citées dans l'équation (écoutées par le démon)
+            $txt = (string)($w['cmds'] ?? '');
+            preg_match_all('/#(\d+)#|#(\[[^#]+\])#/u', $txt, $m, PREG_SET_ORDER);
+            foreach ($m as $x) {
+                $c = self::cmdFromConfig($x[0]);
+                if (is_object($c) && $c->getType() == 'info') {
+                    $out[(int)$c->getId()] = $c;
+                }
+            }
+            return array_values($out);
+        }
         foreach (preg_split('/[\r\n;,]+/', (string)($w['cmds'] ?? '')) as $ref) {
             $c = self::cmdFromConfig(trim($ref));
             if (is_object($c) && $c->getType() == 'info') {
@@ -207,12 +244,30 @@ trait ollamaAgentWatch {
             $seuil = trim((string)($w['seuil'] ?? $def[2])) !== '' ? (string)$w['seuil'] : $def[2];
             $dur = max(0, (int)($w['duree'] ?? $def[3])) * 60;
             $repeat = max(0, (int)($w['repeter'] ?? 0)) * 60;
-            $targets = $type == 'alarme' ? [null] : $this->watchCmds($w);
+            $targets = in_array($type, ['alarme', 'equation'], true) ? [null] : $this->watchCmds($w);
             foreach ($targets as $c) {
-                $sk = $type . ':' . ($c ? $c->getId() : 'alarme') . ':' . $seuil;
+                $sk = $type == 'equation' ? 'equation:' . md5((string)$w['cmds']) : $type . ':' . ($c ? $c->getId() : 'alarme') . ':' . $seuil;
                 $st = $state[$sk] ?? ['since' => 0, 'sent' => 0, 'high' => 0];
                 $val = $c ? $c->execCmd() : '';
-                $name = $c ? self::watchName($w, $c) : '';
+                $eqErr = '';
+                if ($type == 'equation') {
+                    list($eqTrue, $val, $eqErr) = self::watchEvaluate($w['cmds']);
+                    if ($eqErr !== '') {
+                        log::add('ollamaAgent', 'warning', '[Veille] « ' . $w['nom'] . ' » : équation invalide (' . $eqErr . ')');
+                        continue;
+                    }
+                    if (!array_key_exists('seen', $st)) {
+                        // premier passage : déjà vraie = point de départ, pas de notification
+                        $st['seen'] = 1;
+                        if ($eqTrue) {
+                            $st['since'] = $now;
+                            $st['sent'] = $now;
+                        }
+                        $state[$sk] = $st;
+                        continue;
+                    }
+                }
+                $name = $c ? self::watchName($w, $c) : ($type == 'equation' ? (string)$w['nom'] : '');
                 if ($type == 'alarme') {
                     $armed = $this->watchAlarmArmed();
                     $true = $present === false && $armed === false;
@@ -222,6 +277,8 @@ trait ollamaAgentWatch {
                 } elseif ($type == 'muette') {
                     $vd = strtotime((string)$c->getValueDate());
                     $true = $vd !== false && $now - $vd >= $dur;
+                } elseif ($type == 'equation') {
+                    $true = $eqTrue;
                 } elseif ($type == 'fin' && !is_numeric($val)) {
                     // commande texte (État machine…) : notification au passage à « Terminé », et seulement là
                     $isEnd = (bool)preg_match('/termin/iu', (string)$val);
@@ -249,7 +306,7 @@ trait ollamaAgentWatch {
                         $this->watchSend($msg, false);
                         $sent[] = $msg;
                     }
-                    $st = ['since' => 0, 'sent' => 0, 'high' => $type == 'fin' ? (int)($st['high'] ?? 0) : 0] + (array_key_exists('last', $st) ? ['last' => $st['last']] : []);
+                    $st = ['since' => 0, 'sent' => 0, 'high' => $type == 'fin' ? (int)($st['high'] ?? 0) : 0] + (array_key_exists('last', $st) ? ['last' => $st['last']] : []) + (array_key_exists('seen', $st) ? ['seen' => 1] : []);
                     $state[$sk] = $st;
                     continue;
                 }
@@ -360,6 +417,16 @@ trait ollamaAgentWatch {
         $type = (string)($w['type'] ?? 'sup');
         $def = self::WATCH_TYPES[$type] ?? self::WATCH_TYPES['sup'];
         $tpl = trim((string)($w['message'] ?? '')) !== '' ? (string)$w['message'] : $def[4];
+        if ($type == 'equation') {
+            list($ok, $res, $err) = self::watchEvaluate($w['cmds']);
+            if ($err !== '') {
+                return 'Équation invalide : ' . $err;
+            }
+            $msg = '🧪 ' . strtr($tpl, ['{nom}' => (string)$w['nom'], '{valeur}' => $res, '{machine}' => '', '{programme}' => '', '{duree}' => self::watchDuration(max(60, (int)$w['duree'] * 60)), '{seuil}' => ''])
+                . ' (condition ' . ($ok ? 'VRAIE' : 'fausse') . ' maintenant, résultat : ' . $res . ')';
+            $this->watchSend($msg, false);
+            return $msg;
+        }
         $cmds = $type == 'alarme' ? [null] : $this->watchCmds($w);
         if (empty($cmds)) {
             return 'Choisis au moins une commande.';

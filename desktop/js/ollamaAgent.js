@@ -181,7 +181,8 @@ var OA_SV_TYPES = {
     inf: {l: '{{Valeur trop basse}}', seuil: '?', duree: '15', cmd: '{{Commande info}}'},
     ouvert: {l: '{{Ouvert / allumé trop longtemps}}', seuil: '', duree: '30', cmd: '{{Porte, fenêtre, lumière (vaut 1 quand ouvert / allumé)}}'},
     muette: {l: '{{Sonde sans nouvelle}}', seuil: '', duree: '120', cmd: '{{Sonde ou capteur}}'},
-    fin: {l: '{{Fin de cycle hOn}}', seuil: '', duree: '', cmd: '{{Commande « Mode machine » du plugin hOn}}'}
+    fin: {l: '{{Fin de cycle hOn}}', seuil: '', duree: '', cmd: '{{Commande « Mode machine » du plugin hOn}}'},
+    equation: {l: '{{Équation Jeedom}}', seuil: '', duree: '0', cmd: '{{Condition comme dans un scénario, ex. #[Salle de bain][Lave-linge][État machine]# == "Terminé"}}', eq: 1}
 };
 
 function oaSvLegacy(conf) {
@@ -241,11 +242,13 @@ function oaSvRender(list) {
             + '<div class="input-group input-group-sm oaSvCmdBox" style="margin-top:4px"><input class="form-control oaSvCmd"/><span class="input-group-btn"><a class="btn btn-default oaSvPick"><i class="fas fa-list-alt"></i></a></span></div>'
             + '<div style="margin-top:4px;display:flex;gap:10px;flex-wrap:wrap">'
             + '<span class="oaSvSeuilBox">{{Seuil}} <input class="form-control input-sm oaSvSeuil" style="display:inline-block;width:80px"/> <span class="oaSvUnit"></span></span>'
-            + '<span class="oaSvDureeBox">{{pendant}} <input type="number" min="0" class="form-control input-sm oaSvDuree" style="display:inline-block;width:80px"/> {{min}}</span></div>';
+            + '<span class="oaSvDureeBox">{{pendant}} <input type="number" min="0" class="form-control input-sm oaSvDuree" style="display:inline-block;width:80px"/> {{min}} <span class="oaSvDureeHelp" style="opacity:.7">{{(0 = dès qu\'elle devient vraie)}}</span></span></div>'
+            + '<input class="form-control input-sm oaSvMsg" style="margin-top:4px" placeholder="{{Message (ex. ✅ Lave-linge terminé) ; {valeur} = résultat de l\'équation}}"/>';
         row.querySelector('.oaSvNom').value = w.nom || '';
         row.querySelector('.oaSvCmd').value = w.cmd || '';
         row.querySelector('.oaSvSeuil').value = w.seuil !== undefined ? w.seuil : '';
         row.querySelector('.oaSvDuree').value = w.duree !== undefined ? w.duree : '';
+        row.querySelector('.oaSvMsg').value = w.message || '';
         oaSvApply(row);
         div.appendChild(row);
     });
@@ -261,11 +264,14 @@ function oaSvApply(row) {
     row.querySelector('.oaSvUnit').textContent = t.u || '';
     row.querySelector('.oaSvDureeBox').style.display = t.duree !== '' ? '' : 'none';
     row.querySelector('.oaSvDuree').placeholder = t.duree;
+    row.querySelector('.oaSvMsg').style.display = t.eq ? '' : 'none';
+    row.querySelector('.oaSvDureeHelp').style.display = t.eq ? '' : 'none';
 }
 
 function oaSvRow(row) {
     return {on: row.querySelector('.oaSvOn').checked ? 1 : 0, type: row.querySelector('.oaSvType').value, nom: row.querySelector('.oaSvNom').value.trim(),
-        cmd: row.querySelector('.oaSvCmd').value.trim(), seuil: row.querySelector('.oaSvSeuil').value.trim(), duree: row.querySelector('.oaSvDuree').value.trim()};
+        cmd: row.querySelector('.oaSvCmd').value.trim(), seuil: row.querySelector('.oaSvSeuil').value.trim(), duree: row.querySelector('.oaSvDuree').value.trim(),
+        message: row.querySelector('.oaSvMsg').value.trim()};
 }
 
 function oaSvSave() {
@@ -310,7 +316,14 @@ document.addEventListener('click', function(e) {
         oaSvSave();
     } else if (el.classList.contains('oaSvPick')) {
         jeedom.cmd.getSelectModal({cmd: {type: 'info'}}, function(r) {
-            row.querySelector('.oaSvCmd').value = r.human;
+            var inp = row.querySelector('.oaSvCmd');
+            if (row.querySelector('.oaSvType').value === 'equation') {
+                // équation : la commande est insérée là où est le curseur
+                var p = inp.selectionStart !== null && inp.selectionStart !== undefined ? inp.selectionStart : inp.value.length;
+                inp.value = inp.value.slice(0, p) + r.human + inp.value.slice(p);
+            } else {
+                inp.value = r.human;
+            }
             oaSvSave();
         });
     } else {

@@ -71,6 +71,18 @@ check('texte : passage à « Terminé » → notification', count($m) == 1 && st
 check('texte : reste « Terminé », pas de deuxième notification', $a->watchTick($t + 11400) === []);
 $wash->value = 'Prêt'; $a->watchTick($t + 11500); $wash->value = 'Terminé';
 check('texte : nouveau passage à « Terminé » → nouvelle notification', count($a->watchTick($t + 11600)) == 1);
+echo "Équation Jeedom\n";
+$a->setConfiguration('sv_list', json_encode([['on' => 1, 'type' => 'equation', 'nom' => 'Lave-linge', 'cmd' => '#' . $wash->getId() . '# == "Terminé"', 'duree' => 0, 'message' => '✅ Lave-linge terminé ({valeur})']])); $a->save();
+$wash->value = 'Terminé';
+check('équation déjà vraie au premier passage : pas de message', $a->watchTick($t + 30000) === []);
+$wash->value = 'Prêt'; $a->watchTick($t + 30100);
+$wash->value = 'Terminé';
+$m = $a->watchTick($t + 30200);
+check('équation qui devient vraie → message saisi', count($m) == 1 && strpos($m[0], '✅ Lave-linge terminé') === 0, json_encode($m, JSON_UNESCAPED_UNICODE));
+check('toujours vraie : pas de répétition', $a->watchTick($t + 30300) === []);
+check('commande de l\'équation écoutée par le démon', in_array((int)$wash->getId(), $a->watchCmdIds(), true));
+check('équation invalide : signalée au test', strpos($a->watchTest(ollamaAgent::watchFromRow(['type' => 'equation', 'cmd' => '#[x][y]# ==', 'nom' => 'x'])), 'Équation invalide') === 0);
+$a->setConfiguration('sv_list', ''); $a->save();
 echo "Réfrigérateur\n";
 $a->setConfiguration('sv_frigo_on', 1); $fridge->value = 11;
 $a->watchTick($t + 20000);
