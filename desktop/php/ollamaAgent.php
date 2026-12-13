@@ -1013,12 +1013,6 @@ $eqLogics = eqLogic::byType($plugin->getId());
                                 <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="cpu_only" /> {{N'utilise pas la carte graphique (plus lent, mais laisse toute la carte à la vision)}}</label>
                             </div>
                         </div>
-                        <div class="form-group">
-                            <label class="col-sm-3 control-label">{{Inclure les erreurs des logs}}</label>
-                            <div class="col-sm-6">
-                                <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="include_logs" /> {{Ajoute au contexte les erreurs de tous les logs Jeedom des dernières 24 h}}</label>
-                            </div>
-                        </div>
                         </div>
                     </fieldset>
                 </form>

@@ -54,7 +54,6 @@ parseServers
 fmtDate
 computeHealth
 systemInfo
-logErrors
 getHealth
 refreshHealth
 healthSummary

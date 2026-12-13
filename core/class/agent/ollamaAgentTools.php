@@ -71,7 +71,7 @@ trait ollamaAgentTools {
             ]);
         }
         if ($this->hasFeature('health')) {
-            $tools[] = self::tool('etat_jeedom', 'Donne l\'état complet de Jeedom : équipements Zigbee, Z-Wave, Bluetooth et IP hors ligne, serveurs, démons, piles faibles, signal radio, erreurs des logs.');
+            $tools[] = self::tool('etat_jeedom', 'Donne l\'état complet de Jeedom : équipements Zigbee, Z-Wave, Bluetooth et IP hors ligne, serveurs, démons, piles faibles.');
         }
         if ($this->repasEnabled()) {
             $tools[] = self::tool('repas_regime', 'Régime et plan diététique du plugin repas (règles, quantités par repas, aliments autorisés, sauces maison) : à lire et respecter avant de proposer ou modifier un repas.');

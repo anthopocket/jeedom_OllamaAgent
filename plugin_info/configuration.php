@@ -296,7 +296,6 @@ if (!isConnect('admin')) {
         <div class="form-group">
             <label class="col-lg-4 control-label">{{Seuils}}</label>
             <div class="col-lg-2"><div class="input-group"><span class="input-group-addon">{{Pile ≤}}</span><input class="configKey form-control" data-l1key="battery_threshold" placeholder="20" /><span class="input-group-addon">%</span></div></div>
-            <div class="col-lg-2"><div class="input-group"><span class="input-group-addon">{{LQI <}}</span><input class="configKey form-control" data-l1key="lqi_threshold" placeholder="30" /></div></div>
         </div>
         <div class="form-group">
             <label class="col-lg-4 control-label">{{ID d'équipements à ignorer}}</label>

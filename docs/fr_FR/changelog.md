@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.35.0 (2026-12-13)
+- Agent Surveillance : **analyse du signal radio (LQI) retirée** (seuil LQI retiré de la configuration) et **analyse des erreurs des logs retirée** (case « Inclure les erreurs des logs » retirée, plus d'erreurs de logs dans le bilan santé ni dans l'outil etat_jeedom). Restent : équipements hors ligne par famille, ping IP, serveurs, démons, piles.
+
 ## 2.34.0 (2026-12-13)
 - **Messagerie : mots-clés larges par type d'agent** (repas, énergie, agenda, surveillance, vision, majordome), en plus du nom, du type et des mots saisis. Avec « @agent … », le message va directement à l'agent dont les mots-clés reviennent le plus (« machine » trouve « machines », une expression comme « lave linge » compte double) ; égalité ou aucun mot : l'IA choisit comme avant. Plus rapide et sans appel à Ollama dans la plupart des cas.
 - « @mot » marche avec tous ces mots (@camera, @piscine, @recette…). Descriptions des agents enrichies pour l'IA. La liste des mots compris s'affiche sous « Mots-clés d'appel ».

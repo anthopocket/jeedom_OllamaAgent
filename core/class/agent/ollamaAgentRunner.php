@@ -180,7 +180,6 @@ trait ollamaAgentRunner {
             $model = 'qwen2.5vl:7b';
         }
         $systemPrompt = $this->getConfiguration('system_prompt', '');
-        $includeLogs = $this->getConfiguration('include_logs', 0);
         $deviceControl = $this->getConfiguration('device_control', 0);
         $jsonFormat = $this->getConfiguration('json_format', 0);
         $disableThink = $this->getConfiguration('disable_think', 0);
@@ -225,17 +224,6 @@ trait ollamaAgentRunner {
                         $contextParts[] = $cl;
                     }
                 }
-            }
-        }
-
-        if ($includeLogs == 1) {
-            $errors = self::logErrors(24);
-            $contextParts[] = "\n--- ERREURS DES LOGS JEEDOM (24 h) ---";
-            if (empty($errors)) {
-                $contextParts[] = 'Aucune erreur.';
-            }
-            foreach (array_slice($errors, 0, 10, true) as $log => $e) {
-                $contextParts[] = '- ' . $log . ' : ' . $e['count'] . ' erreur(s), dernière : ' . $e['last'];
             }
         }
 

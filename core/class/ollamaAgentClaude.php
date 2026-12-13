@@ -92,9 +92,6 @@ class ollamaAgentClaude {
             return ['engine' => 'ollama', 'why' => 'Claude Code pas installé (bouton Dépendances)'];
         }
         if ($choice === 'auto') {
-            if ($eq->getConfiguration('include_logs', 0) == 1) {
-                return ['engine' => 'ollama', 'why' => 'auto : logs Jeedom dans le contexte'];
-            }
             $p = mb_strtolower((string)$prompt);
             foreach (self::sensitiveWords() as $w) {
                 if (mb_strpos($p, $w) !== false) {

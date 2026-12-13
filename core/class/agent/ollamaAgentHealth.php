@@ -1,5 +1,5 @@
 <?php
-/* Surveillance de Jeedom : Zigbee, Z-Wave, Bluetooth, IP, serveurs, démons, piles, logs */
+/* Surveillance de Jeedom : Zigbee, Z-Wave, Bluetooth, IP, serveurs, démons, piles */
 
 trait ollamaAgentHealth {
 
@@ -154,7 +154,6 @@ trait ollamaAgentHealth {
             'autres' => 0,
         ];
         $batThreshold = (int)config::byKey('battery_threshold', 'ollamaAgent', 20);
-        $lqiThreshold = (int)config::byKey('lqi_threshold', 'ollamaAgent', 30);
         $pingIp = config::byKey('ping_ip', 'ollamaAgent', 1) == 1;
         $ignore = array_filter(array_map('trim', explode(',', (string)config::byKey('ignore_ids', 'ollamaAgent', ''))));
 
@@ -162,7 +161,6 @@ trait ollamaAgentHealth {
             'date' => date('Y-m-d H:i:s'),
             'categories' => [],
             'piles' => [],
-            'signal' => [],
             'serveurs' => ['total' => 0, 'hs' => []],
             'demons' => [],
             'dependances' => [],
@@ -218,18 +216,6 @@ trait ollamaAgentHealth {
                 $h['piles'][] = ['id' => $eq->getId(), 'name' => $name, 'level' => (int)$bat];
             }
 
-            if ($cat == 'zigbee' || $cat == 'zwave') {
-                foreach ($eq->getCmd('info') as $cmd) {
-                    $lid = strtolower($cmd->getLogicalId() . ' ' . $cmd->getName());
-                    if (preg_match('/\b(linkquality|lqi)\b/', $lid)) {
-                        $v = $cmd->execCmd();
-                        if (is_numeric($v) && (int)$v < $lqiThreshold) {
-                            $h['signal'][] = ['id' => $eq->getId(), 'name' => $name, 'value' => (int)$v];
-                        }
-                        break;
-                    }
-                }
-            }
         }
 
         $fails = self::configArray('net_fails') ?? [];
@@ -367,45 +353,6 @@ trait ollamaAgentHealth {
         return $s;
     }
 
-    /** Erreurs récentes dans les logs Jeedom : [log => ['count' => n, 'last' => texte]] */
-    public static function logErrors($hours = 24) {
-        $out = [];
-        $limit = time() - $hours * 3600;
-        $dir = dirname(log::getPathToLog('ollamaAgent'));
-        foreach (glob($dir . '/*') as $file) {
-            if (!is_file($file) || filemtime($file) < $limit) {
-                continue;
-            }
-            $fh = @fopen($file, 'r');
-            if (!$fh) {
-                continue;
-            }
-            $size = filesize($file);
-            if ($size > 131072) {
-                fseek($fh, -131072, SEEK_END);
-            }
-            $content = stream_get_contents($fh);
-            fclose($fh);
-            $count = 0;
-            $lastMsg = '';
-            foreach (explode("\n", $content) as $line) {
-                if (strpos($line, '[ERROR]') === false) {
-                    continue;
-                }
-                if (preg_match('/^\[(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})\]/', $line, $m) && strtotime($m[1]) < $limit) {
-                    continue;
-                }
-                $count++;
-                $lastMsg = $line;
-            }
-            if ($count > 0) {
-                $out[basename($file)] = ['count' => $count, 'last' => ollamaAgentData::maskSecrets(self::shortValue($lastMsg, 200))];
-            }
-        }
-        arsort($out);
-        return $out;
-    }
-
     /** État en cache (moins de 5 min) ou recalculé */
     public static function getHealth($maxAge = 300) {
         $cached = json_decode((string)cache::byKey('ollamaAgent::health')->getValue(''), true);
@@ -475,7 +422,7 @@ trait ollamaAgentHealth {
     }
 
     /** Texte lisible de l'état (pour l'IA ou l'affichage) */
-    public static function healthText($h, $detailed = true, $withLogs = false) {
+    public static function healthText($h, $detailed = true, $unused = false) {
         $l = ['État de Jeedom au ' . date('d/m/Y H:i', strtotime($h['date'])) . ' : ' . self::healthSummary($h)];
         $max = $detailed ? 40 : 10;
         foreach (self::CAT_LABELS as $cat => $label) {
@@ -506,12 +453,6 @@ trait ollamaAgentHealth {
                 $l[] = '  - ' . $p['name'] . ' : ' . $p['level'] . ' %';
             }
         }
-        if (!empty($h['signal'])) {
-            $l[] = 'Signal radio faible (LQI) :';
-            foreach (array_slice($h['signal'], 0, $max) as $p) {
-                $l[] = '  - ' . $p['name'] . ' : ' . $p['value'];
-            }
-        }
         if (!empty($h['verification'])) {
             $l[] = 'Sans réponse à ce contrôle, en vérification (pas encore hors ligne) : ' . implode(', ', $h['verification']);
         }
@@ -530,17 +471,6 @@ trait ollamaAgentHealth {
         }
         if (!$h['ping']) {
             $l[] = '(Ping des équipements IP désactivé ou indisponible)';
-        }
-        if ($withLogs) {
-            $errors = self::logErrors(24);
-            if (empty($errors)) {
-                $l[] = 'Aucune erreur dans les logs sur 24 h.';
-            } else {
-                $l[] = 'Erreurs dans les logs sur 24 h :';
-                foreach (array_slice($errors, 0, 15, true) as $log => $e) {
-                    $l[] = '  - ' . $log . ' : ' . $e['count'] . ' erreur(s), dernière : ' . $e['last'];
-                }
-            }
         }
         return implode("\n", $l);
     }

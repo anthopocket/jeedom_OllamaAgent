@@ -37,7 +37,7 @@ Chaque agent a un **Moteur IA** (onglet de l'agent) :
 
 - **Ollama (local)** : tout reste à la maison (par défaut).
 - **Claude** : l'agent répond avec Claude, via ton abonnement Claude Pro/Max.
-- **Auto** : Claude, sauf si la demande contient un mot sensible (liste dans la configuration du plugin) ou si l'agent ajoute les logs Jeedom au contexte.
+- **Auto** : Claude, sauf si la demande contient un mot sensible (liste dans la configuration du plugin).
 
 **Claude ne fait que répondre.** Il ne lit rien et n'agit sur rien dans Jeedom (aucun outil) : avant chaque demande, l'agent lui donne les infos — états des commandes cochées, plugins autorisés, repas (jour, semaine, courses, frigo, goûts, recettes), agenda des 14 prochains jours, notes et mémoire. Les actions restent à tes scénarios et à l'agent. La santé de Jeedom (IP, serveurs) n'est jamais envoyée.
 
@@ -346,7 +346,7 @@ Tu peux choisir toi-même la commande « Ajouter ». Si le champ est vide, l'age
 | Santé - Revenus en ligne | ce qui est revenu |
 | Santé - Problème | 0 / 1 |
 | Santé - HS Zigbee / Z-Wave / Bluetooth / IP / autres / Serveurs, Démons KO, Piles faibles | nombres |
-| Bilan santé (action) | envoie l'état complet et les erreurs des logs sur 24 h à Ollama, la réponse arrive dans « Réponse » |
+| Bilan santé (action) | envoie l'état complet (hors ligne, serveurs, démons, piles) à l'IA, la réponse arrive dans « Réponse » |
 | Rafraîchir santé (action) | recalcule tout de suite |
 
 **Comment c'est calculé :**
@@ -354,4 +354,4 @@ Tu peux choisir toi-même la commande « Ajouter ». Si le champ est vide, l'age
 - **IP** : équipements dont la configuration contient une adresse (`ip`, `host`, `addr`…). Ils sont pingés en parallèle, 1 s maximum.
 - **Serveurs** : liste `Nom;adresse;port` dans la configuration du plugin. Avec un port, c'est un test TCP. Sans port, c'est un ping.
 - **Démons** : démons des plugins en gestion automatique qui ne sont pas « OK ». Les dépendances en erreur sont aussi signalées.
-- **Piles** sous le seuil (20 % par défaut) et **LQI** Zigbee/Z-Wave sous le seuil (30 par défaut).
+- **Piles** sous le seuil (20 % par défaut).
