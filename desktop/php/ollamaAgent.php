@@ -855,6 +855,17 @@ $eqLogics = eqLogic::byType($plugin->getId());
                                     <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="intr_follow" checked /> {{Après une intrusion : photo analysée toutes les 15 s des caméras qui voient quelqu'un, jusqu'au désarmement (10 min au plus)}}</label>
                                 </div>
                             </div>
+                            <div class="form-group">
+                                <label class="col-sm-3 control-label">{{Vidéo de l'intrusion}}
+                                    <sup><i class="fas fa-question-circle tooltips" title="{{Intrusion avérée : l'extrait vidéo des enregistrements Frigate autour du déclenchement est envoyé (environ 45 s après, le temps d'enregistrer l'« après »). Il faut que Frigate enregistre la caméra (record). Réduit en 720p si trop lourd et si ffmpeg est installé.}}"></i></sup>
+                                </label>
+                                <div class="col-sm-8">
+                                    <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="intr_clip" checked /> {{Envoyer la vidéo}}</label>
+                                    <span style="margin-left:15px"></span>
+                                    <input class="eqLogicAttr form-control input-sm" type="number" min="5" max="120" style="display:inline-block;width:70px" data-l1key="configuration" data-l2key="intr_clip_before" placeholder="30" /> {{s avant}}
+                                    <input class="eqLogicAttr form-control input-sm" type="number" min="5" max="120" style="display:inline-block;width:70px;margin-left:8px" data-l1key="configuration" data-l2key="intr_clip_after" placeholder="30" /> {{s après}}
+                                </div>
+                            </div>
                             <div class="alert alert-info col-sm-offset-3 col-sm-8">{{Fausse alerte : rien n'est envoyé, c'est noté dans le log ollamaAgent_journal. Intrusion ou doute : la photo encadrée et le verdict partent par la commande d'envoi. Intrusion : lumières, annonce, suivi. L'alarme elle-même n'est jamais touchée.}}</div>
                             <div class="clearfix"></div>
                             <div class="alert alert-info col-sm-offset-3 col-sm-8">{{La réponse doit commencer par INTRUSION, RAS ou DOUTE (voir le prompt). Le plugin remplit les commandes Verdict, Intrusion, Fausse alarme et Description. Mémoire coupée, agent prioritaire et modèle toujours chargé d'office.}}</div>

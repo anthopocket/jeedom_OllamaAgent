@@ -20,6 +20,8 @@ class H(http.server.BaseHTTPRequestHandler):
         if self.path.startswith('/api/events?'):
             label = open(VERDICT_FILE).read().split(';')[1].strip() if ';' in open(VERDICT_FILE).read() else 'person'
             return self.send(200, json.dumps([{'id': '1765.abc', 'label': label, 'data': {'top_score': 0.87}}]).encode())
+        if self.path.endswith('/clip.mp4'):
+            return self.send(200, b'\0\0\0\x18ftypmp42' + b'\0' * 20000, 'video/mp4')
         if '.jpg' in self.path:
             return self.send(200, jpeg(), 'image/jpeg')
         if self.path == '/api/ps':

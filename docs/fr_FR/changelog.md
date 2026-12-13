@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.32.0 (2026-12-13)
+- **Vidéo de l'intrusion** : intrusion avérée sur une caméra Frigate → l'extrait de ses enregistrements de 30 s avant à 30 s après le déclenchement (réglable, 5 à 120 s) est récupéré (`/api/<caméra>/start/…/end/…/clip.mp4`) et envoyé sur WhatsApp, environ 45 s après. Il faut que Frigate enregistre la caméra. Plus de 15 Mo : réduit en 720p si ffmpeg est installé. Le bouton Tester l'envoie aussi sur un doute ou une intrusion. Réglage « Vidéo de l'intrusion » dans la partie Radars.
+
 ## 2.31.2 (2026-12-13)
 - Agent Vision : page réorganisée en trois parties titrées. **Caméras** (serveur Frigate) ; **Radars : alarme armée** (activer, alarme armée si, radars et caméras, lumières, annonce sur l'enceinte avec volume, messages texte, suivi) ; **Interphone : on sonne** (sonnette et caméras, tu es là si, annonce sur l'enceinte avec volume).
 

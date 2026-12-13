@@ -39,6 +39,16 @@ if ($eqLogicId === 'intrusion') {
 }
 
 // Détecteur associé à des caméras pendant que l'alarme est armée : 3 photos par caméra, analyse, alerte
+// Vidéo d'une intrusion (extrait des enregistrements Frigate), attendue puis envoyée
+if ($eqLogicId === 'clip') {
+    try {
+        ollamaAgent::runClip($context);
+    } catch (Throwable $e) {
+        log::add('ollamaAgent', 'error', '[Worker] Vidéo : ' . $e->getMessage() . ' (' . $e->getFile() . ':' . $e->getLine() . ')');
+    }
+    exit(0);
+}
+
 if ($eqLogicId === 'detector') {
     try {
         ollamaAgent::runDetector($context['agent'] ?? 0, (int)($context['det'] ?? 0), isset($context['test']) && is_array($context['test']) ? $context['test'] : null, (string)($context['kind'] ?? 'det'));

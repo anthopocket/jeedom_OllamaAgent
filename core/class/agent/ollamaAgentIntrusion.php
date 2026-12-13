@@ -299,6 +299,72 @@ trait ollamaAgentIntrusion {
             . ' >> ' . escapeshellarg(log::getPathToLog('ollamaAgent')) . ' 2>&1 &');
     }
 
+    /**
+     * Vidéo de l'intrusion : demande en arrière-plan l'extrait des enregistrements Frigate autour du déclenchement
+     * (N s avant, N s après). Il faut que Frigate enregistre cette caméra (record activé).
+     */
+    public function requestClip($cam, $label, $ts, $test = false) {
+        if ($this->getConfiguration('intr_clip', 1) != 1 || !is_array($cam) || ($cam['base'] ?? '') === '') {
+            return;
+        }
+        $worker = dirname(__FILE__) . '/../../php/worker.php';
+        $phpBin = defined('PHP_BINARY') && !empty(PHP_BINARY) ? PHP_BINARY : 'php';
+        $ctx = ['agent' => $this->getId(), 'base' => $cam['base'], 'name' => $cam['name'], 'label' => $label, 'ts' => (int)$ts, 'test' => $test ? 1 : 0];
+        exec(escapeshellcmd($phpBin) . ' ' . escapeshellarg($worker) . ' clip ' . escapeshellarg(base64_encode('')) . ' ' . escapeshellarg(base64_encode(''))
+            . ' ' . escapeshellarg(base64_encode('')) . ' ' . escapeshellarg(base64_encode(json_encode($ctx)))
+            . ' >> ' . escapeshellarg(log::getPathToLog('ollamaAgent')) . ' 2>&1 &');
+    }
+
+    /** Travail en arrière-plan : attend la fin de l'extrait, le récupère dans Frigate et l'envoie */
+    public static function runClip($ctx, $wait = true) {
+        $eq = self::byId((int)($ctx['agent'] ?? 0));
+        if (!is_object($eq)) {
+            return;
+        }
+        $before = max(5, min(120, (int)$eq->getConfiguration('intr_clip_before', 30)));
+        $after = max(5, min(120, (int)$eq->getConfiguration('intr_clip_after', 30)));
+        $ts = (int)($ctx['ts'] ?? time());
+        if ($wait) {
+            // Frigate écrit ses enregistrements par morceaux de 10 s : on laisse finir l'« après »
+            $left = $ts + $after + 15 - time();
+            if ($left > 0) {
+                sleep($left);
+            }
+        }
+        $url = rtrim((string)$ctx['base'], '/') . '/api/' . rawurlencode((string)$ctx['name']) . '/start/' . ($ts - $before) . '/end/' . ($ts + $after) . '/clip.mp4';
+        $data = self::frigateGet($url, 120);
+        $label = (string)($ctx['label'] ?? $ctx['name']);
+        $pre = !empty($ctx['test']) ? '🧪 ' : '';
+        if ($data === null || strlen($data) < 10000) {
+            $eq->journal('Intrusion : vidéo de ' . $label . ' indisponible (Frigate enregistre-t-il cette caméra ?)');
+            $eq->sendText($pre . '🎥 Vidéo de ' . $label . ' indisponible : vérifie que Frigate enregistre cette caméra (record).');
+            return;
+        }
+        $dir = realpath(dirname(__FILE__) . '/../../..') . '/data/intrusion';
+        if (!is_dir($dir)) {
+            @mkdir($dir, 0775, true);
+        }
+        $file = $dir . '/' . preg_replace('/[^A-Za-z0-9_-]/', '_', (string)$ctx['name']) . '_clip_' . date('Ymd_His', $ts) . '.mp4';
+        file_put_contents($file, $data);
+        @chmod($file, 0666);
+        // trop lourde pour WhatsApp (16 Mo) : réduite à 720p si ffmpeg est là
+        if (strlen($data) > 15 * 1024 * 1024 && trim((string)@shell_exec('command -v ffmpeg 2>/dev/null')) !== '') {
+            $small = substr($file, 0, -4) . '_720.mp4';
+            @exec('ffmpeg -y -loglevel error -i ' . escapeshellarg($file) . ' -vf "scale=-2:720" -c:v libx264 -preset veryfast -crf 30 -an ' . escapeshellarg($small) . ' 2>&1');
+            if (is_file($small) && filesize($small) > 10000) {
+                @unlink($file);
+                $file = $small;
+            }
+        }
+        $clips = glob($dir . '/*.mp4') ?: [];
+        sort($clips);
+        while (count($clips) > 20) {
+            @unlink(array_shift($clips));
+        }
+        $eq->journal('Intrusion : vidéo de ' . $label . ' envoyée (' . round(filesize($file) / 1048576, 1) . ' Mo)');
+        $eq->sendPhoto($pre . '🎥 ' . $label . ' : ' . $before . ' s avant → ' . $after . ' s après le déclenchement (' . date('H:i:s', $ts) . ')', $file);
+    }
+
     /** Fait parler une enceinte, au volume voulu (Alexa : le volume passe dans le titre de « Faire parler Alexa ») */
     public static function speak($cmd, $text, $volume = '') {
         $o = ['message' => $text];
@@ -877,6 +943,9 @@ trait ollamaAgentIntrusion {
                 if ($zoom !== '') {
                     $this->sendPhoto('🔍 Zoom — ' . $label, $zoom);
                 }
+                if (in_array($verdict, ['INTRUSION', 'DOUTE'], true)) {
+                    $this->requestClip($one[3], $label, $startTs, true);
+                }
                 continue;
             }
             if ($verdict == 'RAS') {
@@ -886,6 +955,9 @@ trait ollamaAgentIntrusion {
             $this->sendPhoto($head . ' — ' . $detName . ', caméra ' . $label . ' à ' . date('H:i') . ($desc !== '' ? ' : ' . $desc : ''), $file);
             if ($zoom !== '') {
                 $this->sendPhoto('🔍 Zoom — ' . $label, $zoom);
+            }
+            if ($verdict == 'INTRUSION') {
+                $this->requestClip($one[3], $label, $startTs);
             }
             if ($verdict == 'INTRUSION' && $intrusion === null) {
                 $intrusion = $label;

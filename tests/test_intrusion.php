@@ -25,7 +25,7 @@ $alexa = cmd::fake('alexaapiv2', 'Echo salon', 'Parler', 'action', 'message');
 $v = new ollamaAgent(); $v->setEqType_name('ollamaAgent')->setName('Levée de doute')->setIsEnable(1);
 foreach (['agent_type' => 'vision', 'intr_enable' => 1, 'intr_armed' => '#' . $armed->getId() . '#', 'notify_cmd' => '#' . $send->getId() . '#',
           'intr_lights' => '#' . $light->getId() . "#\n#" . $siren->getId() . '#', 'intr_alexa_cmd' => '#' . $alexa->getId() . '#', 'intr_wait' => 0,
-          'intr_follow_every' => 5, 'intr_follow_max' => 60, 'model' => 'qwen2.5vl:7b', 'image_max_width' => 0] as $k => $val) { $v->setConfiguration($k, $val); }
+          'intr_follow_every' => 5, 'intr_follow_max' => 60, 'intr_clip' => 0, 'model' => 'qwen2.5vl:7b', 'image_max_width' => 0] as $k => $val) { $v->setConfiguration($k, $val); }
 $v->save();
 
 echo "Caméras et écoute\n";
@@ -139,6 +139,16 @@ $v->handleBell($rows[(int)$ring->getId()], true);
 check('test présent : annonce + WhatsApp pour voir le résultat', count($spk->executed) == 1 && count($send->executed) == 1 && strpos($send->executed[0]['message'], 'tu es là : annonce sur l\'enceinte') !== false);
 $v->setConfiguration('intr_bells', ''); $v->save();
 check('sonnette retirée : plus écoutée', !is_object(listener::byClassAndFunction('ollamaAgent', 'onBell', ['agent' => (int)$v->getId()])));
+
+echo "Vidéo de l'intrusion (enregistrements Frigate)\n";
+$send->executed = [];
+$ts = time() - 100;
+ollamaAgent::runClip(['agent' => $v->getId(), 'base' => 'http://127.0.0.1:' . $port, 'name' => 'GARAGE', 'label' => 'Caméra garage', 'ts' => $ts], false);
+check('extrait 30 s avant → 30 s après demandé à Frigate', strpos(file_get_contents(getenv('MOCK_LOG')), '/api/GARAGE/start/' . ($ts - 30) . '/end/' . ($ts + 30) . '/clip.mp4') !== false);
+check('vidéo envoyée avec la photo/vidéo', count($send->executed) == 1 && strpos($send->executed[0]['message'], '🎥 Caméra garage : 30 s avant → 30 s après') !== false && substr($send->executed[0]['files'][0] ?? '', -4) === '.mp4', json_encode($send->executed, JSON_UNESCAPED_UNICODE));
+$send->executed = [];
+ollamaAgent::runClip(['agent' => $v->getId(), 'base' => 'http://127.0.0.1:9', 'name' => 'INCONNUE', 'label' => 'Caméra x', 'ts' => $ts], false);
+check('pas d\'enregistrement : message clair', count($send->executed) == 1 && strpos($send->executed[0]['message'], 'indisponible') !== false);
 
 echo "Radar → intrusion + suivi jusqu'au désarmement\n";
 $v->setConfiguration('intr_detectors', json_encode([['cmd' => '#' . $zone->getId() . '#', 'cams' => [['id' => (string)$cam->getId(), 'n' => '[Garage][Caméra garage]']]]])); $v->save();
