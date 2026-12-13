@@ -46,7 +46,7 @@ $eqLogics = eqLogic::byType($plugin->getId());
             <li role="presentation"><a href="#" class="eqLogicAction" data-action="returnToThumbnailDisplay"><i class="fas fa-arrow-circle-left"></i></a></li>
             <li role="presentation" class="active"><a href="#eqlogictab" role="tab" data-toggle="tab"><i class="fas fa-tachometer-alt"></i> {{Agent IA}}</a></li>
             <li role="presentation" class="typeOnly" data-types="general,majordome,repas,agenda"><a href="#memorytab" role="tab" data-toggle="tab"><i class="fas fa-memory"></i> {{Mémoire}}</a></li>
-            <li role="presentation" class="typeOnly" data-types="general,majordome,repas,energie,agenda,surveillance"><a href="#sendtab" role="tab" data-toggle="tab"><i class="fas fa-paper-plane"></i> {{Messagerie & programmation}}</a></li>
+            <li role="presentation" class="typeOnly" data-types="general,majordome,repas,energie,agenda,surveillance,vision"><a href="#sendtab" role="tab" data-toggle="tab"><i class="fas fa-paper-plane"></i> {{Messagerie & programmation}}</a></li>
             <li role="presentation" class="typeOnly" data-types="general,majordome,agenda"><a href="#pluginstab" role="tab" data-toggle="tab"><i class="fas fa-puzzle-piece"></i> {{Plugins & outils}}</a></li>
             <li role="presentation" class="typeOnly" data-types="general,majordome,surveillance"><a href="#healthtab" role="tab" data-toggle="tab"><i class="fas fa-heartbeat"></i> {{Surveillance}}</a></li>
             <li role="presentation" class="typeOnly" data-types="general,majordome"><a href="#exposedtab" role="tab" data-toggle="tab"><i class="fas fa-check-square"></i> {{Infos & Actions exposées}}</a></li>
@@ -1027,7 +1027,7 @@ $eqLogics = eqLogic::byType($plugin->getId());
             <div role="tabpanel" class="tab-pane" id="sendtab">
                 <form class="form-horizontal">
                     <fieldset>
-                        <div class="typeOnly" data-types="general,majordome,repas,energie,agenda,surveillance">
+                        <div class="typeOnly" data-types="general,majordome,repas,energie,agenda,surveillance,vision">
                         <legend><i class="fab fa-whatsapp"></i> {{Messagerie}}</legend>
                         <div class="form-group">
                             <label class="col-sm-3 control-label">{{Répond sur la messagerie}}</label>

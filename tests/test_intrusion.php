@@ -150,6 +150,16 @@ $send->executed = [];
 ollamaAgent::runClip(['agent' => $v->getId(), 'base' => 'http://127.0.0.1:9', 'name' => 'INCONNUE', 'label' => 'Caméra x', 'ts' => $ts], false);
 check('pas d\'enregistrement : message clair', count($send->executed) == 1 && strpos($send->executed[0]['message'], 'indisponible') !== false);
 
+echo "Photo à la demande (messagerie)\n";
+$v->setConfiguration('intr_detectors', json_encode([['cmd' => '#' . $zone->getId() . '#', 'cams' => [['id' => (string)$cam->getId(), 'n' => 'x']]]]));
+$v->setConfiguration('intr_bells', json_encode([['cmd' => '#' . $zone->getId() . '#', 'cams' => [['id' => (string)$cam->getId(), 'n' => 'x']]]]));
+$send->executed = []; file_put_contents($vf, 'RAS;person');
+$v->photosNow('qui est devant la maison ?');
+check('photo de chaque caméra (sans doublon) analysée et envoyée', count($send->executed) == 1 && strpos($send->executed[0]['message'], '📷 Caméra garage à') === 0 && isset($send->executed[0]['files']), json_encode($send->executed, JSON_UNESCAPED_UNICODE));
+$v->setConfiguration('msg_enable', 1); $v->save();
+check('l\'agent Vision peut répondre sur la messagerie', isset(ollamaAgentMessaging::agents()[(string)$v->getId()]));
+$v->setConfiguration('msg_enable', 0); $v->setConfiguration('intr_bells', ''); $v->save();
+
 echo "Radar → intrusion + suivi jusqu'au désarmement\n";
 $v->setConfiguration('intr_detectors', json_encode([['cmd' => '#' . $zone->getId() . '#', 'cams' => [['id' => (string)$cam->getId(), 'n' => '[Garage][Caméra garage]']]]])); $v->save();
 $dets = $v->intrusionDetectors();

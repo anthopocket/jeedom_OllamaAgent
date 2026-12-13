@@ -377,6 +377,52 @@ trait ollamaAgentIntrusion {
         $cmd->execCmd($o);
     }
 
+    /** Toutes les caméras de l'agent Vision (radars et sonnettes), sans doublon, en ligne de détecteur */
+    public function allCamerasRow() {
+        $cams = [];
+        $caps = [];
+        foreach (['intr_detectors', 'intr_bells'] as $key) {
+            foreach (json_decode((string)$this->getConfiguration($key, '[]'), true) ?: [] as $d) {
+                foreach (self::camIds($d['cams'] ?? []) as $id) {
+                    $cams[$id] = ['id' => $id];
+                }
+                foreach (array_filter(array_map('trim', preg_split('/[\r\n;,]+/', (string)($d['caps'] ?? '')))) as $c) {
+                    $caps[$c] = $c;
+                }
+            }
+        }
+        return ['cams' => array_values($cams), 'caps' => implode(' ; ', $caps)];
+    }
+
+    /** Demande par la messagerie : une photo de chaque caméra maintenant, analysée selon la demande, envoyée avec sa description */
+    public function photosNow($request) {
+        $row = $this->allCamerasRow();
+        $sources = [];
+        $shots = [];
+        if (!empty($row['cams']) || $row['caps'] !== '') {
+            // un détecteur factice : seulement pour réutiliser la prise de photos
+            $det = ['cmd' => null, 'cams' => array_values(array_filter(self::camIds($row['cams']), function ($id) {
+                return isset(self::frigateCameras()[$id]);
+            })), 'caps' => array_values(array_filter(array_map('trim', explode(';', $row['caps']))))];
+            list($sources, $shots) = $this->captureSet($det, 1);
+        }
+        if (empty($sources)) {
+            $this->sendText('📷 Aucune caméra réglée dans l\'agent ' . $this->getName() . ' (ajoute-les dans Radars ou Sonnette).');
+            return;
+        }
+        $this->journal('Photos à la demande : ' . $request);
+        foreach ($sources as $k => $one) {
+            if (empty($shots[$k])) {
+                $this->sendText('📷 ' . $one[0] . ' : image indisponible.');
+                continue;
+            }
+            $file = self::saveImage($one[1] . '_demande', $shots[$k][0]);
+            $q = 'Demande de l\'utilisateur : « ' . $request . ' ». Voici la photo actuelle de la caméra ' . $one[0] . '. Commence par RAS, puis réponds à la demande en 25 mots au plus, en texte simple : ce que tu vois (personnes, véhicules, animaux, ce qu\'ils font).';
+            list($verdict, $desc) = $this->analyzeImage($file, $q, true);
+            $this->sendPhoto('📷 ' . $one[0] . ' à ' . date('H:i') . ($desc !== '' ? ' : ' . $desc : ''), $file);
+        }
+    }
+
     /** Présence pour la sonnette : réglage de l'agent, sinon l'agent Énergie ou Majordome ; null = inconnue */
     public function bellPresent() {
         $p = $this->enCondition('bell_presence');

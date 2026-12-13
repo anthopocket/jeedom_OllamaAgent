@@ -11,6 +11,7 @@ class ollamaAgentMessaging {
         'agenda' => 'agenda, ajouter ou lire un évènement, sorties, absences, invités, sport, qui mange à la maison',
         'surveillance' => 'état de Jeedom, équipements en panne ou hors ligne, piles, serveurs, démons',
         'general' => 'questions générales sur la maison',
+        'vision' => 'caméras : photo maintenant, que voit-on dehors, qui est devant la maison, analyse d\'image',
     ];
 
     public static function enabled() {
@@ -189,11 +190,11 @@ class ollamaAgentMessaging {
 
     /* ---------- Agents et tri ---------- */
 
-    /** Agents actifs qui répondent sur la messagerie (jamais la vision) */
+    /** Agents actifs qui répondent sur la messagerie (la vision répond par des photos analysées) */
     public static function agents() {
         $out = [];
         foreach (eqLogic::byType('ollamaAgent', true) as $eq) {
-            if ($eq->getConfiguration('msg_enable', 0) == 1 && $eq->agentType() != 'vision') {
+            if ($eq->getConfiguration('msg_enable', 0) == 1) {
                 $out[(string)$eq->getId()] = $eq;
             }
         }
@@ -443,6 +444,11 @@ class ollamaAgentMessaging {
 
         if (config::byKey('msg_ack', 'ollamaAgent', 0) == 1) {
             self::sendReply('⏳ ' . $agent->getName() . ' réfléchit…', $sender, $agent->getName());
+        }
+        if ($agent->agentType() == 'vision') {
+            // agent Vision : photo de ses caméras maintenant, analysée selon la demande
+            $agent->photosNow($text);
+            return;
         }
         $agent->processOllamaRequest($text, '', $text, ['reply_to' => $sender]);
     }

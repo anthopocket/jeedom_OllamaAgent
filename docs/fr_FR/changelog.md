@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.33.0 (2026-12-13)
+- **Agent Vision sur WhatsApp : photo à la demande.** L'agent Vision peut maintenant répondre sur la messagerie (onglet Messagerie, « Répond sur la messagerie »). « @vision qui est devant la maison ? » ou « @agent fais une analyse d'image » : une photo de chacune de ses caméras (radars et sonnette, sans doublon) prise maintenant, analysée selon la demande et envoyée avec la description.
+
 ## 2.32.1 (2026-12-13)
 - Bouton Tester : la vidéo est toujours demandée (même sur RAS) pour vérifier les enregistrements Frigate, avec un message « vidéo en préparation, elle arrive dans environ 45 s ». Le log ollamaAgent note l'adresse demandée à Frigate et la taille reçue (« [Vidéo] »).
 
