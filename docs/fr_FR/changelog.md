@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.23.2 (2026-12-13)
+- Correction : le démon temps réel ralentissait tout Jeedom (pages très longues à s'ouvrir). Sa boucle tournait sans pause dès que des commandes bougeaient (Victron, MQTT, Zigbee…) et écrivait son battement en base à chaque tour. Maintenant : au moins 1 s par tour, battement toutes les 30 s.
+- Le démon n'écoute plus les commandes publiées par Majord'IA lui-même : chaque passage les mettait à jour et relançait un passage 20 s plus tard, sans fin.
+
 ## 2.23.1 (2026-12-13)
 - Correction : avec WhatsApp (jeeWhatsapp) comme commande « Envoyer la réponse », les réponses et le conseil du jour n'arrivaient pas : le nom de l'agent partait dans le titre, que jeeWhatsapp lit comme un numéro. Maintenant titre vide (groupe canal) et « [Agent] » en tête du message.
 

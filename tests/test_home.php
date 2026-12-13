@@ -187,6 +187,7 @@ echo "Temps réel (démon)\n";
 $w = $e->realtimeWatch();
 check('écoute présence, température et état PAC', in_array($pres->getId(), $w) && in_array($tc->getId(), $w) && in_array($st->getId(), $w), json_encode($w));
 check('n\'écoute pas les commandes action', !in_array($soff->getId(), $w));
+check('n\'écoute pas les commandes de Majord\'IA (pas de boucle de réévaluation)', empty(array_filter($w, function ($id) { $c = cmd::byId($id); return is_object($c->getEqLogic()) && $c->getEqLogic()->getEqType_name() == 'ollamaAgent'; })));
 $map = ollamaAgent::realtimeMap();
 check('carte : la présence réveille l\'Énergie et le Majordome', in_array($e->getId(), $map[$pres->getId()] ?? []) && in_array($m->getId(), $map[$pres->getId()] ?? []), json_encode($map[$pres->getId()] ?? []));
 $stt = ['dirty' => [], 'last' => []];

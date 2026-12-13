@@ -25,7 +25,9 @@ $map = [];
 $delays = [];
 $mapAt = 0;
 $agents = [];
+$beatAt = 0;
 while ($running) {
+    $loopStart = microtime(true);
     try {
         // qui écouter : relu toutes les minutes (réglages et règles peuvent changer)
         if (time() - $mapAt >= 60) {
@@ -49,7 +51,11 @@ while ($running) {
         } else {
             sleep(10);
         }
-        config::save('deamon_beat', time(), 'ollamaAgent');
+        // battement toutes les 30 s (pas à chaque tour : ça écrivait en base plusieurs fois par seconde)
+        if (time() - $beatAt >= 30) {
+            config::save('deamon_beat', time(), 'ollamaAgent');
+            $beatAt = time();
+        }
         // changements + passage régulier chaque minute (heure, « depuis N min », machines, apprentissage de la nuit)
         foreach (ollamaAgent::realtimeDispatch($events, $map, $state, time(), $delays, 60, $agents) as $id) {
             $eq = ollamaAgent::byId($id);
@@ -63,6 +69,12 @@ while ($running) {
     } catch (Throwable $e) {
         log::add('ollamaAgent', 'warning', '[Démon] ' . $e->getMessage() . ' (' . basename($e->getFile()) . ':' . $e->getLine() . ')');
         sleep(5);
+    }
+    // au moins 1 s par tour : event::changes rend la main tout de suite dès qu'une commande bouge
+    // (Victron, MQTT, Zigbee…), la boucle tournait donc sans pause et ralentissait tout Jeedom
+    $rest = 1 - (microtime(true) - $loopStart);
+    if ($running && $rest > 0) {
+        usleep((int)($rest * 1000000));
     }
 }
 @unlink($pidFile);

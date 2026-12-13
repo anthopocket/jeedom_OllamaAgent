@@ -40,10 +40,15 @@ trait ollamaAgentRealtime {
                 }
             }
         }
-        // seulement des commandes info
+        // seulement des commandes info, et pas celles publiées par Majord'IA lui-même : chaque passage
+        // les met à jour, ce qui relançait un passage 20 s plus tard, sans fin
         return array_values(array_filter(array_keys($ids), function ($id) {
             $c = cmd::byId($id);
-            return is_object($c) && $c->getType() == 'info';
+            if (!is_object($c) || $c->getType() != 'info') {
+                return false;
+            }
+            $eq = $c->getEqLogic();
+            return !(is_object($eq) && $eq->getEqType_name() == 'ollamaAgent');
         }));
     }
 
