@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.41.4
+
+- « Où est… » : même quand aucune caméra n'est sûre (le modèle hésite sur plusieurs), l'IA désigne UNE seule caméra, la plus probable : une seule photo, une seule réponse, sans parler des autres.
+
 ## 2.41.3
 
 - Questions aux caméras : chaque caméra répond SÛR / PEUT-ÊTRE / RIEN. Dès qu'une caméra voit clairement ce qui est cherché, les « peut-être » des autres caméras sont oubliés (ni photo, ni mention dans la réponse). « Où est… » : une seule caméra, la plus sûre.

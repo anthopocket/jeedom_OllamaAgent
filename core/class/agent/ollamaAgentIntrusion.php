@@ -497,17 +497,40 @@ trait ollamaAgentIntrusion {
         }
         $notesText = implode("\n", $notes);
         $answer = '';
-        $res = self::chatOllama([
+        // « où est… » avec plusieurs caméras possibles : l'IA désigne LA caméra la plus probable (une seule photo, pas de doute)
+        $pick = self::isSearch($question) && count($hits) > 1;
+        $payload = [
             'model' => $this->modelName(),
             'think' => false,
-            'options' => ['temperature' => 0.2],
+            'options' => ['temperature' => 0.1],
             'messages' => [
-                ['role' => 'system', 'content' => 'Tu réponds à une question sur la maison à partir de ce que les caméras montrent maintenant. Réponds en français, en 2 phrases au plus, directement (ex. « Le chien est dans le salon, couché sur le canapé. »). Si les caméras ne permettent pas de répondre, dis-le simplement. N\'invente rien.'],
+                ['role' => 'system', 'content' => 'Tu réponds à une question sur la maison à partir de ce que les caméras montrent maintenant. Réponds en français, en 2 phrases au plus, directement (ex. « Le chien est dans le salon, couché sur le canapé. »). '
+                    . ($pick ? 'Ce qui est cherché ne peut être qu\'à un seul endroit : choisis la caméra où c\'est le plus probable, et ne parle pas des autres. ' : '')
+                    . 'Si les caméras ne permettent pas de répondre, dis-le simplement. N\'invente rien.'],
                 ['role' => 'user', 'content' => 'Question : ' . $question . "\nCe que montre chaque caméra :\n" . $notesText],
             ],
-        ], 60, true);
+        ];
+        if ($pick) {
+            $payload['format'] = ['type' => 'object', 'properties' => [
+                'camera' => ['type' => 'string', 'enum' => array_merge(array_column($hits, 0), ['aucune'])],
+                'reponse' => ['type' => 'string'],
+            ], 'required' => ['camera', 'reponse']];
+        }
+        $res = self::chatOllama($payload, 60, true);
         if (!empty($res['ok'])) {
             $answer = trim((string)($res['data']['message']['content'] ?? ''));
+            if ($pick) {
+                $j = json_decode($answer, true);
+                $answer = is_array($j) ? trim((string)($j['reponse'] ?? '')) : '';
+                $cam = is_array($j) ? (string)($j['camera'] ?? '') : '';
+                $one = array_values(array_filter($hits, function ($h) use ($cam) {
+                    return $h[0] === $cam;
+                }));
+                // caméra choisie ; sinon la première (jamais plusieurs photos pour « où est… »)
+                $hits = !empty($one) ? $one : ($cam === 'aucune' ? [] : [$hits[0]]);
+            }
+        } elseif ($pick) {
+            $hits = [$hits[0]];
         }
         if ($answer === '') {
             // pas de rédaction possible : les constats utiles tels quels
