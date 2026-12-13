@@ -39,23 +39,61 @@ trait ollamaAgentIntrusion {
         foreach (eqLogic::byType('frigate') as $eq) {
             $all = $eq->getCmd('info', 'info_detect_all');
             $live = $eq->getCmd('info', 'link_snapshot');
-            if (!is_object($all) || !is_object($live)) {
+            if (!is_object($all) && !is_object($live)) {
                 continue;
             }
-            $url = (string)$live->execCmd();
+            $url = is_object($live) ? (string)$live->execCmd() : '';
             if (preg_match('/[?&]url=([^&]+)/', $url, $m)) {
                 $url = urldecode($m[1]);
             }
-            if (!preg_match('#^(https?://[^/]+)/api/([^/]+)/latest\.jpg#i', $url, $m)) {
+            if (preg_match('#^(https?://[^/]+)/api/([^/]+)/latest\.jpg#i', $url, $m)) {
+                $name = $m[2];
+                $base = $m[1];
+            } elseif (trim((string)$eq->getLogicalId()) !== '') {
+                $name = trim((string)$eq->getLogicalId()); // nom de la caméra dans Frigate
+                $base = '';
+            } else {
                 continue;
             }
-            $out[$eq->getId()] = ['eq' => $eq, 'name' => $m[2], 'base' => $m[1], 'all' => $all, 'person' => $eq->getCmd('info', 'info_detect_person')];
+            $out[$eq->getId()] = ['eq' => $eq, 'name' => $name, 'base' => $base, 'all' => $all, 'person' => $eq->getCmd('info', 'info_detect_person')];
         }
         return $out;
     }
 
-    /** Caméras surveillées : toutes, sauf celles décochées (une nouvelle caméra est surveillée d'office) */
+    /** Serveur Frigate où prendre les images : celui réglé dans l'agent (ex. http://192.168.1.20:5000), sinon celui lu dans la caméra */
+    public function frigateBase($camBase) {
+        $u = rtrim(trim((string)$this->getConfiguration('intr_frigate_url', '')), '/');
+        if ($u !== '' && !preg_match('#^https?://#i', $u)) {
+            $u = 'http://' . $u;
+        }
+        return $u !== '' ? $u : $camBase;
+    }
+
+    /** Identifiants d'équipements Frigate d'une liste saisie avec le bouton : [{id, n}] ou ["id"] */
+    public static function camIds($list) {
+        $out = [];
+        foreach ((array)$list as $c) {
+            $id = is_array($c) ? ($c['id'] ?? '') : $c;
+            if (preg_match('/(\d+)/', (string)$id, $m)) {
+                $out[] = $m[1];
+            }
+        }
+        return array_values(array_unique($out));
+    }
+
+    /**
+     * Caméras dont les détections Frigate sont analysées : celles ajoutées avec le bouton (intr_cams_sel).
+     * Agents d'avant ce réglage : toutes, sauf celles décochées.
+     */
     public function intrusionCameras() {
+        return []; // v2.26 : plus d'analyse sur les détections Frigate, seulement radar → photo → analyse
+        $sel = (string)$this->getConfiguration('intr_cams_sel', '');
+        if ($sel !== '') {
+            $ids = self::camIds(json_decode($sel, true));
+            return array_filter(self::frigateCameras(), function ($c) use ($ids) {
+                return in_array((string)$c['eq']->getId(), $ids, true) && $c['eq']->getIsEnable();
+            });
+        }
         $off = array_filter(array_map('trim', explode(',', (string)$this->getConfiguration('intr_cams_off', ''))));
         return array_filter(self::frigateCameras(), function ($c) use ($off) {
             return !in_array((string)$c['eq']->getId(), $off, true) && $c['eq']->getIsEnable();
@@ -72,7 +110,7 @@ trait ollamaAgentIntrusion {
         $out = [];
         foreach (is_array($raw) ? $raw : [] as $d) {
             $c = self::cmdFromConfig((string)($d['cmd'] ?? ''));
-            $ids = array_values(array_filter(array_map('strval', (array)($d['cams'] ?? [])), function ($id) use ($cams) {
+            $ids = array_values(array_filter(self::camIds($d['cams'] ?? []), function ($id) use ($cams) {
                 return isset($cams[$id]);
             }));
             $caps = array_values(array_filter(array_map('trim', preg_split('/[\r\n;,]+/', (string)($d['caps'] ?? '')))));
@@ -472,9 +510,16 @@ trait ollamaAgentIntrusion {
         $best = null;
         $n = max(1, (int)$this->getConfiguration('intr_det_shots', 3));
         $sources = [];
+        $followCams = [];
         foreach ($det['cams'] as $id) {
             if (isset($cams[$id])) {
                 $cam = $cams[$id];
+                $cam['base'] = $this->frigateBase($cam['base']);
+                if ($cam['base'] === '') {
+                    $this->journal('Intrusion : serveur Frigate inconnu pour ' . $cam['eq']->getName() . ' (règle « Serveur Frigate » dans l\'agent)');
+                    continue;
+                }
+                $followCams[] = $cam;
                 $sources[] = [$cam['eq']->getName(), function () use ($cam, $n) {
                     return $this->frigateBurst($cam, $n, 1);
                 }];
@@ -518,7 +563,7 @@ trait ollamaAgentIntrusion {
         if ($verdict == 'INTRUSION') {
             $this->deter($label);
             if ($this->getConfiguration('intr_follow', 1) == 1) {
-                $this->follow();
+                $this->follow($followCams);
             }
         }
     }
@@ -559,7 +604,7 @@ trait ollamaAgentIntrusion {
     }
 
     /** Suivi : toutes les 15 s, tant que l'alarme est armée (10 min au plus), sur les caméras qui voient quelqu'un */
-    public function follow() {
+    public function follow($cams = []) {
         $lock = $this->followLockFile();
         @touch($lock);
         $every = max(5, (int)$this->getConfiguration('intr_follow_every', 15));
@@ -578,18 +623,15 @@ trait ollamaAgentIntrusion {
                     break;
                 }
                 $seen = false;
-                foreach ($this->intrusionCameras() as $cam) {
-                    $p = is_object($cam['person']) ? $cam['person'] : $cam['all'];
-                    if ((int)$p->execCmd() != 1) {
-                        continue;
-                    }
-                    $seen = true;
+                // photo en direct des caméras du détecteur, à chaque tour (sans dépendre des détections Frigate)
+                foreach ($cams as $cam) {
                     $file = $this->frigateImage($cam);
                     if ($file === '') {
                         continue;
                     }
-                    list($verdict, $desc) = $this->analyzeImage($file, 'Suivi d\'une intrusion, caméra ' . $cam['eq']->getName() . ' : décris en une phrase où est la personne et ce qu\'elle fait.');
+                    list($verdict, $desc) = $this->analyzeImage($file, 'Suivi d\'une intrusion, caméra ' . $cam['eq']->getName() . ' : y a-t-il encore quelqu\'un ? Si oui, décris en une phrase où est la personne et ce qu\'elle fait.');
                     if ($verdict != 'RAS') {
+                        $seen = true;
                         $this->sendPhoto('👁 Suivi — ' . $cam['eq']->getName() . ' à ' . date('H:i:s') . ($desc !== '' ? ' : ' . $desc : ''), $file);
                     }
                 }

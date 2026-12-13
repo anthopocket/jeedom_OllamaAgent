@@ -777,7 +777,7 @@ $eqLogics = eqLogic::byType($plugin->getId());
                             <div class="form-group">
                                 <label class="col-sm-3 control-label">{{Activer}}</label>
                                 <div class="col-sm-8">
-                                    <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="intr_enable" /> {{Quand l'alarme est armée : analyse sur les détecteurs (radars…) et, si cochées, sur les détections Frigate}}</label>
+                                    <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="intr_enable" /> {{Quand l'alarme est armée : un détecteur (radar…) se déclenche → photos des caméras associées → analyse}}</label>
                                 </div>
                             </div>
                             <div class="form-group">
@@ -792,21 +792,10 @@ $eqLogics = eqLogic::byType($plugin->getId());
                                 </div>
                             </div>
                             <div class="form-group">
-                                <label class="col-sm-3 control-label">{{Détections Frigate analysées}}
-                                    <sup><i class="fas fa-question-circle tooltips" title="{{Toutes les caméras Frigate de Jeedom. Une nouvelle caméra est surveillée d'office ; décoche celles à ignorer.}}"></i></sup>
+                                <label class="col-sm-3 control-label">{{Serveur Frigate}}
+                                    <sup><i class="fas fa-question-circle tooltips" title="{{Adresse du serveur Frigate où l'agent prend les images en direct (/api/CAMERA/latest.jpg). Vide = adresse lue dans l'équipement caméra du plugin Frigate.}}"></i></sup>
                                 </label>
-                                <div class="col-sm-8">
-                                    <input type="hidden" class="eqLogicAttr" data-l1key="configuration" data-l2key="intr_cams_off" />
-                                    <?php
-                                    $oaCams = ollamaAgent::frigateCameras();
-                                    if (empty($oaCams)) {
-                                        echo '<span class="help-block">{{Aucune caméra Frigate trouvée.}}</span>';
-                                    }
-                                    foreach ($oaCams as $oaId => $oaCam) {
-                                        echo '<label class="checkbox-inline"><input type="checkbox" class="intrCam" data-id="' . $oaId . '" checked /> ' . htmlspecialchars($oaCam['eq']->getName()) . ' <small>(' . htmlspecialchars($oaCam['name']) . ')</small></label>';
-                                    }
-                                    ?>
-                                </div>
+                                <div class="col-sm-4"><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="intr_frigate_url" placeholder="http://192.168.1.20:5000" /></div>
                             </div>
                             <div class="form-group">
                                 <label class="col-sm-3 control-label">{{Détecteurs → caméras}}
@@ -814,23 +803,10 @@ $eqLogics = eqLogic::byType($plugin->getId());
                                 </label>
                                 <div class="col-sm-8">
                                     <input type="hidden" class="eqLogicAttr" data-l1key="configuration" data-l2key="intr_detectors" />
-                                    <?php
-                                    $oaCamList = [];
-                                    foreach (ollamaAgent::frigateCameras() as $oaId => $oaCam) {
-                                        $oaCamList[] = ['id' => (string)$oaId, 'name' => $oaCam['eq']->getName()];
-                                    }
-                                    ?>
-                                    <div id="div_intrDet" data-cams="<?php echo htmlspecialchars(json_encode($oaCamList)); ?>"></div>
+                                    <div id="div_intrDet"></div>
                                     <a class="btn btn-default btn-xs" id="bt_intrDetAdd"><i class="fas fa-plus"></i> {{Ajouter un détecteur}}</a>
                                     <span class="help-block">{{Seulement quand l'alarme est armée. RAS : journal ; doute : photo ; intrusion : photo, lumières, Alexa et suivi.}}</span>
                                 </div>
-                            </div>
-                            <div class="form-group">
-                                <label class="col-sm-3 control-label">{{Objets à analyser}}</label>
-                                <div class="col-sm-3">
-                                    <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="intr_objects" placeholder="person,car" />
-                                </div>
-                                <div class="col-sm-5 help-block">{{Noms Frigate séparés par des virgules (person, car, bicycle, motorcycle…). Les autres sont ignorés.}}</div>
                             </div>
                             <div class="form-group">
                                 <label class="col-sm-3 control-label">{{En cas d'intrusion : lumières}}</label>

@@ -73,33 +73,27 @@ function oaAppendCmd(filter, key) {
 }
 
 /** Caméras surveillées : les cases décochées vont dans intr_cams_off */
-function oaCamsFromField(_eqLogic) {
-    var raw = _eqLogic && _eqLogic.configuration && _eqLogic.configuration.intr_cams_off !== undefined ? _eqLogic.configuration.intr_cams_off : oaVal(oaQ('.eqLogicAttr[data-l2key="intr_cams_off"]'));
-    var off = String(raw || '').split(',');
-    oaQA('.intrCam').forEach(function(c) {
-        c.checked = off.indexOf(c.getAttribute('data-id')) === -1;
-    });
-}
-
-function oaCamsToField() {
-    var off = [];
-    oaQA('.intrCam').forEach(function(c) {
-        if (!c.checked) {
-            off.push(c.getAttribute('data-id'));
-        }
-    });
-    oaVal(oaQ('.eqLogicAttr[data-l2key="intr_cams_off"]'), off.join(','));
-}
-
-/* Détecteurs associés à des caméras : intr_detectors = [{cmd: "#…#", cams: ["id", …]}] */
-function oaDetCams() {
-    var d = oaQ('#div_intrDet');
+/* Caméras Frigate choisies avec le bouton (sélecteur d'équipements du plugin Frigate) : [{id, n}] */
+function oaCamList(raw) {
+    var l = [];
     try {
-        return JSON.parse(d ? d.getAttribute('data-cams') || '[]' : '[]');
+        l = JSON.parse(raw || '[]');
     } catch (e) {
-        return [];
+        l = [];
     }
+    return (Array.isArray(l) ? l : []).map(function(c) {
+        return typeof c === 'object' && c ? {id: String(c.id), n: c.n || ('#' + c.id)} : {id: String(c), n: '#' + c};
+    });
 }
+
+function oaCamChips(list, target) {
+    return list.map(function(c, i) {
+        return '<span class="label label-info" style="display:inline-block;margin:2px 4px 2px 0;font-size:12px">' + oaEsc(c.n)
+            + ' <a class="oaCamDel" data-target="' + target + '" data-i="' + i + '" style="color:inherit;cursor:pointer" title="{{Retirer}}">×</a></span>';
+    }).join('');
+}
+
+/* Détecteurs associés à des caméras : intr_detectors = [{cmd: "#…#", cams: [{id, n}], caps: "…"}] */
 
 function oaDetLoad() {
     var list = [];
@@ -116,7 +110,6 @@ function oaDetRender(list) {
     if (!div) {
         return;
     }
-    var cams = oaDetCams();
     div.innerHTML = '';
     list.forEach(function(d, i) {
         var row = document.createElement('div');
@@ -135,21 +128,10 @@ function oaDetRender(list) {
         top.appendChild(span);
         row.appendChild(top);
         var box = document.createElement('div');
-        if (cams.length === 0) {
-            box.innerHTML = '<small>{{Aucune caméra Frigate trouvée.}}</small>';
-        }
-        cams.forEach(function(c) {
-            var l = document.createElement('label');
-            l.className = 'checkbox-inline';
-            var cb = document.createElement('input');
-            cb.type = 'checkbox';
-            cb.className = 'oaDetCam';
-            cb.setAttribute('data-id', c.id);
-            cb.checked = (d.cams || []).map(String).indexOf(String(c.id)) !== -1;
-            l.appendChild(cb);
-            l.appendChild(document.createTextNode(' ' + c.name));
-            box.appendChild(l);
-        });
+        box.style.marginTop = '4px';
+        row.oaCams = oaCamList(JSON.stringify(d.cams || []));
+        box.innerHTML = '<span class="oaDetChips">' + oaCamChips(row.oaCams, 'det') + '</span>'
+            + '<a class="btn btn-default btn-xs oaCamAdd" data-target="det"><i class="fas fa-video"></i> {{Caméra Frigate}}</a>';
         row.appendChild(box);
         var cap = document.createElement('div');
         cap.className = 'input-group input-group-sm';
@@ -171,13 +153,7 @@ function oaDetRender(list) {
 function oaDetSave() {
     var list = [];
     oaQA('#div_intrDet .oaDetRow').forEach(function(row) {
-        var cams = [];
-        row.querySelectorAll('.oaDetCam').forEach(function(cb) {
-            if (cb.checked) {
-                cams.push(cb.getAttribute('data-id'));
-            }
-        });
-        list.push({cmd: row.querySelector('.oaDetCmd').value.trim(), cams: cams, caps: row.querySelector('.oaDetCaps').value.trim()});
+        list.push({cmd: row.querySelector('.oaDetCmd').value.trim(), cams: row.oaCams || [], caps: row.querySelector('.oaDetCaps').value.trim()});
     });
     oaVal(oaQ('.eqLogicAttr[data-l2key="intr_detectors"]'), list.length ? JSON.stringify(list) : '');
     return list;
@@ -1001,7 +977,6 @@ function printEqLogic(_eqLogic) {
         ollamaAgentMemory('getMemory', {});
     }
     oaExposedInit(_eqLogic);
-    oaCamsFromField(_eqLogic);
     if (_eqLogic.configuration && _eqLogic.configuration.intr_detectors !== undefined) {
         oaVal(oaQ('.eqLogicAttr[data-l2key="intr_detectors"]'), _eqLogic.configuration.intr_detectors || '');
     }
@@ -1065,11 +1040,8 @@ if (!window.__ollamaAgentEvents) {
             }
             return;
         }
-        if (e.target && e.target.classList && (e.target.classList.contains('oaDetCam') || e.target.classList.contains('oaDetCmd') || e.target.classList.contains('oaDetCaps'))) {
+        if (e.target && e.target.classList && (e.target.classList.contains('oaDetCmd') || e.target.classList.contains('oaDetCaps'))) {
             oaDetSave();
-        }
-        if (e.target && e.target.classList && e.target.classList.contains('intrCam')) {
-            oaCamsToField();
         }
         if (e.target && e.target.classList && e.target.classList.contains('enMach')) {
             var off = [];
@@ -1124,6 +1096,27 @@ if (!window.__ollamaAgentEvents) {
     });
 
     document.addEventListener('click', function(e) {
+        var cam = e.target && e.target.closest ? e.target.closest('.oaCamAdd, .oaCamDel') : null;
+        if (cam) {
+            var drow = cam.closest('.oaDetRow');
+            var list = drow.oaCams;
+            var done = function() {
+                drow.querySelector('.oaDetChips').innerHTML = oaCamChips(drow.oaCams, 'det');
+                oaDetSave();
+            };
+            if (cam.classList.contains('oaCamDel')) {
+                list.splice(parseInt(cam.getAttribute('data-i'), 10), 1);
+                done();
+            } else {
+                jeedom.eqLogic.getSelectModal({eqLogic: {eqType_name: 'frigate'}}, function(r) {
+                    if (r && r.id && !list.some(function(c) { return c.id === String(r.id); })) {
+                        list.push({id: String(r.id), n: r.human.replace(/^#|#$/g, '')});
+                        done();
+                    }
+                });
+            }
+            return;
+        }
         var det = e.target && e.target.closest ? e.target.closest('#bt_intrDetAdd, .oaDetPick, .oaDetDel, .oaDetCapPick') : null;
         if (det) {
             if (det.id === 'bt_intrDetAdd') {

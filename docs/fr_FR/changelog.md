@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.26.0 (2026-12-13)
+- **Agent Vision : radar → photos → analyse, sans les détections Frigate.** L'analyse déclenchée par les détections de Frigate est retirée (ainsi que « Objets à analyser »). Frigate ne sert plus qu'à fournir les images.
+- **Caméras choisies avec un bouton** « Caméra Frigate » (sélecteur des équipements du plugin Frigate), plus de liste en dur.
+- **Serveur Frigate** réglable dans l'agent (ex. `http://192.168.1.20:5000`) ; vide = adresse lue dans la caméra. Le nom de la caméra vient du SNAPSHOT LIVE, sinon de l'identifiant de l'équipement.
+- Le suivi après une intrusion prend une photo en direct des caméras du radar à chaque tour et l'analyse (avant : il attendait les détections Frigate).
+
 ## 2.25.0 (2026-12-13)
 - **Option « Images vers Claude (essais) »** dans la configuration du plugin, décochée par défaut. Cochée, les images des agents dont le Moteur IA est Claude (agent Vision et photos d'intrusion compris) partent vers Claude : pratique pour tester sans carte graphique. Décochée, rien ne change : les images ne quittent jamais la maison. Si Claude ne répond pas, le secours Ollama reste actif.
 

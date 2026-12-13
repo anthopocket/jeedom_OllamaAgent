@@ -32,40 +32,17 @@ echo "Caméras et écoute\n";
 $cams = ollamaAgent::frigateCameras();
 check('caméra Frigate trouvée (nom GARAGE, serveur lu dans SNAPSHOT LIVE)', isset($cams[$cam->getId()]) && $cams[$cam->getId()]['name'] == 'GARAGE');
 $l = listener::byClassAndFunction('ollamaAgent', 'onIntrusion', ['agent' => (int)$v->getId()]);
-check('écoute posée sur « Détection tout »', is_object($l) && $l->getEvent() == ['#' . $all->getId() . '#']);
-$v->setConfiguration('intr_cams_off', (string)$cam->getId()); $v->save();
-check('caméra décochée : plus écoutée', !is_object(listener::byClassAndFunction('ollamaAgent', 'onIntrusion', ['agent' => (int)$v->getId()])));
-$v->setConfiguration('intr_cams_off', ''); $v->save();
-
-echo "Alarme désarmée\n";
-file_put_contents($armedFile, '0');
-log::$lines = [];
-ollamaAgent::onIntrusion(['agent' => $v->getId(), 'event_id' => $all->getId(), 'value' => 1]);
-check('détection ignorée', (bool)preg_grep('/alarme désarmée/', log::$lines));
-
-echo "Fausse alerte (RAS)\n";
-file_put_contents($armedFile, '1');
-file_put_contents($vf, 'RAS;person');
+check('plus d\'écoute des détections Frigate', !is_object(listener::byClassAndFunction('ollamaAgent', 'onIntrusion', ['agent' => (int)$v->getId()])));
+check('aucune caméra « Détections Frigate » analysée', $v->intrusionCameras() === []);
+$v->setConfiguration('intr_frigate_url', '127.0.0.1:' . $port);
+check('serveur Frigate réglé dans l\'agent, http ajouté', $v->frigateBase('http://autre:5000') === 'http://127.0.0.1:' . $port);
+$v->setConfiguration('intr_frigate_url', '');
 $c = $cams[$cam->getId()];
-$v->handleDetection($c);
-check('rien n\'est envoyé', count($send->executed) == 0);
-check('noté dans le journal', (bool)preg_grep('/Intrusion : Caméra garage → RAS/', log::$lines));
-
-echo "Objet ignoré (chien)\n";
-file_put_contents($vf, 'INTRUSION;dog');
-$v->handleDetection($c);
-check('chien ignoré, rien envoyé', count($send->executed) == 0 && (bool)preg_grep('/« dog », ignoré/', log::$lines));
-
-echo "Doute\n";
-file_put_contents($vf, 'DOUTE;person');
-$v->handleDetection($c);
-check('photo + verdict envoyés', count($send->executed) == 1 && strpos($send->executed[0]['message'], 'Doute') !== false && is_file($send->executed[0]['files'][0] ?? ''), json_encode($send->executed));
-check('ni lumières ni annonce sur un doute', count($light->executed) == 0 && count($alexa->executed) == 0);
 
 echo "Détecteur associé à une caméra\n";
 $keep = $send->executed;
 $zone = cmd::fake('risco', 'Centrale', 'Z3 Ouvert', 'info', 'binary');
-$v->setConfiguration('intr_detectors', json_encode([['cmd' => '#' . $zone->getId() . '#', 'cams' => [(string)$cam->getId()]], ['cmd' => '#999999#', 'cams' => [(string)$cam->getId()]]])); $v->save();
+$v->setConfiguration('intr_detectors', json_encode([['cmd' => '#' . $zone->getId() . '#', 'cams' => [['id' => (string)$cam->getId(), 'n' => '[Garage][Caméra garage]']]], ['cmd' => '#999999#', 'cams' => [(string)$cam->getId()]]])); $v->save();
 $dets = $v->intrusionDetectors();
 check('détecteur lu (inconnu écarté)', array_keys($dets) == [(int)$zone->getId()] && $dets[(int)$zone->getId()]['cams'] == [(string)$cam->getId()]);
 $l = listener::byClassAndFunction('ollamaAgent', 'onDetector', ['agent' => (int)$v->getId()]);
@@ -100,19 +77,22 @@ $v->setConfiguration('intr_detectors', ''); $v->save();
 check('détecteur retiré : plus écouté', !is_object(listener::byClassAndFunction('ollamaAgent', 'onDetector', ['agent' => (int)$v->getId()])));
 $send->executed = $keep;
 
-echo "Intrusion + suivi jusqu'au désarmement\n";
+echo "Radar → intrusion + suivi jusqu'au désarmement\n";
+$v->setConfiguration('intr_detectors', json_encode([['cmd' => '#' . $zone->getId() . '#', 'cams' => [['id' => (string)$cam->getId(), 'n' => '[Garage][Caméra garage]']]]])); $v->save();
+$dets = $v->intrusionDetectors();
+file_put_contents($armedFile, '1');
 file_put_contents($vf, 'INTRUSION;person');
-exec('(sleep 12; echo 0 > ' . escapeshellarg($armedFile) . ') > /dev/null 2>&1 &');
+$send->executed = []; $light->executed = []; $alexa->executed = [];
+exec('(sleep 14; echo 0 > ' . escapeshellarg($armedFile) . ') > /dev/null 2>&1 &');
 $t = time();
-$v->handleDetection($c);
+$v->handleDetector($dets[(int)$zone->getId()]);
 $msgs = array_column($send->executed, 'message');
-check('alerte avec photo encadrée', strpos($msgs[1] ?? '', '🚨 INTRUSION — Caméra garage') !== false && strpos($msgs[1], 'capuche') !== false, $msgs[1] ?? '');
+check('alerte avec photo', strpos($msgs[0] ?? '', '🚨 INTRUSION — Centrale › Z3 Ouvert, caméra Caméra garage') !== false, $msgs[0] ?? '');
 check('projecteur allumé', count($light->executed) == 1);
 check('sirène NON touchée (sûreté)', count($siren->executed) == 0);
-check('annonce Alexa', count($alexa->executed) == 1 && strpos($alexa->executed[0]['message'], 'filmé') !== false);
-check('suivi : au moins une photo de suivi', count(preg_grep('/Suivi — Caméra garage/', $msgs)) >= 1, implode(' | ', $msgs));
-check('suivi arrêté au désarmement', (bool)preg_grep('/alarme désarmée, fin du suivi/', $msgs) && time() - $t < 40, (time() - $t) . ' s');
-check('image demandée avec le cadre (bbox=1)', strpos(file_get_contents(getenv('MOCK_LOG')), 'bbox=1') !== false);
+check('annonce Alexa', count($alexa->executed) == 1);
+check('suivi : photo en direct analysée à chaque tour', count(preg_grep('/Suivi — Caméra garage/', $msgs)) >= 1, implode(' | ', $msgs));
+check('suivi arrêté au désarmement', (bool)preg_grep('/alarme désarmée, fin du suivi/', $msgs) && time() - $t < 45, (time() - $t) . ' s');
 check('l\'image a bien été envoyée au modèle', strpos(file_get_contents(getenv('MOCK_LOG')), 'images=1') !== false);
 check('verdict rempli dans l\'agent', $v->getCmd(null, 'verdict')->value == 'INTRUSION' && $v->getCmd(null, 'intrusion')->value == 1);
 

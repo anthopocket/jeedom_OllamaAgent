@@ -157,15 +157,14 @@ Décisions : log `ollamaAgent_journal` et commande *Dernière décision*. Pour l
 
 ## Surveillance intrusion (agent Vision)
 
-Dans l'agent **Vision**, partie « Surveillance intrusion » :
+Dans l'agent **Vision**, partie « Surveillance intrusion (alarme armée) ». Principe : **radar → photos → analyse**. Les détections de Frigate ne sont plus utilisées, Frigate sert seulement à fournir les images.
 
-1. **Activer**, puis **Alarme armée si** : les commandes qui valent 1 quand l'alarme est armée (ex. Risco *P1 Armé*, *P2 Armé*, *P1 Armé partiel*, *P2 Armé partiel*). Lecture seulement.
-2. **Caméras** : toutes les caméras Frigate sont listées (nom et serveur lus dans leur commande SNAPSHOT LIVE) ; une nouvelle caméra est surveillée d'office.
-3. **Objets** : `person,car` par défaut.
+1. **Activer**, puis **Alarme armée si** : les commandes qui valent 1 quand l'alarme est armée (ex. Risco *P1 Armé*, *P2 Armé*, partiels). Lecture seulement.
+2. **Serveur Frigate** : l'adresse où prendre les images en direct, ex. `http://192.168.1.20:5000`. Vide = adresse lue dans l'équipement caméra du plugin Frigate.
+3. **Détecteurs → caméras** : « Ajouter un détecteur », choisis le radar (commande info), puis le bouton **Caméra Frigate** pour choisir les caméras (équipements du plugin Frigate) qui voient sa zone. En plus ou à la place : des **captures Jeedom** (commande info dont la valeur est l'URL de l'image).
 4. **Lumières** à allumer et **annonce Alexa** en cas d'intrusion ; **commande d'envoi** de l'agent = WhatsApp « Envoyer un média » (photos).
-5. **Détecteurs → caméras** : ajoute un détecteur (zone d'alarme *Z3 Ouvert*, contact, détecteur de mouvement…) et coche les caméras qui le voient. Alarme armée, quand il se déclenche, l'agent prend **3 photos à 1 s d'écart** sur chaque caméra cochée, les met côte à côte et les analyse ensemble (Ollama, local), puis fait comme pour une détection Frigate : RAS → journal, DOUTE → photo, INTRUSION → photo, lumières, annonce et suivi. Une fois par minute au plus par détecteur ; rien pendant un suivi déjà en cours.
 
-Déroulement : détection Frigate → image de l'évènement **avec le cadre** de Frigate → analyse par l'agent Vision (Ollama, local) → RAS : journal seulement ; DOUTE : photo + verdict ; INTRUSION : photo + verdict, lumières, annonce, puis suivi toutes les 15 s jusqu'au désarmement (10 min au plus), avec « plus personne de visible » après 1 min sans détection.
+Déroulement : alarme armée, le radar se déclenche → **3 photos à 1 s d'écart** sur chaque caméra choisie (`/api/<caméra>/latest.jpg`, avec le cadre), côte à côte → analyse par l'agent Vision → RAS : journal seulement ; DOUTE : photo + verdict ; INTRUSION : photo + verdict, lumières, annonce, puis **suivi** : photo en direct des mêmes caméras toutes les 15 s, analysée, jusqu'au désarmement (10 min au plus), avec « plus personne de visible » après 1 min. Une fois par minute au plus par détecteur.
 
 Le prompt de l'agent Vision doit faire commencer la réponse par INTRUSION, RAS ou DOUTE (voir Agent Vision). Ce réglage remplace le scénario « Notif détection Frigate (toutes caméras) », à laisser désactivé.
 
