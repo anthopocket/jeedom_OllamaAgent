@@ -88,6 +88,10 @@ file_put_contents($vf, 'INTRUSION;person');
 $v->handleDetector(reset($td), true);
 check('test : intrusion → message seulement, ni lumières ni suivi', count($send->executed) == 2 && count($light->executed) == 0 && !$v->followActive());
 check('test : la commande Intrusion de l\'agent n\'est pas touchée (pas de scénario déclenché)', $v->getCmd(null, 'intrusion')->value != 1);
+$send->executed = []; file_put_contents($vf, 'DOUTE;person');
+$t2 = $v->intrusionDetectors([['cmd' => '#' . $zone->getId() . '#', 'cams' => [['id' => (string)$cam->getId(), 'n' => 'x']], 'caps' => '#' . $capCmd->getId() . '#']]);
+$v->handleDetector(reset($t2), true);
+check('2 caméras sur un radar : 2 analyses, 2 messages avec photo', count($send->executed) == 2 && strpos($send->executed[0]['message'], 'Caméra garage') !== false && strpos($send->executed[1]['message'], 'Caméra cour') !== false && isset($send->executed[1]['files']), json_encode(array_column($send->executed, 'message'), JSON_UNESCAPED_UNICODE));
 
 echo "Longue description\n";
 $send->executed = [];

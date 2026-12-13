@@ -360,6 +360,12 @@ trait ollamaAgentIntrusion {
                 $shots[] = $img;
             }
         }
+        return $this->mosaic($name, $shots);
+    }
+
+    /** Images mises côte à côte (de gauche à droite) en une seule, rangée dans data/intrusion. '' si aucune. */
+    private function mosaic($name, $shots) {
+        $cam = ['name' => $name];
         if (empty($shots)) {
             return '';
         }
@@ -571,9 +577,8 @@ trait ollamaAgentIntrusion {
     public function handleDetector($det, $test = false) {
         $detName = $det['cmd']->getEqLogic()->getName() . ' › ' . $det['cmd']->getName();
         $cams = self::frigateCameras();
-        $rank = ['RAS' => 0, 'ERREUR' => 1, 'DOUTE' => 2, 'INTRUSION' => 3];
-        $best = null;
         $n = max(1, (int)$this->getConfiguration('intr_det_shots', 3));
+        // chaque source : [nom affiché, nom de fichier, lecture d'une image]
         $sources = [];
         $followCams = [];
         foreach ($det['cams'] as $id) {
@@ -585,56 +590,71 @@ trait ollamaAgentIntrusion {
                     continue;
                 }
                 $followCams[] = $cam;
-                $sources[] = [$cam['eq']->getName(), function () use ($cam, $n) {
-                    return $this->frigateBurst($cam, $n, 1);
+                $sources[] = [$cam['eq']->getName(), $cam['name'], function () use ($cam) {
+                    return self::frigateGet($cam['base'] . '/api/' . rawurlencode($cam['name']) . '/latest.jpg?bbox=1&h=480');
                 }];
             }
         }
         foreach ($det['caps'] ?? [] as $k => $src) {
             $c = preg_match('/^#.+#$/', $src) ? self::cmdFromConfig($src) : null;
-            $label = is_object($c) ? $c->getEqLogic()->getName() : 'capture ' . ($k + 1);
-            $sources[] = [$label, function () use ($src, $n, $k) {
-                return $this->burst('capture' . ($k + 1), function () use ($src) {
-                    return self::captureGet($src);
-                }, $n, 1);
+            $sources[] = [is_object($c) ? $c->getEqLogic()->getName() : 'capture ' . ($k + 1), 'capture' . ($k + 1), function () use ($src) {
+                return self::captureGet($src);
             }];
         }
-        foreach ($sources as $one) {
-            list($label, $take) = $one;
-            $file = $take();
+        // photos de toutes les caméras au même moment : 1 tour par seconde, chaque caméra à chaque tour
+        $shots = [];
+        for ($i = 0; $i < $n; $i++) {
+            if ($i > 0) {
+                sleep(1);
+            }
+            foreach ($sources as $k => $one) {
+                $img = ($one[2])();
+                if ($img !== null && strlen($img) >= 1000) {
+                    $shots[$k][] = $img;
+                }
+            }
+        }
+        // chaque caméra est analysée et a son message (test : toujours ; alarme : sauf RAS)
+        $any = false;
+        $intrusion = null;
+        foreach ($sources as $k => $one) {
+            $label = $one[0];
+            $file = $this->mosaic($one[1], $shots[$k] ?? []);
             if ($file === '') {
-                $this->journal('Intrusion : ' . $detName . ', image de ' . $label . ' indisponible');
+                $this->journal(($test ? 'Test : ' : 'Intrusion : ') . $detName . ', image de ' . $label . ' indisponible');
+                if ($test) {
+                    $this->sendText('🧪 Test — ' . $detName . ', caméra ' . $label . ' : image indisponible (voir le serveur Frigate).');
+                }
                 continue;
             }
+            $any = true;
+            $nb = count($shots[$k]);
             $question = 'Alarme armée, maison vide. Le détecteur « ' . $detName . ' » vient de se déclencher. '
-                . ($n > 1 ? 'Voici ' . $n . ' photos de la caméra ' . $label . ' prises à 1 seconde d\'intervalle, de gauche à droite. ' : 'Voici la photo de la caméra ' . $label . '. ')
+                . ($nb > 1 ? 'Voici ' . $nb . ' photos de la caméra ' . $label . ' prises à 1 seconde d\'intervalle, de gauche à droite. ' : 'Voici la photo de la caméra ' . $label . '. ')
                 . 'Y a-t-il quelqu\'un ou quelque chose d\'anormal ? Est-ce une vraie intrusion ? Après le verdict, 25 mots au plus, en texte simple : le nombre de personnes visibles et ce que fait chacune en quelques mots (ex. « RAS — 2 personnes : une assise sur le canapé à l\'ordinateur, une debout près de la fenêtre »). Pas de titre, pas de liste, rien d\'autre.';
             list($verdict, $desc) = $this->analyzeImage($file, $question, $test);
             $this->journal(($test ? 'Test : ' : 'Intrusion : ') . $detName . ' / ' . $label . ' → ' . $verdict . ' : ' . $desc);
-            if ($best === null || ($rank[$verdict] ?? 1) > ($rank[$best[0]] ?? 1)) {
-                $best = [$verdict, $desc, $file, $label];
+            if ($test) {
+                // test : un message par caméra avec sa photo ; ni lumières, ni annonce, ni suivi
+                $this->sendPhoto('🧪 Test — ' . $detName . ', caméra ' . $label . ' : ' . $verdict . ($desc !== '' ? ' — ' . $desc : ''), $file);
+                continue;
+            }
+            if ($verdict == 'RAS') {
+                continue; // rien sur cette caméra : journal seulement
+            }
+            $head = $verdict == 'INTRUSION' ? '🚨 INTRUSION' : ($verdict == 'DOUTE' ? '⚠️ Doute' : '⚠️ Analyse impossible');
+            $this->sendPhoto($head . ' — ' . $detName . ', caméra ' . $label . ' à ' . date('H:i') . ($desc !== '' ? ' : ' . $desc : ''), $file);
+            if ($verdict == 'INTRUSION' && $intrusion === null) {
+                $intrusion = $label;
+                $this->deter($label); // lumières et annonce dès la première caméra qui voit l'intrusion
             }
         }
-        if ($best === null) {
-            $this->sendText(($test ? '🧪 Test : ' : '⚠️ Alarme armée : ') . $detName . ($test ? '' : ' déclenché à ' . date('H:i')) . ', mais aucune image de caméra (voir le serveur Frigate et les caméras).');
+        if (!$any && !$test) {
+            $this->sendText('⚠️ Alarme armée : ' . $detName . ' déclenché à ' . date('H:i') . ', mais aucune image de caméra (voir le serveur Frigate et les caméras).');
             return;
         }
-        list($verdict, $desc, $file, $label) = $best;
-        if ($test) {
-            // test : toujours un message avec la photo et le verdict ; ni lumières, ni annonce, ni suivi
-            $this->sendPhoto('🧪 Test — ' . $detName . ', caméra ' . $label . ' : ' . $verdict . ($desc !== '' ? ' — ' . $desc : ''), $file);
-            return;
-        }
-        if ($verdict == 'RAS') {
-            return; // fausse alerte : journal seulement
-        }
-        $head = $verdict == 'INTRUSION' ? '🚨 INTRUSION' : ($verdict == 'DOUTE' ? '⚠️ Doute' : '⚠️ Analyse impossible');
-        $this->sendPhoto($head . ' — ' . $detName . ', caméra ' . $label . ' à ' . date('H:i') . ($desc !== '' ? ' : ' . $desc : ''), $file);
-        if ($verdict == 'INTRUSION') {
-            $this->deter($label);
-            if ($this->getConfiguration('intr_follow', 1) == 1) {
-                $this->follow($followCams);
-            }
+        if ($intrusion !== null && $this->getConfiguration('intr_follow', 1) == 1) {
+            $this->follow($followCams);
         }
     }
 

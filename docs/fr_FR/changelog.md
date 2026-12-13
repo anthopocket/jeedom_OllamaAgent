@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.28.0 (2026-12-13)
+- **Plusieurs caméras sur un radar : chacune est analysée et a son message** (avant : seule la conclusion la plus grave partait). Les photos de toutes les caméras sont prises au même moment (un tour par seconde, chaque caméra à chaque tour), puis analysées une par une. Test : un message par caméra. Alarme : un message par caméra qui n'est pas RAS ; lumières et annonce dès la première caméra qui voit une intrusion, puis suivi de toutes les caméras.
+
 ## 2.27.4 (2026-12-13)
 - Correction : jeeWhatsapp refusait la photo (« Chemin de fichier non autorisé ») parce qu'elle était dans le dossier du plugin. La photo est maintenant copiée dans le dossier temporaire de Jeedom (`jeedom::getTmpFolder`, autorisé) avant l'envoi ; les copies de plus d'une heure sont effacées.
 
