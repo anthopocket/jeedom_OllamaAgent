@@ -1,0 +1,37 @@
+<?php
+/* Création de recettes dans le carnet du plugin repas (plugin repas simulé) */
+class repas {
+    public static $_proteines = ['volaille' => 'Volaille', 'oeufs' => 'Œufs', 'autre' => 'Autre'];
+    public static $db = [];
+    public static function slot() {}
+    public static function norm($s) { return mb_strtolower(trim((string)$s)); }
+    public static function recettes() { return array_values(self::$db); }
+    public static function recette($id) { return self::$db[$id] ?? null; }
+    public static function saveRecette($r) {
+        $id = count(self::$db) + 1;
+        self::$db[$id] = ['id' => $id, 'nom' => $r['nom'], 'moment' => $r['moment'], 'proteine' => $r['proteine'], 'ing' => $r['ingredients_txt'], 'etapes' => $r['etapes'], 'origine' => $r['origine'], 'alertes' => [], 'ecarts_midi' => [], 'ecarts_soir' => []];
+        return $id;
+    }
+}
+require_once getenv('JT_ROOT') . '/plugins/ollamaAgent/core/class/ollamaAgent.class.php';
+$ok = 0; $ko = 0;
+function check($label, $cond, $detail = '') { global $ok, $ko; if ($cond) { $ok++; echo "  ok   $label\n"; } else { $ko++; echo "  ÉCHEC $label" . ($detail !== '' ? " → $detail" : '') . "\n"; } }
+
+$r = ollamaAgentRepas::creerRecette(['nom' => 'Poulet crémeux aux poireaux', 'moment' => 'soir', 'proteine' => 'volaille', 'temps' => 30,
+    'ingredients' => ['150 g blanc de poulet', '200 g poireaux', '5 cl crème légère'], 'etapes' => ['Émincer les poireaux', 'Cuire le poulet', 'Ajouter la crème']]);
+check('recette créée dans le carnet', strpos($r, 'ajoutée au carnet (#1, soir)') !== false, $r);
+check('ingrédients une ligne chacun, étapes numérotées', repas::$db[1]['ing'] === "150 g blanc de poulet\n200 g poireaux\n5 cl crème légère" && strpos(repas::$db[1]['etapes'], '2. Cuire le poulet') !== false, json_encode(repas::$db[1], JSON_UNESCAPED_UNICODE));
+check('marquée comme créée par l\'IA', repas::$db[1]['origine'] === 'claude');
+check('même nom : refusé, rien créé', strpos(ollamaAgentRepas::creerRecette(['nom' => 'poulet crémeux aux poireaux', 'ingredients' => ['x'], 'etapes' => ['y']]), 'existe déjà') !== false && count(repas::$db) == 1);
+check('protéine inconnue → autre', strpos(ollamaAgentRepas::creerRecette(['nom' => 'Omelette', 'proteine' => 'dragon', 'ingredients' => ['2 oeufs'], 'etapes' => ['Battre']]), '#2') !== false && repas::$db[2]['proteine'] === 'autre');
+check('sans ingrédients : refusé', strpos(ollamaAgentRepas::creerRecette(['nom' => 'Vide', 'etapes' => ['x']]), 'ingrédients') !== false);
+
+// bloc d'actions de Claude
+$a = new ollamaAgent(); $a->setEqType_name('ollamaAgent')->setName('Agent Repas')->setIsEnable(1);
+$a->setConfiguration('agent_type', 'repas'); $a->setConfiguration('repas_enable', 1); $a->save();
+$run = new ReflectionMethod($a, 'runClaudeActions'); $run->setAccessible(true);
+list($clean, $done) = $run->invoke($a, "Voici ta recette.\n```actions\n[{\"faire\":\"recette\",\"nom\":\"Curry de pois chiches\",\"moment\":\"midi\",\"proteine\":\"autre\",\"ingredients\":[\"150 g pois chiches\"],\"etapes\":[\"Cuire\"]}]\n```", []);
+check('Claude : le bloc « recette » crée la recette (si le plugin repas est autorisé)', $clean === 'Voici ta recette.' && (count(repas::$db) == 3 || strpos(implode(' ', $done), 'non autorisé') !== false), json_encode([$done, count(repas::$db)], JSON_UNESCAPED_UNICODE));
+
+echo "\n$ok réussi(s), $ko échec(s)\n";
+exit($ko ? 1 : 0);

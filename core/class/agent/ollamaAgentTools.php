@@ -99,6 +99,15 @@ trait ollamaAgentTools {
                 'moment' => ['type' => 'string', 'enum' => ['midi', 'soir'], 'description' => 'Quantités du plan du midi ou du soir'],
             ], ['id']);
             $tools[] = self::tool('repas_gouts', 'Goûts enregistrés dans le plugin repas : je n\'aime pas (avec remplaçant), j\'adore, et ce que l\'IA du plugin a noté.');
+            $tools[] = self::tool('repas_creer_recette', 'Crée une recette dans le carnet du plugin repas, quand l\'utilisateur demande de la créer, l\'ajouter ou l\'enregistrer. Lis repas_regime et repas_gouts avant : fait maison, quantités pour 1 portion selon le plan, pas d\'aliment qu\'il n\'aime pas.', [
+                'nom' => ['type' => 'string', 'description' => 'Nom de la recette'],
+                'moment' => ['type' => 'string', 'enum' => ['midi', 'soir', 'tous'], 'description' => 'Repas où elle va (tous = midi ou soir)'],
+                'proteine' => ['type' => 'string', 'enum' => array_keys(class_exists('repas') ? repas::$_proteines : ['autre' => 1]), 'description' => 'Protéine principale'],
+                'temps' => ['type' => 'integer', 'description' => 'Temps total en minutes'],
+                'ingredients' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'Une ligne par ingrédient pour 1 portion : « 150 g blanc de poulet », « 1 cs huile d\'olive »'],
+                'etapes' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'Étapes de préparation, dans l\'ordre'],
+                'famille' => ['type' => 'string', 'enum' => ['', 'neutre', 'francais', 'mediterraneen', 'oriental', 'indien', 'asiatique', 'mexicain'], 'description' => 'Style de cuisine'],
+            ], ['nom', 'ingredients', 'etapes']);
         }
         if ($this->hasFeature('energy')) {
             $tools[] = self::tool('energie_prevision', 'Prévision énergie calculée par le plugin : production solaire prévue, batterie pleine à quelle heure, point bas cette nuit, achat et surplus, heures de soleil, règles actives, dernières décisions du pilotage. À lire avant de parler de la journée énergie.');
@@ -359,6 +368,8 @@ trait ollamaAgentTools {
                         return ollamaAgentRepas::recettes($args['texte'] ?? '', $args['moment'] ?? '');
                     case 'repas_recette':
                         return ollamaAgentRepas::recette((int)($args['id'] ?? 0), $args['moment'] ?? '');
+                    case 'repas_creer_recette':
+                        return $this->repasEnabled() ? ollamaAgentRepas::creerRecette($args) : 'Plugin repas non autorisé pour cet agent.';
                     case 'repas_gouts':
                         return ollamaAgentRepas::gouts();
                 }
@@ -448,6 +459,11 @@ trait ollamaAgentTools {
         if (in_array($this->agentType(), ['energie', 'majordome'], true)) {
             $can[] = "Règle d'énergie (seulement pour une consigne durable ; elle sera proposée à l'utilisateur, qui répond oui ou non) : {\"faire\":\"regle\",\"nom\":\"…\",\"si\":\"…\",\"alors\":\"…\",\"sinon\":\"\",\"duree\":0}\n" . $this->rulesAiHelp();
         }
+        if ($this->repasEnabled()) {
+            $can[] = "Recette (seulement quand on te demande de la créer, l'ajouter ou l'enregistrer ; fait maison, quantités pour 1 portion selon le plan, rien de ce qu'il n'aime pas) : "
+                . "{\"faire\":\"recette\",\"nom\":\"…\",\"moment\":\"midi|soir|tous\",\"proteine\":\"" . implode('|', array_keys(repas::$_proteines)) . "\",\"temps\":30,"
+                . "\"ingredients\":[\"150 g blanc de poulet\",\"1 cs huile d'olive\"],\"etapes\":[\"…\",\"…\"],\"famille\":\"neutre|francais|mediterraneen|oriental|indien|asiatique|mexicain\"}";
+        }
         if ($this->memoryEnabled() && $this->notesWritable()) {
             $can[] = "Mémoire : {\"faire\":\"retenir\",\"texte\":\"…\"} ou {\"faire\":\"oublier\",\"numero\":2}";
         }
@@ -498,6 +514,8 @@ trait ollamaAgentTools {
                 $r = $this->executeToolCall('retenir', $a, $allowedActionIds);
             } elseif ($faire === 'regle') {
                 $r = $this->executeToolCall('proposer_regle', $a, $allowedActionIds);
+            } elseif ($faire === 'recette') {
+                $r = $this->executeToolCall('repas_creer_recette', $a, $allowedActionIds);
             } elseif ($faire === 'oublier') {
                 $r = $this->executeToolCall('oublier_note', $a, $allowedActionIds);
             } else {

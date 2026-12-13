@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.41.0
+
+- Agent Repas : peut créer une recette dans le carnet du plugin repas quand tu le demandes (WhatsApp « @agent crée-moi une recette de … »). Avec Claude : bloc d'action « recette » ; avec Ollama : outil repas_creer_recette. C'est le plugin repas qui l'enregistre et l'adapte au plan (origine « IA »). Un nom déjà pris est refusé.
+
 ## 2.40.1
 
 - Veilles : messages clairs (« 🥛 Réfrigérateur trop chaud : 9,2 °C depuis 30 min (alerte au-dessus de 8 °C) »), virgule et unité sur la valeur et le seuil.

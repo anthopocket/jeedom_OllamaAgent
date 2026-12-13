@@ -1,6 +1,7 @@
 <?php
-/* Outils « repas » de l'agent Ollama : lecture seule du plugin repas (menu, calories, courses, frigo, recettes, goûts).
- * Les règles restent dans le plugin repas : ici on ne fait que lire et mettre en forme. */
+/* Outils « repas » de l'agent : lecture du plugin repas (menu, calories, courses, frigo, recettes, goûts)
+ * et création de recettes dans son carnet (enregistrées par le plugin repas lui-même, qui les adapte au plan).
+ * Les règles restent dans le plugin repas : ici on ne fait que lire, mettre en forme et transmettre. */
 
 class ollamaAgentRepas {
 
@@ -273,5 +274,64 @@ class ollamaAgentRepas {
     /** Résumé court pour le contexte (modèle sans outils) */
     public static function resume() {
         return self::jour('today', false) . "\n" . self::jour('tomorrow', false);
+    }
+
+    /**
+     * Crée une recette dans le carnet du plugin repas (repas::saveRecette : le plugin vérifie et adapte au plan).
+     * $a : nom, moment (midi|soir|tous), proteine, temps (min), ingredients (liste « 200 g blanc de poulet » ou texte), etapes, famille.
+     */
+    public static function creerRecette($a) {
+        if (!method_exists('repas', 'saveRecette')) {
+            return 'Le plugin repas ne permet pas encore de créer une recette (mets-le à jour).';
+        }
+        $nom = trim((string)($a['nom'] ?? ''));
+        if ($nom === '') {
+            return 'Il faut un nom de recette.';
+        }
+        foreach (repas::recettes() as $r) {
+            if (repas::norm($r['nom']) === repas::norm($nom) && empty($a['remplacer'])) {
+                return 'Une recette « ' . $r['nom'] . ' » existe déjà (#' . $r['id'] . ') : rien créé. Donne un autre nom, ou demande à la remplacer.';
+            }
+        }
+        $ings = $a['ingredients'] ?? '';
+        if (is_array($ings)) {
+            $ings = implode("\n", array_map(function ($x) {
+                return is_array($x) ? trim(($x['q'] ?? '') . ' ' . ($x['u'] ?? '') . ' ' . ($x['n'] ?? '')) : trim((string)$x);
+            }, $ings));
+        }
+        if (trim((string)$ings) === '') {
+            return 'Il faut la liste des ingrédients.';
+        }
+        $etapes = $a['etapes'] ?? '';
+        if (is_array($etapes)) {
+            $n = 0;
+            $etapes = implode("\n", array_map(function ($e) use (&$n) {
+                $n++;
+                return preg_match('/^\d+[.)]/', trim((string)$e)) ? trim((string)$e) : $n . '. ' . trim((string)$e);
+            }, $etapes));
+        }
+        $proteine = (string)($a['proteine'] ?? 'autre');
+        $id = repas::saveRecette([
+            'nom' => $nom,
+            'moment' => (string)($a['moment'] ?? 'tous'),
+            'proteine' => isset(repas::$_proteines[$proteine]) ? $proteine : 'autre',
+            'temps' => (string)($a['temps'] ?? ''),
+            'ingredients_txt' => (string)$ings,
+            'etapes' => (string)$etapes,
+            'famille' => (string)($a['famille'] ?? ''),
+            'source' => trim((string)($a['source'] ?? '')),
+            'commentaire' => 'Créée par Majord\'IA à ta demande',
+            'origine' => 'claude',
+            'gamelle' => isset($a['gamelle']) ? (int)!empty($a['gamelle']) : 1,
+        ]);
+        $r = repas::recette($id);
+        $out = 'Recette « ' . $nom . ' » ajoutée au carnet (#' . $id . ', ' . (is_array($r) ? ($r['moment'] == 'tous' ? 'midi ou soir' : $r['moment']) : '') . ').';
+        if (is_array($r) && !empty($r['alertes'])) {
+            $out .= ' Remarques du plugin repas : ' . implode(' ; ', array_map('strval', array_slice((array)$r['alertes'], 0, 5))) . '.';
+        }
+        if (is_array($r) && (!empty($r['ecarts_midi']) && !empty($r['ecarts_soir']))) {
+            $out .= ' Hors plan : quantités adaptées par le plugin.';
+        }
+        return $out;
     }
 }
