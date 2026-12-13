@@ -3,6 +3,14 @@
 
 trait ollamaAgentControl {
 
+    /** config::save seulement si la valeur change (les passages des règles écrivaient en base à chaque fois) */
+    public static function cfgSave($key, $value) {
+        if ((string)config::byKey($key, 'ollamaAgent', '') === (string)$value) {
+            return;
+        }
+        config::save($key, $value, 'ollamaAgent');
+    }
+
     public static function tmpDir() {
         $dir = sys_get_temp_dir();
         try {

@@ -270,7 +270,7 @@ trait ollamaAgentWatch {
                 $state[$sk] = $st;
             }
         }
-        config::save($key, json_encode($state), 'ollamaAgent');
+        self::cfgSave($key, json_encode($state));
         return $sent;
     }
 

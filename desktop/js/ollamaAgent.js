@@ -596,7 +596,7 @@ var OLLAMA_AGENT_HELP = {
     repas: 'Outils du plugin repas uniquement : jour, semaine, courses, frigo, recettes, goûts.',
     energie: 'Lecture et historique des plugins cochés (enerSol, Solcast, Victron…).',
     agenda: 'Lire l\'agenda et y ajouter des lignes à partir d\'un message.',
-    surveillance: 'Santé de Jeedom : Zigbee, Z-Wave, IP, serveurs, démons, piles, logs. Commandes Santé mises à jour toutes les 5 min.',
+    surveillance: 'Santé de Jeedom : Zigbee, Z-Wave, IP, serveurs, démons, piles, logs. Commandes Santé mises à jour une fois par jour (3 h) ou à la demande.',
     vision: 'Levée de doute : analyse une image, remplit Verdict (INTRUSION / RAS / DOUTE / ERREUR), Intrusion, Fausse alarme et Description. Prioritaire, sans mémoire, modèle toujours chargé.'
 };
 

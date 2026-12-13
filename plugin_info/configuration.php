@@ -252,12 +252,12 @@ if (!isConnect('admin')) {
         </div>
         <div class="form-group">
             <label class="col-lg-4 control-label">{{Patience réseau}}
-                <sup><i class="fas fa-question-circle tooltips" title="{{Ping : un essai rapide, puis pour ceux qui ne répondent pas, N essais avec ce délai. Port : 2 essais avec ce délai. Un équipement IP ou un serveur n'est déclaré hors ligne qu'après le nombre de contrôles ratés de suite indiqué (un contrôle toutes les 5 min).}}"></i></sup>
+                <sup><i class="fas fa-question-circle tooltips" title="{{Ping : un essai rapide, puis pour ceux qui ne répondent pas, N essais avec ce délai. Port : 2 essais avec ce délai. Un équipement IP ou un serveur n'est déclaré hors ligne qu'après le nombre de contrôles ratés de suite indiqué (un contrôle par jour à 3 h, ou à la demande).}}"></i></sup>
             </label>
             <div class="col-lg-2"><div class="input-group"><span class="input-group-addon">{{Ping}}</span><input class="configKey form-control" data-l1key="ping_timeout" placeholder="3" /><span class="input-group-addon">s</span></div></div>
             <div class="col-lg-2"><div class="input-group"><span class="input-group-addon">{{Essais}}</span><input class="configKey form-control" data-l1key="ping_count" placeholder="3" /></div></div>
             <div class="col-lg-2"><div class="input-group"><span class="input-group-addon">{{Port}}</span><input class="configKey form-control" data-l1key="tcp_timeout" placeholder="5" /><span class="input-group-addon">s</span></div></div>
-            <div class="col-lg-2"><div class="input-group"><span class="input-group-addon">{{Ratés de suite}}</span><input class="configKey form-control" data-l1key="net_fail_count" placeholder="2" /></div></div>
+            <div class="col-lg-2"><div class="input-group"><span class="input-group-addon">{{Ratés de suite}}</span><input class="configKey form-control" data-l1key="net_fail_count" placeholder="1" /></div></div>
         </div>
         <div class="form-group">
             <label class="col-lg-4 control-label">{{Types Zigbee}}</label>

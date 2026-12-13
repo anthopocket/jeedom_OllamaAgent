@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.38.0
+
+- Allègement : le démon ne réévalue plus les règles à chaque petite variation (puissance Victron, Modbus…) : il faut un vrai changement (au moins 5 % pour un nombre, tout changement pour un état).
+- Réaction au plus toutes les 60 s par agent (30 s minimum) au lieu de 20 s.
+- Passage régulier seulement si utile : chaque minute si une règle dépend de l'heure ou d'une durée (et pour les veilles), sinon toutes les 5 min.
+- Les commandes écoutées ne sont plus relues chaque minute : rechargées seulement quand un agent est sauvegardé (secours toutes les 30 min).
+- Contrôle de santé (pings, ports, tous les équipements) une fois par jour à 3 h au lieu de toutes les 5 min ; toujours possible à la demande. « Ratés de suite » passe à 1 par défaut.
+- Les passages n'écrivent plus en base quand rien n'a changé.
+- Bilan toutes les heures dans le log (info) : nombre de passages, temps de calcul, évènements reçus et petites variations ignorées.
+
 ## 2.37.0
 
 - Veilles : liste libre « Mes veilles » avec **Ajouter une veille** : type, nom, commande, seuil et durée réglables pour chaque ligne (plus de valeur en dur pour le réfrigérateur et le congélateur).

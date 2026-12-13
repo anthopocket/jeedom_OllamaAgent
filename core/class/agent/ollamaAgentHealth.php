@@ -116,7 +116,7 @@ trait ollamaAgentHealth {
             return false;
         }
         $fails[$key] = (int)($fails[$key] ?? 0) + 1;
-        return $fails[$key] >= max(1, (int)config::byKey('net_fail_count', 'ollamaAgent', 2));
+        return $fails[$key] >= max(1, (int)config::byKey('net_fail_count', 'ollamaAgent', 1));
     }
 
     public static function parseServers() {

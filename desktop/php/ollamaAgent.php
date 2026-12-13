@@ -669,7 +669,7 @@ $eqLogics = eqLogic::byType($plugin->getId());
 
                         <input type="hidden" class="eqLogicAttr" data-l1key="configuration" data-l2key="en_rules" />
                         <div class="col-sm-offset-1 col-sm-10">
-                            <div class="help-block">{{SI condition ALORS actions SINON actions, vérifiées toutes les 5 min de haut en bas : si deux règles pilotent la même commande, celle du dessus gagne. Une consigne (#commande# = 65) n'est envoyée que si elle change ; une commande seule (#commande#) ou un message partent quand la condition change. Le bouton liste ajoute une commande dans le champ. « Tester » montre ce que ferait la règle maintenant, sans rien faire.}}</div>
+                            <div class="help-block">{{SI condition ALORS actions SINON actions, vérifiées à chaque vrai changement des infos utilisées (chaque minute si la règle dépend de l'heure ou d'une durée, sinon au moins toutes les 5 min), de haut en bas : si deux règles pilotent la même commande, celle du dessus gagne. Une consigne (#commande# = 65) n'est envoyée que si elle change ; une commande seule (#commande#) ou un message partent quand la condition change. Le bouton liste ajoute une commande dans le champ. « Tester » montre ce que ferait la règle maintenant, sans rien faire.}}</div>
                             <div id="div_enRules"></div>
                             <div style="margin:8px 0">
                                 <a id="bt_enRuleAdd" class="btn btn-success btn-sm"><i class="fas fa-plus"></i> {{Ajouter une règle}}</a>
@@ -690,9 +690,9 @@ $eqLogics = eqLogic::byType($plugin->getId());
                         </div>
                         <div class="form-group">
                             <label class="col-sm-3 control-label">{{Temps réel}}
-                                <sup><i class="fas fa-question-circle tooltips" title="{{Le démon réévalue les règles dès qu'une info importante change (batterie, réseau, présence, alarme, borne, commandes des conditions), au plus toutes les X secondes. Le passage des 5 minutes reste en secours.}}"></i></sup>
+                                <sup><i class="fas fa-question-circle tooltips" title="{{Le démon réévalue les règles dès qu'une info importante change vraiment (au moins 5 % pour un nombre : les petites variations de puissance sont ignorées), au plus toutes les X secondes (30 minimum). Passage régulier : chaque minute si une règle dépend de l'heure ou d'une durée, sinon toutes les 5 min.}}"></i></sup>
                             </label>
-                            <div class="col-sm-3"><div class="input-group"><span class="input-group-addon">{{au plus toutes les}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_rt_delay" placeholder="20" /><span class="input-group-addon">s</span></div></div>
+                            <div class="col-sm-3"><div class="input-group"><span class="input-group-addon">{{au plus toutes les}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_rt_delay" placeholder="60" /><span class="input-group-addon">s</span></div></div>
                         </div>
                         <legend><i class="fas fa-user-clock"></i> {{Habitudes apprises}}</legend>
                         <div class="form-group">
@@ -1244,7 +1244,7 @@ $eqLogics = eqLogic::byType($plugin->getId());
                         <div class="form-group typeOnly" data-types="general,majordome">
                             <label class="col-sm-3 control-label">{{Activer sur cet agent}}</label>
                             <div class="col-sm-8">
-                                <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="health_enable" /> {{Crée les commandes Santé (mises à jour toutes les 5 min) et l'outil etat_jeedom. Sauvegarder pour créer les commandes.}}</label>
+                                <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="health_enable" /> {{Crée les commandes Santé (mises à jour une fois par jour à 3 h, ou à la demande) et l'outil etat_jeedom. Sauvegarder pour créer les commandes.}}</label>
                             </div>
                         </div>
                         <div class="form-group">

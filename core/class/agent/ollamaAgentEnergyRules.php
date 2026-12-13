@@ -710,7 +710,7 @@ trait ollamaAgentEnergyRules {
             }
         }
         if (!$dry && $only === null) {
-            config::save($stateKey, json_encode($newState), 'ollamaAgent');
+            self::cfgSave($stateKey, json_encode($newState));
         }
         return $report;
     }
@@ -728,7 +728,7 @@ trait ollamaAgentEnergyRules {
             return false;
         }
         if ($this->enActCmd($cmd, $opts, $why, false, $gap) === true) {
-            config::save($mem, (string)$val, 'ollamaAgent');
+            self::cfgSave($mem, (string)$val);
             return true;
         }
         return false;

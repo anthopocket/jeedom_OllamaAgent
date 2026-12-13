@@ -1,6 +1,6 @@
 <?php
 /* Démon temps réel de Majord'IA : écoute les changements de Jeedom et réévalue les règles des agents
- * Énergie et Majordome concernés, au plus toutes les « Réagir au plus toutes les » secondes (20 par défaut). */
+ * Énergie et Majordome concernés, au plus toutes les « Réagir au plus toutes les » secondes (60 par défaut), et seulement sur un vrai changement. */
 if (php_sapi_name() !== 'cli') {
     die('Accès interdit');
 }
@@ -20,28 +20,41 @@ if (function_exists('pcntl_signal')) {
 log::add('ollamaAgent', 'info', '[Démon] Démarré (pid ' . getmypid() . ')');
 
 $datetime = microtime(true);
-$state = ['dirty' => [], 'last' => []];
+$state = ['dirty' => [], 'last' => [], 'val' => [], 'skipped' => 0];
 $map = [];
 $delays = [];
-$mapAt = 0;
+$periods = [];
 $agents = [];
+$rev = null;
+$loadedAt = 0;
 $beatAt = 0;
+$stats = ['since' => time(), 'passes' => 0, 'time' => 0.0, 'events' => 0];
 while ($running) {
     $loopStart = microtime(true);
     try {
-        // qui écouter : relu toutes les minutes (réglages et règles peuvent changer)
-        if (time() - $mapAt >= 60) {
+        // qui écouter : rechargé seulement quand un agent est sauvegardé (fichier touché par postSave),
+        // avec un rechargement de secours toutes les 30 min
+        clearstatcache(true, ollamaAgent::realtimeRevFile());
+        $mtime = @filemtime(ollamaAgent::realtimeRevFile()) ?: 0;
+        if ($mtime !== $rev || time() - $loadedAt >= 1800) {
             $map = ollamaAgent::realtimeMap();
             $delays = [];
+            $periods = [];
             $agents = [];
             foreach (eqLogic::byType('ollamaAgent', true) as $eq) {
-                $delays[(int)$eq->getId()] = max(5, (int)$eq->getConfiguration('en_rt_delay', 20) ?: 20);
-                if (in_array($eq->agentType(), ['energie', 'majordome', 'surveillance'], true)) {
-                    $agents[] = (int)$eq->getId();
+                if (!in_array($eq->agentType(), ['energie', 'majordome', 'surveillance'], true)) {
+                    continue;
                 }
+                $id = (int)$eq->getId();
+                $delays[$id] = max(30, (int)$eq->getConfiguration('en_rt_delay', 60) ?: 60);
+                $periods[$id] = $eq->realtimePeriod();
+                $agents[] = $id;
             }
-            $mapAt = time();
+            $rev = $mtime;
+            $loadedAt = time();
+            $state['val'] = [];
             config::save('deamon_watch', count($map), 'ollamaAgent');
+            log::add('ollamaAgent', 'info', '[Démon] ' . count($map) . ' commande(s) écoutée(s), passages réguliers : ' . json_encode($periods));
         }
         $events = [];
         if (class_exists('event') && method_exists('event', 'changes')) {
@@ -51,27 +64,33 @@ while ($running) {
         } else {
             sleep(10);
         }
-        // battement toutes les 30 s (pas à chaque tour : ça écrivait en base plusieurs fois par seconde)
+        $stats['events'] += count($events);
         if (time() - $beatAt >= 30) {
             config::save('deamon_beat', time(), 'ollamaAgent');
             $beatAt = time();
         }
-        // changements + passage régulier chaque minute (heure, « depuis N min », machines, apprentissage de la nuit)
-        foreach (ollamaAgent::realtimeDispatch($events, $map, $state, time(), $delays, 60, $agents) as $id) {
+        foreach (ollamaAgent::realtimeDispatch($events, $map, $state, time(), $delays, $periods, $agents) as $id) {
             $eq = ollamaAgent::byId($id);
             if (!is_object($eq) || !$eq->getIsEnable()) {
                 continue;
             }
             $t = microtime(true);
             $eq->energyTick();
-            log::add('ollamaAgent', 'debug', '[Démon] ' . $eq->getName() . ' réévalué en ' . round(microtime(true) - $t, 2) . ' s');
+            $stats['passes']++;
+            $stats['time'] += microtime(true) - $t;
+        }
+        // bilan toutes les heures : ce que Majord'IA a coûté
+        if (time() - $stats['since'] >= 3600) {
+            log::add('ollamaAgent', 'info', '[Démon] Bilan 1 h : ' . $stats['passes'] . ' passage(s), ' . round($stats['time'], 1) . ' s de calcul, '
+                . $stats['events'] . ' évènement(s) Jeedom reçus, ' . (int)$state['skipped'] . ' petite(s) variation(s) ignorée(s)');
+            $stats = ['since' => time(), 'passes' => 0, 'time' => 0.0, 'events' => 0];
+            $state['skipped'] = 0;
         }
     } catch (Throwable $e) {
         log::add('ollamaAgent', 'warning', '[Démon] ' . $e->getMessage() . ' (' . basename($e->getFile()) . ':' . $e->getLine() . ')');
         sleep(5);
     }
     // au moins 1 s par tour : event::changes rend la main tout de suite dès qu'une commande bouge
-    // (Victron, MQTT, Zigbee…), la boucle tournait donc sans pause et ralentissait tout Jeedom
     $rest = 1 - (microtime(true) - $loopStart);
     if ($running && $rest > 0) {
         usleep((int)($rest * 1000000));

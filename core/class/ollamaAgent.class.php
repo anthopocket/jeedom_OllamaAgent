@@ -389,7 +389,9 @@ class ollamaAgent extends eqLogic {
                     break;
                 }
             }
-            if ($hasHealth) {
+            // contrôle de santé (pings, ports, tous les équipements) : une fois par jour, à partir de 3 h
+            if ($hasHealth && (int)date('G') >= 3 && config::byKey('health_daily', 'ollamaAgent', '') !== date('Y-m-d')) {
+                config::save('health_daily', date('Y-m-d'), 'ollamaAgent');
                 $t = microtime(true);
                 self::refreshHealth();
                 log::add('ollamaAgent', 'debug', '[Santé] Contrôle fait en ' . round(microtime(true) - $t, 1) . ' s');
@@ -434,6 +436,7 @@ class ollamaAgent extends eqLogic {
     }
 
     public function postSave() {
+        self::realtimeTouch(); // le démon recharge les commandes à écouter
         $rep = $this->ensureCmd('reponse', 'Réponse', 'info', 'string');
         // « toujours répéter » : deux réponses identiques déclenchent quand même les scénarios
         if ($rep->getConfiguration('repeatEventManagement', '') != 'always') {

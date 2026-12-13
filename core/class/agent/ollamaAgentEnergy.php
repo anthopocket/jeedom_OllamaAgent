@@ -425,11 +425,11 @@ trait ollamaAgentEnergy {
             return false;
         }
         $state[$id] = time();
-        config::save('en_act_' . $this->getId(), json_encode($state), 'ollamaAgent');
+        self::cfgSave('en_act_' . $this->getId(), json_encode($state));
         $this->journal('Énergie : ' . $why . ' (' . $c->getHumanName() . ')');
         $dec = array_slice(array_filter(explode(' | ', (string)config::byKey('en_decisions_' . $this->getId(), 'ollamaAgent', ''))), -4);
         $dec[] = date('H:i') . ' ' . $why;
-        config::save('en_decisions_' . $this->getId(), implode(' | ', $dec), 'ollamaAgent');
+        self::cfgSave('en_decisions_' . $this->getId(), implode(' | ', $dec));
         $this->checkAndUpdateCmd('en_decision', date('H:i') . ' ' . $why);
         if ($notify && $this->getConfiguration('en_notify', 1) == 1) {
             $this->sendToUser('⚡ ' . $why);
@@ -577,7 +577,7 @@ trait ollamaAgentEnergy {
     }
 
     private function setMachineState($eqId, $s) {
-        config::save('en_mach_' . $this->getId() . '_' . $eqId, json_encode($s), 'ollamaAgent');
+        self::cfgSave('en_mach_' . $this->getId() . '_' . $eqId, json_encode($s));
     }
 
     /** Énergie (kWh) et durée (h) d'un cycle : appris par programme, sinon les valeurs de l'agent */

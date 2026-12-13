@@ -70,17 +70,56 @@ trait ollamaAgentRealtime {
     }
 
     /**
+     * Passage régulier sans changement, en secondes : 60 s si une règle dépend de l'heure ou d'une durée
+     * (« heure entre… », « depuis N min ») ou pour les veilles de l'agent Surveillance (durées), 300 s sinon
+     * (prévisions Solcast, heures calculées). Le reste se fait seulement sur changement.
+     */
+    public function realtimePeriod() {
+        if ($this->agentType() == 'surveillance') {
+            return empty($this->watchList()) ? 0 : 60;
+        }
+        foreach ($this->allRules() as $r) {
+            if ($r['on'] && ((int)($r['duree'] ?? 0) > 0 || preg_match('/\bheure\b/u', (string)$r['si']))) {
+                return 60;
+            }
+        }
+        return 300;
+    }
+
+    /** Fichier touché à chaque sauvegarde d'un agent : le démon recharge alors ce qu'il écoute */
+    public static function realtimeRevFile() {
+        return self::tmpDir() . '/realtime.rev';
+    }
+
+    public static function realtimeTouch() {
+        @touch(self::realtimeRevFile());
+    }
+
+    /**
+     * Changement assez grand pour réévaluer ? Valeurs numériques : au moins 5 % (et au moins 0,5),
+     * comparé à la dernière valeur retenue (une lente dérive finit donc par compter). Le reste : tout changement.
+     */
+    public static function realtimeSignificant($old, $new) {
+        if ($old === null) {
+            return true;
+        }
+        if (is_numeric($old) && is_numeric($new)) {
+            return abs((float)$new - (float)$old) >= max(0.5, 0.05 * abs((float)$old));
+        }
+        return (string)$old !== (string)$new;
+    }
+
+    /**
      * Calcul pur : à partir des évènements Jeedom, quels agents réévaluer maintenant.
-     * $state = ['dirty' => [agentId => 1], 'last' => [agentId => ts]] (gardé entre deux appels)
+     * $state = ['dirty' => [agentId => 1], 'last' => [agentId => ts], 'val' => [cmdId => valeur retenue]]
      * $delays = [agentId => secondes minimum entre deux passages]
-     * $period : passage régulier même sans changement (règles qui dépendent de l'heure, « depuis N min »), pour $agents
+     * $period : passage régulier même sans changement, pour $agents ; un nombre, ou [agentId => secondes] (0 = jamais)
      */
     public static function realtimeDispatch($events, $map, &$state, $now, $delays = [], $period = 0, $agents = []) {
-        if ($period > 0) {
-            foreach ($agents as $agent) {
-                if ($now - ($state['last'][$agent] ?? 0) >= $period) {
-                    $state['dirty'][$agent] = 1;
-                }
+        foreach ($agents as $agent) {
+            $p = is_array($period) ? (int)($period[$agent] ?? 0) : (int)$period;
+            if ($p > 0 && $now - ($state['last'][$agent] ?? 0) >= $p) {
+                $state['dirty'][$agent] = 1;
             }
         }
         foreach ((array)$events as $ev) {
@@ -88,13 +127,25 @@ trait ollamaAgentRealtime {
                 continue;
             }
             $id = (int)($ev['option']['cmd_id'] ?? 0);
-            foreach ($map[$id] ?? [] as $agent) {
+            if (!isset($map[$id])) {
+                continue;
+            }
+            // petites variations (puissance Victron, Modbus…) ignorées
+            if (array_key_exists('value', (array)$ev['option'])) {
+                $val = $ev['option']['value'];
+                if (!self::realtimeSignificant($state['val'][$id] ?? null, $val)) {
+                    $state['skipped'] = ($state['skipped'] ?? 0) + 1;
+                    continue;
+                }
+                $state['val'][$id] = $val;
+            }
+            foreach ($map[$id] as $agent) {
                 $state['dirty'][$agent] = 1;
             }
         }
         $due = [];
         foreach (array_keys($state['dirty'] ?? []) as $agent) {
-            $delay = $delays[$agent] ?? 20;
+            $delay = $delays[$agent] ?? 60;
             if ($now - ($state['last'][$agent] ?? 0) >= $delay) {
                 $due[] = $agent;
                 $state['last'][$agent] = $now;

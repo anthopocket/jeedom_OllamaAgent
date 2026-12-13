@@ -191,7 +191,7 @@ trait ollamaAgentDevices {
                 $this->journal('Observation : « ' . $r['nom'] . ' » → j\'aurais : ' . implode(' ; ', $acts));
             }
         }
-        config::save($key, json_encode($new), 'ollamaAgent');
+        self::cfgSave($key, json_encode($new));
     }
 
     /** « Que ferais-tu maintenant ? » : chaque règle en phrase et ce qu'elle ferait */
