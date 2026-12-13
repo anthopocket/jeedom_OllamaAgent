@@ -299,35 +299,59 @@ trait ollamaAgentIntrusion {
             . ' >> ' . escapeshellarg(log::getPathToLog('ollamaAgent')) . ' 2>&1 &');
     }
 
-    /** On a sonné : photos des caméras de la sonnette, « qui c'est », photo et description sur WhatsApp */
+    /** Présence pour la sonnette : réglage de l'agent, sinon l'agent Énergie ou Majordome ; null = inconnue */
+    public function bellPresent() {
+        $p = $this->enCondition('bell_presence');
+        if ($p !== null) {
+            return $p;
+        }
+        foreach (eqLogic::byType('ollamaAgent', true) as $eq) {
+            if (in_array($eq->agentType(), ['energie', 'majordome'], true) && trim((string)$eq->getConfiguration('en_presence', '')) !== '') {
+                return $eq->isPresent();
+            }
+        }
+        return null;
+    }
+
+    /** On a sonné : une photo, « qui c'est » ; tu es là → annonce sur l'enceinte, absent → photo et description sur WhatsApp */
     public function handleBell($det, $test = false) {
         $bellName = $det['cmd']->getEqLogic()->getName();
-        $n = max(1, (int)$this->getConfiguration('intr_det_shots', 3));
-        list($sources, $shots) = $this->captureSet($det, $n);
+        list($sources, $shots) = $this->captureSet($det, 1);
+        $present = $this->bellPresent();
+        $said = [];
         $any = false;
         foreach ($sources as $k => $one) {
             $label = $one[0];
-            $file = $this->mosaic($one[1] . '_sonnette', $shots[$k] ?? []);
-            if ($file === '') {
+            if (empty($shots[$k])) {
                 continue;
             }
             $any = true;
-            $nb = count($shots[$k]);
-            $question = 'Quelqu\'un vient de sonner (' . $bellName . '). '
-                . ($nb > 1 ? 'Voici ' . $nb . ' photos de la caméra ' . $label . ' prises à 1 seconde d\'intervalle, de gauche à droite. ' : 'Voici la photo de la caméra ' . $label . '. ')
-                . 'Commence par RAS, puis dis en 25 mots au plus, en texte simple, qui c\'est : livreur (et la société si on la voit : Amazon, La Poste, Chronopost, DPD, UPS…), facteur, visiteur, enfant, voisin, démarcheur… combien de personnes, et ce qu\'elles tiennent (colis, lettre…). Si personne n\'est visible, dis-le.'
-                . ($nb > 1 ? ' Termine par « (photo N) » : la photo où l\'on voit le mieux la personne.' : '');
+            $file = self::saveImage($one[1] . '_sonnette', $shots[$k][0]);
+            $question = 'Quelqu\'un vient de sonner (' . $bellName . '). Voici la photo de la caméra ' . $label . '. '
+                . 'Commence par RAS, puis dis en 20 mots au plus, en texte simple, qui c\'est : livreur (et la société si on la voit : Amazon, La Poste, Chronopost, DPD, UPS…), facteur, visiteur, enfant, voisin, démarcheur… combien de personnes, et ce qu\'elles tiennent (colis, lettre…). Si personne n\'est visible, dis-le.';
             list($verdict, $desc) = $this->analyzeImage($file, $question, true); // ne touche pas aux commandes d'intrusion
-            $pick = (int)floor(($nb - 1) / 2);
-            if (preg_match('/\(?\s*photo\s*n?°?\s*(\d)\s*\)?\s*\.?\s*$/iu', $desc, $pm)) {
-                $pick = max(0, min($nb - 1, (int)$pm[1] - 1));
-                $desc = trim(preg_replace('/\(?\s*photo\s*n?°?\s*\d\s*\)?\s*\.?\s*$/iu', '', $desc), " \t—-–.");
+            $desc = trim(preg_replace('/\(?\s*photo\s*n?°?\s*\d\s*\)?\s*\.?\s*$/iu', '', $desc), " \t—-–.");
+            $this->journal(($test ? 'Test sonnette : ' : 'Sonnette : ') . $bellName . ' / ' . $label . ' → ' . $desc . ' (' . ($present === true ? 'présent' : ($present === false ? 'absent' : 'présence inconnue')) . ')');
+            if ($present === true) {
+                $said[] = $desc;
             }
-            if ($nb > 1) {
-                $file = self::saveImage($one[1] . '_sonnette', $shots[$k][$pick]);
+            // absent (ou inconnu) : photo + description ; pendant un test : toujours, pour voir le résultat
+            if ($present !== true || $test) {
+                $this->sendPhoto(($test ? '🧪 ' : '') . '🔔 On sonne — ' . $label . ' à ' . date('H:i') . ($desc !== '' ? ' : ' . $desc : '')
+                    . ($test ? ' (' . ($present === true ? 'tu es là : annonce sur l\'enceinte' : ($present === false ? 'tu es absent : WhatsApp' : 'présence inconnue : WhatsApp')) . ')' : ''), $file);
             }
-            $this->journal(($test ? 'Test sonnette : ' : 'Sonnette : ') . $bellName . ' / ' . $label . ' → ' . $desc);
-            $this->sendPhoto(($test ? '🧪 ' : '') . '🔔 On sonne — ' . $label . ' à ' . date('H:i') . ($desc !== '' ? ' : ' . $desc : ''), $file);
+        }
+        if (!empty($said)) {
+            $spk = self::cmdFromConfig($this->getConfiguration('bell_speaker_cmd', '')) ?: self::cmdFromConfig($this->getConfiguration('intr_alexa_cmd', ''));
+            if (is_object($spk) && $spk->getType() == 'action' && ollamaAgentData::safetyReason($spk) === null) {
+                try {
+                    $spk->execCmd(['message' => 'On sonne : ' . implode('. ', array_unique($said))]);
+                } catch (Throwable $e) {
+                    log::add('ollamaAgent', 'warning', '[Sonnette] Annonce : ' . $e->getMessage());
+                }
+            } else {
+                $this->journal('Sonnette : pas d\'enceinte réglée pour l\'annonce');
+            }
         }
         if (!$any) {
             $this->sendText(($test ? '🧪 ' : '') . '🔔 On sonne (' . $bellName . ') à ' . date('H:i') . ', mais aucune image de caméra (voir le serveur Frigate et les caméras).');

@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.31.0 (2026-12-13)
+- **Sonnette : une seule photo, et selon ta présence.** Tu es là : l'enceinte annonce qui sonne (« On sonne : livreur Amazon avec un colis »). Tu es absent (ou présence inconnue) : photo + description sur WhatsApp. Nouveaux réglages « Sonnette : tu es là si » (vide = présence de l'agent Énergie ou Majordome) et « Sonnette : enceinte » (vide = enceinte de l'annonce d'intrusion). Le bouton Tester fait les deux et dit quelle voie aurait été prise.
+
 ## 2.30.0 (2026-12-13)
 - **Agent Vision : sonnette → « qui c'est ».** Nouvelle ligne « Sonnette → caméras » : la commande qui signale qu'on sonne (ex. Sonnerie de l'interphone) et ses caméras (bouton Caméra Frigate). Quand on sonne, alarme armée ou non : 3 photos, l'IA dit qui c'est (livreur et société, facteur, visiteur, enfant, démarcheur…, combien, ce qu'ils tiennent), puis la meilleure photo part sur WhatsApp avec la description. Une fois par 30 s au plus, bouton Tester, aucune commande d'intrusion touchée, rien de piloté.
 

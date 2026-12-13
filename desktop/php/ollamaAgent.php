@@ -816,7 +816,29 @@ $eqLogics = eqLogic::byType($plugin->getId());
                                     <input type="hidden" class="eqLogicAttr" data-l1key="configuration" data-l2key="intr_bells" />
                                     <div id="div_intrBell"></div>
                                     <a class="btn btn-default btn-xs" id="bt_intrBellAdd"><i class="fas fa-bell"></i> {{Ajouter une sonnette}}</a>
-                                    <span class="help-block">{{Toujours actif (alarme armée ou non) : photo et « qui c'est » sur WhatsApp, une fois par 30 s au plus.}}</span>
+                                    <span class="help-block">{{Alarme armée ou non : une photo, « qui c'est », puis annonce sur l'enceinte si tu es là, photo et description sur WhatsApp si tu es absent. Une fois par 30 s au plus.}}</span>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="col-sm-3 control-label">{{Sonnette : tu es là si}}
+                                    <sup><i class="fas fa-question-circle tooltips" title="{{Commande info de présence, suivie si besoin de ; et la condition (ex. #[Maison][GEO][Présence]# ; =1). Vide = la présence de l'agent Énergie ou Majordome. Inconnue = absent (WhatsApp).}}"></i></sup>
+                                </label>
+                                <div class="col-sm-6">
+                                    <div class="input-group">
+                                        <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="bell_presence" placeholder="#[Maison][GEO][Présence]# ; =1" />
+                                        <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="bell_presence" data-type="info" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="col-sm-3 control-label">{{Sonnette : enceinte}}
+                                    <sup><i class="fas fa-question-circle tooltips" title="{{Commande « parler » de l'enceinte (Alexa…) qui annonce qui sonne quand tu es là. Vide = l'annonce d'intrusion ci-dessous.}}"></i></sup>
+                                </label>
+                                <div class="col-sm-6">
+                                    <div class="input-group">
+                                        <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="bell_speaker_cmd" placeholder="{{Commande « parler »}}" />
+                                        <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="bell_speaker_cmd" data-type="action" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
+                                    </div>
                                 </div>
                             </div>
                             <div class="form-group">

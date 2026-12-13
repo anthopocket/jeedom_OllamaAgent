@@ -122,11 +122,21 @@ $ring = cmd::fake('hikinterphone', 'Interphone Hikvision', 'Sonnerie', 'info', '
 $v->setConfiguration('intr_bells', json_encode([['cmd' => '#' . $ring->getId() . '#', 'cams' => [['id' => (string)$cam->getId(), 'n' => 'x']]]])); $v->save();
 check('sonnette écoutée (alarme armée ou non)', is_object(listener::byClassAndFunction('ollamaAgent', 'onBell', ['agent' => (int)$v->getId()])));
 file_put_contents($armedFile, '0'); file_put_contents($vf, 'RAS;person');
+$pres = cmd::fake('owntracks', 'GEO', 'Présence', 'info', 'binary'); $pres->value = 0;
+$spk = cmd::fake('alexaapiv2', 'Echo cuisine', 'Parler', 'action', 'message');
+$v->setConfiguration('bell_presence', '#' . $pres->getId() . '# ; =1'); $v->setConfiguration('bell_speaker_cmd', '#' . $spk->getId() . '#');
 $send->executed = []; $before = $v->getCmd(null, 'intrusion')->value;
 $rows = $v->bellRows();
+$mlBefore = substr_count(file_get_contents(getenv('MOCK_LOG')), 'latest.jpg');
 $v->handleBell($rows[(int)$ring->getId()]);
-check('on sonne : photo + qui c\'est sur WhatsApp, alarme désarmée', count($send->executed) == 1 && strpos($send->executed[0]['message'], '🔔 On sonne — Caméra garage') !== false && isset($send->executed[0]['files']), json_encode($send->executed, JSON_UNESCAPED_UNICODE));
+check('absent : une seule photo prise, photo + qui c\'est sur WhatsApp, pas d\'annonce', substr_count(file_get_contents(getenv('MOCK_LOG')), 'latest.jpg') - $mlBefore == 1 && count($send->executed) == 1 && strpos($send->executed[0]['message'], '🔔 On sonne — Caméra garage') !== false && isset($send->executed[0]['files']) && count($spk->executed) == 0, json_encode($send->executed, JSON_UNESCAPED_UNICODE));
 check('sonnette : la commande Intrusion n\'est pas touchée', $v->getCmd(null, 'intrusion')->value == $before);
+$pres->value = 1; $send->executed = [];
+$v->handleBell($rows[(int)$ring->getId()]);
+check('présent : annonce sur l\'enceinte, rien sur WhatsApp', count($spk->executed) == 1 && strpos($spk->executed[0]['message'], 'On sonne : ') === 0 && count($send->executed) == 0, json_encode([$spk->executed, $send->executed], JSON_UNESCAPED_UNICODE));
+$send->executed = []; $spk->executed = [];
+$v->handleBell($rows[(int)$ring->getId()], true);
+check('test présent : annonce + WhatsApp pour voir le résultat', count($spk->executed) == 1 && count($send->executed) == 1 && strpos($send->executed[0]['message'], 'tu es là : annonce sur l\'enceinte') !== false);
 $v->setConfiguration('intr_bells', ''); $v->save();
 check('sonnette retirée : plus écoutée', !is_object(listener::byClassAndFunction('ollamaAgent', 'onBell', ['agent' => (int)$v->getId()])));
 
