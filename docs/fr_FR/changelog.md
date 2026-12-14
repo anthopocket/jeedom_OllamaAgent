@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.42.0
+
+- Agent Vision : « Contexte des caméras », une ligne par caméra (« Nom : où elle est, ce qu'on y voit, ce qui est normal »). Ajouté à chaque analyse (intrusion, sonnette, photos, questions comme « où est le chien ? ») et à la rédaction de la réponse : réponses mieux situées, moins de faux doutes (reflets, phares, objets connus).
+
 ## 2.41.5
 
 - Correction importante : Jeedom rend déjà décodé le JSON gardé dans la configuration ; le plugin le relisait comme du texte et perdait son état à chaque passage. Conséquences corrigées : veilles renvoyées chaque minute (au lieu d'une fois / du rappel prévu), état des règles d'énergie, machines, apprentissage, actions et questions en attente qui repartaient de zéro.

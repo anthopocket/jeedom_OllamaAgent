@@ -162,6 +162,9 @@ $v->setConfiguration('intr_bells', json_encode([['cmd' => '#' . $zone->getId() .
 $send->executed = []; file_put_contents($vf, 'RAS;person');
 $v->photosNow('envoie une photo de devant la maison');
 check('photo de chaque caméra (sans doublon) analysée et envoyée', count($send->executed) == 1 && strpos($send->executed[0]['message'], '📷 Caméra garage à') === 0 && isset($send->executed[0]['files']), json_encode($send->executed, JSON_UNESCAPED_UNICODE));
+$v->setConfiguration('cam_context', "Caméra garage : garage fermé, la voiture blanche est la mienne\nSalon sud : reflets au sol la nuit"); $v->save();
+check('contexte : retrouvé par le nom de la caméra (sans accents ni casse)', $v->camContext('caméra GARAGE') === 'garage fermé, la voiture blanche est la mienne' && $v->camContext('Caméra salon sud') === 'reflets au sol la nuit' && $v->camContext('Cuisine') === '');
+check('contexte : ajouté à la consigne d\'analyse', strpos($v->camContextText('Caméra garage'), 'la voiture blanche est la mienne') !== false && $v->camContextText('Cuisine') === '');
 check('photo demandée ≠ question', ollamaAgent::isPhotoRequest('envoie une photo') && ollamaAgent::isPhotoRequest('montre les caméras') && !ollamaAgent::isPhotoRequest('où est le chien ?') && !ollamaAgent::isPhotoRequest('le portail est ouvert ?'));
 $send->executed = []; file_put_contents($vf, 'UTILE');
 $v->photosNow('où est le chien ?');

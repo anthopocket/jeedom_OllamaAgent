@@ -413,7 +413,7 @@ trait ollamaAgentIntrusion {
                 continue;
             }
             $file = self::saveImage($one[1] . '_demande', $shots[$k][0]);
-            $q = 'Demande de l\'utilisateur : « ' . $request . ' ». Voici la photo actuelle de la caméra ' . $one[0] . '. Commence par RAS, puis réponds à la demande en 25 mots au plus, en texte simple : ce que tu vois (personnes, véhicules, animaux, ce qu\'ils font).';
+            $q = 'Demande de l\'utilisateur : « ' . $request . ' ». Voici la photo actuelle de la caméra ' . $one[0] . '. ' . $this->camContextText($one[0]) . 'Commence par RAS, puis réponds à la demande en 25 mots au plus, en texte simple : ce que tu vois (personnes, véhicules, animaux, ce qu\'ils font).';
             list($verdict, $desc) = $this->analyzeImage($file, $q, true);
             $this->sendPhoto('📷 ' . $one[0] . ' à ' . date('H:i') . ($desc !== '' ? ' : ' . $desc : ''), $file);
         }
@@ -423,6 +423,62 @@ trait ollamaAgentIntrusion {
     public static function isSearch($request) {
         $t = mb_strtolower(trim((string)$request));
         return (bool)preg_match('/^\W*(o[uù]\s+(est|sont|se trouve)|cherche|trouve|vois[- ]tu|tu vois|est-ce qu.{0,3}on voit)/u', $t);
+    }
+
+    /**
+     * Contexte des caméras, écrit par l'utilisateur dans l'agent (une ligne par caméra : « Nom : ce qu'on y voit, ce qui est normal »).
+     * Retourne [nom normalisé => texte].
+     */
+    public function camContexts() {
+        $out = [];
+        foreach (preg_split('/\r\n|\r|\n/', (string)$this->getConfiguration('cam_context', '')) as $line) {
+            if (preg_match('/^\s*([^:]+?)\s*:\s*(.+?)\s*$/u', $line, $m)) {
+                $out[self::camNorm($m[1])] = $m[2];
+            }
+        }
+        return $out;
+    }
+
+    private static function camNorm($s) {
+        $s = mb_strtolower(trim((string)$s));
+        $s = strtr($s, ['é' => 'e', 'è' => 'e', 'ê' => 'e', 'ë' => 'e', 'à' => 'a', 'â' => 'a', 'î' => 'i', 'ï' => 'i', 'ô' => 'o', 'ù' => 'u', 'û' => 'u', 'ç' => 'c']);
+        return trim(preg_replace('/[^a-z0-9]+/', ' ', $s));
+    }
+
+    /** Contexte d'une caméra (nom exact, sinon un nom qui contient l'autre) ; '' si aucun */
+    public function camContext($label) {
+        $all = $this->camContexts();
+        $n = self::camNorm($label);
+        if ($n === '' || empty($all)) {
+            return '';
+        }
+        if (isset($all[$n])) {
+            return $all[$n];
+        }
+        foreach ($all as $k => $v) {
+            if ($k !== '' && (strpos($n, $k) !== false || strpos($k, $n) !== false)) {
+                return $v;
+            }
+        }
+        return '';
+    }
+
+    /** Phrase à ajouter à la consigne d'analyse d'une photo */
+    public function camContextText($label) {
+        $c = $this->camContext($label);
+        return $c === '' ? '' : 'Ce que tu dois savoir sur cette caméra (écrit par l\'utilisateur) : ' . $c . ' ';
+    }
+
+    /** Contexte des caméras regardées, pour rédiger la réponse */
+    private function camContextList($labels) {
+        $lines = [];
+        foreach ((array)$labels as $l) {
+            $c = $this->camContext($l);
+            if ($c !== '') {
+                $lines[] = $l . ' : ' . $c;
+            }
+        }
+        return empty($lines) ? '' : "\nOù sont les caméras et ce qui y est normal :\n" . implode("\n", $lines);
     }
 
     /** « envoie une photo », « montre-moi les caméras » : photos commentées, une par caméra (sinon : question) */
@@ -462,7 +518,7 @@ trait ollamaAgentIntrusion {
             }
             $looked[] = $one[0];
             $file = self::saveImage($one[1] . '_question', $shots[$k][0]);
-            $q = 'Question de l\'utilisateur : « ' . $question . ' ». Voici la photo actuelle de la caméra ' . $one[0] . '. '
+            $q = 'Question de l\'utilisateur : « ' . $question . ' ». Voici la photo actuelle de la caméra ' . $one[0] . '. ' . $this->camContextText($one[0])
                 . 'Commence par SUR si on y voit clairement ce qui est demandé, PEUT-ETRE si tu n\'es pas certain (flou, de dos, en partie caché), sinon RIEN. '
                 . 'Puis, en 20 mots au plus, ce que la photo montre d\'utile pour la question (où, qui, quoi, ouvert ou fermé, allumé ou éteint…). Texte simple.';
             list(, , $raw) = $this->analyzeImage($file, $q, true);
@@ -507,7 +563,7 @@ trait ollamaAgentIntrusion {
                 ['role' => 'system', 'content' => 'Tu réponds à une question sur la maison à partir de ce que les caméras montrent maintenant. Réponds en français, en 2 phrases au plus, directement (ex. « Le chien est dans le salon, couché sur le canapé. »). '
                     . ($pick ? 'Ce qui est cherché ne peut être qu\'à un seul endroit : choisis la caméra où c\'est le plus probable, et ne parle pas des autres. ' : '')
                     . 'Si les caméras ne permettent pas de répondre, dis-le simplement. N\'invente rien.'],
-                ['role' => 'user', 'content' => 'Question : ' . $question . "\nCe que montre chaque caméra :\n" . $notesText],
+                ['role' => 'user', 'content' => 'Question : ' . $question . "\nCe que montre chaque caméra :\n" . $notesText . $this->camContextList($looked)],
             ],
         ];
         if ($pick) {
@@ -596,7 +652,7 @@ trait ollamaAgentIntrusion {
             }
             $any = true;
             $file = self::saveImage($one[1] . '_sonnette', $shots[$k][0]);
-            $question = 'Quelqu\'un vient de sonner (' . $bellName . '). Voici la photo de la caméra ' . $label . '. '
+            $question = 'Quelqu\'un vient de sonner (' . $bellName . '). Voici la photo de la caméra ' . $label . '. ' . $this->camContextText($label)
                 . 'Commence par RAS, puis dis en 20 mots au plus, en texte simple, qui c\'est : livreur (et la société si on la voit : Amazon, La Poste, Chronopost, DPD, UPS…), facteur, visiteur, enfant, voisin, démarcheur… combien de personnes, et ce qu\'elles tiennent (colis, lettre…). Si personne n\'est visible, dis-le.';
             list($verdict, $desc) = $this->analyzeImage($file, $question, true); // ne touche pas aux commandes d'intrusion
             $desc = trim(preg_replace('/\(?\s*photo\s*n?°?\s*\d\s*\)?\s*\.?\s*$/iu', '', $desc), " \t—-–.");
@@ -1187,6 +1243,7 @@ trait ollamaAgentIntrusion {
             $nb = count($shots[$k]);
             $question = 'Alarme armée, maison vide. Le détecteur « ' . $detName . ' » vient de se déclencher. '
                 . ($nb > 1 ? 'Voici ' . $nb . ' photos de la caméra ' . $label . ' prises à 1 seconde d\'intervalle, de gauche à droite. ' : 'Voici la photo de la caméra ' . $label . '. ')
+                . $this->camContextText($label)
                 . 'Y a-t-il quelqu\'un ou quelque chose d\'anormal ? Est-ce une vraie intrusion ? Après le verdict, 25 mots au plus, en texte simple : le nombre de personnes visibles et ce que fait chacune en quelques mots (ex. « RAS — 2 personnes : une assise sur le canapé à l\'ordinateur, une debout près de la fenêtre »). Pas de titre, pas de liste, rien d\'autre.'
                 . ($nb > 1 ? ' Termine par « (photo N) » : le numéro de la photo où l\'on voit le mieux ce qui se passe.' : '')
                 . ' Si ton verdict est INTRUSION ou DOUTE, ajoute tout à la fin « [zone x1,y1,x2,y2] » : le cadre autour de la personne, ou de ce qui te fait douter, '
@@ -1288,7 +1345,7 @@ trait ollamaAgentIntrusion {
         }
         $fr = ['person' => 'une personne', 'car' => 'une voiture', 'bicycle' => 'un vélo', 'motorcycle' => 'une moto', 'dog' => 'un chien', 'cat' => 'un chat'];
         $question = 'Alarme armée, maison vide. Caméra ' . $camLabel . ' : Frigate a détecté ' . ($fr[$label] ?? ($label ?: 'quelque chose'))
-            . ($score !== null ? ' (' . round($score * 100) . ' %)' : '') . ', encadré sur l\'image. Est-ce une vraie intrusion ?';
+            . ($score !== null ? ' (' . round($score * 100) . ' %)' : '') . ', encadré sur l\'image. ' . $this->camContextText($camLabel) . 'Est-ce une vraie intrusion ?';
         list($verdict, $desc) = $this->analyzeImage($file, $question);
         $this->journal('Intrusion : ' . $camLabel . ' → ' . $verdict . ' : ' . $desc);
         if ($verdict == 'RAS') {

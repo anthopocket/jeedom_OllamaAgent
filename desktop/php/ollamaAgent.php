@@ -870,6 +870,17 @@ $eqLogics = eqLogic::byType($plugin->getId());
                             <div class="clearfix"></div>
                             <div class="alert alert-info col-sm-offset-3 col-sm-8">{{La réponse doit commencer par INTRUSION, RAS ou DOUTE (voir le prompt). Le plugin remplit les commandes Verdict, Intrusion, Fausse alarme et Description. Mémoire coupée, agent prioritaire et modèle toujours chargé d'office.}}</div>
                             <div class="clearfix"></div>
+                            <div class="form-group">
+                                <label class="col-sm-3 control-label">{{Contexte des caméras}}
+                                    <sup><i class="fas fa-question-circle tooltips" title="{{Une ligne par caméra : « Nom de la caméra : où elle est, ce qu'on y voit, ce qui est normal ». Ajouté à chaque analyse (intrusion, sonnette, questions) pour mieux situer et éviter les faux doutes. Le nom est celui de l'équipement caméra.}}"></i></sup>
+                                </label>
+                                <div class="col-sm-8">
+                                    <textarea class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="cam_context" rows="5" placeholder="{{chien : séjour côté salle à manger ; le coussin blanc rond près de la baie vitrée est le panier du chien ; un escabeau est rangé contre la baie.
+Caméra salon sud : salon, canapé à gauche ; la nuit, la porte-fenêtre à droite fait des reflets au sol : ce n'est pas quelqu'un.
+Caméra interphone : rue devant le portail ; voitures et phares qui passent = normal ; une personne au portail = à signaler.}}"></textarea>
+                                    <span class="help-block">{{Une ligne par caméra : « Nom : contexte ». Utilisé pour toutes les analyses de l'agent (intrusion, sonnette, questions comme « où est le chien ? »).}}</span>
+                                </div>
+                            </div>
                             <h4 class="col-sm-offset-1" style="margin-top:18px;border-bottom:1px solid rgba(128,128,128,.3);padding-bottom:4px"><i class="fas fa-bell"></i> {{Interphone : on sonne}}</h4>
                             <div class="col-sm-offset-1 help-block">{{Alarme armée ou non : photo → « qui c'est » → annonce sur l'enceinte si tu es là, photo et description sur WhatsApp si tu es absent.}}</div>
                             <div class="clearfix"></div>
