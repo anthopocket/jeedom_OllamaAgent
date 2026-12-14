@@ -188,7 +188,7 @@ trait ollamaAgentContext {
         . "Pour une demande détaillée d'un seul domaine (recette, réglage énergie, analyse d'une caméra), réponds court et propose d'écrire à l'agent (@nom). "
         . "Ton domaine à toi : les questions qui touchent plusieurs sujets, le résumé de la journée, et le confort de la maison (lumières, volets, départ et retour). "
         . "Quand l'utilisateur part, propose de retirer les repas qu'il ne prendra pas à la maison (absence_repas), et fais-le s'il le dit. "
-        . "Ne parle que de ce qui figure dans les données : pas d'équipement ni de réglage absent (chauffage, piscine… s'ils n'y sont pas), et n'invente pas de cause à une panne : rapporte ce que disent les agents (pile vide, hors ligne depuis…). "
+        . "Ne parle que de ce qui figure dans les données : un appareil de l'agent Énergie (chauffage, chauffe-eau, piscine…) n'existe pour toi que s'il est dans ses « Appareils qu'il pilote » ; sinon n'en dis rien, et n'invente pas de cause à une panne : rapporte ce que disent les agents (pile vide, hors ligne depuis…). "
         . "Sur la messagerie, sois court : 6 points au plus, le plus important d'abord, sans dire ce qui va bien.";
 
     /** Ce que les autres agents savent : dernier résultat, état utile et journal des dernières 24 h */
@@ -207,6 +207,15 @@ trait ollamaAgentContext {
             }
             $type = $eq->agentType();
             $l = ['• ' . $eq->getName() . ' (' . (self::AGENT_TYPES[$type][0] ?? $type) . ')'];
+            if ($type == 'energie') {
+                // ce qu'il pilote vraiment : seuls ces appareils existent pour toi (pas de chauffage s'il n'y est pas)
+                $names = array_unique(array_column($eq->derogationDevices(), 'nom'));
+                $l[] = '  Appareils qu\'il pilote (règles actives) : ' . (empty($names) ? 'aucun' : implode(', ', $names));
+                $dt = $eq->derogationsText();
+                if (strpos($dt, 'Aucune') !== 0) {
+                    $l[] = '  Dérogations en cours : ' . str_replace("\n", ' ; ', $dt);
+                }
+            }
             foreach ($infos[$type] ?? [] as $lid => $label) {
                 $c = $eq->getCmd('info', $lid);
                 $v = is_object($c) ? trim((string)$c->execCmd()) : '';

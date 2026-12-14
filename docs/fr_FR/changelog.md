@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.51.1
+
+- Repas retiré au départ : si le midi retiré était une gamelle (restes du soir d'avant), la gamelle est annulée aussi. Le soir ne prévoit plus la portion en plus.
+- Majordome : il connaît la liste des appareils que l'agent Énergie pilote vraiment (règles actives) et ses dérogations en cours. Il ne parle plus de chauffage ou de préchauffage si rien n'est réglé.
+- Test fiabilisé (il dépendait de l'heure de lancement).
+
 ## 2.51.0
 
 - Dérogations (agent Énergie) : la marche normale, ce sont les règles. Une dérogation sort un appareil de sa marche normale (coupé, ou autre consigne) jusqu'à une heure ou jusqu'à ton retour. Elle passe avant les règles, puis les règles normales reprennent la main. Tu peux la demander par la messagerie (« coupe le chauffe-eau jusqu'à samedi 14 h »), ou le Majordome la pose quand tu pars, avec une fin choisie avec réflexion (« pas là ce soir, au travail demain » → fin demain matin, avant le créneau normal). Elle ne vise qu'un appareil qui a une marche normale, jamais la sûreté, et dure 30 jours au plus. Elle est visible et annulable dans l'agent Énergie, avec un message à la fin. En mode « Proposer », elle est proposée avant d'être faite.

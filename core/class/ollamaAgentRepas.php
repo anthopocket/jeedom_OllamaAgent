@@ -303,17 +303,26 @@ class ollamaAgentRepas {
         $m = mb_strtolower(trim((string)$moment));
         $moments = in_array($m, ['journee', 'journée', 'jour', 'tous', ''], true) ? ['midi', 'soir'] : [$m];
         $done = [];
+        $gam = '';
         foreach ($moments as $mo) {
             if (!in_array($mo, ['midi', 'soir'], true)) {
                 return 'Moment invalide : ' . $moment . ' (midi, soir ou journée).';
             }
             repas::setCouverts($date, $mo, $annuler ? 'auto' : 0);
             $done[] = $mo;
+            // un midi pris en gamelle (restes du soir d'avant) : la gamelle n'a plus lieu d'être
+            if (!$annuler && $mo == 'midi' && method_exists('repas', 'menuRow') && method_exists('repas', 'delierMidi')) {
+                $row = repas::menuRow($date, 'midi');
+                if (is_array($row) && (int)($row['reste'] ?? 0) == 1 && !empty($row['source_jour'])) {
+                    repas::delierMidi($date, true);
+                    $gam = ' La gamelle prévue le soir du ' . date('d/m', strtotime($row['source_jour'])) . ' est annulée.';
+                }
+            }
         }
         $quand = date('d/m', strtotime($date)) . ' ' . implode(' et ', $done);
         return $annuler
             ? 'Repas du ' . $quand . ' : couverts remis en automatique.'
-            : 'Repas du ' . $quand . ' : personne ne mange à la maison (0 couvert), le plugin repas ne le compte plus dans les courses.';
+            : 'Repas du ' . $quand . ' : personne ne mange à la maison (0 couvert), le plugin repas ne le compte plus dans les courses.' . $gam;
     }
 
     public static function creerRecette($a) {

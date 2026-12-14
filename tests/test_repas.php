@@ -6,6 +6,9 @@ class repas {
     public static function slot() {}
     public static $couverts = [];
     public static function setCouverts($j, $m, $v) { self::$couverts[$j . ' ' . $m] = $v; }
+    public static $menu = [];
+    public static function menuRow($j, $m) { return self::$menu[$j . ' ' . $m] ?? null; }
+    public static function delierMidi($j, $vider = true) { self::$menu[$j . ' midi']['reste'] = 0; }
     public static function norm($s) { return mb_strtolower(trim((string)$s)); }
     public static function recettes() { return array_values(self::$db); }
     public static function recette($id) { return self::$db[$id] ?? null; }
@@ -57,6 +60,10 @@ echo "Départ : repas pas pris à la maison\n";
 $demain = date('Y-m-d', strtotime('+1 day'));
 $r = ollamaAgentRepas::absence($demain, 'journée');
 check('journée : midi et soir à 0 couvert', (repas::$couverts[$demain . ' midi'] ?? null) === 0 && (repas::$couverts[$demain . ' soir'] ?? null) === 0 && strpos($r, 'personne ne mange') !== false, $r);
+$apres = date('Y-m-d', strtotime('+2 day'));
+repas::$menu[$apres . ' midi'] = ['reste' => 1, 'source_jour' => $demain];
+$r = ollamaAgentRepas::absence($apres, 'midi');
+check('midi en gamelle retiré : la gamelle du soir d\'avant est annulée', repas::$menu[$apres . ' midi']['reste'] === 0 && strpos($r, 'gamelle prévue le soir du ' . date('d/m', strtotime($demain)) . ' est annulée') !== false, $r);
 $r = ollamaAgentRepas::absence($demain, 'soir', true);
 check('annuler : couverts automatiques', (repas::$couverts[$demain . ' soir'] ?? null) === 'auto', $r);
 check('date passée : rien changé', strpos(ollamaAgentRepas::absence('2020-01-01', 'soir'), 'passée') !== false);

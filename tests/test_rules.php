@@ -112,6 +112,7 @@ $a->setEnergyRules([$guard]);
 $a->energyTick();
 check('« au moins » corrige une consigne restée trop basse', end($heatC->executed)['slider'] == 19, json_encode($heatC->executed));
 $pres->value = 0; $heatC->executed = [];
+$a->setConfiguration('en_return_time', date('H:i', time() + 8 * 3600)); // pas de « retour proche » à l'heure du test
 config::$c = array_filter(config::$c, function ($k) { return strpos($k, 'en_act_') === false && strpos($k, 'en_sp_') === false; }, ARRAY_FILTER_USE_KEY);
 $a->setEnergyRules([$guard, ['on' => 1, 'nom' => 'Absence', 'si' => 'NON present', 'alors' => tag($heatC) . ' = 17']]);
 $a->energyTick();

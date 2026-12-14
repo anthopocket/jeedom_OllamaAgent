@@ -227,6 +227,7 @@ file_put_contents(log::getPathToLog('ollamaAgent_journal'), '[' . date('Y-m-d H:
     . '[' . date('Y-m-d H:i:s', time() - 60) . '][INFO] : [Énergie] Test : ne doit pas apparaître' . "\n");
 $dg = $mj->agentsDigest();
 check('résumé des autres agents : décision, dernière réponse, journal des 24 h', strpos($dg, '• Énergie (Énergie)') !== false && strpos($dg, 'Chauffe-eau lancé sur le surplus') !== false && strpos($dg, 'Lance la machine vers 12 h') !== false && strpos($dg, 'cycle mémorisé') !== false, $dg);
+check('l\'agent Énergie : seulement les appareils qu\'il pilote vraiment', strpos($dg, 'Appareils qu\'il pilote (règles actives) : Arrêt PAC') !== false, $dg);
 check('journal : ni les vieux messages ni les tests', strpos($dg, 'vieux message') === false && strpos($dg, 'ne doit pas') === false, $dg);
 check('le majordome ne se résume pas lui-même', strpos($dg, '• ' . $mj->getName() . ' ') === false && strpos($dg, '(Majordome') === false, $dg);
 $old = "07:00;1-5;Briefing du matin : agenda du jour et repas du jour. Court.\n12:00;5;Liste de courses de la semaine, rangée par rayon, avant les courses de cet après-midi.\n19:00;*;Ma routine à moi";
