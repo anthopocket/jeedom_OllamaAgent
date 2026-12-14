@@ -1,0 +1,55 @@
+<?php
+/* Courbes de consommation des machines : relevés toutes les 10 s, fin de cycle, profil par programme */
+require_once getenv('JT_ROOT') . '/plugins/ollamaAgent/core/class/ollamaAgent.class.php';
+$ok = 0; $ko = 0;
+function check($label, $cond, $detail = '') { global $ok, $ko; if ($cond) { $ok++; echo "  ok   $label\n"; } else { $ko++; echo "  ÉCHEC $label" . ($detail !== '' ? " → $detail" : '') . "\n"; } }
+
+class fakeMachine {
+    public $prog = 'Coton 40';
+    public $state = 'Lavage';
+    public function getId() { return 900; }
+    public function getName() { return 'Lave-linge'; }
+    public function getCmd($t, $lid) {
+        $self = $this;
+        if ($lid == 'prCodeTranslated') { return new class($self) { public $m; function __construct($m) { $this->m = $m; } function execCmd() { return $this->m->prog; } function getLogicalId() { return 'prCodeTranslated'; } }; }
+        if ($lid == 'machine_state') { return new class($self) { public $m; function __construct($m) { $this->m = $m; } function execCmd() { return $this->m->state; } function getLogicalId() { return 'machine_state'; } }; }
+        return null;
+    }
+}
+$a = new ollamaAgent(); $a->setEqType_name('ollamaAgent')->setName('Agent Energie')->setIsEnable(1);
+$a->setConfiguration('agent_type', 'energie'); $a->save();
+$m = new fakeMachine();
+$t = 1700000000;
+// cycle : 15 min de chauffe à 2000 W, 30 min à 150 W, puis arrêt
+for ($s = 0; $s < 45 * 60; $s += 10) {
+    $a->curveSample($m, $s < 15 * 60 ? 2000 + ($s == 300 ? 300 : 0) : 150, $t + $s);
+}
+check('cycle en cours : pas encore mémorisé', ollamaAgent::cfgJson('en_curves_900', '{}') == []);
+$m->state = 'Terminé';
+for ($s = 45 * 60; $s < 47 * 60; $s += 10) {
+    $a->curveSample($m, 1, $t + $s);
+}
+$all = ollamaAgent::cfgJson('en_curves_900', '{}');
+$p = $all['Coton 40'] ?? null;
+check('fin de cycle (puissance retombée + hOn « Terminé ») : profil gardé', is_array($p), json_encode($all));
+check('durée réelle ~45 min', $p && abs($p['min'] - 45) <= 1, json_encode($p['min'] ?? null));
+check('kWh intégrés ~0,57 (15 min à 2 kW + 30 min à 150 W)', $p && abs($p['kwh'] - 0.575) < 0.02, json_encode($p['kwh'] ?? null));
+check('pic retenu (2 300 W)', $p && $p['peak'] == 2300);
+check('courbe minute par minute (moyenne et pic)', $p && count($p['curve']) == 45 && $p['curve'][0][0] == 2000 && $p['curve'][5][1] == 2300 && $p['curve'][20][0] == 150, json_encode(array_slice($p['curve'] ?? [], 0, 6)));
+check('forme en clair : phase de chauffe puis le reste', strpos(ollamaAgent::curveShape($p['curve']), 'de 0 à 15 min ~2') === 0 || strpos(ollamaAgent::curveShape($p['curve']), 'Forte conso de 0 à 15 min') === 0, ollamaAgent::curveShape($p['curve']));
+check('kWh appris aussi pour le choix du créneau', abs((ollamaAgent::cfgJson('en_learn_900', '{}')['Coton 40'] ?? 0) - 0.575) < 0.02);
+check('résumé pour la page', strpos(implode(' ', ollamaAgent::curveSummary(900)), 'Coton 40 : 0,5') === 0, implode(' ', ollamaAgent::curveSummary(900)));
+// cycle trop court ignoré
+$m->prog = 'Essorage'; $m->state = 'Lavage';
+$a->curveSample($m, 500, $t + 10000); $a->curveSample($m, 500, $t + 10060);
+for ($s = 10070; $s < 10800; $s += 10) { $a->curveSample($m, 0, $t + $s); }
+check('cycle trop court (< 5 min) : ignoré', !isset(ollamaAgent::cfgJson('en_curves_900', '{}')['Essorage']));
+// pause en cours de cycle (trempage) : pas une fin
+$m->prog = 'Laine'; $m->state = 'Lavage';
+for ($s = 0; $s < 600; $s += 10) { $a->curveSample($m, 800, $t + 20000 + $s); }
+for ($s = 600; $s < 1000; $s += 10) { $a->curveSample($m, 2, $t + 20000 + $s); }
+for ($s = 1000; $s < 1600; $s += 10) { $a->curveSample($m, 800, $t + 20000 + $s); }
+check('pause de 6 min (trempage) : le cycle continue', !isset(ollamaAgent::cfgJson('en_curves_900', '{}')['Laine']));
+
+echo "\n$ok réussi(s), $ko échec(s)\n";
+exit($ko ? 1 : 0);

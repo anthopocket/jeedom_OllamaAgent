@@ -21,6 +21,7 @@ require_once dirname(__FILE__) . '/agent/ollamaAgentIntrusion.php';
 require_once dirname(__FILE__) . '/agent/ollamaAgentWatch.php';
 require_once dirname(__FILE__) . '/ollamaAgentRules.php';
 require_once dirname(__FILE__) . '/agent/ollamaAgentEnergy.php';
+require_once dirname(__FILE__) . '/agent/ollamaAgentCurves.php';
 require_once dirname(__FILE__) . '/agent/ollamaAgentEnergyRules.php';
 require_once dirname(__FILE__) . '/ollamaAgentLearn.php';
 require_once dirname(__FILE__) . '/agent/ollamaAgentEnergyLearn.php';
@@ -48,6 +49,7 @@ class ollamaAgent extends eqLogic {
     use ollamaAgentIntrusion;
     use ollamaAgentWatch;
     use ollamaAgentEnergy;
+    use ollamaAgentCurves;
     use ollamaAgentEnergyRules;
     use ollamaAgentEnergyLearn;
     use ollamaAgentSetup;

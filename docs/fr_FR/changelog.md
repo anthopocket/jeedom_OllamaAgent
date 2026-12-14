@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.44.0
+
+- Agent Énergie : courbes de consommation des machines. Avec une commande de puissance (W) par machine, le démon relève la puissance toutes les 10 s pendant chaque cycle (lancé par l'agent ou à la main). Début au-dessus de 10 W, fin après 10 min sous 5 W ou dès que hOn dit « terminé » ; une pause (trempage) ne coupe pas le cycle.
+- Par programme : courbe minute par minute (moyenne et pic), durée réelle, kWh, pic de puissance et phases de forte conso (chauffe), mis à jour à chaque cycle. Résumé affiché sous chaque machine.
+- La durée et les kWh appris servent au choix du créneau solaire ; nouvelles variables de règles machine_pic (W) et machine_duree (min) ; l'IA reçoit la forme de la courbe (« forte conso de 0 à 15 min ~2000 W ; le reste ~150 W »).
+
 ## 2.43.0
 
 - Intrusion : deuxième regard sur chaque DOUTE. Le zoom de la zone suspecte (pleine résolution) est renvoyé au modèle avec une question fermée « est-ce une personne ? ». NON → RAS, rien envoyé, « doute levé au zoom » dans le journal. OUI → INTRUSION (lumières, annonce, vidéo). Réponse illisible → reste DOUTE. Le contexte de la caméra est utilisé aussi.

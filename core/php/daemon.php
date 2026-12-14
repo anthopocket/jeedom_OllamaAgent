@@ -28,6 +28,7 @@ $agents = [];
 $rev = null;
 $loadedAt = 0;
 $beatAt = 0;
+$curveAt = 0;
 $stats = ['since' => time(), 'passes' => 0, 'time' => 0.0, 'events' => 0];
 while ($running) {
     $loopStart = microtime(true);
@@ -65,6 +66,11 @@ while ($running) {
             sleep(10);
         }
         $stats['events'] += count($events);
+        // courbes des machines : un relevé de puissance toutes les 10 s
+        if (time() - $curveAt >= 10) {
+            $curveAt = time();
+            ollamaAgent::curveSampleAll($curveAt);
+        }
         if (time() - $beatAt >= 30) {
             config::save('deamon_beat', time(), 'ollamaAgent');
             $beatAt = time();

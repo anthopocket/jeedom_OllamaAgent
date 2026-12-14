@@ -589,7 +589,12 @@ trait ollamaAgentEnergy {
         }
         $learn = self::cfgJson('en_learn_' . $eq->getId(), '{}') ?: [];
         $kwh = isset($learn[$prog]) ? (float)$learn[$prog] : $this->enNum('en_mach_kwh_' . $eq->getId(), 1.0);
-        return [$prog, $kwh, max(0.5, $this->enNum('en_mach_hours_' . $eq->getId(), 2))];
+        $hours = max(0.5, $this->enNum('en_mach_hours_' . $eq->getId(), 2));
+        $prof = $this->curveProfile($eq->getId(), $prog);
+        if (is_array($prof) && (int)$prof['min'] > 0) {
+            $hours = max(0.25, (int)$prof['min'] / 60); // durée réelle apprise sur la courbe
+        }
+        return [$prog, $kwh, $hours];
     }
 
     /**
@@ -659,6 +664,8 @@ trait ollamaAgentEnergy {
             'machine_limite' => [0, 'départ au plus tard pour finir avant l\'heure limite', ''],
             'machine_kwh' => [0, 'consommation du cycle (apprise par programme avec un compteur, sinon réglée)', 'kWh'],
             'machine_reportee' => [0, 'la machine a déjà été reportée d\'un jour', ''],
+            'machine_pic' => [0, 'pic de puissance du programme (appris sur la courbe ; 0 = pas encore appris)', 'W'],
+            'machine_duree' => [0, 'durée du programme (apprise sur la courbe, sinon réglée)', 'min'],
         ];
         if ($eq === null) {
             return $v;
@@ -675,6 +682,9 @@ trait ollamaAgentEnergy {
         $v['machine_limite'][0] = (int)date('Gi', max($now, $deadline - (int)($hours * 3600)));
         $v['machine_kwh'][0] = $kwh;
         $v['machine_reportee'][0] = ($this->machineState($eq->getId())['status'] ?? '') === 'tomorrow' ? 1 : 0;
+        $prof = $this->curveProfile($eq->getId(), $prog);
+        $v['machine_pic'][0] = is_array($prof) ? (int)$prof['peak'] : 0;
+        $v['machine_duree'][0] = (int)round($hours * 60);
         return $v;
     }
 

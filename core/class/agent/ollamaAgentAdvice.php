@@ -307,6 +307,7 @@ trait ollamaAgentAdvice {
         $m = $this->machineVars();
         if ($m['machine_prete'][0]) {
             $d[] = 'Machine prête : ' . $m['machine'][0] . ', ' . $m['machine_kwh'][0] . ' kWh, départ au plus tard ' . ollamaAgentLearn::hhmm(intdiv($m['machine_limite'][0], 100) * 60 + $m['machine_limite'][0] % 100)
+                . ($m['machine_pic'][0] ? ', dure ' . $m['machine_duree'][0] . ' min avec un pic à ' . $m['machine_pic'][0] . ' W' . $this->machineShapeText() : '')
                 . ($m['machine_creneau'][0] ? ', assez de soleil à partir de ' . ollamaAgentLearn::hhmm(intdiv($m['machine_creneau'][0], 100) * 60 + $m['machine_creneau'][0] % 100) : ', pas assez de soleil (environ ' . $m['machine_achat'][0] . ' kWh au réseau)');
         }
         return implode("\n", $d);
