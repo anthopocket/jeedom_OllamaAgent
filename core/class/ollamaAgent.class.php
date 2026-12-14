@@ -371,8 +371,6 @@ class ollamaAgent extends eqLogic {
             self::selfCheck();
             // le démon fait les passages (changements + chaque minute) ; le cron seulement s'il est arrêté
             $byDeamon = self::deamonAlive();
-            if ($byDeamon) {
-            }
             foreach ($byDeamon ? [] : eqLogic::byType('ollamaAgent', true) as $eq) {
                 if (in_array($eq->agentType(), ['energie', 'majordome', 'surveillance'], true)) {
                     try {
