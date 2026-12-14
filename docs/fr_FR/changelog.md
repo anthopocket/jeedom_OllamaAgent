@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.56.0
+
+- **Correctif important** : en 2.55, la grille était rangée sous la même clé que la commande **Réseau** de l'agent Énergie. La page ne s'enregistrait plus (erreur « push is not a function ») et la commande Réseau pouvait être écrasée. La grille a maintenant sa propre clé. Si la commande Réseau a été effacée, un avertissement est écrit dans le log : choisis-la de nouveau.
+- Correctif : le champ « Puissance du chauffage » était présent deux fois dans la page.
+- Ménage de l'agent Énergie : les **cartes** Chauffage et Chauffe-eau disent quoi (commandes, consigne, hors-gel, températures, seuils de surplus) et la **grille** dit quand. Leurs anciennes règles propres (« arrêter en mon absence », « relancer avant mon retour », surplus du chauffe-eau) sont remplacées par la grille, qui est le seul maître de ces deux appareils. Les règles libres qui les touchaient sont désactivées à l'enregistrement, avec le préfixe « [remplacée par la grille] ». Nouveaux réglages : consigne et hors-gel pour le chauffage, marche et arrêt (facultatifs) pour le chauffe-eau.
+- La grille n'a plus ses propres commandes (version 2.55) : elle utilise celles des cartes. Par défaut, chauffage et chauffe-eau sont en marche les jours de travail et de repos, arrêtés en absence et en vacances, avec le surplus solaire utilisé partout.
+
 ## 2.55.1
 
 - Grille de la maison : chauffe-eau avec consigne (facultative), une température normale (par ex. 55 °C) et une température « sur le surplus » (par ex. 65 °C). Avec Surplus coché, il monte à la température « surplus » quand le surplus solaire dépasse le seuil (après 5 min), puis revient à la normale ou s'arrête selon la case Chauffe-eau.

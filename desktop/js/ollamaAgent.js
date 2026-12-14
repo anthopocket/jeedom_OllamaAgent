@@ -1186,7 +1186,7 @@ function oaPreview() {
 /* Grille de la maison (agent Énergie) : Travail / Repos / Absent / Vacances × chauffage, chauffe-eau, surplus */
 function oaGridLoad(conf) {
     var g = {};
-    var raw = conf ? conf.en_grid : '';
+    var raw = conf ? conf.house_grid : '';
     if (raw && typeof raw === 'object') {
         g = raw;
     } else if (typeof raw === 'string' && raw.trim() !== '') {
@@ -1196,8 +1196,9 @@ function oaGridLoad(conf) {
         var v = g[el.getAttribute('data-g')];
         el.value = v === undefined || v === null ? '' : v;
     });
+    var def = {travail: {ch: 1, ce: 1, sol: 1}, repos: {ch: 1, ce: 1, sol: 1}, absent: {ch: 0, ce: 0, sol: 1}, vacances: {ch: 0, ce: 0, sol: 1}};
     oaQA('tr[data-row]').forEach(function(tr) {
-        var r = (g.rows || {})[tr.getAttribute('data-row')] || {};
+        var r = (g.rows || {})[tr.getAttribute('data-row')] || def[tr.getAttribute('data-row')] || {};
         oaQA('.oaGridRow', tr).forEach(function(el) {
             var f = el.getAttribute('data-f');
             if (el.type === 'checkbox') {
@@ -1211,7 +1212,7 @@ function oaGridLoad(conf) {
 }
 
 function oaGridSave() {
-    var h = oaQ('.eqLogicAttr[data-l2key="en_grid"]');
+    var h = oaQ('.eqLogicAttr[data-l2key="house_grid"]');
     if (!h) {
         return;
     }

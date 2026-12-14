@@ -122,8 +122,8 @@ foreach (['agent_type' => 'energie', 'en_presence' => tag($pres) . ' ; =1', 'en_
 $c->save();
 $miss = [];
 $dr = $c->deviceRules($miss);
-check('carte chauffage → 3 règles en phrases', count(array_filter($dr, function ($r) { return $r['groupe'] === 'Chauffage'; })) == 3, json_encode(array_column($dr, 'phrase'), JSON_UNESCAPED_UNICODE));
-check('phrase lisible', strpos($dr[0]['phrase'], 'Chauffage en marche quand tu es là') === 0, $dr[0]['phrase']);
+check('carte chauffage + grille → une règle en phrase (marche / arrêt)', count(array_filter($dr, function ($r) { return $r['groupe'] === 'Chauffage'; })) == 1 && $dr[0]['alors'] === tag($soff) && $dr[0]['sinon'] === tag($son), json_encode(array_column($dr, 'phrase'), JSON_UNESCAPED_UNICODE));
+check('phrase lisible (ligne de la grille)', preg_match('/^(Travail|Repos) : chauffage quand tu es là, rentres bientôt/u', $dr[0]['phrase']) === 1, $dr[0]['phrase']);
 check('ce qui manque est dit (chauffe-eau, voiture)', (bool)preg_grep('/Chauffe-eau/', $miss) && (bool)preg_grep('/Voiture/', $miss), json_encode($miss, JSON_UNESCAPED_UNICODE));
 check('par défaut : mode observation', $c->pilotMode() === 'observer' && !$c->energyEnabled());
 $st->value = 1; $pres->value = 1; $son->executed = []; $soff->executed = [];

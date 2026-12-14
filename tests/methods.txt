@@ -122,6 +122,6 @@ migrateRoutines
 canSetMeals
 modeGrid
 gridRow
-modeRules
+gridRules
 pilotedDevices
 homeHelp

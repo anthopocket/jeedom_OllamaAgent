@@ -444,6 +444,9 @@ class ollamaAgent extends eqLogic {
     }
 
     public function preSave() {
+        if ($this->agentType() == 'energie') {
+            $this->gridCleanup();
+        }
         // un nouveau majordome reçoit son rythme de base (une seule fois)
         if ($this->agentType() == 'majordome' && trim((string)$this->getConfiguration('schedules', '')) === '' && $this->getConfiguration('routines_init', 0) != 1) {
             $this->setConfiguration('schedules', self::MAJORDOME_ROUTINES);
