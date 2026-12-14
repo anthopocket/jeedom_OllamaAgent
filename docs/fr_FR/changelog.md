@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.55.0
+
+- Agent Énergie : la **grille de la maison** remplace le tableau libre. Elle a une ligne par cas : Travail et Repos (l'état Normal, selon le jour), Absent et Vacances. En face, des cases à cocher : Chauffage (avec la consigne), Chauffe-eau, Surplus solaire. Les commandes se règlent une seule fois au-dessus de la grille : consigne, marche et arrêt facultatifs, hors-gel, chauffe-eau marche et arrêt, seuil de surplus, relance avant le retour. Chauffage coché : la consigne quand quelqu'un est là ou rentre bientôt, le hors-gel sinon. Surplus coché : en marche sur le surplus solaire, même si l'appareil est décoché. La grille est le seul maître du chauffage et du chauffe-eau, ce qui supprime les contradictions entre règles.
+
 ## 2.54.0
 
 - **État de la maison** (machine à états) : Normal, Absent (soirée ou nuit dehors), Vacances (avec date de retour). Les transitions sont fixes : on change d'état par une phrase au Majordome ou par un oui à ses questions de position (zone de la maison quittée → vacances ? ; zone de nuit dehors le soir → tu dors là-bas ?). Le retour en Normal est automatique : vu au travail, rentré, ou date passée. L'IA ne décide plus rien, elle comprend seulement tes phrases. Les réponses « oui », « oui jusqu'à jeudi 18h » et « non » sont traitées sans IA.

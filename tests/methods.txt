@@ -120,7 +120,8 @@ agentsDigest
 journalTail
 migrateRoutines
 canSetMeals
-modeTable
+modeGrid
+gridRow
 modeRules
 pilotedDevices
 homeHelp

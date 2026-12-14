@@ -655,13 +655,34 @@ $eqLogics = eqLogic::byType($plugin->getId());
                         </div>
                         </div>
                         <div class="typeOnly" data-types="energie">
-                        <legend><i class="fas fa-home"></i> {{Selon l'état de la maison}}</legend>
+                        <legend><i class="fas fa-home"></i> {{Grille de la maison}}</legend>
                         <div class="col-sm-offset-1 col-sm-10" style="margin-bottom:12px">
-                            <div class="help-block">{{En Normal, ce sont tes règles ci-dessous. En Absent (soirée ou nuit dehors) et en Vacances, chaque appareil du tableau reçoit la commande de sa colonne, et les règles ne le touchent plus. Vide = la règle normale continue. Une commande avec valeur s'écrit « #[…][Consigne]# = 17 ». L'état se change par le Majordome (« je dors chez Charlotte », « vacances jusqu'à jeudi 18h ») ou en répondant à ses questions de position.}}</div>
-                            <table class="table table-condensed" style="margin-bottom:4px"><thead><tr><th style="width:22%">{{Appareil}}</th><th>{{Absent}}</th><th>{{Vacances}}</th><th style="width:40px"></th></tr></thead><tbody id="tb_oaMode"></tbody></table>
-                            <a class="btn btn-default btn-xs" id="bt_oaModeAdd"><i class="fas fa-plus"></i> {{Ajouter un appareil}}</a>
-                            <span style="margin-left:16px">{{En vacances, relancer les appareils}} <input id="in_oaModeRelance" type="number" min="0" step="0.5" class="form-control input-sm" style="display:inline-block;width:70px" placeholder="3" /> {{h avant le retour (tes règles normales reprennent, retour_proche = 1)}}</span>
-                            <input type="hidden" class="eqLogicAttr" data-l1key="configuration" data-l2key="en_mode_table" />
+                            <div class="help-block">{{La grille est le seul maître du chauffage et du chauffe-eau (tes règles libres ne les touchent plus). Travail / Repos : l'état Normal, selon le jour (réveils, zone de travail, sinon lundi-vendredi). Absent et Vacances : l'état de la maison (Majordome). Chauffage coché : la consigne quand quelqu'un est là ou rentre bientôt, le hors-gel sinon ; décoché : hors-gel. Surplus coché : en marche quand le surplus solaire dépasse le seuil, même si décoché.}}</div>
+                            <div class="form-inline" style="margin-bottom:6px">
+                                <b>{{Chauffage}}</b> {{consigne}} <span class="input-group" style="display:inline-table;width:260px"><input class="form-control input-sm oaGrid" data-g="chauffage" placeholder="#[…][PAC][Consigne]#" /><span class="input-group-btn"><a class="btn btn-default btn-sm oaGridPick" data-g="chauffage"><i class="fas fa-list-alt"></i></a></span></span>
+                                {{marche}} <span class="input-group" style="display:inline-table;width:200px"><input class="form-control input-sm oaGrid" data-g="ch_on" placeholder="{{facultatif}}" /><span class="input-group-btn"><a class="btn btn-default btn-sm oaGridPick" data-g="ch_on"><i class="fas fa-list-alt"></i></a></span></span>
+                                {{arrêt}} <span class="input-group" style="display:inline-table;width:200px"><input class="form-control input-sm oaGrid" data-g="ch_off" placeholder="{{facultatif}}" /><span class="input-group-btn"><a class="btn btn-default btn-sm oaGridPick" data-g="ch_off"><i class="fas fa-list-alt"></i></a></span></span>
+                                {{hors-gel}} <input class="form-control input-sm oaGrid" data-g="hors_gel" type="number" step="0.5" style="width:70px" placeholder="8" /> °C
+                            </div>
+                            <div class="form-inline" style="margin-bottom:6px">
+                                <b>{{Chauffe-eau}}</b> {{marche}} <span class="input-group" style="display:inline-table;width:240px"><input class="form-control input-sm oaGrid" data-g="ce_on" placeholder="#[…][Chauffe-eau][On]#" /><span class="input-group-btn"><a class="btn btn-default btn-sm oaGridPick" data-g="ce_on"><i class="fas fa-list-alt"></i></a></span></span>
+                                {{arrêt}} <span class="input-group" style="display:inline-table;width:240px"><input class="form-control input-sm oaGrid" data-g="ce_off" placeholder="#[…][Chauffe-eau][Off]#" /><span class="input-group-btn"><a class="btn btn-default btn-sm oaGridPick" data-g="ce_off"><i class="fas fa-list-alt"></i></a></span></span>
+                                {{surplus au-dessus de}} <input class="form-control input-sm oaGrid" data-g="surplus" type="number" step="100" style="width:80px" placeholder="1500" /> W
+                                &nbsp; {{en vacances, relancer}} <input class="form-control input-sm oaGrid" data-g="relance" type="number" step="0.5" style="width:60px" placeholder="3" /> {{h avant le retour}}
+                            </div>
+                            <table class="table table-condensed table-bordered" style="width:auto">
+                                <thead><tr><th></th><th>{{Chauffage}}</th><th>{{Consigne}}</th><th>{{Chauffe-eau}}</th><th>{{Surplus solaire}}</th></tr></thead>
+                                <tbody>
+<?php foreach (['travail' => 'Travail', 'repos' => 'Repos', 'absent' => 'Absent', 'vacances' => 'Vacances'] as $oaRk => $oaRn) { ?>
+                                    <tr data-row="<?php echo $oaRk; ?>"><th><?php echo $oaRn; ?></th>
+                                        <td class="text-center"><input type="checkbox" class="oaGridRow" data-f="ch" /></td>
+                                        <td><input class="form-control input-sm oaGridRow" data-f="temp" type="number" step="0.5" style="width:70px" placeholder="20" /></td>
+                                        <td class="text-center"><input type="checkbox" class="oaGridRow" data-f="ce" /></td>
+                                        <td class="text-center"><input type="checkbox" class="oaGridRow" data-f="sol" /></td></tr>
+<?php } ?>
+                                </tbody>
+                            </table>
+                            <input type="hidden" class="eqLogicAttr" data-l1key="configuration" data-l2key="en_grid" />
                         </div>
                         </div>
                         <legend><i class="fas fa-list-ol"></i> {{Mes règles libres}}</legend>

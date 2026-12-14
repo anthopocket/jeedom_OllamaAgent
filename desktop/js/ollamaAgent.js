@@ -1183,58 +1183,58 @@ function oaPreview() {
 
 /* ---------- Chargement d'un agent (appelé par Jeedom) ---------- */
 
-/* État de la maison : tableau état × appareil (agent Énergie) */
-function oaModeRow(r) {
-    var tr = document.createElement('tr');
-    tr.className = 'oaModeRow';
-    var cell = function(cls, val, ph, pick) {
-        return '<td>' + (pick ? '<div class="input-group input-group-sm">' : '') + '<input class="form-control input-sm ' + cls + '" placeholder="' + ph + '">'
-            + (pick ? '<span class="input-group-btn"><a class="btn btn-default btn-sm oaModePick"><i class="fas fa-list-alt"></i></a></span></div>' : '') + '</td>';
-    };
-    tr.innerHTML = cell('oaModeNom', '', '{{Chauffe-eau}}', false) + cell('oaModeAbs', '', '{{vide = règle normale}}', true) + cell('oaModeVac', '', '{{vide = règle normale}}', true)
-        + '<td><a class="btn btn-danger btn-xs oaModeDel"><i class="fas fa-minus"></i></a></td>';
-    oaQ('.oaModeNom', tr).value = r.nom || '';
-    oaQ('.oaModeAbs', tr).value = r.absent || '';
-    oaQ('.oaModeVac', tr).value = r.vacances || '';
-    return tr;
+/* Grille de la maison (agent Énergie) : Travail / Repos / Absent / Vacances × chauffage, chauffe-eau, surplus */
+function oaGridLoad(conf) {
+    var g = {};
+    var raw = conf ? conf.en_grid : '';
+    if (raw && typeof raw === 'object') {
+        g = raw;
+    } else if (typeof raw === 'string' && raw.trim() !== '') {
+        try { g = JSON.parse(raw); } catch (e) { g = {}; }
+    }
+    oaQA('.oaGrid').forEach(function(el) {
+        var v = g[el.getAttribute('data-g')];
+        el.value = v === undefined || v === null ? '' : v;
+    });
+    oaQA('tr[data-row]').forEach(function(tr) {
+        var r = (g.rows || {})[tr.getAttribute('data-row')] || {};
+        oaQA('.oaGridRow', tr).forEach(function(el) {
+            var f = el.getAttribute('data-f');
+            if (el.type === 'checkbox') {
+                el.checked = !!r[f];
+            } else {
+                el.value = r[f] === undefined || r[f] === null ? '' : r[f];
+            }
+        });
+    });
+    oaGridSave();
 }
 
-function oaModeLoad(conf) {
-    var tb = oaQ('#tb_oaMode');
-    if (!tb) {
+function oaGridSave() {
+    var h = oaQ('.eqLogicAttr[data-l2key="en_grid"]');
+    if (!h) {
         return;
     }
-    var t = {};
-    var raw = conf ? conf.en_mode_table : '';
-    if (raw && typeof raw === 'object') {
-        t = raw;
-    } else if (typeof raw === 'string' && raw.trim() !== '') {
-        try { t = JSON.parse(raw); } catch (e) { t = {}; }
-    }
-    tb.innerHTML = '';
-    (t.rows || []).forEach(function(r) {
-        tb.appendChild(oaModeRow(r));
+    var g = {rows: {}};
+    oaQA('.oaGrid').forEach(function(el) {
+        var v = el.value.trim();
+        if (v !== '') {
+            g[el.getAttribute('data-g')] = el.type === 'number' ? parseFloat(v) : v;
+        }
     });
-    var rel = oaQ('#in_oaModeRelance');
-    if (rel) {
-        rel.value = t.relance !== undefined ? t.relance : '';
-    }
-    oaModeSave();
-}
-
-function oaModeSave() {
-    var rows = oaQA('#tb_oaMode .oaModeRow').map(function(tr) {
-        return {nom: oaQ('.oaModeNom', tr).value.trim(), absent: oaQ('.oaModeAbs', tr).value.trim(), vacances: oaQ('.oaModeVac', tr).value.trim()};
+    oaQA('tr[data-row]').forEach(function(tr) {
+        var r = {};
+        oaQA('.oaGridRow', tr).forEach(function(el) {
+            var f = el.getAttribute('data-f');
+            if (el.type === 'checkbox') {
+                r[f] = el.checked ? 1 : 0;
+            } else if (el.value.trim() !== '') {
+                r[f] = parseFloat(el.value);
+            }
+        });
+        g.rows[tr.getAttribute('data-row')] = r;
     });
-    var rel = oaQ('#in_oaModeRelance');
-    var t = {rows: rows};
-    if (rel && rel.value !== '') {
-        t.relance = parseFloat(rel.value);
-    }
-    var h = oaQ('.eqLogicAttr[data-l2key="en_mode_table"]');
-    if (h) {
-        oaVal(h, JSON.stringify(t));
-    }
+    oaVal(h, JSON.stringify(g));
 }
 
 function oaHomeLoad(set) {
@@ -1257,31 +1257,23 @@ if (!window.__ollamaAgentModeEvents) {
         if (!t) {
             return;
         }
-        if (t.closest('#bt_oaModeAdd')) {
-            e.preventDefault();
-            oaQ('#tb_oaMode').appendChild(oaModeRow({}));
-            oaModeSave();
-        } else if (t.closest('.oaModeDel')) {
-            e.preventDefault();
-            t.closest('.oaModeRow').remove();
-            oaModeSave();
-        } else if (t.closest('.oaModePick')) {
+        if (t.closest('.oaGridPick')) {
             e.preventDefault();
             var input = t.closest('.input-group').querySelector('input');
             jeedom.cmd.getSelectModal({cmd: {type: 'action'}}, function(r) {
                 input.value = r.human;
-                oaModeSave();
+                oaGridSave();
             });
         } else if (t.closest('#bt_oaHomeNormal')) {
             e.preventDefault();
             oaHomeLoad('normal');
         }
     });
-    document.addEventListener('input', function(e) {
-        if (e.target && e.target.closest && (e.target.closest('#tb_oaMode') || e.target.id === 'in_oaModeRelance')) {
-            oaModeSave();
+    ['input', 'change'].forEach(function(ev) { document.addEventListener(ev, function(e) {
+        if (e.target && e.target.classList && (e.target.classList.contains('oaGrid') || e.target.classList.contains('oaGridRow'))) {
+            oaGridSave();
         }
-    });
+    }); });
 }
 
 function printEqLogic(_eqLogic) {
@@ -1307,7 +1299,7 @@ function printEqLogic(_eqLogic) {
         ollamaAgentMemory('getMemory', {});
     }
     oaExposedInit(_eqLogic);
-    oaModeLoad(_eqLogic.configuration || {});
+    oaGridLoad(_eqLogic.configuration || {});
     oaHomeLoad('');
     ['det', 'bell'].forEach(function(k) {
         var key = OA_DET_KINDS[k].key;

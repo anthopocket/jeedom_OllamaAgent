@@ -86,10 +86,7 @@ trait ollamaAgentHomeMode {
     public static function homeRelance() {
         foreach (eqLogic::byType('ollamaAgent', true) as $eq) {
             if ($eq->agentType() == 'energie') {
-                $t = self::cfgArrayOf($eq->getConfiguration('en_mode_table', ''));
-                if (isset($t['relance']) && is_numeric($t['relance'])) {
-                    return max(0, (float)$t['relance']);
-                }
+                return max(0, $eq->modeGrid()['relance']);
             }
         }
         return 3;
@@ -438,50 +435,99 @@ trait ollamaAgentHomeMode {
         return array_values(array_unique($out));
     }
 
-    /** Le tableau : ['relance' => h, 'rows' => [['nom', 'absent' => '#cmd# [= valeur]', 'vacances' => …], …]] */
-    public function modeTable() {
-        $t = self::cfgArrayOf($this->getConfiguration('en_mode_table', ''));
-        $rows = [];
-        foreach ((array)($t['rows'] ?? []) as $r) {
-            if (!is_array($r)) {
-                continue;
-            }
-            $r = ['nom' => trim((string)($r['nom'] ?? '')), 'absent' => trim((string)($r['absent'] ?? '')), 'vacances' => trim((string)($r['vacances'] ?? ''))];
-            if ($r['absent'] !== '' || $r['vacances'] !== '') {
-                $rows[] = $r;
-            }
+    /** Lignes de la grille : travail et repos (état Normal, selon le jour), absent, vacances */
+    public static $GRID_ROWS = ['travail' => 'Travail', 'repos' => 'Repos', 'absent' => 'Absent', 'vacances' => 'Vacances'];
+
+    /**
+     * La grille de l'agent Énergie :
+     * ['chauffage' => consigne, 'ch_on' / 'ch_off' => commandes marche/arrêt (facultatives), 'hors_gel' => °C,
+     *  'ce_on' / 'ce_off' => chauffe-eau, 'surplus' => W, 'relance' => h,
+     *  'rows' => [ligne => ['ch' => 0|1, 'temp' => °C, 'ce' => 0|1, 'sol' => 0|1]]]
+     */
+    public function modeGrid() {
+        $g = self::cfgArrayOf($this->getConfiguration('en_grid', ''));
+        $num = function ($v, $d) {
+            return isset($v) && is_numeric($v) ? (float)$v : $d;
+        };
+        $out = [
+            'chauffage' => trim((string)($g['chauffage'] ?? '')), 'ch_on' => trim((string)($g['ch_on'] ?? '')), 'ch_off' => trim((string)($g['ch_off'] ?? '')),
+            'hors_gel' => $num($g['hors_gel'] ?? null, null),
+            'ce_on' => trim((string)($g['ce_on'] ?? '')), 'ce_off' => trim((string)($g['ce_off'] ?? '')),
+            'surplus' => $num($g['surplus'] ?? null, 1500), 'relance' => $num($g['relance'] ?? null, 3), 'rows' => [],
+        ];
+        foreach (self::$GRID_ROWS as $k => $n) {
+            $r = (array)($g['rows'][$k] ?? []);
+            $out['rows'][$k] = ['ch' => !empty($r['ch']) ? 1 : 0, 'temp' => $num($r['temp'] ?? null, null), 'ce' => !empty($r['ce']) ? 1 : 0, 'sol' => !empty($r['sol']) ? 1 : 0];
         }
-        return ['relance' => isset($t['relance']) && is_numeric($t['relance']) ? max(0, (float)$t['relance']) : 3, 'rows' => $rows];
+        return $out;
+    }
+
+    /** Ligne de la grille qui s'applique maintenant (en vacances, la relance prend la ligne du jour du retour) */
+    public function gridRow() {
+        $m = self::homeMode();
+        if ($m['etat'] == 'absent') {
+            return 'absent';
+        }
+        if ($m['etat'] == 'vacances') {
+            if (self::homeHoursToReturn() > $this->modeGrid()['relance']) {
+                return 'vacances';
+            }
+            return (int)date('N', (int)$m['retour']) <= 5 ? 'travail' : 'repos';
+        }
+        return $this->isWorkday() ? 'travail' : 'repos';
     }
 
     /**
-     * Règles de l'état de la maison, placées en tête : elles tiennent l'appareil tant que l'état dure.
-     * En vacances, plus rien n'est tenu dans les dernières heures avant le retour (relance) : les règles normales reprennent.
+     * Règles de la grille, placées en tête : la grille est le seul maître du chauffage et du chauffe-eau.
+     * Chauffage coché : consigne quand quelqu'un est là ou rentre bientôt, hors-gel sinon. Décoché : hors-gel (ou arrêt).
+     * Chauffe-eau coché : en marche. Décoché : arrêté. Surplus coché : en marche quand le surplus solaire dépasse le seuil.
      */
     public function modeRules() {
         if ($this->agentType() != 'energie') {
             return [];
         }
-        $m = self::homeMode();
-        if ($m['etat'] == 'normal') {
-            return [];
-        }
-        $t = $this->modeTable();
-        if ($m['etat'] == 'vacances' && self::homeHoursToReturn() <= $t['relance']) {
-            return [];
-        }
+        $g = $this->modeGrid();
+        $row = $this->gridRow();
+        $r = $g['rows'][$row];
+        $label = self::$GRID_ROWS[$row];
+        $sol = 'surplus > ' . round($g['surplus']);
         $out = [];
-        foreach ($t['rows'] as $r) {
-            if ($r[$m['etat']] === '') {
-                continue;
+        $add = function ($nom, $si, $alors, $sinon, $duree = 0) use (&$out, $label) {
+            $out[] = array_merge(ollamaAgentRules::normalize(['on' => 1, 'nom' => $label . ' : ' . $nom, 'si' => $si, 'alors' => $alors, 'sinon' => $sinon, 'duree' => $duree]), ['groupe' => 'Grille de la maison']);
+        };
+        if ($g['chauffage'] !== '') {
+            $set = function ($t) use ($g) {
+                $a = [];
+                if ($t === null) {
+                    return $g['ch_off'];
+                }
+                if ($g['ch_on'] !== '') {
+                    $a[] = $g['ch_on'];
+                }
+                $a[] = $g['chauffage'] . ' = ' . $t;
+                return implode(' ; ', $a);
+            };
+            $temp = $r['temp'] ?? $g['rows']['travail']['temp'] ?? 19;
+            $low = $set($g['hors_gel']);
+            if ($r['ch']) {
+                $add('chauffage', 'present OU retour_proche', $set($temp), $low);
+            } elseif ($r['sol']) {
+                $add('chauffage sur le surplus', $sol, $set($temp), $low, 5);
+            } elseif ($low !== '') {
+                $add('chauffage hors-gel', 'VRAI', $low, '');
             }
-            $out[] = array_merge(ollamaAgentRules::normalize([
-                'on' => 1,
-                'nom' => 'État ' . self::$HOME_STATES[$m['etat']] . ' : ' . ($r['nom'] !== '' ? $r['nom'] : $r[$m['etat']]),
-                'si' => 'VRAI',
-                'alors' => $r[$m['etat']],
-            ]), ['groupe' => 'État de la maison']);
         }
-        return $out;
+        if ($g['ce_on'] !== '' || $g['ce_off'] !== '') {
+            if ($r['ce']) {
+                $add('chauffe-eau', 'VRAI', $g['ce_on'], '');
+            } elseif ($r['sol']) {
+                $add('chauffe-eau sur le surplus', $sol, $g['ce_on'], $g['ce_off'], 5);
+            } else {
+                $add('chauffe-eau arrêté', 'VRAI', $g['ce_off'], '');
+            }
+        }
+        return array_values(array_filter($out, function ($x) {
+            return $x['alors'] !== '' || $x['sinon'] !== '';
+        }));
     }
 }

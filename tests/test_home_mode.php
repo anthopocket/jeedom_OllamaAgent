@@ -40,9 +40,11 @@ $off = mk($ce, 'Off', 'action', 'other', 'off'); $off->link = $st->getId();
 $cons = mk(eqn('virtual', 'PAC'), 'Consigne', 'action', 'slider', 'consigne');
 $e = new ollamaAgent(); $e->setEqType_name('ollamaAgent')->setName('Agent Energie')->setIsEnable(1);
 foreach (['agent_type' => 'energie', 'en_enable' => 1, 'en_presence' => tag($pres) . ' ; =1', 'en_zone' => tag($zone), 'en_work_zones' => 'Airbus, Agence'] as $k => $v) { $e->setConfiguration($k, $v); }
-$e->setConfiguration('en_mode_table', json_encode(['relance' => 3, 'rows' => [
-    ['nom' => 'Chauffe-eau', 'absent' => tag($off), 'vacances' => tag($off)],
-    ['nom' => 'Chauffage', 'absent' => '', 'vacances' => tag($cons) . ' = 12'],
+$e->setConfiguration('en_grid', json_encode(['chauffage' => tag($cons), 'hors_gel' => 8, 'ce_on' => tag($on), 'ce_off' => tag($off), 'surplus' => 1500, 'relance' => 3, 'rows' => [
+    'travail' => ['ch' => 1, 'temp' => 20, 'ce' => 1, 'sol' => 0],
+    'repos' => ['ch' => 1, 'temp' => 20, 'ce' => 1, 'sol' => 0],
+    'absent' => ['ch' => 1, 'temp' => 17, 'ce' => 0, 'sol' => 1],
+    'vacances' => ['ch' => 0, 'ce' => 0, 'sol' => 1],
 ]]));
 $e->save();
 $e->setEnergyRules([
@@ -55,7 +57,8 @@ foreach (['agent_type' => 'majordome', 'notify_cmd' => tag($send), 'hm_leave_zon
 $mj->save();
 check('Majordome : commandes « État de la maison » et « Retour prévu »', is_object($mj->getCmd('info', 'etat_maison')) && is_object($mj->getCmd('info', 'retour_prevu')));
 $e->energyTick();
-check('Normal : règles habituelles (chauffe-eau On, chauffage 20)', count($on->executed) == 1 && end($cons->executed)['slider'] == 20);
+check('Normal (travail ou repos) : chauffe-eau en marche, chauffage 20 (présent)', count($on->executed) == 1 && end($cons->executed)['slider'] == 20, json_encode([$on->executed, $cons->executed]));
+check('la grille passe avant les règles libres', strpos(json_encode(array_column($e->allRules(), 'nom'), JSON_UNESCAPED_UNICODE), 'Travail') !== false || strpos(json_encode(array_column($e->allRules(), 'nom'), JSON_UNESCAPED_UNICODE), 'Repos') !== false);
 check('variables des règles : vacances, absent_nuit, heures_avant_retour', isset($e->ruleVars()['vacances'], $e->ruleVars()['absent_nuit'], $e->ruleVars()['heures_avant_retour']));
 
 echo "Absent (nuit chez Charlotte)\n";
@@ -64,15 +67,15 @@ $r = ollamaAgent::homeSet('absent', null, 'toi', 'nuit chez Charlotte', $now);
 check('état Absent, repas du soir retiré', ollamaAgent::homeMode()['etat'] == 'absent' && (repas::$couverts[date('Y-m-d', $now) . ' soir'] ?? null) === 0 && strpos($r, 'Repas retirés') !== false, $r);
 check('le Majordome affiche l\'état', $mj->getCmd('info', 'etat_maison')->value === 'Absent');
 $st->value = 1; clearGap(); $e->energyTick();
-check('tableau : chauffe-eau coupé, la règle normale ne le touche plus', count($off->executed) == 1);
-check('tableau : chauffage vide en Absent → règle normale (20)', end($cons->executed)['slider'] == 20);
+check('Absent : chauffe-eau coupé (pas de surplus)', count($off->executed) == 1, json_encode($off->executed));
+check('Absent : chauffage coché à 17 tant que je suis là', end($cons->executed)['slider'] == 17, json_encode(end($cons->executed)));
 check('pas de retour proche en Absent', $e->returnSoon() === false);
 $pres->value = 0; ollamaAgent::homeTick($now + 3600);
 check('parti : toujours Absent', ollamaAgent::homeMode()['etat'] == 'absent' && !empty(ollamaAgent::homeMode()['parti']));
 $zone->value = 'Airbus'; ollamaAgent::homeTick($now + 15 * 3600);
 check('vu au travail le lendemain : retour en Normal', ollamaAgent::homeMode()['etat'] == 'normal' && (bool)preg_grep('/Normal \(tu es au travail\)/', array_column($send->executed, 'message')), json_encode(array_column($send->executed, 'message'), JSON_UNESCAPED_UNICODE));
 $st->value = 0; clearGap(); $e->energyTick();
-check('Normal : la règle normale rallume le chauffe-eau', count($on->executed) == 2);
+check('Normal : la grille rallume le chauffe-eau', count($on->executed) == 2);
 $zone->value = 'Maison'; $pres->value = 1;
 
 echo "Vacances\n";
@@ -84,11 +87,12 @@ $r = ollamaAgent::homeSet('vacances', $ret, 'toi', '', $now);
 $d1 = date('Y-m-d', $now + 86400);
 check('Vacances : repas retirés jusqu\'au retour', ollamaAgent::homeMode()['etat'] == 'vacances' && (repas::$couverts[$d1 . ' midi'] ?? null) === 0 && (repas::$couverts[date('Y-m-d', $ret) . ' midi'] ?? null) === 0 && !isset(repas::$couverts[date('Y-m-d', $ret) . ' soir']), $r);
 clearGap(); $e->energyTick();
-check('Vacances : chauffage à 12 (tableau)', end($cons->executed)['slider'] == 12, json_encode(end($cons->executed)));
+check('Vacances : chauffage décoché → hors-gel 8 °C', end($cons->executed)['slider'] == 8, json_encode(end($cons->executed)));
+check('Vacances : chauffe-eau sur le surplus (sinon arrêté)', strpos(json_encode(array_column($e->modeRules(), 'si')), 'surplus > 1500') !== false);
 check('Vacances loin du retour : pas de retour proche', $e->returnSoon() === false);
-check('loin du retour : les 2 appareils du tableau sont tenus', count($e->modeRules()) == 2);
+check('loin du retour : ligne Vacances', $e->gridRow() === 'vacances');
 $hm = ollamaAgent::homeMode(); $saved = $hm['retour']; $hm['retour'] = time() + 2 * 3600; config::save('home_mode', json_encode($hm), 'ollamaAgent');
-check('2 h avant le retour (relance 3 h) : plus rien de tenu, retour proche = 1', count($e->modeRules()) == 0 && $e->returnSoon() === true);
+check('2 h avant le retour (relance 3 h) : ligne du jour du retour, retour proche = 1', in_array($e->gridRow(), ['travail', 'repos'], true) && $e->returnSoon() === true);
 $hm['retour'] = $saved; config::save('home_mode', json_encode($hm), 'ollamaAgent');
 $pres->value = 0; ollamaAgent::homeTick($now + 3600);
 $pres->value = 1;

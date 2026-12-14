@@ -161,7 +161,7 @@ Une machine à états simple, la même pour tous les agents. L'IA ne décide rie
 
 **Ce qui suit l'état** :
 - **les repas** sont retirés jusqu'au retour (gamelles comprises), puis remis si tu rentres plus tôt ;
-- **les appareils** suivent le tableau « Selon l'état de la maison » de l'agent Énergie : une ligne par appareil, la commande pour Absent et pour Vacances (vide = règle normale). En vacances, plus rien n'est tenu quelques heures avant le retour (3 h par défaut) : tes règles normales reprennent, avec `retour_proche` = 1 pour la chauffe ;
+- **le chauffage et le chauffe-eau** suivent la **grille de la maison** de l'agent Énergie (onglet Agent IA). Une ligne par cas : Travail et Repos (l'état Normal, selon le jour), Absent, Vacances. En face, des cases à cocher : Chauffage (avec sa consigne), Chauffe-eau, Surplus solaire. Chauffage coché : la consigne quand quelqu'un est là ou rentre bientôt, le hors-gel sinon ; décoché : le hors-gel. Chauffe-eau coché : en marche ; décoché : arrêté. Surplus coché : en marche quand le surplus dépasse le seuil (1500 W par défaut), même si décoché. En vacances, la ligne du jour du retour reprend quelques heures avant (3 h par défaut). La grille est le seul maître de ces deux appareils : tes règles libres ne les touchent plus ;
 - **les variables des règles** : `absent_nuit`, `vacances`, `heures_avant_retour`.
 
 La présence, la zone et les zones de travail sont celles réglées dans l'agent Énergie. Le Majordome a deux commandes info : « État de la maison » et « Retour prévu ».
