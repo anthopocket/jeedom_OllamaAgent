@@ -453,6 +453,7 @@ trait ollamaAgentHomeMode {
             'chauffage' => trim((string)($g['chauffage'] ?? '')), 'ch_on' => trim((string)($g['ch_on'] ?? '')), 'ch_off' => trim((string)($g['ch_off'] ?? '')),
             'hors_gel' => $num($g['hors_gel'] ?? null, null),
             'ce_on' => trim((string)($g['ce_on'] ?? '')), 'ce_off' => trim((string)($g['ce_off'] ?? '')),
+            'ce_cons' => trim((string)($g['ce_cons'] ?? '')), 'ce_temp' => $num($g['ce_temp'] ?? null, null), 'ce_temp_sol' => $num($g['ce_temp_sol'] ?? null, null),
             'surplus' => $num($g['surplus'] ?? null, 1500), 'relance' => $num($g['relance'] ?? null, 3), 'rows' => [],
         ];
         foreach (self::$GRID_ROWS as $k => $n) {
@@ -517,13 +518,23 @@ trait ollamaAgentHomeMode {
                 $add('chauffage hors-gel', 'VRAI', $low, '');
             }
         }
-        if ($g['ce_on'] !== '' || $g['ce_off'] !== '') {
-            if ($r['ce']) {
-                $add('chauffe-eau', 'VRAI', $g['ce_on'], '');
-            } elseif ($r['sol']) {
-                $add('chauffe-eau sur le surplus', $sol, $g['ce_on'], $g['ce_off'], 5);
+        if ($g['ce_on'] !== '' || $g['ce_off'] !== '' || $g['ce_cons'] !== '') {
+            // chauffe-eau : marche (à sa température normale) ou arrêt ; sur le surplus, marche à la température « surplus »
+            $ce = function ($t) use ($g) {
+                $a = [];
+                if ($g['ce_on'] !== '') {
+                    $a[] = $g['ce_on'];
+                }
+                if ($g['ce_cons'] !== '' && $t !== null) {
+                    $a[] = $g['ce_cons'] . ' = ' . $t;
+                }
+                return implode(' ; ', $a);
+            };
+            $normal = $r['ce'] ? $ce($g['ce_temp']) : $g['ce_off'];
+            if ($r['sol']) {
+                $add('chauffe-eau' . ($g['ce_temp_sol'] !== null ? ' à ' . $g['ce_temp_sol'] . ' °C' : '') . ' sur le surplus', $sol, $ce($g['ce_temp_sol'] ?? $g['ce_temp']), $normal, 5);
             } else {
-                $add('chauffe-eau arrêté', 'VRAI', $g['ce_off'], '');
+                $add($r['ce'] ? 'chauffe-eau' : 'chauffe-eau arrêté', 'VRAI', $normal, '');
             }
         }
         return array_values(array_filter($out, function ($x) {

@@ -38,11 +38,12 @@ $st = mk($ce, 'Etat', 'info', 'binary', 'etat'); $st->value = 0;
 $on = mk($ce, 'On', 'action', 'other', 'on'); $on->link = $st->getId();
 $off = mk($ce, 'Off', 'action', 'other', 'off'); $off->link = $st->getId();
 $cons = mk(eqn('virtual', 'PAC'), 'Consigne', 'action', 'slider', 'consigne');
+$ceT = mk($ce, 'Température', 'action', 'slider', 'temp');
 $e = new ollamaAgent(); $e->setEqType_name('ollamaAgent')->setName('Agent Energie')->setIsEnable(1);
 foreach (['agent_type' => 'energie', 'en_enable' => 1, 'en_presence' => tag($pres) . ' ; =1', 'en_zone' => tag($zone), 'en_work_zones' => 'Airbus, Agence'] as $k => $v) { $e->setConfiguration($k, $v); }
-$e->setConfiguration('en_grid', json_encode(['chauffage' => tag($cons), 'hors_gel' => 8, 'ce_on' => tag($on), 'ce_off' => tag($off), 'surplus' => 1500, 'relance' => 3, 'rows' => [
+$e->setConfiguration('en_grid', json_encode(['chauffage' => tag($cons), 'hors_gel' => 8, 'ce_on' => tag($on), 'ce_off' => tag($off), 'ce_cons' => tag($ceT), 'ce_temp' => 55, 'ce_temp_sol' => 65, 'surplus' => 1500, 'relance' => 3, 'rows' => [
     'travail' => ['ch' => 1, 'temp' => 20, 'ce' => 1, 'sol' => 0],
-    'repos' => ['ch' => 1, 'temp' => 20, 'ce' => 1, 'sol' => 0],
+    'repos' => ['ch' => 1, 'temp' => 20, 'ce' => 1, 'sol' => 1],
     'absent' => ['ch' => 1, 'temp' => 17, 'ce' => 0, 'sol' => 1],
     'vacances' => ['ch' => 0, 'ce' => 0, 'sol' => 1],
 ]]));
@@ -58,6 +59,12 @@ $mj->save();
 check('Majordome : commandes « État de la maison » et « Retour prévu »', is_object($mj->getCmd('info', 'etat_maison')) && is_object($mj->getCmd('info', 'retour_prevu')));
 $e->energyTick();
 check('Normal (travail ou repos) : chauffe-eau en marche, chauffage 20 (présent)', count($on->executed) == 1 && end($cons->executed)['slider'] == 20, json_encode([$on->executed, $cons->executed]));
+check('chauffe-eau à sa température normale (55)', end($ceT->executed)['slider'] == 55, json_encode($ceT->executed));
+$gr = new ReflectionMethod($e, 'modeRules');
+$saved = $e->getConfiguration('en_grid'); $gg = json_decode($saved, true); $gg['rows']['travail']['sol'] = 1; $gg['rows']['repos']['sol'] = 1; $e->setConfiguration('en_grid', json_encode($gg));
+$ceRule = array_values(array_filter($e->modeRules(), function ($r) { return strpos($r['nom'], 'chauffe-eau') !== false; }))[0];
+check('surplus coché : chauffe-eau monté à 65 °C sur le surplus, 55 sinon', $ceRule['si'] === 'surplus > 1500' && strpos($ceRule['alors'], '= 65') !== false && strpos($ceRule['sinon'], '= 55') !== false, json_encode($ceRule, JSON_UNESCAPED_UNICODE));
+$e->setConfiguration('en_grid', $saved);
 check('la grille passe avant les règles libres', strpos(json_encode(array_column($e->allRules(), 'nom'), JSON_UNESCAPED_UNICODE), 'Travail') !== false || strpos(json_encode(array_column($e->allRules(), 'nom'), JSON_UNESCAPED_UNICODE), 'Repos') !== false);
 check('variables des règles : vacances, absent_nuit, heures_avant_retour', isset($e->ruleVars()['vacances'], $e->ruleVars()['absent_nuit'], $e->ruleVars()['heures_avant_retour']));
 

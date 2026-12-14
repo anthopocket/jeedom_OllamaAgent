@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.55.1
+
+- Grille de la maison : chauffe-eau avec consigne (facultative), une température normale (par ex. 55 °C) et une température « sur le surplus » (par ex. 65 °C). Avec Surplus coché, il monte à la température « surplus » quand le surplus solaire dépasse le seuil (après 5 min), puis revient à la normale ou s'arrête selon la case Chauffe-eau.
+
 ## 2.55.0
 
 - Agent Énergie : la **grille de la maison** remplace le tableau libre. Elle a une ligne par cas : Travail et Repos (l'état Normal, selon le jour), Absent et Vacances. En face, des cases à cocher : Chauffage (avec la consigne), Chauffe-eau, Surplus solaire. Les commandes se règlent une seule fois au-dessus de la grille : consigne, marche et arrêt facultatifs, hors-gel, chauffe-eau marche et arrêt, seuil de surplus, relance avant le retour. Chauffage coché : la consigne quand quelqu'un est là ou rentre bientôt, le hors-gel sinon. Surplus coché : en marche sur le surplus solaire, même si l'appareil est décoché. La grille est le seul maître du chauffage et du chauffe-eau, ce qui supprime les contradictions entre règles.
