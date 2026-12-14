@@ -179,7 +179,7 @@ trait ollamaAgentDevices {
     public function observeTick() {
         $rep = $this->runEnergyRules(true);
         $key = 'en_obs_' . $this->getId();
-        $old = json_decode((string)config::byKey($key, 'ollamaAgent', '{}'), true) ?: [];
+        $old = self::cfgJson($key, '{}') ?: [];
         $new = [];
         foreach ($rep as $r) {
             $acts = array_values(array_filter($r['lignes'], function ($l) {

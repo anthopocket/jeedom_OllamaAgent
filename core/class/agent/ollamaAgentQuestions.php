@@ -17,7 +17,7 @@ trait ollamaAgentQuestions {
     }
 
     public function pendingQuestion() {
-        $q = json_decode((string)config::byKey($this->questionKey(), 'ollamaAgent', ''), true);
+        $q = self::cfgJson($this->questionKey(), '');
         if (!is_array($q) || empty($q['actions'])) {
             return null;
         }

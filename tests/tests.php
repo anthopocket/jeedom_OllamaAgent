@@ -158,7 +158,7 @@ call($ag, 'executeToolCall', 'exec_cmd_' . $light->getId(), [], $allowed);
 call($ag, 'finishActionMode', 'x');
 $ans = ollamaAgent::answerQuestion('à 18h');
 check('« à 18h » : repoussé', $ans !== null && strpos($ans[1], '18h00') !== false && count($light->executed) == 1);
-$q = json_decode(config::byKey('question_' . $ag->getId(), 'ollamaAgent'), true); $q['run_at'] = time() - 1; config::save('question_' . $ag->getId(), json_encode($q), 'ollamaAgent');
+$q = ollamaAgent::cfgJson('question_' . $ag->getId()); $q['run_at'] = time() - 1; config::save('question_' . $ag->getId(), json_encode($q), 'ollamaAgent');
 ollamaAgent::runDueQuestions();
 check('à l\'heure dite : fait', count($light->executed) == 2);
 $ag->setConfiguration('autonomy', 'observer');
@@ -178,7 +178,7 @@ $alarmCmd = cmd::fake('risco', 'Alarme', 'Désarmer');
 $ag->setConfiguration('autonomy', 'proposer');
 call($ag, 'startActionMode', ['source' => 'event']);
 $r = call($ag, 'executeToolCall', 'exec_cmd_' . $alarmCmd->getId(), [], [(string)$alarmCmd->getId()]);
-check('sûreté : jamais proposée non plus', strpos($r, 'sûreté') !== false && count(call($ag, 'finishActionMode', 'x') !== '' ? [] : [1]) == 0 && empty(json_decode(config::byKey('question_' . $ag->getId(), 'ollamaAgent', '{}'), true)['actions'] ?? []));
+check('sûreté : jamais proposée non plus', strpos($r, 'sûreté') !== false && count(call($ag, 'finishActionMode', 'x') !== '' ? [] : [1]) == 0 && empty(ollamaAgent::cfgJson('question_' . $ag->getId(), '{}')['actions'] ?? []));
 check('journal écrit', (bool)preg_grep('/\[Majordome\] (Proposé|Fait|Réponse)/', log::$lines));
 
 echo "\n$ok réussi(s), $ko échec(s)\n";

@@ -71,6 +71,12 @@ check('texte : passage à « Terminé » → notification', count($m) == 1 && st
 check('texte : reste « Terminé », pas de deuxième notification', $a->watchTick($t + 11400) === []);
 $wash->value = 'Prêt'; $a->watchTick($t + 11500); $wash->value = 'Terminé';
 check('texte : nouveau passage à « Terminé » → nouvelle notification', count($a->watchTick($t + 11600)) == 1);
+$a->setConfiguration('sv_list', json_encode([['on' => 1, 'type' => 'eau', 'nom' => 'Fuite test', 'cmd' => '#' . $wash->getId() . '#']])); $a->save();
+$wash->value = 1;
+$n1 = count($a->watchTick($t + 20000));
+$n2 = count($a->watchTick($t + 20060));
+check('état relu d\'un passage à l\'autre (Jeedom rend le JSON décodé) : pas de message chaque minute', $n1 == 1 && $n2 == 0, "$n1 puis $n2");
+$wash->value = 'Prêt';
 echo "Équation Jeedom\n";
 $a->setConfiguration('sv_list', json_encode([['on' => 1, 'type' => 'equation', 'nom' => 'Lave-linge', 'cmd' => '#' . $wash->getId() . '# == "Terminé"', 'duree' => 0, 'message' => '✅ Lave-linge terminé ({valeur})']])); $a->save();
 $wash->value = 'Terminé';

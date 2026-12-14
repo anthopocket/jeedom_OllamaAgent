@@ -196,12 +196,12 @@ trait ollamaAgentEvents {
         }
         $now = time();
         $key = md5($toolName . json_encode($args));
-        $last = json_decode((string)config::byKey('act_last_' . $this->getId(), 'ollamaAgent', '{}'), true) ?: [];
+        $last = self::cfgJson('act_last_' . $this->getId(), '{}') ?: [];
         if (isset($last[$key]) && $now - $last[$key] < 900) {
             $this->journal('Refusé (déjà fait il y a moins de 15 min) : ' . $desc);
             return 'Action déjà faite il y a moins de 15 minutes, pas refaite : ' . $desc;
         }
-        $count = json_decode((string)config::byKey('act_count_' . $this->getId(), 'ollamaAgent', '{}'), true) ?: [];
+        $count = self::cfgJson('act_count_' . $this->getId(), '{}') ?: [];
         if (($count['h'] ?? '') !== date('YmdH')) {
             $count = ['h' => date('YmdH'), 'n' => 0];
         }

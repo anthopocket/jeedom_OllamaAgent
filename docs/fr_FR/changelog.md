@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.41.5
+
+- Correction importante : Jeedom rend déjà décodé le JSON gardé dans la configuration ; le plugin le relisait comme du texte et perdait son état à chaque passage. Conséquences corrigées : veilles renvoyées chaque minute (au lieu d'une fois / du rappel prévu), état des règles d'énergie, machines, apprentissage, actions et questions en attente qui repartaient de zéro.
+- Veille « Absent, alarme pas armée » : un seul message par départ, plus de rappel ; ça recommence au départ suivant.
+
 ## 2.41.4
 
 - « Où est… » : même quand aucune caméra n'est sûre (le modèle hésite sur plusieurs), l'IA désigne UNE seule caméra, la plus probable : une seule photo, une seule réponse, sans parler des autres.

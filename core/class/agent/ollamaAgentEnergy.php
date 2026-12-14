@@ -192,7 +192,7 @@ trait ollamaAgentEnergy {
      * sur les 14 derniers jours (historique Jeedom), recalculée une fois par jour. Sinon une valeur fixe.
      */
     public function loadProfile() {
-        $cache = json_decode((string)config::byKey('en_profile_' . $this->getId(), 'ollamaAgent', ''), true);
+        $cache = self::cfgJson('en_profile_' . $this->getId(), '');
         if (is_array($cache) && ($cache['date'] ?? '') == date('Y-m-d') && count($cache['wh'] ?? []) == 24) {
             return $cache['wh'];
         }
@@ -413,7 +413,7 @@ trait ollamaAgentEnergy {
             $this->journal('Énergie : ' . $c->getHumanName() . ' refusée (sûreté)');
             return false;
         }
-        $state = json_decode((string)config::byKey('en_act_' . $this->getId(), 'ollamaAgent', '{}'), true) ?: [];
+        $state = self::cfgJson('en_act_' . $this->getId(), '{}') ?: [];
         $id = (string)$c->getId();
         if (isset($state[$id]) && time() - $state[$id] < $minGap) {
             return null;
@@ -572,7 +572,7 @@ trait ollamaAgentEnergy {
     }
 
     private function machineState($eqId) {
-        $s = json_decode((string)config::byKey('en_mach_' . $this->getId() . '_' . $eqId, 'ollamaAgent', '{}'), true);
+        $s = self::cfgJson('en_mach_' . $this->getId() . '_' . $eqId, '{}');
         return is_array($s) ? $s : [];
     }
 
@@ -587,7 +587,7 @@ trait ollamaAgentEnergy {
         if (is_object($p)) {
             $prog = (string)$p->execCmd();
         }
-        $learn = json_decode((string)config::byKey('en_learn_' . $eq->getId(), 'ollamaAgent', '{}'), true) ?: [];
+        $learn = self::cfgJson('en_learn_' . $eq->getId(), '{}') ?: [];
         $kwh = isset($learn[$prog]) ? (float)$learn[$prog] : $this->enNum('en_mach_kwh_' . $eq->getId(), 1.0);
         return [$prog, $kwh, max(0.5, $this->enNum('en_mach_hours_' . $eq->getId(), 2))];
     }
@@ -800,7 +800,7 @@ trait ollamaAgentEnergy {
         if ($kwh <= 0.05 || $kwh > 10) {
             return;
         }
-        $learn = json_decode((string)config::byKey('en_learn_' . $eq->getId(), 'ollamaAgent', '{}'), true) ?: [];
+        $learn = self::cfgJson('en_learn_' . $eq->getId(), '{}') ?: [];
         $p = (string)($s['prog'] ?? '');
         $learn[$p] = isset($learn[$p]) ? round(0.7 * $learn[$p] + 0.3 * $kwh, 2) : round($kwh, 2);
         config::save('en_learn_' . $eq->getId(), json_encode($learn, JSON_UNESCAPED_UNICODE), 'ollamaAgent');

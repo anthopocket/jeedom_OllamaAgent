@@ -337,7 +337,7 @@ trait ollamaAgentAdvice {
             }
         }
         $key = 'en_adv_prev_' . $this->getId();
-        $prev = json_decode((string)config::byKey($key, 'ollamaAgent', ''), true);
+        $prev = self::cfgJson($key, '');
         self::cfgSave($key, json_encode($cur));
         if (!is_array($prev)) {
             return []; // premier passage : on retient l'état

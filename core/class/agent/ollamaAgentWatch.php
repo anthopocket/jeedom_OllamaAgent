@@ -22,7 +22,7 @@ trait ollamaAgentWatch {
     /** Réglages du moteur par type : [répéter (min), annonce, retour à la normale, quand, seuil réglable, durée réglable] */
     const WATCH_DEFAULTS = [
         'eau' => [10, 1, 1, 'toujours', 0, 0],
-        'alarme' => [60, 0, 0, 'absent', 0, 1],
+        'alarme' => [0, 0, 0, 'absent', 0, 1], // une seule fois par départ : rien jusqu'au retour
         'frigo' => [60, 1, 1, 'toujours', 1, 1],
         'haute' => [60, 1, 1, 'toujours', 1, 1],
         'sup' => [60, 0, 1, 'toujours', 1, 1],
@@ -229,7 +229,7 @@ trait ollamaAgentWatch {
     public function watchTick($now = null) {
         $now = $now ?? time();
         $key = 'sv_state_' . $this->getId();
-        $state = json_decode((string)config::byKey($key, 'ollamaAgent', '{}'), true) ?: [];
+        $state = self::cfgJson($key, '{}') ?: [];
         $present = null;
         $presentKnown = false;
         $sent = [];

@@ -5,10 +5,23 @@ trait ollamaAgentControl {
 
     /** config::save seulement si la valeur change (les passages des règles écrivaient en base à chaque fois) */
     public static function cfgSave($key, $value) {
-        if ((string)config::byKey($key, 'ollamaAgent', '') === (string)$value) {
+        $cur = config::byKey($key, 'ollamaAgent', '');
+        if ((is_array($cur) ? json_encode($cur) : (string)$cur) === (is_array($value) ? json_encode($value) : (string)$value)) {
             return;
         }
         config::save($key, $value, 'ollamaAgent');
+    }
+
+    /**
+     * Valeur JSON gardée dans la configuration du plugin. Jeedom décode lui-même le JSON à la lecture (config::byKey
+     * rend un tableau) : sans ça, l'état relu était perdu à chaque passage (veilles répétées chaque minute…).
+     */
+    public static function cfgJson($key, $default = '') {
+        $v = config::byKey($key, 'ollamaAgent', $default);
+        if (is_array($v)) {
+            return $v;
+        }
+        return json_decode((string)$v, true);
     }
 
     public static function tmpDir() {

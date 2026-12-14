@@ -532,7 +532,7 @@ trait ollamaAgentEnergyRules {
         $ctx = $this->ruleCtx();
         $claimed = [];
         $stateKey = 'en_rules_state_' . $this->getId();
-        $state = json_decode((string)config::byKey($stateKey, 'ollamaAgent', '{}'), true) ?: [];
+        $state = self::cfgJson($stateKey, '{}') ?: [];
         $newState = [];
         $report = [];
         $gap = max(0, $this->enNum('en_rule_gap', 10)) * 60;

@@ -90,7 +90,7 @@ $a->setEnergyRules([['on' => 1, 'nom' => 'Attente', 'si' => 'surplus >= 600', 'd
 config::$c = array_filter(config::$c, function ($k) { return strpos($k, 'en_act_') === false; }, ARRAY_FILTER_USE_KEY);
 $a->energyTick();
 check('« depuis 10 min » : on attend (SINON)', end($wh->executed)['slider'] == 40);
-$st = json_decode(config::byKey('en_rules_state_' . $a->getId(), 'ollamaAgent'), true);
+$st = ollamaAgent::cfgJson('en_rules_state_' . $a->getId());
 foreach ($st as $k => $x) { $st[$k]['s'] = time() - 700; }
 config::save('en_rules_state_' . $a->getId(), json_encode($st), 'ollamaAgent');
 config::$c = array_filter(config::$c, function ($k) { return strpos($k, 'en_act_') === false; }, ARRAY_FILTER_USE_KEY);

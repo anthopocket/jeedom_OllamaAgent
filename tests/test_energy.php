@@ -70,7 +70,7 @@ check('journée : courant suit le surplus à chaque passage (2300 W → 10 A)', 
 $grid->value = 600; // la maison a besoin de plus : on achète 600 W
 $a->energyTick();
 check('soleil en baisse : j\'attends 10 min avant la pause', count($evStop->executed) == 0);
-$st = json_decode(config::byKey('en_rules_state_' . $a->getId(), 'ollamaAgent'), true);
+$st = ollamaAgent::cfgJson('en_rules_state_' . $a->getId());
 foreach ($st as $k => $x) { if ($x['s']) { $st[$k]['s'] = time() - 700; } }
 config::save('en_rules_state_' . $a->getId(), json_encode($st), 'ollamaAgent');
 $a->energyTick();
@@ -136,7 +136,7 @@ $a->energyTick();
 ollamaAgent::answerQuestion('oui');
 check('« oui » : lancée quand même', count($start->executed) == 1);
 $remote->value = 0; $a->energyTick();
-check('machine plus en contrôle distant : état remis à zéro', config::byKey('en_mach_' . $a->getId() . '_' . $m->getId(), 'ollamaAgent') == '[]');
+check('machine plus en contrôle distant : état remis à zéro', ollamaAgent::cfgJson('en_mach_' . $a->getId() . '_' . $m->getId()) === []);
 
 echo "Prévision pour l'IA\n";
 $txt = $a->energyText();

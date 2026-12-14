@@ -3,8 +3,14 @@
 
 class config {
     public static $c = [];
-    public static function byKey($k, $p = 'core', $d = '') { return array_key_exists($p . '::' . $k, self::$c) ? self::$c[$p . '::' . $k] : $d; }
-    public static function save($k, $v, $p = 'core') { self::$c[$p . '::' . $k] = $v; }
+    // comme Jeedom : les tableaux sont enregistrés en JSON, et le JSON est décodé à la lecture
+    public static function byKey($k, $p = 'core', $d = '') {
+        if (!array_key_exists($p . '::' . $k, self::$c)) { return $d; }
+        $v = self::$c[$p . '::' . $k];
+        if (is_string($v) && $v !== '' && ($v[0] == '{' || $v[0] == '[')) { $j = json_decode($v, true); if (is_array($j)) { return $j; } }
+        return $v;
+    }
+    public static function save($k, $v, $p = 'core') { self::$c[$p . '::' . $k] = is_array($v) || is_object($v) ? json_encode($v) : $v; }
     public static function remove($k, $p = 'core') { unset(self::$c[$p . '::' . $k]); }
 }
 class log {

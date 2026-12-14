@@ -152,7 +152,7 @@ $w = new ollamaAgent(); $w->setEqType_name('ollamaAgent')->setName('Énergie CE'
 foreach (['agent_type' => 'energie', 'en_mode' => 'piloter', 'en_soc' => tag($socW), 'en_grid' => tag($gridW), 'en_has_wh' => 1, 'en_wh_cmd' => tag($whc), 'en_night_msg' => 0] as $k => $v) { $w->setConfiguration($k, $v); }
 $w->save();
 $w->energyTick();
-$st3 = json_decode(config::byKey('en_rules_state_' . $w->getId(), 'ollamaAgent'), true);
+$st3 = ollamaAgent::cfgJson('en_rules_state_' . $w->getId());
 foreach ($st3 as $k => $x) { if ($x['s']) { $st3[$k]['s'] = time() - 700; } }
 config::save('en_rules_state_' . $w->getId(), json_encode($st3), 'ollamaAgent');
 $w->energyTick();

@@ -42,7 +42,7 @@ trait ollamaAgentEnergyLearn {
 
     /** Modèle appris, corrigé par tes valeurs à la main : ['k', 'a', 'pmax', 'kwh_degre', 'source'] */
     public function thermalModel() {
-        $m = json_decode((string)config::byKey('en_th_model_' . $this->getId(), 'ollamaAgent', ''), true) ?: [];
+        $m = self::cfgJson('en_th_model_' . $this->getId(), '') ?: [];
         $k = $m['k'] ?? null;
         $a = $m['a'] ?? null;
         $pmax = $m['pmax'] ?? null;
@@ -116,7 +116,7 @@ trait ollamaAgentEnergyLearn {
     public function presenceVars() {
         $p = $this->isPresent() ? 1 : 0;
         $key = 'en_pres_' . $this->getId();
-        $st = json_decode((string)config::byKey($key, 'ollamaAgent', ''), true) ?: [];
+        $st = self::cfgJson($key, '') ?: [];
         $now = time();
         if (!isset($st['p']) || (int)$st['p'] !== $p) {
             if (isset($st['p'])) {
@@ -175,7 +175,7 @@ trait ollamaAgentEnergyLearn {
             $power[] = [$t + 1, $w];
         }
         $fit = ollamaAgentLearn::thermalFit(self::historySeries($tin), self::historySeries($text), $power, $from, $to);
-        $old = json_decode((string)config::byKey('en_th_model_' . $this->getId(), 'ollamaAgent', ''), true) ?: [];
+        $old = self::cfgJson('en_th_model_' . $this->getId(), '') ?: [];
         // on garde l'ancien chiffre si les 14 jours n'en donnent pas (ex. été sans chauffage)
         foreach (['k', 'a', 'kwh_degre', 'pmax'] as $f) {
             if ($fit[$f] === null && isset($old[$f])) {
@@ -347,7 +347,7 @@ trait ollamaAgentEnergyLearn {
     }
 
     public function habitProposals() {
-        return json_decode((string)config::byKey('en_habits_' . $this->getId(), 'ollamaAgent', '[]'), true) ?: [];
+        return self::cfgJson('en_habits_' . $this->getId(), '[]') ?: [];
     }
 
     /** Retire une proposition : $ignore = true pour ne plus jamais la proposer */
