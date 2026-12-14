@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.45.5
+
+- Correction : « image introuvable ou illisible » sur une caméra au nom en majuscules (GARAGE). Le nettoyage des photos (100 max) triait les fichiers par nom au lieu de la date et effaçait la photo qu'on venait de prendre. Il garde maintenant les 150 plus récentes, jamais celle en cours.
+
 ## 2.45.4
 
 - Log : plus de ligne « passage des 5 minutes ignoré » toutes les 5 min.

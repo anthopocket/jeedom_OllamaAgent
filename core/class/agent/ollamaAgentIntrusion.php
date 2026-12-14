@@ -1017,6 +1017,33 @@ trait ollamaAgentIntrusion {
     }
 
     /** Range une image dans data/intrusion (100 au plus) */
+    /**
+     * Garde les $keep images les plus RÉCENTES du dossier (par date de fichier, pas par nom : trié par nom,
+     * « GARAGE_… » passait avant « chien_… » et la photo qu'on venait de prendre était effacée). $protect n'est jamais effacé.
+     */
+    public static function pruneImages($dir, $keep = 150, $protect = '') {
+        $files = glob($dir . '/*.jpg') ?: [];
+        if (count($files) <= $keep) {
+            return;
+        }
+        $times = [];
+        foreach ($files as $f) {
+            $times[$f] = (int)@filemtime($f);
+        }
+        asort($times); // les plus anciennes d'abord
+        $extra = count($files) - $keep;
+        foreach (array_keys($times) as $f) {
+            if ($extra <= 0) {
+                break;
+            }
+            if ($f === $protect) {
+                continue;
+            }
+            @unlink($f);
+            $extra--;
+        }
+    }
+
     private static function saveImage($name, $img) {
         $cam = ['name' => $name];
         $dir = realpath(dirname(__FILE__) . '/../../..') . '/data/intrusion';
@@ -1026,11 +1053,7 @@ trait ollamaAgentIntrusion {
         $file = $dir . '/' . $cam['name'] . '_' . date('Ymd_His') . '_' . substr(md5(microtime()), 0, 4) . '.jpg';
         file_put_contents($file, $img);
         @chmod($file, 0666);
-        $files = glob($dir . '/*.jpg') ?: [];
-        sort($files);
-        while (count($files) > 100) {
-            @unlink(array_shift($files));
-        }
+        self::pruneImages($dir, 150, $file);
         return $file;
     }
 

@@ -173,6 +173,12 @@ $sl = $v->secondLook(__FILE__, 'Caméra garage', 'forme couleur chair', true);
 check('deuxième regard OUI → INTRUSION confirmée', $sl[0] === 'INTRUSION' && strpos($sl[1], 'confirmé au zoom') !== false, json_encode($sl, JSON_UNESCAPED_UNICODE));
 file_put_contents($vf, 'PEUT');
 check('deuxième regard illisible → reste DOUTE', $v->secondLook(__FILE__, 'Caméra garage', 'x', true)[0] === 'DOUTE');
+$pd = sys_get_temp_dir() . '/oa_prune_' . getmypid(); @mkdir($pd);
+foreach (['chien_a', 'salon_b', 'zz_c'] as $i => $n) { file_put_contents("$pd/$n.jpg", 'x'); touch("$pd/$n.jpg", 1000 + $i); }
+file_put_contents("$pd/GARAGE_new.jpg", 'x'); touch("$pd/GARAGE_new.jpg", 5000);
+ollamaAgent::pruneImages($pd, 2, "$pd/GARAGE_new.jpg");
+check('nettoyage : les plus anciennes effacées, la photo qu\'on vient de prendre gardée (même nommée en majuscules)', file_exists("$pd/GARAGE_new.jpg") && file_exists("$pd/zz_c.jpg") && !file_exists("$pd/chien_a.jpg") && !file_exists("$pd/salon_b.jpg"), json_encode(array_map('basename', glob("$pd/*.jpg"))));
+array_map('unlink', glob("$pd/*.jpg")); @rmdir($pd);
 check('photo demandée ≠ question', ollamaAgent::isPhotoRequest('envoie une photo') && ollamaAgent::isPhotoRequest('montre les caméras') && !ollamaAgent::isPhotoRequest('où est le chien ?') && !ollamaAgent::isPhotoRequest('le portail est ouvert ?'));
 $send->executed = []; file_put_contents($vf, 'UTILE');
 $v->photosNow('où est le chien ?');
