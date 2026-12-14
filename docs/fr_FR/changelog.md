@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.50.0
+
+- Départ et repas : le Majordome et l'agent Repas peuvent retirer un repas que tu ne prendras pas à la maison (midi, soir ou la journée). Le plugin repas le passe à 0 couvert et ne le compte plus dans les courses. Il suffit de dire « annule » pour revenir aux couverts automatiques. Quand tu dis que tu pars, le Majordome te le propose. Ça passe par l'action `absence_repas`, et le Majordome n'a pas besoin de la case repas.
+- Majordome : il ne parle que de ce qui figure dans les données (pas de chauffage ni d'équipement non réglé) et n'invente plus de cause à une panne (il rapporte « pile vide », « hors ligne depuis… »). Sur la messagerie, il répond court : 6 points au plus, le plus important d'abord.
+
 ## 2.49.0
 
 - Majordome recentré : il fait le lien entre les agents au lieu de refaire leur travail. À chaque demande, il reçoit ce que savent les autres agents : la dernière réponse de chacun, la décision et la prévision de l'agent Énergie, la santé de Jeedom, le dernier verdict de l'agent Vision, le repas du jour et le journal des dernières 24 h de chaque agent. Il s'appuie dessus et cite l'agent concerné. Pour une demande détaillée d'un seul domaine, il répond court et te propose d'écrire à l'agent concerné (@nom).

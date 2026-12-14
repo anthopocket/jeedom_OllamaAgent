@@ -155,11 +155,14 @@ trait ollamaAgentEvents {
     }
 
     private static function isActionTool($toolName) {
-        return $toolName === 'ajouter_agenda' || strpos($toolName, 'exec_cmd_') === 0;
+        return $toolName === 'ajouter_agenda' || $toolName === 'absence_repas' || strpos($toolName, 'exec_cmd_') === 0;
     }
 
     /** Texte court d'une action, pour la question et le journal */
     private function describeAction($toolName, $args) {
+        if ($toolName === 'absence_repas') {
+            return 'repas ' . ($args['moment'] ?? 'journée') . ' du ' . ($args['date'] ?? '?') . (!empty($args['annuler']) ? ' : couverts automatiques' : ' : personne ne mange à la maison');
+        }
         if ($toolName === 'ajouter_agenda') {
             $effet = (string)($args['effet'] ?? '');
             return 'agenda : ' . ($args['nom'] ?? '?') . ' le ' . ($args['date'] ?? '?') . ' ' . ($args['moment'] ?? '') . ($effet !== '' && $effet !== 'info' ? ' (' . $effet . ')' : '');

@@ -186,7 +186,10 @@ trait ollamaAgentContext {
     const MAJORDOME_ROLE = "Tu es le majordome de la maison : tu fais le lien entre les autres agents. "
         . "Pour l'énergie, les repas, la santé de Jeedom et les caméras, appuie-toi sur leurs derniers résultats (partie « LES AUTRES AGENTS ») au lieu de tout recalculer, et cite l'agent concerné. "
         . "Pour une demande détaillée d'un seul domaine (recette, réglage énergie, analyse d'une caméra), réponds court et propose d'écrire à l'agent (@nom). "
-        . "Ton domaine à toi : les questions qui touchent plusieurs sujets, le résumé de la journée, et le confort de la maison (lumières, volets, départ et retour).";
+        . "Ton domaine à toi : les questions qui touchent plusieurs sujets, le résumé de la journée, et le confort de la maison (lumières, volets, départ et retour). "
+        . "Quand l'utilisateur part, propose de retirer les repas qu'il ne prendra pas à la maison (absence_repas), et fais-le s'il le dit. "
+        . "Ne parle que de ce qui figure dans les données : pas d'équipement ni de réglage absent (chauffage, piscine… s'ils n'y sont pas), et n'invente pas de cause à une panne : rapporte ce que disent les agents (pile vide, hors ligne depuis…). "
+        . "Sur la messagerie, sois court : 6 points au plus, le plus important d'abord, sans dire ce qui va bien.";
 
     /** Ce que les autres agents savent : dernier résultat, état utile et journal des dernières 24 h */
     public function agentsDigest() {

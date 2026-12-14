@@ -4,6 +4,8 @@ class repas {
     public static $_proteines = ['volaille' => 'Volaille', 'oeufs' => 'Œufs', 'autre' => 'Autre'];
     public static $db = [];
     public static function slot() {}
+    public static $couverts = [];
+    public static function setCouverts($j, $m, $v) { self::$couverts[$j . ' ' . $m] = $v; }
     public static function norm($s) { return mb_strtolower(trim((string)$s)); }
     public static function recettes() { return array_values(self::$db); }
     public static function recette($id) { return self::$db[$id] ?? null; }
@@ -51,6 +53,17 @@ $mj = new ollamaAgent(); $mj->setEqType_name('ollamaAgent')->setName('Majordone'
 check('« @majordome » vers un agent sans messagerie : repéré (pas envoyé à un autre)', ollamaAgentMessaging::namedButClosed('@majordome je pars', $ag) === $mj && ollamaAgentMessaging::namedButClosed('@majordone je pars', $ag) === $mj && ollamaAgentMessaging::namedButClosed('je pars', $ag) === null);
 $mj3 = new ollamaAgent(); $mj3->setEqType_name('ollamaAgent')->setName('Majordome 2')->setIsEnable(1); $mj3->setConfiguration('agent_type', 'majordome'); $mj3->save();
 check('nouveau majordome : messagerie cochée d\'office', $mj3->getConfiguration('msg_enable') == 1);
+echo "Départ : repas pas pris à la maison\n";
+$demain = date('Y-m-d', strtotime('+1 day'));
+$r = ollamaAgentRepas::absence($demain, 'journée');
+check('journée : midi et soir à 0 couvert', (repas::$couverts[$demain . ' midi'] ?? null) === 0 && (repas::$couverts[$demain . ' soir'] ?? null) === 0 && strpos($r, 'personne ne mange') !== false, $r);
+$r = ollamaAgentRepas::absence($demain, 'soir', true);
+check('annuler : couverts automatiques', (repas::$couverts[$demain . ' soir'] ?? null) === 'auto', $r);
+check('date passée : rien changé', strpos(ollamaAgentRepas::absence('2020-01-01', 'soir'), 'passée') !== false);
+$mjr = new ollamaAgent(); $mjr->setEqType_name('ollamaAgent')->setName('Majordome repas')->setIsEnable(1); $mjr->setConfiguration('agent_type', 'majordome'); $mjr->save();
+check('le Majordome peut retirer un repas sans la case repas', $mjr->canSetMeals() && !$mjr->repasEnabled());
+list($clean, $done) = $run->invoke($mjr, "Bon voyage.\n```actions\n[{\"faire\":\"absence_repas\",\"date\":\"$demain\",\"moment\":\"midi\"}]\n```", []);
+check('Claude : le bloc « absence_repas » retire le repas', $clean === 'Bon voyage.' && (repas::$couverts[$demain . ' midi'] ?? null) === 0, json_encode($done, JSON_UNESCAPED_UNICODE));
 
 echo "\n$ok réussi(s), $ko échec(s)\n";
 exit($ko ? 1 : 0);

@@ -119,3 +119,4 @@ runOllamaRequest
 agentsDigest
 journalTail
 migrateRoutines
+canSetMeals

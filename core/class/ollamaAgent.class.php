@@ -234,6 +234,11 @@ class ollamaAgent extends eqLogic {
     }
 
     /** Outils repas : case cochée et plugin repas installé */
+    /** Peut dire au plugin repas qu'on ne mange pas à la maison : l'agent Repas, ou le Majordome (départ), si le plugin repas est là */
+    public function canSetMeals() {
+        return ($this->repasEnabled() || $this->agentType() == 'majordome') && ollamaAgentRepas::disponible();
+    }
+
     public function repasEnabled() {
         return $this->hasFeature('repas') && ollamaAgentRepas::disponible();
     }

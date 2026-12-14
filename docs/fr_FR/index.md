@@ -9,7 +9,10 @@ Le **Majordome** ne refait pas le travail des autres agents : il fait le lien en
 - **les questions qui touchent plusieurs sujets** (« je pars ce soir, qu'est-ce que je dois savoir ? ») et celles qu'aucun agent ne prend ;
 - **le résumé de la journée** : rendez-vous posés à la création (onglet Sorties, envoi & programmation) : résumé du matin (7 h en semaine, 8 h 30 le week-end) et bilan du soir à 20 h 30, faits à partir de ce que les autres agents ont signalé. La liste de courses reste à l'agent Repas. Règle la **commande d'envoi** (WhatsApp) pour les recevoir ;
 - **le confort de la maison** : lumières, volets, départ et retour (règles et commandes cochées, onglet Infos & Actions exposées, case « Contrôle des équipements »). Le chauffage, le chauffe-eau, les machines et la batterie restent à l'agent Énergie ;
+- **les repas quand tu pars** : « je pars demain soir » → il te propose de retirer les repas que tu ne prendras pas, et les retire si tu le dis (0 couvert dans le plugin repas, donc plus dans les courses ; « remets le repas de demain » pour annuler). L'agent Repas sait le faire aussi ;
 - l'agenda (un événement avec un effet que le plugin repas prend en compte) et ses notes.
+
+Il ne parle que de ce qui figure dans les données (pas de chauffage s'il n'est pas réglé), n'invente pas de cause à une panne, et sur la messagerie il reste court (6 points au plus).
 
 Pour une demande détaillée d'un seul domaine, il répond court et te propose d'écrire à l'agent concerné (`@repas …`). Pour une question visuelle, il passe par l'agent Vision.
 

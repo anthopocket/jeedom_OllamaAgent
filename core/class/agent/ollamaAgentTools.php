@@ -109,6 +109,13 @@ trait ollamaAgentTools {
                 'famille' => ['type' => 'string', 'enum' => ['', 'neutre', 'francais', 'mediterraneen', 'oriental', 'indien', 'asiatique', 'mexicain'], 'description' => 'Style de cuisine'],
             ], ['nom', 'ingredients', 'etapes']);
         }
+        if ($this->canSetMeals()) {
+            $tools[] = self::tool('absence_repas', 'Dit au plugin repas que personne ne mange à la maison pour un repas (départ, repas dehors) : 0 couvert, plus compté dans les courses. annuler = vrai pour revenir aux couverts automatiques.', [
+                'date' => ['type' => 'string', 'description' => 'Date AAAA-MM-JJ, calculée à partir de la date du jour'],
+                'moment' => ['type' => 'string', 'enum' => ['midi', 'soir', 'journée'], 'description' => 'Repas concerné (journée = midi et soir)'],
+                'annuler' => ['type' => 'boolean', 'description' => 'Vrai pour annuler (couverts automatiques)'],
+            ], ['date', 'moment']);
+        }
         if ($this->hasFeature('energy')) {
             $tools[] = self::tool('energie_prevision', 'Prévision énergie calculée par le plugin : production solaire prévue, batterie pleine à quelle heure, point bas cette nuit, achat et surplus, heures de soleil, règles actives, dernières décisions du pilotage. À lire avant de parler de la journée énergie.');
         }
@@ -337,6 +344,12 @@ trait ollamaAgentTools {
                     return $this->energyRulePropose($args);
                 case 'energy_rule_add':
                     return in_array($this->agentType(), ['energie', 'majordome'], true) ? $this->energyRuleAdd($args) : 'Seuls les agents Énergie et Majordome ont des règles.';
+                case 'absence_repas':
+                    if (!$this->canSetMeals()) {
+                        return 'Plugin repas absent ou non autorisé.';
+                    }
+                    $gate = $this->gateAction($toolName, $args);
+                    return $gate !== null ? $gate : ollamaAgentRepas::absence($args['date'] ?? '', $args['moment'] ?? 'journée', !empty($args['annuler']));
                 case 'ajouter_agenda':
                     if (!$this->hasFeature('agenda')) {
                         return 'Agenda non autorisé.';
@@ -454,6 +467,9 @@ trait ollamaAgentTools {
         if (in_array($this->agentType(), ['energie', 'majordome'], true)) {
             $can[] = "Règle d'énergie (seulement pour une consigne durable ; elle sera proposée à l'utilisateur, qui répond oui ou non) : {\"faire\":\"regle\",\"nom\":\"…\",\"si\":\"…\",\"alors\":\"…\",\"sinon\":\"\",\"duree\":0}\n" . $this->rulesAiHelp();
         }
+        if ($this->canSetMeals()) {
+            $can[] = "Repas pas pris à la maison (départ, repas dehors ; seulement si l'utilisateur le dit ou le confirme) : {\"faire\":\"absence_repas\",\"date\":\"AAAA-MM-JJ\",\"moment\":\"midi|soir|journée\"} ; ajoute \"annuler\":true pour revenir aux couverts automatiques";
+        }
         if ($this->repasEnabled()) {
             $can[] = "Recette (seulement quand on te demande de la créer, l'ajouter ou l'enregistrer ; fait maison, quantités pour 1 portion selon le plan, rien de ce qu'il n'aime pas) : "
                 . "{\"faire\":\"recette\",\"nom\":\"…\",\"moment\":\"midi|soir|tous\",\"proteine\":\"" . implode('|', array_keys(repas::$_proteines)) . "\",\"temps\":30,"
@@ -509,6 +525,8 @@ trait ollamaAgentTools {
                 $r = $this->executeToolCall('retenir', $a, $allowedActionIds);
             } elseif ($faire === 'regle') {
                 $r = $this->executeToolCall('proposer_regle', $a, $allowedActionIds);
+            } elseif ($faire === 'absence_repas') {
+                $r = $this->executeToolCall('absence_repas', $a, $allowedActionIds);
             } elseif ($faire === 'recette') {
                 $r = $this->executeToolCall('repas_creer_recette', $a, $allowedActionIds);
             } elseif ($faire === 'oublier') {

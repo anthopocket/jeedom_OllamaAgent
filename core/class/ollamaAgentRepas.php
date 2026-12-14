@@ -280,6 +280,42 @@ class ollamaAgentRepas {
      * Crée une recette dans le carnet du plugin repas (repas::saveRecette : le plugin vérifie et adapte au plan).
      * $a : nom, moment (midi|soir|tous), proteine, temps (min), ingredients (liste « 200 g blanc de poulet » ou texte), etapes, famille.
      */
+    /**
+     * Personne ne mange à la maison pour ce repas (couverts à 0 dans le plugin repas : plus compté dans les courses).
+     * $moment : midi, soir ou journée ; $annuler = true remet les couverts automatiques.
+     */
+    public static function absence($date, $moment, $annuler = false) {
+        if (!self::disponible()) {
+            return 'Plugin repas absent.';
+        }
+        $date = trim((string)$date);
+        $d = DateTime::createFromFormat('Y-m-d', $date);
+        if (!$d || $d->format('Y-m-d') !== $date) {
+            $t = strtotime($date !== '' ? $date : 'today');
+            if ($t === false) {
+                return 'Date illisible : ' . $date . ' (AAAA-MM-JJ).';
+            }
+            $date = date('Y-m-d', $t);
+        }
+        if ($date < date('Y-m-d')) {
+            return 'Date passée : rien changé.';
+        }
+        $m = mb_strtolower(trim((string)$moment));
+        $moments = in_array($m, ['journee', 'journée', 'jour', 'tous', ''], true) ? ['midi', 'soir'] : [$m];
+        $done = [];
+        foreach ($moments as $mo) {
+            if (!in_array($mo, ['midi', 'soir'], true)) {
+                return 'Moment invalide : ' . $moment . ' (midi, soir ou journée).';
+            }
+            repas::setCouverts($date, $mo, $annuler ? 'auto' : 0);
+            $done[] = $mo;
+        }
+        $quand = date('d/m', strtotime($date)) . ' ' . implode(' et ', $done);
+        return $annuler
+            ? 'Repas du ' . $quand . ' : couverts remis en automatique.'
+            : 'Repas du ' . $quand . ' : personne ne mange à la maison (0 couvert), le plugin repas ne le compte plus dans les courses.';
+    }
+
     public static function creerRecette($a) {
         if (!method_exists('repas', 'saveRecette')) {
             return 'Le plugin repas ne permet pas encore de créer une recette (mets-le à jour).';
