@@ -368,6 +368,16 @@ class ollamaAgentMessaging {
         return (is_array($all) && isset($all[$key])) ? $all[$key] : null;
     }
 
+    /** Réponse envoyée : la conversation reste ouverte à partir de maintenant */
+    private static function touchRoute($sender) {
+        $all = ollamaAgent::configArray('msg_last');
+        $key = self::digits($sender) ?: (string)$sender;
+        if (is_array($all) && isset($all[$key])) {
+            $all[$key]['ts'] = time();
+            config::save('msg_last', json_encode($all), 'ollamaAgent');
+        }
+    }
+
     private static function saveRoute($sender, $eq) {
         $all = ollamaAgent::configArray('msg_last');
         if (!is_array($all)) {
@@ -592,6 +602,7 @@ class ollamaAgentMessaging {
 
     /** Envoie la réponse : dans le groupe canal jeeWhatsapp (ou en privé à l'expéditeur), sinon avec la commande choisie */
     public static function sendReply($message, $sender, $agentName) {
+        self::touchRoute($sender); // le délai « suite sans mot d'appel » part de la réponse, pas de la question
         $cmd = self::replyCmd();
         if (!is_object($cmd)) {
             log::add('ollamaAgent', 'warning', '[Messagerie] Pas de commande de réponse valide : réponse non envoyée.');

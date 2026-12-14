@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.47.8
+
+- Messagerie : le délai « Suite sans mot d'appel » compte maintenant depuis la réponse de l'agent et non plus depuis la question. Une recette longue à préparer ne fait plus expirer la conversation. Valeur conseillée : 15 min, pour répondre « enregistre-la » sans @agent.
+
 ## 2.47.7
 
 - Courbes machines : un programme déjà mesuré n'est plus réenregistré, sa courbe et ses kWh restent ceux du premier cycle. Pour le refaire, supprime sa courbe dans l'onglet Machines. Un programme inconnu (ou « sans programme ») est toujours enregistré.

@@ -196,7 +196,7 @@ if (!isConnect('admin')) {
                 <input class="configKey form-control" data-l1key="msg_trigger_words" placeholder="ia" />
             </div>
             <label class="col-lg-2 control-label">{{Suite sans mot d'appel (min)}}
-                <sup><i class="fas fa-question-circle tooltips" title="{{Après une réponse, les messages suivants vont au même agent sans mot d'appel pendant ce nombre de minutes (« et samedi aussi »). 0 = toujours exiger le mot d'appel.}}"></i></sup>
+                <sup><i class="fas fa-question-circle tooltips" title="{{Après une réponse, les messages suivants vont au même agent sans mot d'appel pendant ce nombre de minutes, comptées depuis la réponse (« enregistre-la », « et samedi aussi »). Conseillé : 15. 0 = toujours exiger le mot d'appel.}}"></i></sup>
             </label>
             <div class="col-lg-1">
                 <input class="configKey form-control" data-l1key="msg_followup_min" placeholder="0" />

@@ -38,6 +38,12 @@ $ag = [(string)$a->getId() => $a];
 check('suite courte juste après : même agent', ollamaAgentMessaging::followUp('enregistre la', $ag, ['agent' => $a->getId(), 'ts' => time() - 60]) === $a);
 check('trop tard (20 min) : pas de suite', ollamaAgentMessaging::followUp('enregistre la', $ag, ['agent' => $a->getId(), 'ts' => time() - 1200]) === null);
 check('message long : l\'IA choisit', ollamaAgentMessaging::followUp('quelle est la température du salon et de la chambre ce soir', $ag, ['agent' => $a->getId(), 'ts' => time() - 60]) === null);
+config::save('msg_followup_min', 15, 'ollamaAgent');
+config::save('msg_last', json_encode(['33600000000' => ['agent' => $a->getId(), 'ts' => time() - 3600]]), 'ollamaAgent');
+check('sans mot d\'appel, 1 h après : ignoré', ollamaAgentMessaging::isCalled('enregistre la', '33600000000@s.whatsapp.net', $ag)[0] === false);
+ollamaAgentMessaging::sendReply('Voici ta recette.', '33600000000@s.whatsapp.net', 'Repas');
+check('sans mot d\'appel juste après la réponse (même si la recette a mis longtemps) : pris', ollamaAgentMessaging::isCalled('enregistre la', '33600000000@s.whatsapp.net', $ag)[0] === true);
+config::save('msg_followup_min', 0, 'ollamaAgent');
 
 echo "\n$ok réussi(s), $ko échec(s)\n";
 exit($ko ? 1 : 0);
