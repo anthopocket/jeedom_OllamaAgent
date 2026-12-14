@@ -435,5 +435,20 @@ trait ollamaAgentHomeMode {
             $this->setConfiguration('en_grid', '');
             log::add('ollamaAgent', 'warning', '[Énergie] ' . $this->getName() . ' : la commande Réseau a été effacée par la version 2.55, choisis-la de nouveau (carte Batterie / réseau).');
         }
+        // la 2.56 désactivait les règles qui touchaient le chauffage ou le chauffe-eau : on les remet comme avant
+        $rules = $this->energyRules();
+        $changed = false;
+        foreach ($rules as &$r) {
+            if (strpos($r['nom'], '[remplacée par la grille] ') === 0) {
+                $r['nom'] = substr($r['nom'], strlen('[remplacée par la grille] '));
+                $r['on'] = 1;
+                $changed = true;
+            }
+        }
+        unset($r);
+        if ($changed) {
+            $this->setEnergyRules($rules);
+            log::add('ollamaAgent', 'info', '[Énergie] ' . $this->getName() . ' : règles désactivées par la grille (2.56) réactivées.');
+        }
     }
 }

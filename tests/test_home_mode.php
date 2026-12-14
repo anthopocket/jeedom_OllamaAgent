@@ -106,6 +106,8 @@ echo "Ménage de la 2.55\n";
 $e->setConfiguration('en_grid', json_encode(['rows' => ['absent' => ['ce' => 1]]]));
 $e->save();
 check('grille rangée par erreur dans « en_grid » (commande Réseau) : retirée', $e->getConfiguration('en_grid') === '');
+$e->setEnergyRules([['on' => 0, 'nom' => '[remplacée par la grille] Chauffe-eau', 'si' => 'VRAI', 'alors' => tag($ceT) . ' = 55']]); $e->save();
+check('règles désactivées par la 2.56 : réactivées, nom d\'origine', $e->energyRules()[0]['on'] == 1 && $e->energyRules()[0]['nom'] === 'Chauffe-eau');
 
 echo "\n$ok réussi(s), $ko échec(s)\n";
 exit($ko ? 1 : 0);

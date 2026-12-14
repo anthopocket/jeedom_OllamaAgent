@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.57.1
+
+- Les règles libres que la 2.56 avait désactivées (préfixe « [remplacée par la grille] ») sont réactivées avec leur nom d'origine à l'enregistrement de l'agent Énergie, ou à la mise à jour.
+
 ## 2.57.0
 
 - **Agent Énergie remis comme en début d'après-midi** (2.50) : cartes Mes appareils, règles, conseil, machines (créneau solaire, courbes, programme connu ou non). Sont retirés : la grille de la maison, le tableau état × appareil, les dérogations, et le lien entre l'état de la maison et l'énergie (variables `absent_nuit`, `vacances`, `heures_avant_retour`, retour proche selon les vacances).
