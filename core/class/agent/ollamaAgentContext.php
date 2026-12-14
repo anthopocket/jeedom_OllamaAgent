@@ -182,6 +182,94 @@ trait ollamaAgentContext {
         return implode("\n", $lines);
     }
 
+    /** Rôle du majordome : il fait le lien entre les agents au lieu de refaire leur travail */
+    const MAJORDOME_ROLE = "Tu es le majordome de la maison : tu fais le lien entre les autres agents. "
+        . "Pour l'énergie, les repas, la santé de Jeedom et les caméras, appuie-toi sur leurs derniers résultats (partie « LES AUTRES AGENTS ») au lieu de tout recalculer, et cite l'agent concerné. "
+        . "Pour une demande détaillée d'un seul domaine (recette, réglage énergie, analyse d'une caméra), réponds court et propose d'écrire à l'agent (@nom). "
+        . "Ton domaine à toi : les questions qui touchent plusieurs sujets, le résumé de la journée, et le confort de la maison (lumières, volets, départ et retour).";
+
+    /** Ce que les autres agents savent : dernier résultat, état utile et journal des dernières 24 h */
+    public function agentsDigest() {
+        $infos = [
+            'energie' => ['en_decision' => 'Dernière décision', 'en_surplus' => 'Surplus (W)', 'en_achat' => 'Achat réseau (W)', 'en_soc_nuit' => 'Batterie au plus bas cette nuit (%)',
+                'en_prod_restante' => 'Production restante aujourd\'hui (kWh)', 'en_prod_demain' => 'Production prévue demain (kWh)'],
+            'surveillance' => ['sante_resume' => 'Santé de Jeedom'],
+            'vision' => ['verdict' => 'Dernier verdict', 'description' => 'Ce qu\'elle a vu'],
+        ];
+        $journal = self::journalTail(86400);
+        $out = [];
+        foreach (eqLogic::byType('ollamaAgent', true) as $eq) {
+            if ($eq->getId() == $this->getId() || $eq->agentType() == 'majordome') {
+                continue;
+            }
+            $type = $eq->agentType();
+            $l = ['• ' . $eq->getName() . ' (' . (self::AGENT_TYPES[$type][0] ?? $type) . ')'];
+            foreach ($infos[$type] ?? [] as $lid => $label) {
+                $c = $eq->getCmd('info', $lid);
+                $v = is_object($c) ? trim((string)$c->execCmd()) : '';
+                if ($v !== '') {
+                    $l[] = '  ' . $label . ' : ' . mb_substr($v, 0, 300);
+                }
+            }
+            if ($type == 'repas' && !$this->repasEnabled()) {
+                try {
+                    if (ollamaAgentRepas::disponible()) {
+                        $l[] = '  Repas du jour : ' . mb_substr(preg_replace('/\s+/u', ' ', ollamaAgentRepas::jour('', false)), 0, 600);
+                    }
+                } catch (Throwable $e) {
+                }
+            }
+            $c = $eq->getCmd('info', 'reponse');
+            $v = is_object($c) ? trim(preg_replace('/\s+/u', ' ', (string)$c->execCmd())) : '';
+            if ($v !== '') {
+                $d = method_exists($c, 'getValueDate') ? (string)$c->getValueDate() : '';
+                $l[] = '  Dernière réponse' . ($d !== '' ? ' (' . substr($d, 0, 16) . ')' : '') . ' : ' . mb_substr($v, 0, 300);
+            }
+            $j = array_slice($journal[$eq->getName()] ?? [], -6);
+            if (!empty($j)) {
+                $l[] = '  Journal des dernières 24 h :';
+                foreach ($j as $line) {
+                    $l[] = '    ' . $line;
+                }
+            }
+            $out[] = implode("\n", $l);
+        }
+        return empty($out) ? '' : self::maskIps(implode("\n", $out));
+    }
+
+    private static function maskIps($txt) {
+        return preg_replace('/\b\d{1,3}(\.\d{1,3}){3}(:\d+)?\b/', '[adresse]', (string)$txt);
+    }
+
+    /** Lignes récentes du journal des agents : [nom de l'agent => ['HH:MM texte', …]] */
+    public static function journalTail($seconds) {
+        $file = log::getPathToLog('ollamaAgent_journal');
+        if (!is_file($file)) {
+            return [];
+        }
+        $size = filesize($file);
+        $h = @fopen($file, 'r');
+        if (!$h) {
+            return [];
+        }
+        fseek($h, max(0, $size - 200000));
+        $raw = stream_get_contents($h);
+        fclose($h);
+        $out = [];
+        $from = time() - $seconds;
+        foreach (explode("\n", (string)$raw) as $line) {
+            if (!preg_match('/^\[(\d{4}-\d\d-\d\d \d\d:\d\d):\d\d\]\[[A-Z]+\]\s*:?\s*\[([^\]]+)\]\s*(.+)$/u', $line, $m)) {
+                continue;
+            }
+            $t = strtotime($m[1]);
+            if ($t === false || $t < $from || strpos($m[3], 'Test') === 0) {
+                continue;
+            }
+            $out[$m[2]][] = substr($m[1], 11) . ' ' . mb_substr(trim($m[3]), 0, 200);
+        }
+        return $out;
+    }
+
     private function injectedContext() {
         $parts = [];
         foreach ($this->allowedPlugins() as $pluginId) {

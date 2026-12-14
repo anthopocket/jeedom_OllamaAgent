@@ -192,10 +192,19 @@ trait ollamaAgentRunner {
         log::add('ollamaAgent', 'debug', '[processOllamaRequest] Agent=' . $this->getName() . ' | modèle=' . $model . ' | deviceControl=' . $deviceControl);
 
         $contextParts = [];
+        if ($this->agentType() == 'majordome') {
+            $contextParts[] = self::MAJORDOME_ROLE;
+        }
         if (!empty($systemPrompt)) {
             $contextParts[] = $systemPrompt;
         }
         $contextParts[] = self::dateContext();
+        if ($this->agentType() == 'majordome') {
+            $dg = $this->agentsDigest();
+            if ($dg !== '') {
+                $contextParts[] = "\n--- LES AUTRES AGENTS (leurs derniers résultats) ---\n" . $dg;
+            }
+        }
         if (!empty($this->allowedPlugins()) || $this->isFullRead() || !empty($this->exposedInfoIds())) {
             $contextParts[] = 'Outils : pour plusieurs commandes, mets tous les IDs dans un seul appel (ids). « Depuis quand » → duree_etat.' . ($this->hasFeature('history') ? ' Une période (hier, cette semaine, ce mois) → lire_historique avec du/au, et regroupement par jour pour comparer les jours.' : '');
         }

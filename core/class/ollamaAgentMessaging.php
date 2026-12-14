@@ -11,7 +11,7 @@ class ollamaAgentMessaging {
         'agenda' => 'agenda : ajouter, lire ou supprimer un évènement, rendez-vous, sorties, absences, vacances, anniversaires, invités, sport (rugby, foot, entraînement, match), école et garde des enfants',
         'surveillance' => 'santé de Jeedom : équipements en panne ou hors ligne, piles faibles, Zigbee, Z-Wave, Wi-Fi, serveurs, démons, plugins, erreurs dans les logs, sauvegardes, disque et mémoire',
         'general' => 'toute question sur la maison (il lit Jeedom et peut regarder les caméras) et le reste',
-        'majordome' => 'toute question sur la maison, il trouve la réponse dans Jeedom et les caméras (où est le chien, températures, qui est là, état des équipements) ; la maison au quotidien : lumières, volets, portes et fenêtres, départ et retour, routines du matin et du soir, présence, alarme armée ou non, état général',
+        'majordome' => 'questions qui touchent plusieurs sujets à la fois (« je pars ce soir, qu\'est-ce que je dois savoir ? »), résumé de la journée, état général de la maison, qui est là, températures ; le confort au quotidien : lumières, volets, portes et fenêtres, départ et retour, présence, alarme armée ou non',
         'vision' => 'caméras : photo maintenant, où est quelqu\'un ou un animal dans la maison (chien, chat : recherche sur toutes les caméras), que voit-on dehors, qui est devant la maison ou au portail, qui a sonné, livreur, colis, intrusion, radar, analyse d\'image ou de vidéo',
     ];
 

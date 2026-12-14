@@ -219,5 +219,21 @@ check('un seul passage à la fois (démon + cron)', $e->tickLock() && !$e->tickL
 $e->tickUnlock();
 check('verrou relâché', $e->tickLock()); $e->tickUnlock();
 
+echo "Majordome recentré : il s'appuie sur les autres agents\n";
+$e->checkAndUpdateCmd('en_decision', 'Chauffe-eau lancé sur le surplus');
+$e->checkAndUpdateCmd('reponse', 'Lance la machine vers 12 h, le soleil couvrira 80 %.');
+file_put_contents(log::getPathToLog('ollamaAgent_journal'), '[' . date('Y-m-d H:i:s', time() - 3600) . '][INFO] : [Énergie] Énergie : cycle mémorisé — Lave-linge « Coton · 40 °C » : 0,9 kWh' . "\n"
+    . '[' . date('Y-m-d H:i:s', time() - 3 * 86400) . '][INFO] : [Énergie] vieux message' . "\n"
+    . '[' . date('Y-m-d H:i:s', time() - 60) . '][INFO] : [Énergie] Test : ne doit pas apparaître' . "\n");
+$dg = $mj->agentsDigest();
+check('résumé des autres agents : décision, dernière réponse, journal des 24 h', strpos($dg, '• Énergie (Énergie)') !== false && strpos($dg, 'Chauffe-eau lancé sur le surplus') !== false && strpos($dg, 'Lance la machine vers 12 h') !== false && strpos($dg, 'cycle mémorisé') !== false, $dg);
+check('journal : ni les vieux messages ni les tests', strpos($dg, 'vieux message') === false && strpos($dg, 'ne doit pas') === false, $dg);
+check('le majordome ne se résume pas lui-même', strpos($dg, '• ' . $mj->getName() . ' ') === false && strpos($dg, '(Majordome') === false, $dg);
+$old = "07:00;1-5;Briefing du matin : agenda du jour et repas du jour. Court.\n12:00;5;Liste de courses de la semaine, rangée par rayon, avant les courses de cet après-midi.\n19:00;*;Ma routine à moi";
+$new = ollamaAgent::migrateRoutines($old);
+check('anciens rendez-vous : résumé à partir des agents, courses retirées, les tiens gardés', strpos($new, 'Résumé du matin à partir des autres agents') !== false && strpos($new, 'Liste de courses') === false && strpos($new, 'Ma routine à moi') !== false, $new);
+$mj2 = new ollamaAgent(); $mj2->setEqType_name('ollamaAgent')->setName('Majordome neuf')->setIsEnable(1); $mj2->setConfiguration('agent_type', 'majordome'); $mj2->save();
+check('nouveau majordome : pas de liste de courses (agent Repas)', strpos($mj2->getConfiguration('schedules'), 'courses') === false && $mj2->getConfiguration('routines_v2') == 1);
+
 echo "\n$ok réussi(s), $ko échec(s)\n";
 exit($ko ? 1 : 0);

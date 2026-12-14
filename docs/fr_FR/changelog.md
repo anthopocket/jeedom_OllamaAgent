@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.49.0
+
+- Majordome recentré : il fait le lien entre les agents au lieu de refaire leur travail. À chaque demande, il reçoit ce que savent les autres agents : la dernière réponse de chacun, la décision et la prévision de l'agent Énergie, la santé de Jeedom, le dernier verdict de l'agent Vision, le repas du jour et le journal des dernières 24 h de chaque agent. Il s'appuie dessus et cite l'agent concerné. Pour une demande détaillée d'un seul domaine, il répond court et te propose d'écrire à l'agent concerné (@nom).
+- Rendez-vous du Majordome : résumé du matin et bilan du soir faits à partir des autres agents. La liste de courses du vendredi est retirée : elle reste à l'agent Repas. Les rendez-vous par défaut non modifiés sont mis à jour à l'installation de la version, et ceux que tu as écrits sont gardés.
+- Messagerie : le Majordome reçoit les questions qui touchent plusieurs sujets, le résumé de la journée et le confort (lumières, volets, départ et retour).
+
 ## 2.48.2
 
 - Messagerie simplifiée : le choix de conversation par l'IA (version 2.48.0) est retiré. Une réponse courte va au dernier agent qui t'a répondu ; si tu parles à deux agents en même temps, préfixe avec `@repas …`. On garde le délai « Suite sans mot d'appel », compté depuis la réponse de l'agent (15 min si le réglage est à 0).

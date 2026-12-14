@@ -116,3 +116,6 @@ cron
 triggerAsyncRequest
 processOllamaRequest
 runOllamaRequest
+agentsDigest
+journalTail
+migrateRoutines

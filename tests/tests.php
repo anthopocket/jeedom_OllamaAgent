@@ -98,7 +98,7 @@ check('le texte normal reste lisible', ollamaAgentData::maskSecrets('La batterie
 
 echo "Majordome\n";
 $m = agent('majordome');
-check('rythme de base posé à la création', count($m->parseSchedules()) == 4, json_encode($m->parseSchedules()));
+check('rythme de base posé à la création (matin, week-end, soir ; courses à l\'agent Repas)', count($m->parseSchedules()) == 3, json_encode($m->parseSchedules()));
 check('le majordome lit comme Général (repas coché)', (function () use ($m) { $m->setConfiguration('repas_enable', 1); return $m->hasFeature('repas'); })());
 check('boutons repas créés', is_object(agent('repas')->getCmd(null, 'preset_menu_jour')));
 check('vision : pas de commande Mémoire', !is_object(agent('vision')->getCmd(null, 'memoire_echanges')));

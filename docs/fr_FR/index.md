@@ -4,13 +4,14 @@ Agent IA local (Ollama) pour Jeedom. Un scénario envoie une question avec la co
 
 ## Majordome (chef d'orchestre)
 
-Type d'agent **Majordome** : il lit tout ce que tu coches (plugins, repas, agenda, énergie, historique), répond sur la messagerie quand aucun agent n'est nommé, et **pilote** :
+Le **Majordome** ne refait pas le travail des autres agents : il fait le lien entre eux. Il reçoit à chaque demande ce que savent les autres agents : la dernière réponse de chacun, l'état utile (décision et prévision de l'agent Énergie, santé de Jeedom, dernier verdict de l'agent Vision, repas du jour) et leur journal des dernières 24 h. Son domaine à lui :
 
-- les commandes action cochées (onglet Infos & Actions exposées, case « Contrôle des équipements ») ;
-- l'agenda : un événement avec un effet (couverts en plus ou en moins, repas dehors, maison vide), que le plugin repas prend en compte ;
-- ses notes.
+- **les questions qui touchent plusieurs sujets** (« je pars ce soir, qu'est-ce que je dois savoir ? ») et celles qu'aucun agent ne prend ;
+- **le résumé de la journée** : rendez-vous posés à la création (onglet Sorties, envoi & programmation) : résumé du matin (7 h en semaine, 8 h 30 le week-end) et bilan du soir à 20 h 30, faits à partir de ce que les autres agents ont signalé. La liste de courses reste à l'agent Repas. Règle la **commande d'envoi** (WhatsApp) pour les recevoir ;
+- **le confort de la maison** : lumières, volets, départ et retour (règles et commandes cochées, onglet Infos & Actions exposées, case « Contrôle des équipements »). Le chauffage, le chauffe-eau, les machines et la batterie restent à l'agent Énergie ;
+- l'agenda (un événement avec un effet que le plugin repas prend en compte) et ses notes.
 
-**Rythme** : à la création, il reçoit des rendez-vous (onglet Sorties, envoi & programmation) : briefing du matin (7 h en semaine, 8 h 30 le week-end), liste de courses le vendredi à midi, bilan du soir à 20 h 30. Règle la **commande d'envoi** (WhatsApp) pour les recevoir.
+Pour une demande détaillée d'un seul domaine, il répond court et te propose d'écrire à l'agent concerné (`@repas …`). Pour une question visuelle, il passe par l'agent Vision.
 
 **Sûreté de la maison** : aucun agent, majordome compris, ne peut agir sur l'alarme, les caméras, l'interphone (ouverture de porte), les modes, serrures, portail, garage, sirènes ni l'accès à distance (VPN, SSH). C'est vérifié dans le code à chaque action, même si la commande est cochée. Tu peux protéger d'autres éléments dans la configuration (« Autres éléments protégés »).
 
