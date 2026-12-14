@@ -45,6 +45,12 @@ $flat = ollamaAgent::bestMachineSlot($rows, 2.0, 2, 7200, 0, 80);
 $real = ollamaAgent::bestMachineSlot($rows, 2.0, 2, 7200, 0, 80, [500, 1500]);
 check('courbe réelle : 1re heure 500 Wh, 2e 1500 Wh → le gros surplus de la 1re heure ne suffit plus', $flat['ok'] === true && $real['ok'] === false && $real['cover'] == 500, json_encode([$flat, $real]));
 check('kWh appris aussi pour le choix du créneau', abs((ollamaAgent::cfgJson('en_learn_900', '{}')['Coton 40'] ?? 0) - 0.575) < 0.02);
+// programme déjà connu : pas réenregistré
+$m->state = 'Lavage';
+for ($s = 0; $s < 30 * 60; $s += 10) { $a->curveSample($m, 900, $t + 5000 + $s); }
+$m->state = 'Terminé'; $a->curveSample($m, 1, $t + 5000 + 30 * 60);
+$p2 = ollamaAgent::cfgJson('en_curves_900', '{}')['Coton 40'] ?? null;
+check('programme déjà connu : courbe et kWh inchangés', $p2 && $p2['n'] == 1 && $p2['min'] == $p['min'] && $p2['kwh'] == $p['kwh'] && (bool)preg_grep('/déjà connu : cycle non réenregistré/', log::$lines), json_encode($p2 ? [$p2['n'], $p2['min']] : null));
 // cycle trop court ignoré
 $m->prog = 'Essorage'; $m->state = 'Lavage';
 $a->curveSample($m, 500, $t + 10000); $a->curveSample($m, 500, $t + 10060);

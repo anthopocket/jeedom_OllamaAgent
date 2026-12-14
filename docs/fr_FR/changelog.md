@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.47.7
+
+- Courbes machines : un programme déjà mesuré n'est plus réenregistré, sa courbe et ses kWh restent ceux du premier cycle. Pour le refaire, supprime sa courbe dans l'onglet Machines. Un programme inconnu (ou « sans programme ») est toujours enregistré.
+
 ## 2.47.6
 
 - Alarme armée + détecteur déclenché : message WhatsApp immédiat « 🚨 Alarme armée : … déclenché à HH:MM. Analyse des caméras en cours… » et annonce sur l'enceinte tout de suite, sans attendre photos ni analyse. Les lumières restent réservées au verdict INTRUSION. Si toutes les caméras disent RAS, un message « ✅ Analyse terminée : rien d'anormal » clôt l'alerte. L'alarme elle-même n'est jamais touchée.

@@ -194,6 +194,11 @@ trait ollamaAgentCurves {
         }
         $prog = (string)$c['prog'] !== '' ? (string)$c['prog'] : 'sans programme';
         $all = self::cfgJson('en_curves_' . $eq->getId(), '{}') ?: [];
+        if ((string)$c['prog'] !== '' && isset($all[$prog])) {
+            // programme déjà mesuré : on garde la courbe existante (la supprimer dans l'onglet Machines pour la refaire)
+            log::add('ollamaAgent', 'info', '[Courbes] ' . $eq->getName() . ' « ' . $prog . ' » déjà connu : cycle non réenregistré.');
+            return;
+        }
         $o = $all[$prog] ?? null;
         $n = (int)($o['n'] ?? 0);
         $all[$prog] = [
