@@ -285,57 +285,61 @@ function oaSvSave() {
     return list;
 }
 
-document.addEventListener('change', function(e) {
-    var row = e.target && e.target.closest ? e.target.closest('.oaSvRow') : null;
-    if (row) {
-        if (e.target.classList.contains('oaSvType')) {
-            oaSvApply(row);
-        }
-        oaSvSave();
-    }
-});
-document.addEventListener('input', function(e) {
-    if (e.target && e.target.closest && e.target.closest('.oaSvRow')) {
-        oaSvSave();
-    }
-});
-document.addEventListener('click', function(e) {
-    var el = e.target && e.target.closest ? e.target.closest('#bt_svAdd, .oaSvDel, .oaSvPick, .oaSvTest') : null;
-    if (!el) {
-        return;
-    }
-    e.preventDefault();
-    if (el.id === 'bt_svAdd') {
-        var l = oaSvSave();
-        l.push({on: 1, type: 'sup'});
-        oaSvRender(l);
-        oaSvSave();
-        return;
-    }
-    var row = el.closest('.oaSvRow');
-    if (el.classList.contains('oaSvDel')) {
-        row.remove();
-        oaSvSave();
-    } else if (el.classList.contains('oaSvPick')) {
-        jeedom.cmd.getSelectModal({cmd: {type: 'info'}}, function(r) {
-            var inp = row.querySelector('.oaSvCmd');
-            if (row.querySelector('.oaSvType').value === 'equation') {
-                // équation : la commande est insérée là où est le curseur
-                var p = inp.selectionStart !== null && inp.selectionStart !== undefined ? inp.selectionStart : inp.value.length;
-                inp.value = inp.value.slice(0, p) + r.human + inp.value.slice(p);
-            } else {
-                inp.value = r.human;
+/* Veilles : événements posés une seule fois (Jeedom recharge ce script à chaque ouverture de l'agent ; sinon « Ajouter une veille » en ajoutait 2) */
+if (!window.__ollamaAgentSvEvents) {
+    window.__ollamaAgentSvEvents = true;
+    document.addEventListener('change', function(e) {
+        var row = e.target && e.target.closest ? e.target.closest('.oaSvRow') : null;
+        if (row) {
+            if (e.target.classList.contains('oaSvType')) {
+                oaSvApply(row);
             }
             oaSvSave();
-        });
-    } else {
-        oaAjax({action: 'watchTest', id: oaAgentId(), watch: JSON.stringify(oaSvRow(row))}, function(r) {
-            if (r !== null) {
-                oaAlert(r || '{{Envoyé}}', 'success');
-            }
-        });
-    }
-});
+        }
+    });
+    document.addEventListener('input', function(e) {
+        if (e.target && e.target.closest && e.target.closest('.oaSvRow')) {
+            oaSvSave();
+        }
+    });
+    document.addEventListener('click', function(e) {
+        var el = e.target && e.target.closest ? e.target.closest('#bt_svAdd, .oaSvDel, .oaSvPick, .oaSvTest') : null;
+        if (!el) {
+            return;
+        }
+        e.preventDefault();
+        if (el.id === 'bt_svAdd') {
+            var l = oaSvSave();
+            l.push({on: 1, type: 'sup'});
+            oaSvRender(l);
+            oaSvSave();
+            return;
+        }
+        var row = el.closest('.oaSvRow');
+        if (el.classList.contains('oaSvDel')) {
+            row.remove();
+            oaSvSave();
+        } else if (el.classList.contains('oaSvPick')) {
+            jeedom.cmd.getSelectModal({cmd: {type: 'info'}}, function(r) {
+                var inp = row.querySelector('.oaSvCmd');
+                if (row.querySelector('.oaSvType').value === 'equation') {
+                    // équation : la commande est insérée là où est le curseur
+                    var p = inp.selectionStart !== null && inp.selectionStart !== undefined ? inp.selectionStart : inp.value.length;
+                    inp.value = inp.value.slice(0, p) + r.human + inp.value.slice(p);
+                } else {
+                    inp.value = r.human;
+                }
+                oaSvSave();
+            });
+        } else {
+            oaAjax({action: 'watchTest', id: oaAgentId(), watch: JSON.stringify(oaSvRow(row))}, function(r) {
+                if (r !== null) {
+                    oaAlert(r || '{{Envoyé}}', 'success');
+                }
+            });
+        }
+    });
+}
 
 function oaSelectCmd(filter, target) {
     jeedom.cmd.getSelectModal({cmd: filter}, function(result) {

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.47.1
+
+- Correction : « Ajouter une veille » en créait 2 (et Tester / bouton liste s'exécutaient 2 fois) après avoir rouvert un agent : les événements de la liste des veilles sont maintenant posés une seule fois.
+
 ## 2.47.0
 
 - Veille « Démon de plugin arrêté » : après l'alerte, l'IA de l'agent analyse pourquoi (état Jeedom du démon, dépendances, fin des logs du plugin avec les erreurs en priorité, clés et mots de passe masqués) et envoie en 3 phrases la cause probable et la première chose à faire. En arrière-plan : l'alerte part tout de suite.
