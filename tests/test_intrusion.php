@@ -165,6 +165,14 @@ check('photo de chaque caméra (sans doublon) analysée et envoyée', count($sen
 $v->setConfiguration('cam_context', "Caméra garage : garage fermé, la voiture blanche est la mienne\nSalon sud : reflets au sol la nuit"); $v->save();
 check('contexte : retrouvé par le nom de la caméra (sans accents ni casse)', $v->camContext('caméra GARAGE') === 'garage fermé, la voiture blanche est la mienne' && $v->camContext('Caméra salon sud') === 'reflets au sol la nuit' && $v->camContext('Cuisine') === '');
 check('contexte : ajouté à la consigne d\'analyse', strpos($v->camContextText('Caméra garage'), 'la voiture blanche est la mienne') !== false && $v->camContextText('Cuisine') === '');
+file_put_contents($vf, 'NONZ');
+$sl = $v->secondLook(__FILE__, 'Caméra garage', 'forme couleur chair', true);
+check('deuxième regard NON → RAS, doute levé', $sl[0] === 'RAS' && strpos($sl[1], 'doute levé au zoom : un siège rose') === 0, json_encode($sl, JSON_UNESCAPED_UNICODE));
+file_put_contents($vf, 'OUIZ');
+$sl = $v->secondLook(__FILE__, 'Caméra garage', 'forme couleur chair', true);
+check('deuxième regard OUI → INTRUSION confirmée', $sl[0] === 'INTRUSION' && strpos($sl[1], 'confirmé au zoom') !== false, json_encode($sl, JSON_UNESCAPED_UNICODE));
+file_put_contents($vf, 'PEUT');
+check('deuxième regard illisible → reste DOUTE', $v->secondLook(__FILE__, 'Caméra garage', 'x', true)[0] === 'DOUTE');
 check('photo demandée ≠ question', ollamaAgent::isPhotoRequest('envoie une photo') && ollamaAgent::isPhotoRequest('montre les caméras') && !ollamaAgent::isPhotoRequest('où est le chien ?') && !ollamaAgent::isPhotoRequest('le portail est ouvert ?'));
 $send->executed = []; file_put_contents($vf, 'UTILE');
 $v->photosNow('où est le chien ?');

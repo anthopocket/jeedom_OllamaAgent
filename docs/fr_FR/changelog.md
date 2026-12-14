@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.43.0
+
+- Intrusion : deuxième regard sur chaque DOUTE. Le zoom de la zone suspecte (pleine résolution) est renvoyé au modèle avec une question fermée « est-ce une personne ? ». NON → RAS, rien envoyé, « doute levé au zoom » dans le journal. OUI → INTRUSION (lumières, annonce, vidéo). Réponse illisible → reste DOUTE. Le contexte de la caméra est utilisé aussi.
+
 ## 2.42.0
 
 - Agent Vision : « Contexte des caméras », une ligne par caméra (« Nom : où elle est, ce qu'on y voit, ce qui est normal »). Ajouté à chaque analyse (intrusion, sonnette, photos, questions comme « où est le chien ? ») et à la rédaction de la réponse : réponses mieux situées, moins de faux doutes (reflets, phares, objets connus).

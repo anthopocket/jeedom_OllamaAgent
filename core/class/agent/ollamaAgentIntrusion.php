@@ -426,6 +426,36 @@ trait ollamaAgentIntrusion {
     }
 
     /**
+     * Deuxième regard sur un DOUTE : le zoom de la zone suspecte (pleine résolution) avec une question fermée.
+     * NON → RAS (doute levé), OUI → INTRUSION, sinon reste DOUTE. Retourne [verdict, description].
+     */
+    public function secondLook($zoom, $label, $desc, $test = false) {
+        $q = 'Agrandissement de la zone qui a semblé suspecte sur la caméra ' . $label . '. ' . $this->camContextText($label)
+            . 'Est-ce une personne, ou une partie d\'une personne (tête, visage, bras, jambes) ? Commence par OUI ou NON, puis dis en 10 mots au plus ce que c\'est.';
+        list(, , $raw) = $this->analyzeImage($zoom, $q, true);
+        $raw = trim(preg_replace('/\s+/', ' ', (string)$raw));
+        $note = trim(preg_replace('/^\W*(?:RAS|INTRUSION|DOUTE)?\W*(OUI|NON)\b\W*/iu', '', $raw), " \t—-–.:");
+        if (preg_match('/^\W*(?:RAS|INTRUSION|DOUTE)?\W*NON\b/iu', $raw)) {
+            $verdict = 'RAS';
+            $desc = 'doute levé au zoom' . ($note !== '' ? ' : ' . $note : '') . ' (avant : ' . $desc . ')';
+        } elseif (preg_match('/^\W*(?:RAS|INTRUSION|DOUTE)?\W*OUI\b/iu', $raw)) {
+            $verdict = 'INTRUSION';
+            $desc = $desc . ' — confirmé au zoom' . ($note !== '' ? ' : ' . $note : '');
+        } else {
+            return ['DOUTE', $desc]; // réponse illisible : on garde le doute
+        }
+        if (!$test) {
+            // commandes de l'agent alignées sur le verdict final
+            $this->checkAndUpdateCmd('intrusion', $verdict == 'INTRUSION' ? 1 : 0);
+            $this->checkAndUpdateCmd('fausse_alarme', $verdict == 'RAS' ? 1 : 0);
+            $this->checkAndUpdateCmd('verdict', $verdict);
+            $this->checkAndUpdateCmd('description', $desc);
+        }
+        $this->journal('Deuxième regard (zoom ' . $label . ') : ' . ($verdict == 'RAS' ? 'doute levé' : 'intrusion confirmée') . ($note !== '' ? ' — ' . $note : ''));
+        return [$verdict, $desc];
+    }
+
+    /**
      * Contexte des caméras, écrit par l'utilisateur dans l'agent (une ligne par caméra : « Nom : ce qu'on y voit, ce qui est normal »).
      * Retourne [nom normalisé => texte].
      */
@@ -1282,6 +1312,9 @@ trait ollamaAgentIntrusion {
                 if ($zoom === '') {
                     $this->journal('Intrusion : pas de zoom pour ' . $label . ' (' . ($zone === null ? 'pas de cadre donné par l\'IA' : 'cadre ' . implode(',', $zone) . ' inutilisable') . ', et Frigate n\'a rien détecté)');
                 }
+            }
+            if ($verdict == 'DOUTE' && $zoom !== '') {
+                list($verdict, $desc) = $this->secondLook($zoom, $label, $desc, $test);
             }
             $this->journal(($test ? 'Test : ' : 'Intrusion : ') . $detName . ' / ' . $label . ' → ' . $verdict . ' : ' . $desc);
             if ($test) {
