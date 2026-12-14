@@ -1015,9 +1015,13 @@ function oaHasApply() {
     });
 }
 
-/** Au chargement : une section déjà remplie reste visible */
-function oaHasFromValues() {
+/** Au chargement : une section déjà remplie reste visible, sauf si tu l'as décochée toi-même (case enregistrée à 0) */
+function oaHasFromValues(conf) {
     oaQA('.oaHas').forEach(function(box) {
+        var key = box.getAttribute('data-has');
+        if (conf && conf[key] !== undefined && conf[key] !== null && String(conf[key]) !== '') {
+            return; // choix enregistré : on le respecte
+        }
         var filled = oaQA('.eqLogicAttr', box).some(function(el) {
             return el.type !== 'checkbox' && el.type !== 'hidden' && String(el.value || '').trim() !== '';
         });
@@ -1316,7 +1320,7 @@ function printEqLogic(_eqLogic) {
     if (modeSel && !conf0.en_mode) {
         modeSel.value = conf0.en_enable == 1 ? 'piloter' : 'observer';
     }
-    oaHasFromValues();
+    oaHasFromValues(conf0);
     var pv = oaQ('#div_enPreview');
     if (pv) {
         pv.innerHTML = '';

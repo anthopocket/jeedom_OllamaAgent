@@ -248,7 +248,7 @@ trait ollamaAgentAdvice {
         $horizon = max(array_keys($days));
         // pragmatique : un seul message, selon qu'il y a du soleil en trop aujourd'hui ou pas
         $what = ['les machines'];
-        if ($this->getConfiguration('en_has_wh', 0) == 1 || $this->getConfiguration('en_wh_cmd', '') !== '') {
+        if ($this->getConfiguration('en_has_wh', 0) == 1) { // carte décochée = pas de chauffe-eau
             $what[] = 'le chauffe-eau à ' . $this->enNum('en_wh_boost', 60) . ' °C';
         }
         $what[] = 'les gros appareils';
