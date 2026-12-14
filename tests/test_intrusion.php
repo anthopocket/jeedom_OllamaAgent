@@ -179,6 +179,8 @@ file_put_contents("$pd/GARAGE_new.jpg", 'x'); touch("$pd/GARAGE_new.jpg", 5000);
 ollamaAgent::pruneImages($pd, 2, "$pd/GARAGE_new.jpg");
 check('nettoyage : les plus anciennes effacées, la photo qu\'on vient de prendre gardée (même nommée en majuscules)', file_exists("$pd/GARAGE_new.jpg") && file_exists("$pd/zz_c.jpg") && !file_exists("$pd/chien_a.jpg") && !file_exists("$pd/salon_b.jpg"), json_encode(array_map('basename', glob("$pd/*.jpg"))));
 array_map('unlink', glob("$pd/*.jpg")); @rmdir($pd);
+check('texte caméra nettoyé', ollamaAgent::cleanCamText('. Un homme assis travaille. Le coussin est vide. Seule cette caméra m\'est accessible.', 'chien') === 'Un homme assis travaille. Le coussin est vide.' && ollamaAgent::cleanCamText('. Caméra interphone : une voiture noire. Je n\'ai accès qu\'à cette caméra.', 'Caméra interphone') === 'une voiture noire.', ollamaAgent::cleanCamText('. Caméra interphone : une voiture noire. Je n\'ai accès qu\'à cette caméra.', 'Caméra interphone'));
+check('« où est le chien sur les caméras » = question, pas photos', !ollamaAgent::isPhotoRequest('où est le chien sur les caméras'));
 check('photo demandée ≠ question', ollamaAgent::isPhotoRequest('envoie une photo') && ollamaAgent::isPhotoRequest('montre les caméras') && !ollamaAgent::isPhotoRequest('où est le chien ?') && !ollamaAgent::isPhotoRequest('le portail est ouvert ?'));
 $send->executed = []; file_put_contents($vf, 'UTILE');
 $v->photosNow('où est le chien ?');

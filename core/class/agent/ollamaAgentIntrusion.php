@@ -415,8 +415,10 @@ trait ollamaAgentIntrusion {
                 continue;
             }
             $file = self::saveImage($one[1] . '_demande', $shots[$k][0]);
-            $q = 'Demande de l\'utilisateur : « ' . $request . ' ». Voici la photo actuelle de la caméra ' . $one[0] . '. ' . $this->camContextText($one[0]) . 'Commence par RAS, puis réponds à la demande en 25 mots au plus, en texte simple : ce que tu vois (personnes, véhicules, animaux, ce qu\'ils font).';
+            $q = 'Demande de l\'utilisateur : « ' . $request . ' ». Voici la photo actuelle de la caméra ' . $one[0] . '. ' . $this->camContextText($one[0]) . 'Commence par RAS, puis réponds à la demande en 25 mots au plus, en texte simple : ce que tu vois (personnes, véhicules, animaux, ce qu\'ils font). '
+                . 'Chaque caméra est regardée à part, c\'est normal : ne parle pas des autres caméras ni de ce à quoi tu as accès.';
             list($verdict, $desc) = $this->analyzeImage($file, $q, true);
+            $desc = self::cleanCamText($desc, $one[0]);
             $this->sendPhoto('📷 ' . $one[0] . ' à ' . date('H:i') . ($desc !== '' ? ' : ' . $desc : ''), $file);
         }
     }
@@ -513,9 +515,26 @@ trait ollamaAgentIntrusion {
         return empty($lines) ? '' : "\nOù sont les caméras et ce qui y est normal :\n" . implode("\n", $lines);
     }
 
+    /**
+     * Texte d'une caméra propre : sans ponctuation orpheline au début (« . Un homme… »), sans répéter le nom de la caméra,
+     * sans les phrases où l'IA parle de ce à quoi elle a accès (« Seule cette caméra m'est accessible »).
+     */
+    public static function cleanCamText($desc, $label = '') {
+        $d = trim((string)$desc);
+        if ($label !== '') {
+            $d = preg_replace('/^\W*' . preg_quote($label, '/') . '\s*:\s*/iu', '', $d);
+        }
+        $d = preg_replace('/[^.!?]*\b(?:seule? cette caméra|qu\'?à cette caméra|n\'ai accès|m\'est accessible|autres caméras)\b[^.!?]*[.!?]?/iu', '', $d);
+        $d = preg_replace('/^[\s.,;:—–-]+/u', '', $d);
+        return trim(preg_replace('/\s{2,}/u', ' ', $d));
+    }
+
     /** « envoie une photo », « montre-moi les caméras » : photos commentées, une par caméra (sinon : question) */
     public static function isPhotoRequest($request) {
         $t = mb_strtolower(trim((string)$request));
+        if (self::isSearch($t)) {
+            return false; // « où est le chien sur les caméras » reste une question : une seule réponse
+        }
         return $t === '' || (bool)preg_match('/\b(photos?|images?|montre|envoie|capture|snapshot|cam[ée]ras?)\b/u', $t) && !preg_match('/\?\s*$/u', $t);
     }
 

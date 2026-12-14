@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.47.2
+
+- Photos commentées par caméra : plus de « Seule cette caméra m'est accessible » / « Je n'ai accès qu'à cette caméra » (consigne + nettoyage), plus de « . » orphelin ni de nom de caméra répété au début du texte.
+- « Où est … sur les caméras » est traité comme une question (une seule réponse), même avec le mot « caméras ».
+
 ## 2.47.1
 
 - Correction : « Ajouter une veille » en créait 2 (et Tester / bouton liste s'exécutaient 2 fois) après avoir rouvert un agent : les événements de la liste des veilles sont maintenant posés une seule fois.
