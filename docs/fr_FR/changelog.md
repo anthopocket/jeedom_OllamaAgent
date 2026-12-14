@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.45.4
+
+- Log : plus de ligne « passage des 5 minutes ignoré » toutes les 5 min.
+
 ## 2.45.3
 
 - Onglet Machines : le nom de chaque machine (et sa pièce) s'affiche en titre de son bloc.
