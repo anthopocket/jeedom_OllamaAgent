@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.46.1
+
+- Veille « Démon de plugin arrêté » : contrôle une fois par heure (au lieu de toutes les 2 min) ; un message dès qu'un démon est trouvé arrêté, un autre quand il repart.
+
 ## 2.46.0
 
 - Surveillance : nouvelle veille « Démon de plugin arrêté ». Un message si le démon d'un plugin (gestion automatique activée) reste arrêté plus de N min (5 par défaut, le temps que Jeedom le relance), un seul par arrêt, puis « ✅ Démon … reparti ». Plugins à ignorer dans le champ (ex. mcpia, enerSol). Contrôle toutes les 2 min, indépendant du bilan santé quotidien.
