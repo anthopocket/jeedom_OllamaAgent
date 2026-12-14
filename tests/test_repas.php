@@ -59,11 +59,11 @@ check('nouveau majordome : messagerie cochée d\'office', $mj3->getConfiguration
 echo "Départ : repas pas pris à la maison\n";
 $demain = date('Y-m-d', strtotime('+1 day'));
 $r = ollamaAgentRepas::absence($demain, 'journée');
-check('journée : midi et soir à 0 couvert', (repas::$couverts[$demain . ' midi'] ?? null) === 0 && (repas::$couverts[$demain . ' soir'] ?? null) === 0 && strpos($r, 'personne ne mange') !== false, $r);
+check('journée : midi et soir à 0 couvert', (repas::$couverts[$demain . ' midi'] ?? null) === 0 && (repas::$couverts[$demain . ' soir'] ?? null) === 0 && strpos($r, 'retiré') !== false, $r);
 $apres = date('Y-m-d', strtotime('+2 day'));
 repas::$menu[$apres . ' midi'] = ['reste' => 1, 'source_jour' => $demain];
 $r = ollamaAgentRepas::absence($apres, 'midi');
-check('midi en gamelle retiré : la gamelle du soir d\'avant est annulée', repas::$menu[$apres . ' midi']['reste'] === 0 && strpos($r, 'gamelle prévue le soir du ' . date('d/m', strtotime($demain)) . ' est annulée') !== false, $r);
+check('midi en gamelle retiré : la gamelle du soir d\'avant est annulée', repas::$menu[$apres . ' midi']['reste'] === 0 && strpos($r, 'gamelle du ' . date('d/m', strtotime($demain)) . ' soir annulée') !== false, $r);
 $r = ollamaAgentRepas::absence($demain, 'soir', true);
 check('annuler : couverts automatiques', (repas::$couverts[$demain . ' soir'] ?? null) === 'auto', $r);
 check('date passée : rien changé', strpos(ollamaAgentRepas::absence('2020-01-01', 'soir'), 'passée') !== false);

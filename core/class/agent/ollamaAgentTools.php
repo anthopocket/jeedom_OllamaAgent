@@ -110,7 +110,7 @@ trait ollamaAgentTools {
             ], ['nom', 'ingredients', 'etapes']);
         }
         if ($this->canSetMeals()) {
-            $tools[] = self::tool('absence_repas', 'Dit au plugin repas que personne ne mange à la maison pour un repas (départ, repas dehors) : 0 couvert, plus compté dans les courses. annuler = vrai pour revenir aux couverts automatiques.', [
+            $tools[] = self::tool('absence_repas', 'Dit au plugin repas que personne ne mange à la maison pour un repas (départ, repas dehors) : 0 couvert ; les courses et la gamelle prévue pour ce midi se mettent à jour toutes seules. annuler = vrai pour revenir aux couverts automatiques.', [
                 'date' => ['type' => 'string', 'description' => 'Date AAAA-MM-JJ, calculée à partir de la date du jour'],
                 'moment' => ['type' => 'string', 'enum' => ['midi', 'soir', 'journée'], 'description' => 'Repas concerné (journée = midi et soir)'],
                 'annuler' => ['type' => 'boolean', 'description' => 'Vrai pour annuler (couverts automatiques)'],
@@ -497,7 +497,7 @@ trait ollamaAgentTools {
             $can[] = "Dérogation (voir DÉROGATIONS) : {\"faire\":\"derogation\",\"appareil\":123,\"valeur\":\"\",\"fin\":\"AAAA-MM-JJ HH:MM\",\"au_retour\":false,\"raison\":\"…\"} ; annuler : {\"faire\":\"fin_derogation\",\"quoi\":\"chauffe-eau|toutes\"}";
         }
         if ($this->canSetMeals()) {
-            $can[] = "Repas pas pris à la maison (départ, repas dehors ; seulement si l'utilisateur le dit ou le confirme) : {\"faire\":\"absence_repas\",\"date\":\"AAAA-MM-JJ\",\"moment\":\"midi|soir|journée\"} ; ajoute \"annuler\":true pour revenir aux couverts automatiques";
+            $can[] = "Repas pas pris à la maison (départ, repas dehors ; seulement si l'utilisateur le dit ou le confirme) : {\"faire\":\"absence_repas\",\"date\":\"AAAA-MM-JJ\",\"moment\":\"midi|soir|journée\"} ; ajoute \"annuler\":true pour revenir aux couverts automatiques. Les courses et les gamelles se mettent à jour toutes seules : ne demande pas de le faire ailleurs.";
         }
         if ($this->repasEnabled()) {
             $can[] = "Recette (seulement quand on te demande de la créer, l'ajouter ou l'enregistrer ; fait maison, quantités pour 1 portion selon le plan, rien de ce qu'il n'aime pas) : "

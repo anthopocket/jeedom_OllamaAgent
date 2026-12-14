@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.51.2
+
+- Repas retirés : le compte rendu est court (« Repas du 15/12 midi et soir retiré, gamelle du 14/12 soir annulée »). L'IA sait que les courses et les gamelles se mettent à jour toutes seules : elle ne te renvoie plus vers @Repas pour le faire.
+
 ## 2.51.1
 
 - Repas retiré au départ : si le midi retiré était une gamelle (restes du soir d'avant), la gamelle est annulée aussi. Le soir ne prévoit plus la portion en plus.

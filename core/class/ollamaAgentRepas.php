@@ -315,14 +315,14 @@ class ollamaAgentRepas {
                 $row = repas::menuRow($date, 'midi');
                 if (is_array($row) && (int)($row['reste'] ?? 0) == 1 && !empty($row['source_jour'])) {
                     repas::delierMidi($date, true);
-                    $gam = ' La gamelle prévue le soir du ' . date('d/m', strtotime($row['source_jour'])) . ' est annulée.';
+                    $gam = ', gamelle du ' . date('d/m', strtotime($row['source_jour'])) . ' soir annulée';
                 }
             }
         }
         $quand = date('d/m', strtotime($date)) . ' ' . implode(' et ', $done);
         return $annuler
-            ? 'Repas du ' . $quand . ' : couverts remis en automatique.'
-            : 'Repas du ' . $quand . ' : personne ne mange à la maison (0 couvert), le plugin repas ne le compte plus dans les courses.' . $gam;
+            ? 'Repas du ' . $quand . ' : couverts remis en automatique'
+            : 'Repas du ' . $quand . ' retiré' . $gam;
     }
 
     public static function creerRecette($a) {
