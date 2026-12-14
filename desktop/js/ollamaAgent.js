@@ -1187,61 +1187,6 @@ function oaPreview() {
 
 /* ---------- Chargement d'un agent (appelé par Jeedom) ---------- */
 
-/* Grille de la maison (agent Énergie) : Travail / Repos / Absent / Vacances × chauffage, chauffe-eau, surplus */
-function oaGridLoad(conf) {
-    var g = {};
-    var raw = conf ? conf.house_grid : '';
-    if (raw && typeof raw === 'object') {
-        g = raw;
-    } else if (typeof raw === 'string' && raw.trim() !== '') {
-        try { g = JSON.parse(raw); } catch (e) { g = {}; }
-    }
-    oaQA('.oaGrid').forEach(function(el) {
-        var v = g[el.getAttribute('data-g')];
-        el.value = v === undefined || v === null ? '' : v;
-    });
-    var def = {travail: {ch: 1, ce: 1, sol: 1}, repos: {ch: 1, ce: 1, sol: 1}, absent: {ch: 0, ce: 0, sol: 1}, vacances: {ch: 0, ce: 0, sol: 1}};
-    oaQA('tr[data-row]').forEach(function(tr) {
-        var r = (g.rows || {})[tr.getAttribute('data-row')] || def[tr.getAttribute('data-row')] || {};
-        oaQA('.oaGridRow', tr).forEach(function(el) {
-            var f = el.getAttribute('data-f');
-            if (el.type === 'checkbox') {
-                el.checked = !!r[f];
-            } else {
-                el.value = r[f] === undefined || r[f] === null ? '' : r[f];
-            }
-        });
-    });
-    oaGridSave();
-}
-
-function oaGridSave() {
-    var h = oaQ('.eqLogicAttr[data-l2key="house_grid"]');
-    if (!h) {
-        return;
-    }
-    var g = {rows: {}};
-    oaQA('.oaGrid').forEach(function(el) {
-        var v = el.value.trim();
-        if (v !== '') {
-            g[el.getAttribute('data-g')] = el.type === 'number' ? parseFloat(v) : v;
-        }
-    });
-    oaQA('tr[data-row]').forEach(function(tr) {
-        var r = {};
-        oaQA('.oaGridRow', tr).forEach(function(el) {
-            var f = el.getAttribute('data-f');
-            if (el.type === 'checkbox') {
-                r[f] = el.checked ? 1 : 0;
-            } else if (el.value.trim() !== '') {
-                r[f] = parseFloat(el.value);
-            }
-        });
-        g.rows[tr.getAttribute('data-row')] = r;
-    });
-    oaVal(h, JSON.stringify(g));
-}
-
 function oaHomeLoad(set) {
     var span = oaQ('#span_oaHome');
     if (!span) {
@@ -1255,30 +1200,18 @@ function oaHomeLoad(set) {
     });
 }
 
-if (!window.__ollamaAgentModeEvents) {
-    window.__ollamaAgentModeEvents = true;
+if (!window.__ollamaAgentHomeEvents) {
+    window.__ollamaAgentHomeEvents = true;
     document.addEventListener('click', function(e) {
         var t = e.target && e.target.closest ? e.target : null;
         if (!t) {
             return;
         }
-        if (t.closest('.oaGridPick')) {
-            e.preventDefault();
-            var input = t.closest('.input-group').querySelector('input');
-            jeedom.cmd.getSelectModal({cmd: {type: 'action'}}, function(r) {
-                input.value = r.human;
-                oaGridSave();
-            });
-        } else if (t.closest('#bt_oaHomeNormal')) {
+        if (t.closest('#bt_oaHomeNormal')) {
             e.preventDefault();
             oaHomeLoad('normal');
         }
     });
-    ['input', 'change'].forEach(function(ev) { document.addEventListener(ev, function(e) {
-        if (e.target && e.target.classList && (e.target.classList.contains('oaGrid') || e.target.classList.contains('oaGridRow'))) {
-            oaGridSave();
-        }
-    }); });
 }
 
 function printEqLogic(_eqLogic) {
@@ -1304,7 +1237,6 @@ function printEqLogic(_eqLogic) {
         ollamaAgentMemory('getMemory', {});
     }
     oaExposedInit(_eqLogic);
-    oaGridLoad(_eqLogic.configuration || {});
     oaHomeLoad('');
     ['det', 'bell'].forEach(function(k) {
         var key = OA_DET_KINDS[k].key;

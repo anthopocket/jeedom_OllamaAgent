@@ -56,13 +56,6 @@ trait ollamaAgentEnergyRules {
         if ($this->enCondition('en_approach') === true) {
             return true;
         }
-        $hm = self::homeMode();
-        if ($hm['etat'] == 'vacances') {
-            return self::homeHoursToReturn() <= self::homeRelance(); // relance avant la date de retour
-        }
-        if ($hm['etat'] == 'absent') {
-            return false; // nuit dehors : pas de retour à l'heure habituelle
-        }
         if ($this->isPresent() || !$this->isWorkday()) {
             return false;
         }
@@ -98,9 +91,6 @@ trait ollamaAgentEnergyRules {
             'jour_travail' => [$this->isWorkday() ? 1 : 0, 'jour de travail (Réveils, OwnTracks, sinon lundi-vendredi)', ''],
             'retour_proche' => [$this->returnSoon() ? 1 : 0, 'retour à la maison bientôt', ''],
             'alarme' => [$alarm, 'alarme armée (commandes « Alarme armée si », lecture seulement)', ''],
-            'absent_nuit' => [self::homeMode()['etat'] == 'absent' ? 1 : 0, 'état de la maison Absent (soirée ou nuit dehors)', ''],
-            'vacances' => [self::homeMode()['etat'] == 'vacances' ? 1 : 0, 'état de la maison Vacances', ''],
-            'heures_avant_retour' => [self::homeHoursToReturn(), 'heures avant le retour prévu (999 sans date)', 'h'],
             'temp_maison' => [$tin === null ? 0 : (float)$tin, 'température de la maison', '°C'],
             'temp_ext' => [$text === null ? 0 : (float)$text, 'température extérieure', '°C'],
         ] + $this->presenceVars();

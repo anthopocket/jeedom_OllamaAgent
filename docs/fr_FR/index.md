@@ -159,10 +159,7 @@ Une machine à états simple, la même pour tous les agents. L'IA ne décide rie
 - en répondant à ses questions de position. Agent Majordome, partie « État de la maison » : quand tu quittes la **zone de la maison**, il demande « tu pars en vacances ? » ; dans une **zone de nuit dehors** après 19 h, il demande « tu dors là-bas ? ». Tu réponds `oui`, `oui jusqu'à jeudi 18h` ou `non`, sans mot d'appel. Rien ne change sans ton oui ;
 - avec le bouton « Revenir en Normal ».
 
-**Ce qui suit l'état** :
-- **les repas** sont retirés jusqu'au retour (gamelles comprises), puis remis si tu rentres plus tôt ;
-- **le chauffage et le chauffe-eau** : les **cartes** Chauffage et Chauffe-eau (Mes appareils) disent quoi (commandes marche, arrêt, consigne, hors-gel, températures normale et surplus, seuils de surplus). La **grille de la maison** (agent Énergie, onglet Agent IA) dit quand : une ligne par cas (Travail et Repos selon le jour, Absent, Vacances), avec des cases à cocher Chauffage (et sa consigne), Chauffe-eau et Surplus solaire. Chauffage coché : en marche quand tu es là, rentres bientôt ou à l'heure du préchauffage, hors-gel ou arrêt sinon. Chauffe-eau coché : à sa température normale, décoché : arrêté. Surplus coché : batterie pleine et surplus au-dessus du seuil → chauffage en marche, chauffe-eau à sa température « surplus ». En vacances, la ligne du jour du retour reprend quelques heures avant (3 h par défaut). La grille est le seul maître de ces deux appareils : les règles libres qui les touchaient sont désactivées à l'enregistrement ;
-- **les variables des règles** : `absent_nuit`, `vacances`, `heures_avant_retour`.
+**Ce qui suit l'état** : les **repas** sont retirés jusqu'au retour (gamelles comprises), puis remis si tu rentres plus tôt. L'agent Énergie garde sa marche à lui (cartes, règles, présence, retour).
 
 La présence, la zone et les zones de travail sont celles réglées dans l'agent Énergie. Le Majordome a deux commandes info : « État de la maison » et « Retour prévu ».
 

@@ -248,7 +248,7 @@ class ollamaAgent extends eqLogic {
     public function homeHelp() {
         return "ÉTAT DE LA MAISON : " . self::homeText() . ".\n"
             . "États : normal ; absent (une soirée ou une nuit dehors : retour en Normal dès qu'il est vu au travail ou qu'il rentre) ; vacances (plusieurs jours, avec une date de retour). "
-            . "Quand l'utilisateur dit qu'il dort ailleurs, part en vacances, ou qu'il est rentré, change l'état (etat_maison) : les repas et les appareils suivent tout seuls, ne les change pas toi-même. "
+            . "Quand l'utilisateur dit qu'il dort ailleurs, part en vacances, ou qu'il est rentré, change l'état (etat_maison) : les repas suivent tout seuls, ne les change pas toi-même. "
             . "Pour des vacances sans date de retour, demande-la d'abord.";
     }
 

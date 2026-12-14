@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.57.0
+
+- **Agent Énergie remis comme en début d'après-midi** (2.50) : cartes Mes appareils, règles, conseil, machines (créneau solaire, courbes, programme connu ou non). Sont retirés : la grille de la maison, le tableau état × appareil, les dérogations, et le lien entre l'état de la maison et l'énergie (variables `absent_nuit`, `vacances`, `heures_avant_retour`, retour proche selon les vacances).
+- Conservés : l'état de la maison du Majordome (Normal, Absent, Vacances) pour les repas et les questions de position ; le correctif de la commande Réseau (une grille 2.55 rangée par erreur dessus est retirée, avec un avertissement dans le log) ; le champ en double retiré ; une carte décochée reste décochée.
+
 ## 2.56.0
 
 - **Correctif important** : en 2.55, la grille était rangée sous la même clé que la commande **Réseau** de l'agent Énergie. La page ne s'enregistrait plus (erreur « push is not a function ») et la commande Réseau pouvait être écrasée. La grille a maintenant sa propre clé. Si la commande Réseau a été effacée, un avertissement est écrit dans le log : choisis-la de nouveau.

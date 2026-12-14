@@ -242,7 +242,7 @@ $eqLogics = eqLogic::byType($plugin->getId());
                         <legend><i class="fas fa-plug"></i> {{Mes appareils}}</legend>
                         <div class="col-sm-offset-1 col-sm-10">
                         <div class="panel panel-default typeOnly" data-types="energie" style="margin-bottom:10px">
-                            <div class="panel-heading"><label style="margin:0;cursor:pointer"><input type="checkbox" class="eqLogicAttr oaHasCb" data-l1key="configuration" data-l2key="en_has_heat" /> <i class="fas fa-fire"></i> {{Chauffage}}</label></div>
+                            <div class="panel-heading"><label style="margin:0;cursor:pointer"><input type="checkbox" class="eqLogicAttr oaHasCb" data-l1key="configuration" data-l2key="en_has_heat" /> <i class="fas fa-fire"></i> {{Chauffage (marche / arrêt)}}</label></div>
                             <div class="panel-body oaHas" data-has="en_has_heat">
                         <div class="form-group">
                             <label class="col-sm-3 control-label">{{Mettre en marche}}
@@ -267,25 +267,13 @@ $eqLogics = eqLogic::byType($plugin->getId());
                             </div>
                         </div>
                         <div class="form-group">
-                            <label class="col-sm-3 control-label">{{Consigne}}
-                                <sup><i class="fas fa-question-circle tooltips" title="{{Facultatif : commande de consigne (°C). Avec elle, la grille règle la température de chaque cas et le hors-gel.}}"></i></sup>
+                            <label class="col-sm-3 control-label">{{Quand}}
                             </label>
-                            <div class="col-sm-6">
-                                <div class="input-group">
-                                    <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_heat_cons" placeholder="{{facultatif}}" />
-                                    <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_heat_cons" data-type="action" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="form-group">
-                            <label class="col-sm-3 control-label">{{Hors-gel}}
-                                <sup><i class="fas fa-question-circle tooltips" title="{{Avec la consigne : température gardée quand on ne chauffe pas (absence, vacances). Vide = chauffage arrêté.}}"></i></sup>
-                            </label>
-                            <div class="col-sm-2"><div class="input-group"><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_heat_frost" placeholder="{{vide = arrêt}}" /><span class="input-group-addon">°C</span></div></div>
+                            <div class="col-sm-8"><label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="en_heat_absent_stop" checked /> {{Arrêter en mon absence}}</label> <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="en_heat_preheat_return" checked /> {{Relancer avant mon retour (heure apprise)}}</label></div>
                         </div>
                         <div class="form-group">
                             <label class="col-sm-3 control-label">{{Surplus}}
-                                <sup><i class="fas fa-question-circle tooltips" title="{{Batterie pleine et ce surplus : chauffage en marche, pour les cas cochés « Surplus solaire » dans la grille de la maison (chaleur gratuite).}}"></i></sup>
+                                <sup><i class="fas fa-question-circle tooltips" title="{{Batterie pleine et ce surplus depuis 10 min : chauffage en marche même en ton absence (chaleur gratuite).}}"></i></sup>
                             </label>
                             <div class="col-sm-4"><div class="input-group"><span class="input-group-addon">{{chauffer aussi au-delà de}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_heat_surplus" placeholder="vide = non" /><span class="input-group-addon">{{W renvoyés}}</span></div></div>
                         </div>
@@ -329,28 +317,6 @@ $eqLogics = eqLogic::byType($plugin->getId());
                                 <div class="input-group">
                                     <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_wh_cmd" placeholder="" />
                                     <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_wh_cmd" data-type="action" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="form-group">
-                            <label class="col-sm-3 control-label">{{Mettre en marche}}
-                                <sup><i class="fas fa-question-circle tooltips" title="{{Facultatif : commande marche du chauffe-eau (contacteur…).}}"></i></sup>
-                            </label>
-                            <div class="col-sm-6">
-                                <div class="input-group">
-                                    <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_wh_on" placeholder="{{facultatif}}" />
-                                    <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_wh_on" data-type="action" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="form-group">
-                            <label class="col-sm-3 control-label">{{Arrêter}}
-                                <sup><i class="fas fa-question-circle tooltips" title="{{Facultatif : pour le couper quand la grille le décoche (absence, vacances).}}"></i></sup>
-                            </label>
-                            <div class="col-sm-6">
-                                <div class="input-group">
-                                    <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_wh_off" placeholder="{{facultatif}}" />
-                                    <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_wh_off" data-type="action" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
                                 </div>
                             </div>
                         </div>
@@ -685,26 +651,6 @@ $eqLogics = eqLogic::byType($plugin->getId());
                                 <span id="span_enHouse" class="help-block" style="display:inline;margin-left:8px"></span>
                                 <div class="help-block">{{Appris chaque nuit sur 14 jours (heures sans chauffage : perte ; heures de chauffe : kWh/°C). Donne aux règles temp_retour, minutes_prechauffage et heure_prechauffage (ex. SI heure >= heure_prechauffage ET heure_prechauffage > 0 ALORS consigne = 20).}}</div>
                             </div>
-                        </div>
-                        </div>
-                        <div class="typeOnly" data-types="energie">
-                        <legend><i class="fas fa-home"></i> {{Grille de la maison}}</legend>
-                        <div class="col-sm-offset-1 col-sm-10" style="margin-bottom:12px">
-                            <div class="help-block">{{Les cartes Chauffage et Chauffe-eau (plus haut) disent quels appareils et quelles températures ; la grille dit quand. Travail / Repos : l'état Normal, selon le jour. Absent et Vacances : l'état de la maison (Majordome). Chauffage coché : en marche (à la consigne de la ligne) quand tu es là, rentres bientôt ou c'est l'heure du préchauffage, hors-gel ou arrêt sinon. Chauffe-eau coché : à sa température normale, décoché : arrêté. Surplus solaire coché : batterie pleine et surplus au-dessus du seuil de la carte → chauffage en marche, chauffe-eau à sa température « surplus ». La grille est le seul maître de ces deux appareils : les règles libres qui les touchaient sont désactivées.}}</div>
-                            <div class="form-inline" style="margin-bottom:6px">{{En vacances, reprendre}} <input class="form-control input-sm oaGrid" data-g="relance" type="number" step="0.5" style="width:60px" placeholder="3" /> {{h avant le retour (ligne du jour du retour)}}</div>
-                            <table class="table table-condensed table-bordered" style="width:auto">
-                                <thead><tr><th></th><th>{{Chauffage}}</th><th>{{Consigne}}</th><th>{{Chauffe-eau}}</th><th>{{Surplus solaire}}</th></tr></thead>
-                                <tbody>
-<?php foreach (['travail' => 'Travail', 'repos' => 'Repos', 'absent' => 'Absent', 'vacances' => 'Vacances'] as $oaRk => $oaRn) { ?>
-                                    <tr data-row="<?php echo $oaRk; ?>"><th><?php echo $oaRn; ?></th>
-                                        <td class="text-center"><input type="checkbox" class="oaGridRow" data-f="ch" /></td>
-                                        <td><input class="form-control input-sm oaGridRow" data-f="temp" type="number" step="0.5" style="width:70px" placeholder="20" /></td>
-                                        <td class="text-center"><input type="checkbox" class="oaGridRow" data-f="ce" /></td>
-                                        <td class="text-center"><input type="checkbox" class="oaGridRow" data-f="sol" /></td></tr>
-<?php } ?>
-                                </tbody>
-                            </table>
-                            <input type="hidden" class="eqLogicAttr" data-l1key="configuration" data-l2key="house_grid" />
                         </div>
                         </div>
                         <legend><i class="fas fa-list-ol"></i> {{Mes règles libres}}</legend>

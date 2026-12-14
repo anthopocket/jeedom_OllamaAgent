@@ -192,7 +192,7 @@ trait ollamaAgentContext {
         . "« je suis là dans 10 min », « j'arrive », « je rentre », « je suis sur la route » = retour. Un départ habituel (« je pars », « je vais au boulot ») ne change pas l'état : la maison reste Normal. "
         . "État absent seulement pour une soirée ou une nuit dehors (« je dors chez Charlotte ») ; vacances pour plusieurs jours (« vacances jusqu'à jeudi »). "
         . "Ce que dit l'utilisateur passe avant la présence détectée : la géolocalisation peut être en retard, ou il prépare son départ depuis la maison ; ne lui oppose jamais la présence. "
-        . "Nuit dehors, vacances, ou retour pendant une absence : change l'état de la maison (etat_maison) et dis-le en une phrase ; repas et appareils suivent tout seuls. "
+        . "Nuit dehors, vacances, ou retour pendant une absence : change l'état de la maison (etat_maison) et dis-le en une phrase ; les repas suivent tout seuls. "
         . "Si le sens n'est pas clair, pose une seule question courte, sans rien faire ni rien lister. Le dernier message compte plus que la conversation d'avant. "
         . "Ne parle pas des alertes passées (intrusion, démon, veilles…) : l'utilisateur les a déjà reçues. "
         . "Ne propose ni règle ni action qu'on ne t'a pas demandée : ce qui est programmé se fait tout seul, n'en parle pas ; ce qui ne l'est pas, n'en parle pas non plus. "

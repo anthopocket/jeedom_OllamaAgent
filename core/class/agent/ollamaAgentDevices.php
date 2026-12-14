@@ -50,8 +50,51 @@ trait ollamaAgentDevices {
             return $out;
         }
 
-        // 🔥 Chauffage et 🚿 chauffe-eau : les cartes disent quoi, la grille de la maison dit quand
-        $this->gridRules($add, $missing);
+        // 🔥 Chauffage marche / arrêt
+        if ($has('en_has_heat')) {
+            $run = $this->devRef('en_heat_run');
+            $stop = $this->devRef('en_heat_stop');
+            if ($run === null) {
+                $missing[] = 'Chauffage : choisis la commande « Mettre en marche »';
+            } else {
+                $why = ['tu es là', 'tu rentres bientôt'];
+                $si = 'present OU retour_proche';
+                if ($this->getConfiguration('en_heat_preheat_return', 1) == 1) {
+                    $si .= ' OU (heure_prechauffage > 0 ET heure >= heure_prechauffage)';
+                    $why[] = 'c\'est l\'heure du préchauffage pour ton retour';
+                }
+                $add('Chauffage', 'Chauffage en marche quand ' . implode(', ', array_slice($why, 0, -1)) . ' ou ' . end($why) . '.', $si, $run);
+                $sw = trim((string)$this->getConfiguration('en_heat_surplus', ''));
+                if (is_numeric($sw) && (float)$sw > 0) {
+                    $add('Chauffage', 'Chauffage en marche même en ton absence quand la batterie est pleine et qu\'on renvoie plus de ' . (int)$sw . ' W au réseau depuis 10 min (chaleur gratuite).', 'batterie_pleine ET surplus >= ' . (int)$sw, $run, '', ['duree' => 10]);
+                }
+                if ($this->getConfiguration('en_heat_absent_stop', 1) == 1) {
+                    if ($stop === null) {
+                        $missing[] = 'Chauffage : choisis la commande « Arrêter » (ou décoche « arrêter en mon absence »)';
+                    } else {
+                        $add('Chauffage', 'Chauffage arrêté quand tu es absent et ne rentres pas bientôt.', 'NON present ET NON retour_proche', $stop);
+                    }
+                }
+            }
+        }
+
+        // 🚿 Chauffe-eau
+        if ($has('en_has_wh')) {
+            $wh = $this->devRef('en_wh_cmd');
+            if ($wh === null) {
+                $missing[] = 'Chauffe-eau : choisis la commande de consigne';
+            } else {
+                $n = $this->enNum('en_wh_normal', 50);
+                $b = $this->enNum('en_wh_boost', 60);
+                $w = (int)$this->enNum('en_wh_surplus', 600);
+                // pas de va-et-vient : le chauffe-eau mange lui-même le surplus en chauffant,
+                // donc on ne redescend que quand on achète vraiment ou que la batterie baisse
+                $add('Chauffe-eau', 'Chauffe-eau à ' . $b . ' °C quand la batterie est pleine et qu\'on renvoie plus de ' . $w . ' W depuis 10 min.',
+                    'batterie_pleine ET surplus >= ' . $w, $wh . ' = ' . $b, '', ['duree' => 10]);
+                $add('Chauffe-eau', 'Retour à ' . $n . ' °C seulement quand on achète plus de 200 W au réseau ou que la batterie passe sous 90 %.',
+                    'achat > 200 OU soc < 90', $wh . ' = ' . $n);
+            }
+        }
 
         // 🚗 Voiture
         if ($has('en_has_ev')) {

@@ -6,7 +6,7 @@
  * Les transitions sont fixes : l'IA ne décide rien, elle comprend seulement tes phrases (« je dors chez Charlotte »).
  * La position pose une question (zone de la maison quittée → vacances ? ; zone de nuit le soir → tu dors là-bas ?) :
  * rien ne change sans ton oui.
- * Effets : repas retirés puis remis si tu rentres plus tôt ; appareils selon le tableau état × appareil de l'agent Énergie. */
+ * Effet : repas retirés puis remis si tu rentres plus tôt. L'agent Énergie garde sa marche à lui (présence, retour). */
 trait ollamaAgentHomeMode {
 
     public static $HOME_STATES = ['normal' => 'Normal', 'absent' => 'Absent', 'vacances' => 'Vacances'];
@@ -80,16 +80,6 @@ trait ollamaAgentHomeMode {
             return 999;
         }
         return max(0, round(((int)$m['retour'] - ($now ?? time())) / 3600, 1));
-    }
-
-    /** Heures de relance avant le retour (réglées dans le tableau de l'agent Énergie, 3 par défaut) */
-    public static function homeRelance() {
-        foreach (eqLogic::byType('ollamaAgent', true) as $eq) {
-            if ($eq->agentType() == 'energie') {
-                return max(0, $eq->modeGrid()['relance']);
-            }
-        }
-        return 3;
     }
 
     private static function cfgArrayOf($raw) {
@@ -171,7 +161,7 @@ trait ollamaAgentHomeMode {
         self::homeSave($m);
         self::cfgSave('home_ask', '');
         $txt = '🏠 État de la maison : ' . self::$HOME_STATES[$etat] . ($rt ? ', retour ' . date('d/m à H:i', $rt) : ($etat == 'vacances' ? ' (dis-moi la date de retour)' : ''))
-            . '. ' . ($etat == 'absent' ? 'Retour en Normal dès que tu es vu au travail ou que tu rentres.' : 'Retour en Normal quand tu rentres ; les appareils repartent ' . self::homeRelance() . ' h avant.')
+            . '. ' . ($etat == 'absent' ? 'Retour en Normal dès que tu es vu au travail ou que tu rentres.' : 'Retour en Normal quand tu rentres.')
             . (!empty($did) ? ' Repas retirés : ' . implode(', ', $did) . '.' : '');
         self::homeJournal($txt . ' (par ' . $by . ')');
         return $txt;
@@ -414,7 +404,7 @@ trait ollamaAgentHomeMode {
             . ($m['etat'] != 'normal' && !empty($m['raison']) ? ' (' . $m['raison'] . ')' : '');
     }
 
-    /* ---------- Agent Énergie : tableau état × appareil ---------- */
+    /* ---------- Pour le Majordome : ce que l'agent Énergie pilote ---------- */
 
     /** Noms des appareils que les règles actives de l'agent pilotent */
     public function pilotedDevices() {
@@ -435,180 +425,15 @@ trait ollamaAgentHomeMode {
         return array_values(array_unique($out));
     }
 
-    /** Lignes de la grille : travail et repos (état Normal, selon le jour), absent, vacances */
-    public static $GRID_ROWS = ['travail' => 'Travail', 'repos' => 'Repos', 'absent' => 'Absent', 'vacances' => 'Vacances'];
-
-    /** Grille par défaut : chauffage et chauffe-eau quand tu vis là, surplus solaire toujours utilisé */
-    const GRID_DEFAULT = [
-        'travail' => ['ch' => 1, 'ce' => 1, 'sol' => 1], 'repos' => ['ch' => 1, 'ce' => 1, 'sol' => 1],
-        'absent' => ['ch' => 0, 'ce' => 0, 'sol' => 1], 'vacances' => ['ch' => 0, 'ce' => 0, 'sol' => 1],
-    ];
-
     /**
-     * La grille (le « quand ») : ['relance' => h, 'rows' => [ligne => ['ch' => 0|1, 'temp' => °C|null, 'ce' => 0|1, 'sol' => 0|1]]].
-     * Les appareils eux-mêmes (le « quoi ») sont réglés dans les cartes Chauffage et Chauffe-eau.
-     */
-    public function modeGrid() {
-        $g = self::cfgArrayOf($this->getConfiguration('house_grid', ''));
-        $out = ['relance' => isset($g['relance']) && is_numeric($g['relance']) ? max(0, (float)$g['relance']) : 3, 'rows' => []];
-        foreach (self::GRID_DEFAULT as $k => $def) {
-            $r = isset($g['rows'][$k]) && is_array($g['rows'][$k]) ? $g['rows'][$k] : $def;
-            $out['rows'][$k] = ['ch' => !empty($r['ch']) ? 1 : 0, 'temp' => isset($r['temp']) && is_numeric($r['temp']) ? (float)$r['temp'] : null,
-                'ce' => !empty($r['ce']) ? 1 : 0, 'sol' => !empty($r['sol']) ? 1 : 0];
-        }
-        return $out;
-    }
-
-    /** Ligne de la grille qui s'applique maintenant (en vacances, la relance prend la ligne du jour du retour) */
-    public function gridRow() {
-        $m = self::homeMode();
-        if ($m['etat'] == 'absent') {
-            return 'absent';
-        }
-        if ($m['etat'] == 'vacances') {
-            if (self::homeHoursToReturn() > $this->modeGrid()['relance']) {
-                return 'vacances';
-            }
-            return (int)date('N', (int)$m['retour']) <= 5 ? 'travail' : 'repos';
-        }
-        return $this->isWorkday() ? 'travail' : 'repos';
-    }
-
-    /**
-     * Règles du chauffage et du chauffe-eau, écrites à partir des cartes (commandes, températures, seuils) et de la ligne de la grille.
-     * Ce sont les seules qui touchent ces deux appareils. $add = fn(groupe, phrase, si, alors, sinon, extra) ; $missing = ce qui manque.
-     */
-    public function gridRules($add, &$missing) {
-        $row = $this->gridRow();
-        $r = $this->modeGrid()['rows'][$row];
-        $label = self::$GRID_ROWS[$row];
-        $full = 'batterie_pleine ET surplus >= ';
-        // 🔥 chauffage
-        if ($this->getConfiguration('en_has_heat', 0) == 1) {
-            $run = $this->devRef('en_heat_run');
-            $stop = $this->devRef('en_heat_stop');
-            $cons = $this->devRef('en_heat_cons');
-            $frost = $this->getConfiguration('en_heat_frost', '');
-            $frost = is_numeric($frost) ? (float)$frost : null;
-            $sw = $this->getConfiguration('en_heat_surplus', '');
-            $sw = is_numeric($sw) && (float)$sw > 0 ? (int)$sw : null;
-            if ($run === null && $cons === null) {
-                $missing[] = 'Chauffage : choisis « Mettre en marche » ou la consigne';
-            } else {
-                $on = function ($t) use ($run, $cons) {
-                    $a = $run !== null ? [$run] : [];
-                    if ($cons !== null && $t !== null) {
-                        $a[] = $cons . ' = ' . $t;
-                    }
-                    return implode(' ; ', $a);
-                };
-                // en dehors des moments chauffés : hors-gel si réglé (consigne), sinon arrêt
-                $low = ($frost !== null && $cons !== null) ? $on($frost) : (string)$stop;
-                $temp = $r['temp'] ?? $this->modeGrid()['rows']['travail']['temp'] ?? null;
-                $when = 'present OU retour_proche OU (heure_prechauffage > 0 ET heure >= heure_prechauffage)';
-                $lowTxt = ($frost !== null && $cons !== null) ? 'hors-gel ' . $frost . ' °C' : 'arrêté';
-                if ($r['ch'] && $r['sol'] && $sw !== null) {
-                    $add('Chauffage', $label . ' : chauffage' . ($temp !== null ? ' à ' . $temp . ' °C' : '') . ' quand tu es là, rentres bientôt, ou qu\'il y a plus de ' . $sw . ' W de surplus (batterie pleine) ; ' . $lowTxt . ' sinon.',
-                        $when . ' OU (' . $full . $sw . ')', $on($temp), $low);
-                } elseif ($r['ch']) {
-                    $add('Chauffage', $label . ' : chauffage' . ($temp !== null ? ' à ' . $temp . ' °C' : '') . ' quand tu es là ou rentres bientôt ; ' . $lowTxt . ' sinon.', $when, $on($temp), $low);
-                } elseif ($r['sol'] && $sw !== null) {
-                    $add('Chauffage', $label . ' : chauffage seulement sur le surplus (plus de ' . $sw . ' W, batterie pleine, depuis 10 min) ; ' . $lowTxt . ' sinon.', $full . $sw, $on($temp), $low, ['duree' => 10]);
-                } elseif ($low !== '') {
-                    $add('Chauffage', $label . ' : chauffage ' . $lowTxt . '.', 'VRAI', $low);
-                }
-                if ($low === '' && !$r['ch']) {
-                    $missing[] = 'Chauffage : choisis « Arrêter » ou un hors-gel avec la consigne';
-                }
-            }
-        }
-        // 🚿 chauffe-eau
-        if ($this->getConfiguration('en_has_wh', 0) == 1) {
-            $cmd = $this->devRef('en_wh_cmd');
-            $won = $this->devRef('en_wh_on');
-            $woff = $this->devRef('en_wh_off');
-            if ($cmd === null && $won === null) {
-                $missing[] = 'Chauffe-eau : choisis la consigne ou « Mettre en marche »';
-            } else {
-                $n = $this->enNum('en_wh_normal', 50);
-                $b = $this->enNum('en_wh_boost', 60);
-                $w = (int)$this->enNum('en_wh_surplus', 600);
-                $at = function ($t) use ($cmd, $won) {
-                    $a = $won !== null ? [$won] : [];
-                    if ($cmd !== null) {
-                        $a[] = $cmd . ' = ' . $t;
-                    }
-                    return implode(' ; ', $a);
-                };
-                $rest = $r['ce'] ? $at($n) : (string)$woff;
-                $restTxt = $r['ce'] ? 'à ' . $n . ' °C' : 'arrêté';
-                if ($r['sol']) {
-                    // pas de va-et-vient : le chauffe-eau mange lui-même le surplus, on ne revient qu'à l'achat ou quand la batterie baisse
-                    $add('Chauffe-eau', $label . ' : chauffe-eau à ' . $b . ' °C quand la batterie est pleine et qu\'on renvoie plus de ' . $w . ' W depuis 10 min ; ' . $restTxt . ' dès qu\'on achète plus de 200 W ou que la batterie passe sous 90 %.',
-                        $full . $w, $at($b), '', ['duree' => 10]);
-                    if ($rest !== '') {
-                        $add('Chauffe-eau', $label . ' : chauffe-eau ' . $restTxt . ' le reste du temps.', 'achat > 200 OU soc < 90 OU NON batterie_pleine', $rest);
-                    }
-                } elseif ($rest !== '') {
-                    $add('Chauffe-eau', $label . ' : chauffe-eau ' . $restTxt . '.', 'VRAI', $rest);
-                } else {
-                    $missing[] = 'Chauffe-eau : choisis « Arrêter » pour pouvoir le couper';
-                }
-            }
-        }
-    }
-
-    /**
-     * Ménage à l'enregistrement de l'agent Énergie :
-     * - la 2.55 rangeait la grille dans « en_grid », la clé de la commande Réseau : on la déplace ;
-     * - les règles libres qui touchent le chauffage ou le chauffe-eau (pilotés par la grille) sont désactivées.
+     * La 2.55 rangeait sa grille sous « en_grid », la clé de la commande Réseau : on la retire
+     * (la commande Réseau est alors à choisir de nouveau).
      */
     public function gridCleanup() {
         $old = $this->getConfiguration('en_grid', '');
         if (is_array($old) || (is_string($old) && strpos(ltrim($old), '{') === 0)) {
-            $g = self::cfgArrayOf($old);
-            if (trim((string)$this->getConfiguration('house_grid', '')) === '' && !empty($g['rows'])) {
-                $this->setConfiguration('house_grid', json_encode(['relance' => $g['relance'] ?? 3, 'rows' => $g['rows']]));
-            }
             $this->setConfiguration('en_grid', '');
             log::add('ollamaAgent', 'warning', '[Énergie] ' . $this->getName() . ' : la commande Réseau a été effacée par la version 2.55, choisis-la de nouveau (carte Batterie / réseau).');
-        }
-        $keys = [];
-        foreach (['en_has_heat' => ['en_heat_run', 'en_heat_stop', 'en_heat_cons'], 'en_has_wh' => ['en_wh_cmd', 'en_wh_on', 'en_wh_off']] as $has => $list) {
-            if ($this->getConfiguration($has, 0) != 1) {
-                continue;
-            }
-            foreach ($list as $k) {
-                $c = $this->enCmd($k);
-                if (is_object($c)) {
-                    $keys[self::claimKey($c)] = 1;
-                }
-            }
-        }
-        if (empty($keys)) {
-            return;
-        }
-        $rules = $this->energyRules();
-        $changed = false;
-        foreach ($rules as &$r) {
-            if (!$r['on']) {
-                continue;
-            }
-            preg_match_all('/#[^#]+#/', $r['alors'] . ' ' . $r['sinon'], $m);
-            foreach ($m[0] as $ref) {
-                $c = self::cmdFromConfig($ref);
-                if (is_object($c) && $c->getType() == 'action' && isset($keys[self::claimKey($c)])) {
-                    $r['on'] = 0;
-                    $r['nom'] = '[remplacée par la grille] ' . $r['nom'];
-                    $changed = true;
-                    log::add('ollamaAgent', 'info', '[Énergie] Règle désactivée (appareil piloté par la grille) : ' . $r['nom']);
-                    break;
-                }
-            }
-        }
-        unset($r);
-        if ($changed) {
-            $this->setEnergyRules($rules);
         }
     }
 }

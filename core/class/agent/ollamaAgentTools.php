@@ -117,7 +117,7 @@ trait ollamaAgentTools {
             ], ['date', 'moment']);
         }
         if ($this->agentType() == 'majordome') {
-            $tools[] = self::tool('etat_maison', 'Change l\'état de la maison : absent (soirée ou nuit dehors), vacances (plusieurs jours, avec date de retour) ou normal (rentré). Les repas et les appareils suivent tout seuls.', [
+            $tools[] = self::tool('etat_maison', 'Change l\'état de la maison : absent (soirée ou nuit dehors), vacances (plusieurs jours, avec date de retour) ou normal (rentré). Les repas suivent tout seuls.', [
                 'etat' => ['type' => 'string', 'enum' => ['normal', 'absent', 'vacances'], 'description' => 'Nouvel état'],
                 'retour' => ['type' => 'string', 'description' => 'Retour prévu AAAA-MM-JJ HH:MM (obligatoire pour vacances, facultatif pour absent)'],
                 'raison' => ['type' => 'string', 'description' => 'En quelques mots (ex. nuit chez Charlotte)'],
@@ -484,7 +484,7 @@ trait ollamaAgentTools {
             $can[] = "Règle d'énergie (seulement pour une consigne durable ; elle sera proposée à l'utilisateur, qui répond oui ou non) : {\"faire\":\"regle\",\"nom\":\"…\",\"si\":\"…\",\"alors\":\"…\",\"sinon\":\"\",\"duree\":0}\n" . $this->rulesAiHelp();
         }
         if ($this->agentType() == 'majordome') {
-            $can[] = "État de la maison (départ, nuit dehors, vacances, retour) : {\"faire\":\"etat_maison\",\"etat\":\"absent|vacances|normal\",\"retour\":\"AAAA-MM-JJ HH:MM\",\"raison\":\"…\"}. Repas et appareils suivent tout seuls.";
+            $can[] = "État de la maison (départ, nuit dehors, vacances, retour) : {\"faire\":\"etat_maison\",\"etat\":\"absent|vacances|normal\",\"retour\":\"AAAA-MM-JJ HH:MM\",\"raison\":\"…\"}. Les repas suivent tout seuls.";
         }
         if ($this->canSetMeals()) {
             $can[] = "Repas pas pris à la maison (départ, repas dehors ; seulement si l'utilisateur le dit ou le confirme) : {\"faire\":\"absence_repas\",\"date\":\"AAAA-MM-JJ\",\"moment\":\"midi|soir|journée\"} ; ajoute \"annuler\":true pour revenir aux couverts automatiques. Les courses et les gamelles se mettent à jour toutes seules : ne demande pas de le faire ailleurs.";
