@@ -32,7 +32,7 @@ class ollamaAgentMessaging {
         'vision' => ['camera', 'cameras', 'photo', 'photos', 'image', 'images', 'video', 'videos', 'filme', 'regarde', 'dehors', 'devant', 'portail', 'jardin', 'qui est la', 'qui a sonne',
             'quelqu un', 'intrusion', 'intrus', 'radar', 'radars', 'sonnette', 'interphone', 'livreur', 'colis', 'rodeur', 'frigate', 'analyse d image', 'analyse image', 'voir',
             'ou est', 'ou sont', 'chien', 'chat', 'animal', 'animaux', 'cherche', 'trouve'],
-        'majordome' => ['maison', 'lumiere', 'lumieres', 'lampe', 'eteindre', 'allumer', 'volet', 'volets', 'ouvrir', 'fermer', 'porte', 'fenetre', 'fenetres', 'depart', 'retour',
+        'majordome' => ['maison', 'lumiere', 'lumieres', 'lampe', 'eteindre', 'allumer', 'volet', 'volets', 'ouvrir', 'fermer', 'porte', 'fenetre', 'fenetres', 'depart', 'retour', 'pars', 'partir', 'rentre', 'rentrer',
             'routine', 'bonjour', 'bonne nuit', 'reveil', 'chez moi', 'presence', 'alarme', 'alexa', 'scenario', 'mode nuit', 'mode absent'],
         'general' => ['question', 'info', 'aide'],
     ];
@@ -227,6 +227,23 @@ class ollamaAgentMessaging {
     public static function description($eq) {
         $d = trim((string)$eq->getConfiguration('msg_description', ''));
         return $d !== '' ? $d : (self::TYPE_DESCRIPTIONS[$eq->agentType()] ?? '');
+    }
+
+    /** « @nom … » qui désigne un agent actif dont la messagerie n'est pas cochée ; null sinon */
+    public static function namedButClosed($text, $agents) {
+        if (!preg_match('/^\s*@([\p{L}\d_\-]+)/u', (string)$text, $m)) {
+            return null;
+        }
+        $word = ollamaAgent::slug($m[1]);
+        foreach (eqLogic::byType('ollamaAgent', true) as $eq) {
+            if (isset($agents[(string)$eq->getId()])) {
+                continue;
+            }
+            if ($word === ollamaAgent::slug($eq->getName()) || $word === ollamaAgent::slug($eq->agentType())) {
+                return $eq;
+            }
+        }
+        return null;
     }
 
     private static function keywords($eq) {
@@ -548,6 +565,12 @@ class ollamaAgentMessaging {
         }
 
         $route = self::routeByPrefix($text, $agents);
+        if ($route === null && ($off = self::namedButClosed($text, $agents)) !== null) {
+            // « @majordome … » vers un agent qui n'accepte pas les messages : on le dit au lieu de l'envoyer à un autre
+            log::add('ollamaAgent', 'info', '[Messagerie] ' . $off->getName() . ' nommé mais messagerie non cochée');
+            self::sendReply('« ' . $off->getName() . ' » ne reçoit pas les messages : coche « Répond sur la messagerie » dans cet agent (onglet Messagerie & programmation), puis renvoie ton message.', $sender, '');
+            return;
+        }
         if ($route !== null) {
             list($agent, $text) = $route;
             $how = 'choisi par le message';

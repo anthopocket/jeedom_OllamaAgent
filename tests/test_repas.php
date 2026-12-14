@@ -47,6 +47,10 @@ config::save('msg_followup_min', 0, 'ollamaAgent');
 config::save('msg_followup_min', 30, 'ollamaAgent');
 check('délai de suite = réglage « suite sans mot d\'appel » (30 min)', ollamaAgentMessaging::followUp('enregistre la', $ag, ['agent' => $a->getId(), 'ts' => time() - 1200]) === $a);
 config::save('msg_followup_min', 0, 'ollamaAgent');
+$mj = new ollamaAgent(); $mj->setEqType_name('ollamaAgent')->setName('Majordone')->setIsEnable(1); $mj->setConfiguration('agent_type', 'majordome'); $mj->setConfiguration('msg_enable', 0); $mj->save();
+check('« @majordome » vers un agent sans messagerie : repéré (pas envoyé à un autre)', ollamaAgentMessaging::namedButClosed('@majordome je pars', $ag) === $mj && ollamaAgentMessaging::namedButClosed('@majordone je pars', $ag) === $mj && ollamaAgentMessaging::namedButClosed('je pars', $ag) === null);
+$mj3 = new ollamaAgent(); $mj3->setEqType_name('ollamaAgent')->setName('Majordome 2')->setIsEnable(1); $mj3->setConfiguration('agent_type', 'majordome'); $mj3->save();
+check('nouveau majordome : messagerie cochée d\'office', $mj3->getConfiguration('msg_enable') == 1);
 
 echo "\n$ok réussi(s), $ko échec(s)\n";
 exit($ko ? 1 : 0);

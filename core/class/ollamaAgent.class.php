@@ -430,6 +430,9 @@ class ollamaAgent extends eqLogic {
         if ($this->agentType() == 'majordome' && trim((string)$this->getConfiguration('schedules', '')) === '' && $this->getConfiguration('routines_init', 0) != 1) {
             $this->setConfiguration('schedules', self::MAJORDOME_ROUTINES);
             $this->setConfiguration('routines_init', 1);
+            if ($this->getConfiguration('msg_enable', '') === '') {
+                $this->setConfiguration('msg_enable', 1); // la porte d'entrée de la messagerie
+            }
             $this->setConfiguration('routines_v2', 1);
         }
         if ($this->agentType() == 'majordome' && $this->getConfiguration('routines_v2', 0) != 1) {
