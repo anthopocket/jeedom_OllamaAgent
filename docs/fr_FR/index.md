@@ -149,7 +149,7 @@ Le **Majordome** a aussi des règles et des habitudes apprises (mêmes écrans) 
 La **marche normale**, ce sont les règles de l'agent Énergie (chauffe-eau, chauffage… selon une journée normale). Une **dérogation** sort un appareil de sa marche normale pour un temps : coupé, ou une autre consigne, **jusqu'à une heure** ou **jusqu'à ton retour**. Elle passe avant les règles, qui ne touchent plus l'appareil tant qu'elle dure. À la fin, rien n'est forcé : les règles normales reprennent la main.
 
 - Par la messagerie : « coupe le chauffe-eau jusqu'à samedi 14 h », « chauffage à 16 jusqu'à mon retour », « annule la dérogation ».
-- Par le Majordome, quand tu pars : il choisit la fin avec réflexion. Par exemple, si tu n'es pas là ce soir et que tu es au travail demain, la dérogation finit demain matin, avant le créneau normal du chauffe-eau, pas à ton retour du travail.
+- Par le Majordome, quand tu pars : il choisit la fin avec réflexion. Par exemple, si tu n'es pas là ce soir et que tu es au travail demain, la dérogation finit **dès que tu es vu au travail** (zone OwnTracks parmi les « zones de travail » de l'agent Énergie). La marche normale reprend alors et chauffe avant ton retour comme d'habitude. Une fin de secours est prévue si tu n'es pas vu au travail.
 - Seulement pour un appareil qui a une marche normale (une règle de l'agent), jamais la sûreté, 30 jours au plus. Elles sont visibles et annulables dans l'agent Énergie (« Dérogations en cours »), et chaque début et fin est écrit dans le journal, avec un message à la fin.
 
 ### Temps réel

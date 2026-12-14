@@ -162,7 +162,7 @@ trait ollamaAgentEvents {
     private function describeAction($toolName, $args) {
         if ($toolName === 'deroger') {
             $c = cmd::byId((int)($args['appareil'] ?? 0));
-            return 'dérogation : ' . (is_object($c) ? $c->getHumanName() : '?') . (($args['valeur'] ?? '') !== '' ? ' ' . $args['valeur'] : '') . ' jusqu\'au ' . ($args['fin'] ?? '?') . (!empty($args['au_retour']) ? ' ou au retour' : '');
+            return 'dérogation : ' . (is_object($c) ? $c->getHumanName() : '?') . (($args['valeur'] ?? '') !== '' ? ' ' . $args['valeur'] : '') . ' jusqu\'au ' . ($args['fin'] ?? '?') . (!empty($args['au_travail']) ? ' ou au travail' : '') . (!empty($args['au_retour']) ? ' ou au retour' : '');
         }
         if ($toolName === 'annuler_derogation') {
             return 'fin de dérogation : ' . ($args['quoi'] ?? '?');

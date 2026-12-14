@@ -68,6 +68,18 @@ trait ollamaAgentDerogation {
         return implode("\n", $l);
     }
 
+    /** Vu dans une zone de travail (zone OwnTracks réglée dans l'agent, parmi « Zones de travail ») ; null si non réglé */
+    public function atWorkZone() {
+        $zones = array_filter(array_map(function ($z) {
+            return mb_strtolower(trim($z));
+        }, explode(',', (string)$this->getConfiguration('en_work_zones', ''))));
+        if (empty($zones) || trim((string)$this->getConfiguration('en_zone', '')) === '') {
+            return null;
+        }
+        $zone = $this->enRead('en_zone');
+        return $zone !== null && in_array(mb_strtolower(trim((string)$zone)), $zones, true);
+    }
+
     /** Dérogations en cours ; celles qui sont finies sont retirées (journal et message : reprise normale) */
     public function derogations($now = null) {
         $now = $now ?? time();
@@ -82,7 +94,10 @@ trait ollamaAgentDerogation {
             $why = '';
             if ((int)$d['fin'] <= $now) {
                 $why = 'heure de fin atteinte';
-            } elseif (!empty($d['au_retour'])) {
+            } elseif (!empty($d['au_travail']) && $this->atWorkZone() === true) {
+                $why = 'tu es au travail';
+            }
+            if ($why === '' && !empty($d['au_retour'])) {
                 $present = $present ?? $this->isPresent();
                 if (!$present && empty($d['parti'])) {
                     $d['parti'] = 1; // le retour ne compte qu'après un départ
@@ -124,7 +139,7 @@ trait ollamaAgentDerogation {
     }
 
     public static function derogEndText($d) {
-        return 'jusqu\'au ' . date('d/m à H:i', (int)$d['fin']) . (!empty($d['au_retour']) ? ' ou à ton retour' : '');
+        return 'jusqu\'au ' . date('d/m à H:i', (int)$d['fin']) . (!empty($d['au_travail']) ? ' ou dès que tu es au travail' : '') . (!empty($d['au_retour']) ? ' ou à ton retour' : '');
     }
 
     /**
@@ -153,13 +168,20 @@ trait ollamaAgentDerogation {
         }
         $now = time();
         $retour = !empty($a['au_retour']) && $a['au_retour'] !== 'false';
+        $travail = !empty($a['au_travail']) && $a['au_travail'] !== 'false';
+        if ($travail && $this->atWorkZone() === null) {
+            return 'Pour finir « au travail », règle d\'abord la zone OwnTracks et les zones de travail dans ' . $this->getName() . '.';
+        }
         $finTxt = trim((string)($a['fin'] ?? ''));
         $fin = $finTxt !== '' ? strtotime($finTxt) : false;
         if ($fin === false) {
-            if (!$retour) {
-                return 'Il faut une fin : une date et heure (AAAA-MM-JJ HH:MM) ou « au retour ».';
+            if ($travail) {
+                $fin = strtotime('+2 days 12:00'); // garde-fou si tu n'es pas vu au travail
+            } elseif ($retour) {
+                $fin = $now + 30 * 86400;
+            } else {
+                return 'Il faut une fin : une date et heure (AAAA-MM-JJ HH:MM), « au retour » ou « au travail ».';
             }
-            $fin = $now + 30 * 86400;
         }
         if ($fin <= $now) {
             return 'La fin (' . date('d/m H:i', $fin) . ') est déjà passée.';
@@ -174,6 +196,7 @@ trait ollamaAgentDerogation {
             'debut' => $now,
             'fin' => $fin,
             'au_retour' => $retour ? 1 : 0,
+            'au_travail' => $travail ? 1 : 0,
             'parti' => 0,
             'raison' => mb_substr(trim((string)($a['raison'] ?? '')), 0, 120),
             'par' => $by,

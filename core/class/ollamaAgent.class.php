@@ -257,7 +257,7 @@ class ollamaAgent extends eqLogic {
         }
         return "DÉROGATIONS (sortir un appareil de sa marche normale pour un temps) :\n" . $cat . "\n"
             . "Choisis la fin avec réflexion : elle doit tomber quand la marche normale redevient la bonne. "
-            . "Absent ce soir et au travail demain → fin demain matin, avant le créneau normal de l'appareil (lis sa marche normale), pas au retour du travail. "
+            . "Absent ce soir et au travail demain → au_travail (la marche normale reprend dès qu'il est vu au travail, puis elle chauffe avant son retour comme d'habitude), avec une fin de secours le lendemain midi. "
             . "Vacances avec date de retour → fin quelques heures avant le retour (temps de chauffe). Retour inconnu → au_retour. "
             . "Dis toujours jusqu'à quand. Une dérogation seulement si l'utilisateur la demande ou la confirme.";
     }

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.53.0
+
+- Dérogations : nouvelle fin « au travail ». La dérogation s'arrête dès que tu es vu dans une zone de travail (zone OwnTracks et « zones de travail » de l'agent Énergie, par ex. Airbus, Agence). La marche normale reprend alors, avec la chauffe avant ton retour comme d'habitude, et une fin de secours s'applique si tu n'es pas vu. Le Majordome l'utilise pour « nuit dehors, au travail demain ».
+
 ## 2.52.2
 
 - Majordome : ce que tu dis passe avant la présence détectée. La géolocalisation peut être en retard, ou tu prépares ton départ depuis la maison : il ne te contredit plus avec « tu es à la maison ».

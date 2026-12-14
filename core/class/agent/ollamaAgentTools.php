@@ -122,6 +122,7 @@ trait ollamaAgentTools {
                 'valeur' => ['type' => 'string', 'description' => 'Valeur pour une consigne (ex. 16), sinon vide'],
                 'fin' => ['type' => 'string', 'description' => 'Fin AAAA-MM-JJ HH:MM, choisie avec réflexion'],
                 'au_retour' => ['type' => 'boolean', 'description' => 'Vrai : finit aussi dès que l\'utilisateur rentre à la maison'],
+                'au_travail' => ['type' => 'boolean', 'description' => 'Vrai : finit dès que l\'utilisateur est vu dans une zone de travail (la marche normale reprend)'],
                 'raison' => ['type' => 'string', 'description' => 'Pourquoi, en quelques mots (ex. absent ce soir)'],
             ], ['appareil']);
             $tools[] = self::tool('annuler_derogation', 'Annule une dérogation (marche normale tout de suite).', [
@@ -494,7 +495,7 @@ trait ollamaAgentTools {
             $can[] = "Règle d'énergie (seulement pour une consigne durable ; elle sera proposée à l'utilisateur, qui répond oui ou non) : {\"faire\":\"regle\",\"nom\":\"…\",\"si\":\"…\",\"alors\":\"…\",\"sinon\":\"\",\"duree\":0}\n" . $this->rulesAiHelp();
         }
         if ($this->canDerogate()) {
-            $can[] = "Dérogation (voir DÉROGATIONS) : {\"faire\":\"derogation\",\"appareil\":123,\"valeur\":\"\",\"fin\":\"AAAA-MM-JJ HH:MM\",\"au_retour\":false,\"raison\":\"…\"} ; annuler : {\"faire\":\"fin_derogation\",\"quoi\":\"chauffe-eau|toutes\"}";
+            $can[] = "Dérogation (voir DÉROGATIONS) : {\"faire\":\"derogation\",\"appareil\":123,\"valeur\":\"\",\"fin\":\"AAAA-MM-JJ HH:MM\",\"au_retour\":false,\"au_travail\":false,\"raison\":\"…\"} ; annuler : {\"faire\":\"fin_derogation\",\"quoi\":\"chauffe-eau|toutes\"}";
         }
         if ($this->canSetMeals()) {
             $can[] = "Repas pas pris à la maison (départ, repas dehors ; seulement si l'utilisateur le dit ou le confirme) : {\"faire\":\"absence_repas\",\"date\":\"AAAA-MM-JJ\",\"moment\":\"midi|soir|journée\"} ; ajoute \"annuler\":true pour revenir aux couverts automatiques. Les courses et les gamelles se mettent à jour toutes seules : ne demande pas de le faire ailleurs.";
