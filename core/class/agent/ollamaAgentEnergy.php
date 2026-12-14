@@ -379,7 +379,7 @@ trait ollamaAgentEnergy {
         return implode("\n", $l);
     }
 
-    /* ---------- Pilotage (toutes les 5 minutes) ---------- */
+    /* ---------- Pilotage (à chaque passage du démon ; le cron toutes les 5 min s'il est arrêté) ---------- */
 
     /** Surplus disponible maintenant (W) : ce qui part au réseau (la batterie passe avant) */
     private function enSurplus() {
@@ -390,19 +390,6 @@ trait ollamaAgentEnergy {
     private function enSocFull() {
         $soc = $this->enRead('en_soc');
         return $soc !== null && (float)$soc >= $this->enNum('en_soc_full', 95);
-    }
-
-    /**
-     * Fait une action d'énergie : verrou de sûreté, anti-va-et-vient (pas deux changements de la même commande
-     * en moins de $minGap s), journal, et message si demandé. Retourne true si faite, null si trop tôt, false sinon.
-     */
-    private function enAct($key, $opts, $why, $notify = false, $minGap = 600) {
-        $c = $this->enCmd($key);
-        $val = self::enSpec((string)$this->getConfiguration($key, ''))[1];
-        if (is_object($c) && $val !== null && empty($opts)) {
-            $opts = self::setOptions($c, $val);
-        }
-        return is_object($c) ? $this->enActCmd($c, $opts, $why, $notify, $minGap) === true : false;
     }
 
     private function enActCmd($c, $opts, $why, $notify = false, $minGap = 600) {
@@ -438,7 +425,7 @@ trait ollamaAgentEnergy {
     }
 
     /**
-     * Toutes les 5 minutes : calculs publiés en commandes info (toujours), puis, si le pilotage est actif,
+     * À chaque passage (démon, ou cron toutes les 5 min s'il est arrêté) : calculs publiés en commandes info (toujours), puis, si le pilotage est actif,
      * la brique voiture, les règles (de haut en bas), la brique machines.
      */
     public function energyTick() {

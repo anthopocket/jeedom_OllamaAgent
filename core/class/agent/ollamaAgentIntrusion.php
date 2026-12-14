@@ -847,16 +847,6 @@ trait ollamaAgentIntrusion {
     }
 
     /**
-     * $n photos en direct à $gap s d'écart, mises côte à côte (de gauche à droite) en une seule image,
-     * pour que l'IA voie le mouvement. Sans GD : la première photo.
-     */
-    private function frigateBurst($cam, $n = 3, $gap = 1) {
-        return $this->burst($cam['name'], function () use ($cam) {
-            return self::frigateGet($cam['base'] . '/api/' . rawurlencode($cam['name']) . '/latest.jpg?bbox=1&h=480');
-        }, $n, $gap);
-    }
-
-    /**
      * Image d'une capture Jeedom : commande info dont la valeur est une URL ou un chemin (ex. « SNAPSHOT LIVE » de Frigate,
      * URL d'une caméra), ou une URL / un chemin saisi directement. Une URL relative de Jeedom est complétée,
      * et le lien du proxy (…?url=http://…) est suivi jusqu'à l'image.
@@ -883,22 +873,6 @@ trait ollamaAgentIntrusion {
             }
         }
         return self::frigateGet($src);
-    }
-
-    /** $n images à $gap s d'écart, mises côte à côte (de gauche à droite) en une seule image. Sans GD : la première. */
-    private function burst($name, $fetch, $n = 3, $gap = 1) {
-        $cam = ['name' => $name];
-        $shots = [];
-        for ($i = 0; $i < $n; $i++) {
-            if ($i > 0) {
-                sleep($gap);
-            }
-            $img = $fetch();
-            if ($img !== null && strlen($img) >= 1000) {
-                $shots[] = $img;
-            }
-        }
-        return $this->mosaic($name, $shots);
     }
 
     /**

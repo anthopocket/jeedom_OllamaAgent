@@ -68,7 +68,6 @@ tool
 buildReadTools
 buildActionTools
 canRead
-readHistory
 searchCmds
 toolIds
 executeToolCall

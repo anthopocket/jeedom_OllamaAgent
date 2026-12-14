@@ -45,7 +45,6 @@ $flat = ollamaAgent::bestMachineSlot($rows, 2.0, 2, 7200, 0, 80);
 $real = ollamaAgent::bestMachineSlot($rows, 2.0, 2, 7200, 0, 80, [500, 1500]);
 check('courbe réelle : 1re heure 500 Wh, 2e 1500 Wh → le gros surplus de la 1re heure ne suffit plus', $flat['ok'] === true && $real['ok'] === false && $real['cover'] == 500, json_encode([$flat, $real]));
 check('kWh appris aussi pour le choix du créneau', abs((ollamaAgent::cfgJson('en_learn_900', '{}')['Coton 40'] ?? 0) - 0.575) < 0.02);
-check('résumé pour la page', strpos(implode(' ', ollamaAgent::curveSummary(900)), 'Coton 40 : 0,5') === 0, implode(' ', ollamaAgent::curveSummary(900)));
 // cycle trop court ignoré
 $m->prog = 'Essorage'; $m->state = 'Lavage';
 $a->curveSample($m, 500, $t + 10000); $a->curveSample($m, 500, $t + 10060);

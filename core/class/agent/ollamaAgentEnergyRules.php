@@ -1,7 +1,7 @@
 <?php
 /* Règles d'énergie modifiables (agent Énergie) :
  * - les calculs du plugin deviennent des variables (surplus, soc, pleine_a…) et des commandes info Jeedom ;
- * - les règles « SI … ALORS … SINON … » écrites dans l'agent pilotent, de haut en bas, toutes les 5 minutes ;
+ * - les règles « SI … ALORS … SINON … » écrites dans l'agent pilotent, de haut en bas, à chaque passage du démon ;
  * - l'IA peut proposer une règle (depuis l'agent ou par message), que tu valides.
  * Le code garde seulement les calculs et les garde-fous (sûreté, anti-va-et-vient, journal). */
 

@@ -197,11 +197,6 @@ trait ollamaAgentTools {
         return is_object($eq) && in_array($eq->getEqType_name(), $this->allowedPlugins(), true);
     }
 
-    /** Conservé pour compatibilité : statistiques sur les N dernières heures */
-    public static function readHistory($cmd, $hours) {
-        return ollamaAgentData::statsText($cmd, ['heures' => $hours]);
-    }
-
     public static function searchCmds($text, $limit = 40) {
         $needle = mb_strtolower(trim((string)$text));
         if ($needle === '') {

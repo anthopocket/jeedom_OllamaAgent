@@ -155,7 +155,7 @@ check('« Suspendu » reste en marche', ollamaAgent::honCycle($mm, 'Suspendu') =
 
 echo "Test\n";
 $send->executed = [];
-$r = $a->watchTest(ollamaAgent::watchFromCard('haute', $tag($freezer), ''));
+$r = $a->watchTest(ollamaAgent::watchFromRow(['type' => 'haute', 'cmd' => $tag($freezer), 'seuil' => '']));
 check('bouton Tester : message envoyé', count($send->executed) == 1 && strpos($r, '🧪') === 0);
 echo "\n$ok réussi(s), $ko échec(s)\n";
 exit($ko ? 1 : 0);

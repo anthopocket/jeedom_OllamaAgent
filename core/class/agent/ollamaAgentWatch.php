@@ -174,11 +174,6 @@ trait ollamaAgentWatch {
         return [$true, is_bool($res) ? ($res ? 'vrai' : 'faux') : (string)$res, ''];
     }
 
-    /** Compatibilité : une veille à partir d'une ancienne carte */
-    public static function watchFromCard($type, $cmds, $seuil = '') {
-        return self::watchFromRow(['type' => $type, 'cmd' => $cmds, 'seuil' => $seuil]);
-    }
-
     /** Lignes saisies (sv_list) ; tant que la liste n'a jamais été enregistrée, reprise des anciennes cartes */
     public function watchRows() {
         $raw = $this->getConfiguration('sv_list', null);

@@ -158,7 +158,7 @@ check('rien de neuf → rien', $a->adviceEvents(false) === []);
 $loadC->value = 2600; $rv($a);
 $e2 = $a->adviceEvents(false);
 check('gros appareil détecté, mais pas de relance avant 10 min', count($e2) == 1 && strpos($e2[0], 'gros appareil') !== false && (bool)preg_grep('/sans relance \(moins de 10 min\)/', log::$lines));
-check('consigne courte pour la relance', strpos(ollamaAgent::adviceEventInstruction('test'), '250 caractères') !== false && strpos(ollamaAgent::adviceInstruction(), '3 lignes au plus') !== false);
+check('consigne courte pour la relance', strpos(ollamaAgent::adviceEventInstruction('test'), '250 caractères') !== false);
 $a->setConfiguration('en_adv_off', 1); $evStatus->value = 'Available'; $rv($a); $a->adviceEvents(false); $evStatus->value = 'Charging'; $rv($a);
 check('désactivé → rien', $a->adviceEvents(false) === []);
 $a->setConfiguration('en_adv_off', 0);
@@ -176,8 +176,7 @@ $send->executed = [];
 $txt2 = $a->adviceRequest('button');
 check('conseil envoyé tel quel, sans IA, WhatsApp sans titre (groupe)', $txt2 === $plan[0] && count($send->executed) == 1 && $send->executed[0]['message'] === '[Énergie] ' . $plan[0] && $send->executed[0]['title'] === '');
 check('dossier commence par les conseils calculés', strpos($a->adviceDossier(), "CONSEILS CALCULÉS PAR L'AGENT (seul le vrai surplus") !== false);
-check('aucun prix dans les conseils', strpos(implode(' ', $a->advicePlan()), '€') === false && strpos(ollamaAgent::adviceInstruction(), 'Ne parle jamais de prix') !== false);
-check('consigne : seulement les conseils calculés', strpos(ollamaAgent::adviceInstruction(), 'seuls conseils à donner') !== false);
+check('aucun prix dans les conseils', strpos(implode(' ', $a->advicePlan()), '€') === false);
 
 echo "\n$ok réussi(s), $ko échec(s)\n";
 exit($ko ? 1 : 0);

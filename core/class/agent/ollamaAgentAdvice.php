@@ -1,7 +1,7 @@
 <?php
 /* Conseil IA (agent Énergie, version actuelle) : l'agent prépare un dossier — historiques de tes commandes
  * sur 14 jours, habitudes repérées, prévision et état actuel — et l'IA propose les décisions de la journée.
- * L'agent ne pilote rien : tu décides. Le pilotage (cartes, règles) reste disponible plus tard. */
+ * Le conseil ne pilote rien : tu décides. Seules les règles que tu écris dans l'agent pilotent. */
 
 trait ollamaAgentAdvice {
 
@@ -269,15 +269,6 @@ trait ollamaAgentAdvice {
             return "CONSEILS CALCULÉS PAR L'AGENT : indisponibles (" . $e->getMessage() . ')';
         }
         return "CONSEILS CALCULÉS PAR L'AGENT (seul le vrai surplus, batterie pleine, fait gagner) :\n- " . implode("\n- ", $p);
-    }
-
-    /** Consigne donnée à l'IA avec le dossier : court et concret */
-    public static function adviceInstruction() {
-        return "Tu es le conseiller énergie de la maison, tu écris un SMS. Le dossier contient « CONSEILS CALCULÉS PAR L'AGENT » : ce sont les seuls conseils à donner. "
-            . "Reformule-les en 3 lignes au plus (400 caractères maximum), en français simple, une ligne par conseil qui commence par un emoji, en gardant le jour et l'heure. Ne parle jamais de prix ni d'euros. "
-            . "N'ajoute aucun autre conseil, aucun chiffre, rien sur la nuit (le chauffage peut tout changer), pas de phrase vague, pas de numéro de règle, pas de politesse. "
-            . "Garde en priorité ce qui fait gagner quelque chose ; « pas de surplus » passe en dernier, sans ajouter « quand tu veux ». "
-            . "Le confort passe avant les économies. Ne parle jamais d'alarme, de portes ni de caméras.";
     }
 
     /** Consigne pour une réévaluation après un évènement (voiture branchée, machine prête, retour…) */

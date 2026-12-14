@@ -170,7 +170,6 @@ check('historique résumé par heure (semaine / week-end) et hier', strpos($dos,
 check('sens de l\'état PAC expliqué à l\'IA', strpos($dos, '0 = chauffage en marche, 1 = chauffage arrêté') !== false);
 check('commande sans historique signalée', strpos($dos, 'pas d\'historique') !== false);
 check('habitude repérée sur l\'état de la PAC', (bool)preg_grep('/state\] passe à 0 \(chauffage en marche\) vers 6h00/', $c->habitFacts()), json_encode($c->habitFacts(), JSON_UNESCAPED_UNICODE));
-check('consigne : propose, n\'invente pas, confort d\'abord', strpos(ollamaAgent::adviceInstruction(), 'aucun chiffre') !== false && strpos(ollamaAgent::adviceInstruction(), 'confort') !== false);
 $c->setConfiguration('en_advice_time', date('H:i', time() + 3600));
 $c->adviceTick();
 check('conseil du matin : pas avant l\'heure', config::byKey('en_advice_date_' . $c->getId(), 'ollamaAgent', '') === '');

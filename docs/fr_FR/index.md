@@ -109,7 +109,7 @@ Mesures à régler : Solcast global, charge batterie, puissance réseau (+ achat
 
 ### 2. Les règles
 
-`SI condition ALORS actions SINON actions`, toutes les 5 min, de haut en bas : si deux règles pilotent la même commande, **celle du dessus gagne**.
+`SI condition ALORS actions SINON actions`, à chaque vrai changement des infos utilisées (chaque minute si la règle dépend de l'heure ou d'une durée, sinon toutes les 5 min), de haut en bas : si deux règles pilotent la même commande, **celle du dessus gagne**.
 
 | | Exemples |
 |---|---|
@@ -142,7 +142,7 @@ Le **Majordome** a aussi des règles et des habitudes apprises (mêmes écrans) 
 
 ### Temps réel
 
-Le **démon** du plugin (page du plugin, partie Démon, gestion automatique) écoute les changements de Jeedom : dès qu'une info importante d'un agent Énergie ou Majordome change (les commandes de ses réglages et celles citées dans les conditions de ses règles actives), ses règles sont réévaluées, au plus toutes les 20 s (« Temps réel » dans les réglages avancés), et il les repasse aussi chaque minute pour les règles qui dépendent de l'heure. Le cron des 5 minutes ne prend le relais que si le démon est arrêté. Les « depuis N min » et les « pause » s'appliquent toujours.
+Le **démon** du plugin (page du plugin, partie Démon, gestion automatique) écoute les changements de Jeedom : dès qu'une info importante d'un agent Énergie ou Majordome change (les commandes de ses réglages et celles citées dans les conditions de ses règles actives), ses règles sont réévaluées sur un vrai changement (au moins 5 % pour un nombre : les petites variations de puissance sont ignorées), au plus toutes les 60 s (« Temps réel » dans les réglages avancés, 30 s minimum), et il les repasse chaque minute si une règle dépend de l'heure ou d'une durée, sinon toutes les 5 min. La liste des commandes écoutées est rechargée à la sauvegarde d'un agent. Il relève aussi la puissance des machines toutes les 10 s pendant leurs cycles. Le cron des 5 minutes ne prend le relais que si le démon est arrêté. Les « depuis N min » et les « pause » s'appliquent toujours.
 
 ### 4. L'IA t'aide, sans décider
 
@@ -162,13 +162,15 @@ Onglet **Surveillance** d'un agent de type Surveillance, partie « Mes veilles �
 | Type | Ce que tu remplis | Ce que fait l'agent |
 |---|---|---|
 | Fuite d'eau | détecteur d'eau | alerte tout de suite, annonce si tu es là, toutes les 10 min, puis « retour à la normale » |
-| Absent, alarme pas armée | durée (15 min) ; présence et alarme en haut | rappel après la durée d'absence, puis toutes les heures ; n'arme jamais l'alarme |
+| Absent, alarme pas armée | durée (15 min) ; présence et alarme en haut | un seul message par départ, après la durée d'absence ; rien jusqu'à ton retour ; n'arme jamais l'alarme |
 | Réfrigérateur trop chaud | sonde, seuil (8 °C), durée (30 min) | au-dessus pendant la durée → message + annonce si tu es là, rappel 1 h, retour à la normale |
 | Congélateur trop chaud | sonde, seuil (-12 °C), durée (30 min) | idem |
 | Valeur trop haute / trop basse | n'importe quelle commande, ton seuil, durée | au-dessus / en dessous pendant la durée → message, rappel 1 h, retour à la normale |
 | Ouvert / allumé trop longtemps | porte, fenêtre, lumière, durée (30 min) | vaut 1 pendant la durée → message, rappel 1 h, retour à la normale |
 | Sonde sans nouvelle | commande, durée (120 min) | plus de nouvelle valeur pendant la durée → message |
-| Fin de cycle hOn | commande « Mode machine » du plugin hOn, **une ligne par machine** | la machine tournait (mode 2 à 6) puis a fini (7 ou 1) → « Lave-linge : cycle terminé (programme) », une fois par cycle |
+| Fin de cycle hOn | commande « Mode machine » ou « État machine » du plugin hOn, **une ligne par machine** | numérique : tournait (mode 2 à 6) puis a fini (7 ou 1) ; texte : passage à « Terminé » → « Lave-linge : cycle terminé (programme) », une fois par cycle |
+| Démon de plugin arrêté | plugins à ignorer (facultatif) | contrôle toutes les heures ; démon arrêté (gestion auto activée) → message + analyse de la cause par l'IA (logs, clés masquées) ; message quand il repart |
+| Équation Jeedom | ta condition, comme dans un scénario (`#[…]# == "Terminé"`, `&&`, `||`, `stateDuration()`…), durée, message | durée 0 : un message quand elle devient vraie ; sinon quand elle est vraie depuis la durée ; rien si déjà vraie au démarrage |
 
 Les anciennes cartes sont reprises automatiquement dans la liste à l'ouverture de l'agent.
 
@@ -267,7 +269,7 @@ Le type se choisit dans le premier onglet. Crée un équipement par type : chacu
 | **Repas** | `repas_jour`, `repas_semaine`, `repas_courses`, `repas_frigo`, `repas_recettes`, `repas_recette`, `repas_gouts` | aucun : il lit le plugin repas |
 | **Énergie** | `lire_plugin`, `lire_commande`, `lire_historique`, `duree_etat` | cocher les plugins d'énergie (enerSol, Solcast, Victron…) |
 | **Agenda** | `lire_agenda`, `ajouter_agenda` | commande « Ajouter » (vide = recherche automatique) |
-| **Surveillance** | `etat_jeedom` + commandes Santé (toutes les 5 min) + action Bilan santé | serveurs, familles radio et délais dans la configuration du plugin |
+| **Surveillance** | `etat_jeedom` + commandes Santé (une fois par jour à 3 h, ou à la demande) + action Bilan santé | serveurs, familles radio et délais dans la configuration du plugin |
 | **Général** | selon les cases cochées (comme avant) | tout |
 
 Les commandes cochées dans « Infos & Actions exposées » restent possibles pour tous les types : par exemple les températures pour l'agent Énergie, ou « Changer midi » pour l'agent Repas.
@@ -355,7 +357,7 @@ Tu peux choisir toi-même la commande « Ajouter ». Si le champ est vide, l'age
 
 ## Surveillance de Jeedom
 
-À activer dans l'onglet **Surveillance** de l'agent. Ensuite, clique sur Sauvegarder pour créer les commandes. Les commandes sont mises à jour toutes les 5 minutes.
+À activer dans l'onglet **Surveillance** de l'agent. Ensuite, clique sur Sauvegarder pour créer les commandes. Les commandes sont mises à jour une fois par jour (3 h), ou à la demande (action Rafraîchir santé).
 
 | Commande | Contenu |
 |---|---|

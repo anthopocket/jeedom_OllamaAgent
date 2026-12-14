@@ -259,16 +259,6 @@ trait ollamaAgentCurves {
         return $all[$p] ?? null;
     }
 
-    /** Résumé des profils appris d'une machine (pour la page de l'agent) */
-    public static function curveSummary($eqId) {
-        $all = self::cfgJson('en_curves_' . $eqId, '{}') ?: [];
-        $out = [];
-        foreach ($all as $prog => $p) {
-            $out[] = $prog . ' : ' . str_replace('.', ',', (string)round($p['kwh'], 2)) . ' kWh, ' . self::curveDur((int)$p['min']) . ', pic ' . $p['peak'] . ' W (' . $p['n'] . ' cycle' . ($p['n'] > 1 ? 's' : '') . ')';
-        }
-        return $out;
-    }
-
     /** Courbe de la machine prête, pour l'IA : énergie heure par heure (Wh) */
     private function machineShapeText() {
         if (!is_object($this->_enMachine)) {

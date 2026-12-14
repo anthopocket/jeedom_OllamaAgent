@@ -574,7 +574,7 @@ class ollamaAgentRules {
 
     /** Aide de syntaxe (UI et IA) */
     public static function syntaxHelp() {
-        return "Une règle = SI condition ALORS actions [SINON actions], vérifiée toutes les 5 minutes, de haut en bas.\n"
+        return "Une règle = SI condition ALORS actions [SINON actions], vérifiée à chaque vrai changement des infos utilisées (et chaque minute si elle dépend de l'heure ou d'une durée, sinon toutes les 5 min), de haut en bas.\n"
             . "Condition : variables (surplus, soc, heure…) ou commandes Jeedom #[Objet][Équipement][Commande]#, comparées avec = != > < >= <=, "
             . "reliées par ET, OU, NON, parenthèses ; « heure entre 11h et 15h » ; calculs + - * / et min(a, b), max(a, b), arrondi(x) ; VRAI pour toujours. "
             . "Heures en 14h30 ; textes entre guillemets.\n"

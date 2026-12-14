@@ -242,7 +242,7 @@ trait ollamaAgentContext {
             try {
                 $txt = self::healthText(self::getHealth(), true);
                 $txt = preg_replace('/\b\d{1,3}(\.\d{1,3}){3}(:\d+)?\b/', '[adresse]', $txt);
-                $add('SANTÉ DE JEEDOM (contrôle toutes les 5 min)', $txt);
+                $add('SANTÉ DE JEEDOM (contrôle une fois par jour à 3 h, ou à la demande)', $txt);
             } catch (Throwable $e) {
                 log::add('ollamaAgent', 'warning', '[Santé] ' . $e->getMessage());
             }

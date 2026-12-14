@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.47.3
+
+- Revue du code : retrait du code mort (readHistory, curveSummary, adviceInstruction, watchFromCard, enAct, frigateBurst/burst : jamais appelés).
+- Textes remis d'accord avec le code : règles réévaluées sur vrai changement (et non « toutes les 5 min »), démon au plus toutes les 60 s (et non 20 s), santé une fois par jour à 3 h, « le conseil ne pilote rien, seules tes règles pilotent », veille alarme une fois par départ, nouvelles veilles (texte « Terminé », démons, équations) dans la documentation.
+
 ## 2.47.2
 
 - Photos commentées par caméra : plus de « Seule cette caméra m'est accessible » / « Je n'ai accès qu'à cette caméra » (consigne + nettoyage), plus de « . » orphelin ni de nom de caméra répété au début du texte.
