@@ -359,7 +359,9 @@ trait ollamaAgentIntrusion {
             }
         }
         $clips = glob($dir . '/*.mp4') ?: [];
-        sort($clips);
+        usort($clips, function ($x, $y) {
+            return (int)@filemtime($x) <=> (int)@filemtime($y); // les plus anciennes d'abord (pas par nom)
+        });
         while (count($clips) > 20) {
             @unlink(array_shift($clips));
         }
