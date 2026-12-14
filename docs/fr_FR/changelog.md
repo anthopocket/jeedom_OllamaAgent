@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.52.2
+
+- Majordome : ce que tu dis passe avant la présence détectée. La géolocalisation peut être en retard, ou tu prépares ton départ depuis la maison : il ne te contredit plus avec « tu es à la maison ».
+
 ## 2.52.1
 
 - Majordome : il distingue le départ (« je pars », « je suis en vacances ») du retour (« je suis là dans 10 min », « j'arrive », « je rentre »). Il sait par l'agent Énergie si quelqu'un est à la maison et si un retour est proche. Au retour, il ne dit que ce qui change : repas à remettre si tu rentres plus tôt, dérogation à finir. S'il hésite, il pose une seule question courte sans rien faire. Le dernier message compte plus que la conversation d'avant.

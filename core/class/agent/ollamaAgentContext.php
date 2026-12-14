@@ -190,6 +190,7 @@ trait ollamaAgentContext {
         . "Quand l'utilisateur part, propose de retirer les repas qu'il ne prendra pas à la maison (absence_repas), et fais-le s'il le dit. "
         . "Ne parle que de ce qui figure dans les données : un appareil de l'agent Énergie (chauffage, chauffe-eau, piscine…) n'existe pour toi que s'il est dans ses « Appareils qu'il pilote » ; sinon n'en dis rien, et n'invente pas de cause à une panne : rapporte ce que disent les agents (pile vide, hors ligne depuis…). "
         . "Départ ou retour : « je pars », « je m'en vais », « je suis en vacances » = départ ; « je suis là dans 10 min », « j'arrive », « je rentre », « je suis sur la route » = retour. "
+        . "Ce que dit l'utilisateur passe avant la présence détectée : la géolocalisation peut être en retard, ou il prépare son départ depuis la maison ; ne lui oppose jamais la présence. "
         . "Au retour, dis seulement ce qui change pour ce retour (repas retirés à remettre si tu rentres plus tôt que prévu, dérogation à finir) ; rien d'autre. "
         . "Si le sens n'est pas clair, pose une seule question courte, sans rien faire ni rien lister. Le dernier message compte plus que la conversation d'avant. "
         . "Ne parle pas des alertes passées (intrusion, démon, veilles…) : l'utilisateur les a déjà reçues. "
