@@ -788,7 +788,7 @@ trait ollamaAgentEnergy {
         return $eq->getName() . ' lancée.';
     }
 
-    /** Fin de cycle : consommation réelle retenue pour ce programme (moyenne glissante) */
+    /** Fin de cycle lancé par l'agent : kWh du compteur retenu pour ce programme, seulement s'il n'a pas encore de courbe */
     private function learnMachine($eq, $s) {
         if (($s['status'] ?? '') !== 'started' || !isset($s['meter']) || $s['meter'] === null) {
             return;
@@ -801,8 +801,11 @@ trait ollamaAgentEnergy {
         if ($kwh <= 0.05 || $kwh > 10) {
             return;
         }
-        $learn = self::cfgJson('en_learn_' . $eq->getId(), '{}') ?: [];
         $p = (string)($s['prog'] ?? '');
+        if ($p !== '' && isset((self::cfgJson('en_curves_' . $eq->getId(), '{}') ?: [])[$p])) {
+            return; // programme déjà mesuré par sa courbe : c'est elle qui fait foi, on ne la réapprend pas
+        }
+        $learn = self::cfgJson('en_learn_' . $eq->getId(), '{}') ?: [];
         $learn[$p] = isset($learn[$p]) ? round(0.7 * $learn[$p] + 0.3 * $kwh, 2) : round($kwh, 2);
         config::save('en_learn_' . $eq->getId(), json_encode($learn, JSON_UNESCAPED_UNICODE), 'ollamaAgent');
         $this->journal('Énergie : ' . $eq->getName() . ' « ' . $p . ' » a consommé ' . round($kwh, 2) . ' kWh (retenu ' . $learn[$p] . ')');

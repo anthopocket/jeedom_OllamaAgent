@@ -377,14 +377,19 @@ class ollamaAgentMessaging {
         }
         $now = time();
         $all[$key]['ts'] = $now;
-        $id = (string)$all[$key]['agent'];
-        if ($agentName !== '') {
+        $id = '';
+        if ($agentName !== '' && mb_strpos(ltrim((string)$message), '⏳') !== 0) {
             foreach (self::agents() as $aid => $eq) {
                 if ($eq->getName() === $agentName) {
                     $id = (string)$aid;
                     break;
                 }
             }
+        }
+        if ($id === '') {
+            // message du système (« ⏳ réfléchit… », liste, erreur) : la conversation reste ouverte, sans changer les réponses retenues
+            config::save('msg_last', json_encode($all, JSON_UNESCAPED_UNICODE), 'ollamaAgent');
+            return;
         }
         $recent = is_array($all[$key]['recent'] ?? null) ? $all[$key]['recent'] : [];
         foreach ($recent as $rid => $r) {
@@ -424,8 +429,12 @@ class ollamaAgentMessaging {
         return reset($agents);
     }
 
-    /** Agents qui ont répondu ces 15 dernières minutes : [id => ['ts', 'reply']], le plus récent d'abord */
-    public static function recentAgents($agents, $last, $window = 900) {
+    /** Agents qui ont répondu récemment (délai « suite sans mot d'appel », 15 min par défaut) : [id => ['ts', 'reply']], le plus récent d'abord */
+    public static function recentAgents($agents, $last, $window = null) {
+        if ($window === null) {
+            $min = (int)config::byKey('msg_followup_min', 'ollamaAgent', 0);
+            $window = $min > 0 ? $min * 60 : 900; // même délai que la « suite sans mot d'appel »
+        }
         $out = [];
         foreach ((is_array($last) && is_array($last['recent'] ?? null)) ? $last['recent'] : [] as $id => $r) {
             if (isset($agents[(string)$id]) && time() - (int)($r['ts'] ?? 0) <= $window) {
@@ -480,7 +489,13 @@ class ollamaAgentMessaging {
                 ['role' => 'user', 'content' => $text],
             ],
         ];
-        $res = ollamaAgent::chatOllama($payload, 60, true);
+        for ($try = 0; $try < 5; $try++) {
+            $res = ollamaAgent::chatOllama($payload, 60, true);
+            if (empty($res['interrupted'])) {
+                break;
+            }
+            ollamaAgent::waitPriority();
+        }
         if (!empty($res['ok'])) {
             $data = json_decode(trim((string)($res['data']['message']['content'] ?? '')), true);
             $id = is_array($data) ? (string)($data['agent'] ?? '') : '';

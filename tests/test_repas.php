@@ -56,6 +56,13 @@ check('« enregistre la » : à l\'agent Repas qui a proposé la recette, pas au
 check('nouvelle demande courte : pas une suite, tri normal', ollamaAgentMessaging::followUp('allume le garage', $ag2, $last) === null);
 $last['recent'][(string)$a->getId()]['ts'] = time() - 1200;
 check('une seule conversation récente : directement à cet agent', ollamaAgentMessaging::followUp('et demain ?', $ag2, $last) === $b);
+config::save('msg_last', json_encode(['33611111111' => ['agent' => $a->getId(), 'ts' => time() - 30, 'recent' => [(string)$a->getId() => ['ts' => time() - 30, 'reply' => 'Voici une recette.']]]]), 'ollamaAgent');
+ollamaAgentMessaging::sendReply('⏳ Agent Repas réfléchit…', '33611111111@s.whatsapp.net', 'Agent Repas');
+$r = ollamaAgent::configArray('msg_last')['33611111111']['recent'][(string)$a->getId()]['reply'] ?? '';
+check('« ⏳ réfléchit… » ne remplace pas la réponse retenue', $r === 'Voici une recette.', $r);
+config::save('msg_followup_min', 30, 'ollamaAgent');
+check('délai de suite = réglage « suite sans mot d\'appel » (30 min)', ollamaAgentMessaging::followUp('enregistre la', $ag, ['agent' => $a->getId(), 'ts' => time() - 1200]) === $a);
+config::save('msg_followup_min', 0, 'ollamaAgent');
 
 echo "\n$ok réussi(s), $ko échec(s)\n";
 exit($ko ? 1 : 0);

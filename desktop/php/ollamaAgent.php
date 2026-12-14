@@ -813,7 +813,7 @@ $eqLogics = eqLogic::byType($plugin->getId());
                                     <input type="hidden" class="eqLogicAttr" data-l1key="configuration" data-l2key="intr_detectors" />
                                     <div id="div_intrDet"></div>
                                     <a class="btn btn-default btn-xs" id="bt_intrDetAdd"><i class="fas fa-plus"></i> {{Ajouter un radar}}</a>
-                                    <span class="help-block">{{Seulement quand l'alarme est armée. RAS : journal ; doute : photo ; intrusion : photo, lumières, Alexa et suivi.}}</span>
+                                    <span class="help-block">{{Seulement quand l'alarme est armée. Dès le déclenchement : message « analyse en cours » et annonce sur l'enceinte. Puis RAS : « rien d'anormal » ; doute : photo ; intrusion : photo, lumières et suivi.}}</span>
                                 </div>
                             </div>
                             <div class="form-group">
@@ -1033,7 +1033,7 @@ Caméra interphone : rue devant le portail ; voitures et phares qui passent = no
 
             <div role="tabpanel" class="tab-pane" id="machinestab">
                 <br/>
-                <div class="alert alert-info">{{Pour chaque machine : la commande du programme sélectionné (avant le départ), du programme en cours, de la température de lavage, de l'état (« Terminé »…) et de la puissance (W). Programme et température sont appris ensemble (« Coton · 40 °C » et « Coton · 60 °C » ont chacun leur courbe). Pendant chaque cycle, le démon relève la puissance toutes les 10 s et garde la courbe réelle par programme. Vide = valeurs lues automatiquement dans le plugin hOn.}}</div>
+                <div class="alert alert-info">{{Pour chaque machine : la commande du programme sélectionné (avant le départ), du programme en cours, de la température de lavage, de l'état (« Terminé »…) et de la puissance (W). Programme et température sont appris ensemble (« Coton · 40 °C » et « Coton · 60 °C » ont chacun leur courbe). Pendant chaque cycle, le démon relève la puissance toutes les 10 s et garde la courbe réelle par programme. Un programme déjà mesuré n'est pas réenregistré : supprime sa courbe pour la refaire. Vide = valeurs lues automatiquement dans le plugin hOn.}}</div>
                 <form class="form-horizontal">
                 <?php
                 $oaFields = [

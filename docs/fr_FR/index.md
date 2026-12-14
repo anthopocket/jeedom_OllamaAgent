@@ -183,7 +183,7 @@ Dans l'agent **Vision**, partie « Surveillance intrusion (alarme armée) ». Pr
 1. **Activer**, puis **Alarme armée si** : les commandes qui valent 1 quand l'alarme est armée (ex. Risco *P1 Armé*, *P2 Armé*, partiels). Lecture seulement.
 2. **Serveur Frigate** : l'adresse où prendre les images en direct, ex. `http://192.168.1.20:5000`. Vide = adresse lue dans l'équipement caméra du plugin Frigate.
 3. **Détecteurs → caméras** : « Ajouter un détecteur », choisis le radar (commande info), puis le bouton **Caméra Frigate** pour choisir les caméras (équipements du plugin Frigate) qui voient sa zone. En plus ou à la place : des **captures Jeedom** (commande info dont la valeur est l'URL de l'image).
-4. **Lumières** à allumer et **annonce Alexa** en cas d'intrusion ; **commande d'envoi** de l'agent = WhatsApp « Envoyer un média » (photos).
+4. **Annonce sur l'enceinte** dès le déclenchement d'un détecteur (avec le message « analyse en cours »), **lumières** à allumer en cas d'intrusion ; **commande d'envoi** de l'agent = WhatsApp « Envoyer un média » (photos).
 5. **Sonnette → caméras** : la commande de sonnerie (ex. *Sonnerie* de l'interphone) et ses caméras. Quand on sonne, alarme armée ou non : une photo et « qui c'est » (livreur, facteur, visiteur…) ; tu es là → annonce sur l'enceinte (« Sonnette : enceinte »), absent → photo et description sur WhatsApp (présence : « Sonnette : tu es là si », sinon celle de l'agent Énergie ou Majordome).
 6. **Tester** (sur chaque détecteur ou sonnette) : photos, analyse et message WhatsApp tout de suite, sans lumières, annonce ni suivi.
 
@@ -257,7 +257,7 @@ Les autres messages du groupe sont ignorés. Le mot d'appel se change dans la co
 
 **Comment l'agent est choisi :**
 - `@repas …` ou `agenda: …` → l'agent nommé (nom, type ou mot d'appel) ;
-- sinon, l'IA choisit d'après les sujets de chaque agent. Une suite de conversation (« et samedi aussi ») reste chez le même agent ;
+- sinon, l'IA choisit d'après les sujets de chaque agent. Une réponse courte dans les 15 min (« enregistre la », « et samedi aussi ») va à l'agent qui t'a répondu ; si plusieurs agents t'ont répondu, l'IA choisit la conversation que tu continues ;
 - `/agents` donne la liste, et `/oublie` démarre une nouvelle conversation avec le dernier agent utilisé.
 
 ## Un agent par type
