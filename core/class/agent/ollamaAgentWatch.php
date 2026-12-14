@@ -84,6 +84,68 @@ trait ollamaAgentWatch {
         }, ARRAY_FILTER_USE_BOTH);
     }
 
+    /**
+     * Pourquoi un démon est arrêté : état Jeedom (lançable ?, dépendances) et fin des logs du plugin, secrets masqués,
+     * envoyés à l'IA de l'agent en arrière-plan ; la réponse part par la commande d'envoi de l'agent.
+     */
+    public function daemonDiagnose($pid, $name) {
+        $facts = [];
+        try {
+            $plugin = plugin::byId($pid);
+            $info = $plugin->deamon_info();
+            $facts[] = 'État du démon : ' . ($info['state'] ?? '?') . ' ; lançable : ' . ($info['launchable'] ?? '?')
+                . (!empty($info['launchable_message']) ? ' (' . $info['launchable_message'] . ')' : '') . ' ; dernier lancement : ' . ($info['last_launch'] ?? '?');
+            if ($plugin->getHasDependency() == 1) {
+                $dep = $plugin->dependancy_info();
+                $facts[] = 'Dépendances : ' . ($dep['state'] ?? '?');
+            }
+        } catch (Throwable $e) {
+            $facts[] = 'État du démon illisible : ' . $e->getMessage();
+        }
+        $logs = self::daemonLogTail($pid);
+        if ($logs === '') {
+            $facts[] = 'Aucun log trouvé pour ce plugin (niveau de log peut-être trop bas).';
+        }
+        $prompt = 'Le démon du plugin Jeedom « ' . $name . ' » (' . $pid . ') est arrêté alors que sa gestion automatique est activée. '
+            . "Explique en 3 phrases au plus pourquoi il s'est probablement arrêté, d'après ces éléments, puis la chose à faire en premier. "
+            . "Si les logs ne permettent pas de conclure, dis-le et propose de passer le log du plugin en debug.\n\n"
+            . implode("\n", $facts) . ($logs !== '' ? "\n\nFin des logs :\n" . $logs : '');
+        if (!config::byKey('sv_demon_ai', 'ollamaAgent', 1)) {
+            return;
+        }
+        log::add('ollamaAgent', 'info', '[Veille] Démon ' . $pid . ' arrêté : analyse des logs demandée à l\'IA');
+        $this->triggerAsyncRequest($prompt, '', 'Analyse de l\'arrêt du démon ' . $name, ['source' => 'veille']);
+    }
+
+    /** Fin des logs d'un plugin (lignes d'erreur et d'avertissement d'abord), secrets masqués ; ~6 Ko au plus */
+    public static function daemonLogTail($pid) {
+        $out = [];
+        foreach ([$pid, $pid . '_daemon', $pid . '_deamon', $pid . 'd', $pid . '_dep', $pid . '_update'] as $name) {
+            $file = class_exists('log') ? log::getPathToLog($name) : '';
+            if ($file === '' || !is_file($file)) {
+                continue;
+            }
+            $size = filesize($file);
+            $fh = @fopen($file, 'r');
+            if (!$fh) {
+                continue;
+            }
+            fseek($fh, max(0, $size - 40000));
+            $lines = array_filter(explode("\n", (string)stream_get_contents($fh)));
+            fclose($fh);
+            $err = array_values(array_filter($lines, function ($l) {
+                return preg_match('/\b(ERROR|ERREUR|CRITICAL|WARNING|Traceback|Exception|Error|Errno|killed|Killed)\b/u', $l);
+            }));
+            $pick = array_merge(array_slice($err, -15), array_slice($lines, -15));
+            $out[] = '[' . $name . "]\n" . implode("\n", array_unique($pick));
+        }
+        $txt = implode("\n\n", $out);
+        if (class_exists('ollamaAgentData')) {
+            $txt = ollamaAgentData::maskSecrets($txt);
+        }
+        return mb_strlen($txt) > 6000 ? mb_substr($txt, -6000) : $txt;
+    }
+
     /** Pour les tests : liste imposée */
     public static function watchDaemonsSet($list) {
         self::$_daemonsKo = $list;
@@ -317,6 +379,7 @@ trait ollamaAgentWatch {
                             $this->watchSend($msg, false);
                             $sent[] = $msg;
                             $st['sent'] = $now;
+                            $this->daemonDiagnose($pid, $st['name']); // pourquoi : l'IA lit les logs (en arrière-plan)
                         }
                         $state[$sk] = $st;
                     } else {

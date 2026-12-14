@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.47.0
+
+- Veille « Démon de plugin arrêté » : après l'alerte, l'IA de l'agent analyse pourquoi (état Jeedom du démon, dépendances, fin des logs du plugin avec les erreurs en priorité, clés et mots de passe masqués) et envoie en 3 phrases la cause probable et la première chose à faire. En arrière-plan : l'alerte part tout de suite.
+
 ## 2.46.1
 
 - Veille « Démon de plugin arrêté » : contrôle une fois par heure (au lieu de toutes les 2 min) ; un message dès qu'un démon est trouvé arrêté, un autre quand il repart.

@@ -80,6 +80,7 @@ $wash->value = 'Prêt';
 echo "Démons\n";
 $a->setConfiguration('sv_list', json_encode([['on' => 1, 'type' => 'demon', 'nom' => 'Démons', 'cmd' => 'mcpia', 'duree' => 5]])); $a->save();
 ollamaAgent::watchDaemonsSet(['z2m' => 'JeeZigbee', 'mcpia' => 'Mcp IA']);
+config::save('sv_demon_ai', 0, 'ollamaAgent'); // pas de vrai appel à l'IA dans les tests
 $m = $a->watchTick($t + 40000);
 check('démon arrêté : un message, plugin ignoré exclu', count($m) == 1 && strpos($m[0], '⚠️ Démon JeeZigbee arrêté') === 0, json_encode($m, JSON_UNESCAPED_UNICODE));
 check('toujours arrêté : pas de répétition', $a->watchTick($t + 40400) === []);
@@ -87,6 +88,10 @@ ollamaAgent::watchDaemonsSet([]);
 $m = $a->watchTick($t + 40500);
 check('reparti : message de retour', count($m) == 1 && strpos($m[0], '✅ Démon JeeZigbee reparti.') === 0, json_encode($m, JSON_UNESCAPED_UNICODE));
 $a->setConfiguration('sv_list', ''); $a->save();
+file_put_contents('/tmp/jt_z2m.log', implode("\n", array_merge(array_fill(0, 40, '[2026-12-14 10:00:00][INFO] ok'), ['[2026-12-14 10:01:00][ERROR] Serial port /dev/ttyACM0 not found', '[2026-12-14 10:01:01][DEBUG] url=http://x/?apikey=SECRET123456'])));
+$tail = ollamaAgent::daemonLogTail('z2m');
+check('logs pour l\'IA : lignes d\'erreur gardées, clés masquées', strpos($tail, 'Serial port /dev/ttyACM0 not found') !== false && strpos($tail, 'SECRET123456') === false, $tail);
+@unlink('/tmp/jt_z2m.log');
 echo "Équation Jeedom\n";
 $a->setConfiguration('sv_list', json_encode([['on' => 1, 'type' => 'equation', 'nom' => 'Lave-linge', 'cmd' => '#' . $wash->getId() . '# == "Terminé"', 'duree' => 0, 'message' => '✅ Lave-linge terminé ({valeur})']])); $a->save();
 $wash->value = 'Terminé';
