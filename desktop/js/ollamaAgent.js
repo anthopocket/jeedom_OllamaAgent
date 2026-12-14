@@ -1183,6 +1183,48 @@ function oaPreview() {
 
 /* ---------- Chargement d'un agent (appelé par Jeedom) ---------- */
 
+function oaDerogRender(list) {
+    var box = oaQ('#div_oaDerog');
+    if (!box) {
+        return;
+    }
+    if (!list || !list.length) {
+        box.innerHTML = '<i>{{Aucune : marche normale.}}</i>';
+        return;
+    }
+    box.innerHTML = list.map(function(d) {
+        var t = document.createElement('span');
+        t.textContent = d.texte;
+        return '<div style="margin:3px 0"><a class="btn btn-xs btn-warning oaDerogDel" data-derog="' + d.id + '"><i class="fas fa-times"></i> {{Annuler}}</a> ' + t.innerHTML + '</div>';
+    }).join('');
+}
+
+function oaDerogLoad(id, action, derog) {
+    if (!id) {
+        oaDerogRender([]);
+        return;
+    }
+    oaAjax({action: action || 'derogList', id: id, derog: derog || ''}, function(r) {
+        oaDerogRender(r || []);
+    });
+}
+
+if (!window.__ollamaAgentDerogEvents) {
+    window.__ollamaAgentDerogEvents = true;
+    document.addEventListener('click', function(e) {
+        var del = e.target && e.target.closest ? e.target.closest('.oaDerogDel') : null;
+        if (!del) {
+            return;
+        }
+        e.preventDefault();
+        if (!confirm('{{Annuler cette dérogation ? L\'appareil revient à sa marche normale.}}')) {
+            return;
+        }
+        var idEl = oaQ('.eqLogicAttr[data-l1key="id"]');
+        oaDerogLoad(idEl ? idEl.value : '', 'derogCancel', del.getAttribute('data-derog'));
+    });
+}
+
 function printEqLogic(_eqLogic) {
     var sel = oaQ('#sel_agentType');
     if (sel && (!_eqLogic.configuration || !_eqLogic.configuration.agent_type)) {
@@ -1206,6 +1248,7 @@ function printEqLogic(_eqLogic) {
         ollamaAgentMemory('getMemory', {});
     }
     oaExposedInit(_eqLogic);
+    oaDerogLoad(_eqLogic.configuration && _eqLogic.configuration.agent_type == 'energie' ? _eqLogic.id : '');
     ['det', 'bell'].forEach(function(k) {
         var key = OA_DET_KINDS[k].key;
         if (_eqLogic.configuration && _eqLogic.configuration[key] !== undefined) {

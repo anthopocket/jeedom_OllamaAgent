@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.51.0
+
+- Dérogations (agent Énergie) : la marche normale, ce sont les règles. Une dérogation sort un appareil de sa marche normale (coupé, ou autre consigne) jusqu'à une heure ou jusqu'à ton retour. Elle passe avant les règles, puis les règles normales reprennent la main. Tu peux la demander par la messagerie (« coupe le chauffe-eau jusqu'à samedi 14 h »), ou le Majordome la pose quand tu pars, avec une fin choisie avec réflexion (« pas là ce soir, au travail demain » → fin demain matin, avant le créneau normal). Elle ne vise qu'un appareil qui a une marche normale, jamais la sûreté, et dure 30 jours au plus. Elle est visible et annulable dans l'agent Énergie, avec un message à la fin. En mode « Proposer », elle est proposée avant d'être faite.
+
 ## 2.50.0
 
 - Départ et repas : le Majordome et l'agent Repas peuvent retirer un repas que tu ne prendras pas à la maison (midi, soir ou la journée). Le plugin repas le passe à 0 couvert et ne le compte plus dans les courses. Il suffit de dire « annule » pour revenir aux couverts automatiques. Quand tu dis que tu pars, le Majordome te le propose. Ça passe par l'action `absence_repas`, et le Majordome n'a pas besoin de la case repas.

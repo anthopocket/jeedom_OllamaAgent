@@ -24,6 +24,21 @@ try {
         ajax::success(true);
     }
 
+    if (init('action') == 'derogList' || init('action') == 'derogCancel') {
+        $eq = ollamaAgent::byId((int)init('id'));
+        if (!is_object($eq) || $eq->getEqType_name() != 'ollamaAgent' || $eq->agentType() != 'energie') {
+            ajax::success([]);
+        }
+        if (init('action') == 'derogCancel') {
+            $eq->derogationCancel((string)init('derog'));
+        }
+        $out = [];
+        foreach ($eq->derogations() as $d) {
+            $out[] = ['id' => $d['id'], 'texte' => $d['appareil'] . ' ' . ollamaAgent::derogEndText($d) . ($d['raison'] !== '' ? ' — ' . $d['raison'] : '') . ' (par ' . ($d['par'] ?? 'toi') . ')'];
+        }
+        ajax::success($out);
+    }
+
     if (init('action') == 'testConnection') {
         $url = init('url');
         if (empty($url)) {

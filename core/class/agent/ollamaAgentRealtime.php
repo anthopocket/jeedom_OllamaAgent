@@ -91,6 +91,9 @@ trait ollamaAgentRealtime {
         if ($this->agentType() == 'surveillance') {
             return empty($this->watchList()) ? 0 : 60;
         }
+        if ($this->agentType() == 'energie' && !empty($this->derogations())) {
+            return 60; // fin d'une dérogation à l'heure dite, ou dès le retour
+        }
         foreach ($this->allRules() as $r) {
             if ($r['on'] && ((int)($r['duree'] ?? 0) > 0 || preg_match('/\bheure\b/u', (string)$r['si']))) {
                 return 60;

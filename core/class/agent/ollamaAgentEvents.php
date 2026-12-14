@@ -155,11 +155,18 @@ trait ollamaAgentEvents {
     }
 
     private static function isActionTool($toolName) {
-        return $toolName === 'ajouter_agenda' || $toolName === 'absence_repas' || strpos($toolName, 'exec_cmd_') === 0;
+        return $toolName === 'ajouter_agenda' || $toolName === 'absence_repas' || $toolName === 'deroger' || $toolName === 'annuler_derogation' || strpos($toolName, 'exec_cmd_') === 0;
     }
 
     /** Texte court d'une action, pour la question et le journal */
     private function describeAction($toolName, $args) {
+        if ($toolName === 'deroger') {
+            $c = cmd::byId((int)($args['appareil'] ?? 0));
+            return 'dérogation : ' . (is_object($c) ? $c->getHumanName() : '?') . (($args['valeur'] ?? '') !== '' ? ' ' . $args['valeur'] : '') . ' jusqu\'au ' . ($args['fin'] ?? '?') . (!empty($args['au_retour']) ? ' ou au retour' : '');
+        }
+        if ($toolName === 'annuler_derogation') {
+            return 'fin de dérogation : ' . ($args['quoi'] ?? '?');
+        }
         if ($toolName === 'absence_repas') {
             return 'repas ' . ($args['moment'] ?? 'journée') . ' du ' . ($args['date'] ?? '?') . (!empty($args['annuler']) ? ' : couverts automatiques' : ' : personne ne mange à la maison');
         }

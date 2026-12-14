@@ -654,6 +654,13 @@ $eqLogics = eqLogic::byType($plugin->getId());
                             </div>
                         </div>
                         </div>
+                        <div class="typeOnly" data-types="energie">
+                        <legend><i class="fas fa-hand-paper"></i> {{Dérogations en cours}}</legend>
+                        <div class="col-sm-offset-1 col-sm-10" style="margin-bottom:12px">
+                            <div class="help-block">{{La marche normale, ce sont les règles ci-dessous. Une dérogation sort un appareil de sa marche normale jusqu'à une heure (ou jusqu'à ton retour), puis les règles reprennent. Demande-la par la messagerie (« coupe le chauffe-eau jusqu'à samedi 14 h ») ou laisse le Majordome la poser quand tu pars.}}</div>
+                            <div id="div_oaDerog"><i>{{Aucune.}}</i></div>
+                        </div>
+                        </div>
                         <legend><i class="fas fa-list-ol"></i> {{Mes règles libres}}</legend>
                         <div class="col-sm-offset-1 col-sm-10" style="margin-bottom:8px">
                             <b>{{Ajouter des règles types}}</b> <small>{{(remplies avec tes commandes, désactivées : teste puis coche)}}</small><br/>

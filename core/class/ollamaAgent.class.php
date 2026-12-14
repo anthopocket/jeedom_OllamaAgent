@@ -22,6 +22,7 @@ require_once dirname(__FILE__) . '/agent/ollamaAgentWatch.php';
 require_once dirname(__FILE__) . '/ollamaAgentRules.php';
 require_once dirname(__FILE__) . '/agent/ollamaAgentEnergy.php';
 require_once dirname(__FILE__) . '/agent/ollamaAgentCurves.php';
+require_once dirname(__FILE__) . '/agent/ollamaAgentDerogation.php';
 require_once dirname(__FILE__) . '/agent/ollamaAgentEnergyRules.php';
 require_once dirname(__FILE__) . '/ollamaAgentLearn.php';
 require_once dirname(__FILE__) . '/agent/ollamaAgentEnergyLearn.php';
@@ -50,6 +51,7 @@ class ollamaAgent extends eqLogic {
     use ollamaAgentWatch;
     use ollamaAgentEnergy;
     use ollamaAgentCurves;
+    use ollamaAgentDerogation;
     use ollamaAgentEnergyRules;
     use ollamaAgentEnergyLearn;
     use ollamaAgentSetup;
@@ -237,6 +239,24 @@ class ollamaAgent extends eqLogic {
     /** Peut dire au plugin repas qu'on ne mange pas à la maison : l'agent Repas, ou le Majordome (départ), si le plugin repas est là */
     public function canSetMeals() {
         return ($this->repasEnabled() || $this->agentType() == 'majordome') && ollamaAgentRepas::disponible();
+    }
+
+    /** Peut poser une dérogation : l'agent Énergie lui-même, ou le Majordome (vers l'agent Énergie) */
+    public function canDerogate() {
+        return $this->agentType() == 'energie' || ($this->agentType() == 'majordome' && self::energyAgentFor('') !== null);
+    }
+
+    /** Consignes pour l'IA : appareils dérogeables, marche normale, et comment choisir la fin */
+    public function derogationHelp() {
+        $cat = $this->agentType() == 'energie' ? $this->getName() . " :\n" . $this->derogationDevicesText() . "\nDérogations en cours :\n" . $this->derogationsText() : self::derogationCatalog();
+        if (trim($cat) === '' || strpos($cat, '- ') === false) {
+            return '';
+        }
+        return "DÉROGATIONS (sortir un appareil de sa marche normale pour un temps) :\n" . $cat . "\n"
+            . "Choisis la fin avec réflexion : elle doit tomber quand la marche normale redevient la bonne. "
+            . "Absent ce soir et au travail demain → fin demain matin, avant le créneau normal de l'appareil (lis sa marche normale), pas au retour du travail. "
+            . "Vacances avec date de retour → fin quelques heures avant le retour (temps de chauffe). Retour inconnu → au_retour. "
+            . "Dis toujours jusqu'à quand. Une dérogation seulement si l'utilisateur la demande ou la confirme.";
     }
 
     public function repasEnabled() {

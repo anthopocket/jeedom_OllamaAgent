@@ -144,6 +144,14 @@ Apprentissage sans compteur historisé : « Chauffage en marche si » `#[…][Ar
 
 Le **Majordome** a aussi des règles et des habitudes apprises (mêmes écrans) : variables de la maison (`present`, `depuis_depart`, `depuis_retour`, `retour_proche`, `jour_travail`, `heure`, `alarme`, `temp_maison`…), action `eteindre_lumieres` (toutes les lumières allumées, sauf « Lumières à ne pas éteindre »). Exemples posés (désactivés) : en partant → éteindre les lumières ; alarme armée → éteindre les lumières ; au retour le soir → lumière de l'entrée. L'alarme est seulement **lue** (« Alarme armée si »), jamais pilotée.
 
+### Dérogations (agent Énergie)
+
+La **marche normale**, ce sont les règles de l'agent Énergie (chauffe-eau, chauffage… selon une journée normale). Une **dérogation** sort un appareil de sa marche normale pour un temps : coupé, ou une autre consigne, **jusqu'à une heure** ou **jusqu'à ton retour**. Elle passe avant les règles, qui ne touchent plus l'appareil tant qu'elle dure. À la fin, rien n'est forcé : les règles normales reprennent la main.
+
+- Par la messagerie : « coupe le chauffe-eau jusqu'à samedi 14 h », « chauffage à 16 jusqu'à mon retour », « annule la dérogation ».
+- Par le Majordome, quand tu pars : il choisit la fin avec réflexion. Par exemple, si tu n'es pas là ce soir et que tu es au travail demain, la dérogation finit demain matin, avant le créneau normal du chauffe-eau, pas à ton retour du travail.
+- Seulement pour un appareil qui a une marche normale (une règle de l'agent), jamais la sûreté, 30 jours au plus. Elles sont visibles et annulables dans l'agent Énergie (« Dérogations en cours »), et chaque début et fin est écrit dans le journal, avec un message à la fin.
+
 ### Temps réel
 
 Le **démon** du plugin (page du plugin, partie Démon, gestion automatique) écoute les changements de Jeedom : dès qu'une info importante d'un agent Énergie ou Majordome change (les commandes de ses réglages et celles citées dans les conditions de ses règles actives), ses règles sont réévaluées sur un vrai changement (au moins 5 % pour un nombre : les petites variations de puissance sont ignorées), au plus toutes les 60 s (« Temps réel » dans les réglages avancés, 30 s minimum), et il les repasse chaque minute si une règle dépend de l'heure ou d'une durée, sinon toutes les 5 min. La liste des commandes écoutées est rechargée à la sauvegarde d'un agent. Il relève aussi la puissance des machines toutes les 10 s pendant leurs cycles. Le cron des 5 minutes ne prend le relais que si le démon est arrêté. Les « depuis N min » et les « pause » s'appliquent toujours.

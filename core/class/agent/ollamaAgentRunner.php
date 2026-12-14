@@ -199,6 +199,12 @@ trait ollamaAgentRunner {
             $contextParts[] = $systemPrompt;
         }
         $contextParts[] = self::dateContext();
+        if ($this->canDerogate()) {
+            $dh = $this->derogationHelp();
+            if ($dh !== '') {
+                $contextParts[] = "\n" . $dh;
+            }
+        }
         if ($this->agentType() == 'majordome') {
             $dg = $this->agentsDigest();
             if ($dg !== '') {
