@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.48.0
+
+- Messagerie, plusieurs conversations en parallèle : le plugin retient chaque agent qui t'a répondu et le début de sa réponse, et non plus seulement le dernier agent. Pour une réponse courte (6 mots au plus) dans les 15 min : si un seul agent t'a répondu, elle va à cet agent ; si plusieurs t'ont répondu, l'IA choisit la conversation que tu continues (« enregistre la » → l'agent Repas qui a proposé la recette, même si le Majordome a répondu après). Si c'est une nouvelle demande, le tri normal reprend.
+
 ## 2.47.8
 
 - Messagerie : le délai « Suite sans mot d'appel » compte maintenant depuis la réponse de l'agent et non plus depuis la question. Une recette longue à préparer ne fait plus expirer la conversation. Valeur conseillée : 15 min, pour répondre « enregistre-la » sans @agent.

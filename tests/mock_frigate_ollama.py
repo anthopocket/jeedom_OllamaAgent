@@ -32,6 +32,15 @@ class H(http.server.BaseHTTPRequestHandler):
         open(LOG, 'a').write('POST ' + self.path + ' images=' + str(sum(len(m.get('images', [])) for m in body.get('messages', []))) + '\n')
         if self.path == '/api/chat':
             last = (body.get('messages') or [{}])[-1].get('content', '')
+            sysmsg = (body.get('messages') or [{}])[0].get('content', '')
+            if sysmsg.startswith('Plusieurs assistants'):
+                # suite de conversation : l'agent dont la dernière réponse parle de recette, sinon « nouveau »
+                pick = 'nouveau'
+                if 'enregistre' in last:
+                    for l in sysmsg.split('\n'):
+                        if 'recette' in l and ' : ' in l:
+                            pick = l.split(' : ')[0].strip()
+                return self.send(200, json.dumps({'message': {'role': 'assistant', 'content': json.dumps({'agent': pick})}, 'done': True}).encode())
             if last.startswith('Consigne :'):
                 rule = {'nom': 'Été : batterie pour la nuit', 'si': 'ete ET soc_nuit < 30', 'alors': '#[Test][Chauffe-eau][Consigne]# = 50', 'sinon': '', 'duree': 0, 'explication': 'Baisse le chauffe-eau si la batterie risque de manquer la nuit.'}
                 return self.send(200, json.dumps({'message': {'role': 'assistant', 'content': json.dumps(rule)}, 'done': True}).encode())

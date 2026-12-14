@@ -24,7 +24,7 @@ JT_ROOT="$ROOT" php "$HERE/tests/test_home.php" || rc=1
 echo "Veilles (surveillance)"
 JT_ROOT="$ROOT" php "$HERE/tests/test_watch.php" || rc=1
 echo "Repas : création de recettes"
-JT_ROOT="$ROOT" php "$HERE/tests/test_repas.php" || rc=1
+JT_ROOT="$ROOT" MOCK_PORT=$PORT php "$HERE/tests/test_repas.php" || rc=1
 echo "Courbes des machines"
 JT_ROOT="$ROOT" php "$HERE/tests/test_curves.php" || rc=1
 echo "Démon"
