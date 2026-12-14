@@ -17,6 +17,7 @@ trait ollamaAgentWatch {
         'muette' => ['Sonde sans nouvelle', 'muette', '', 120, '📵 {nom} : plus aucune nouvelle depuis {duree} (dernière valeur {valeur}).', 0],
         'fin' => ['Fin de cycle hOn (lave-linge, sèche-linge)', 'fin', '', 0, '✅ {machine} : cycle terminé{programme}.', 0],
         'equation' => ['Équation Jeedom', 'eq', '', 0, '🔔 {nom}', 0],
+        'demon' => ['Démon de plugin arrêté', 'demon', '', 5, '⚠️ Démon {nom} arrêté depuis {duree}.', 0],
     ];
 
     /** Réglages du moteur par type : [répéter (min), annonce, retour à la normale, quand, seuil réglable, durée réglable] */
@@ -31,6 +32,7 @@ trait ollamaAgentWatch {
         'muette' => [0, 0, 1, 'toujours', 0, 1],
         'fin' => [0, 0, 0, 'toujours', 0, 0],
         'equation' => [0, 0, 0, 'toujours', 0, 1],
+        'demon' => [0, 0, 1, 'toujours', 0, 1], // une fois par arrêt, et un message quand il repart
     ];
 
     /** Une veille complète à partir d'une ligne saisie (type, nom, commande(s), seuil, durée) : le reste vient du moteur */
@@ -47,6 +49,45 @@ trait ollamaAgentWatch {
             'duree' => $d[5] && is_numeric($duree) ? max(0, (int)$duree) : $t[3],
             'repeter' => $d[0], 'annonce' => $d[1], 'retour' => $d[2], 'seulement' => $d[3],
             'message' => trim((string)($r['message'] ?? ''))];
+    }
+
+    private static $_daemonsKo = null;
+    private static $_daemonsKoAt = 0;
+
+    /**
+     * Démons de plugins arrêtés alors que leur gestion automatique est activée : [pluginId => nom].
+     * Lu au plus toutes les 2 min (deamon_info de chaque plugin). $ignore : ids séparés par des virgules.
+     */
+    public static function watchDaemonsKo($now, $ignore = '') {
+        if (self::$_daemonsKo === null || $now - self::$_daemonsKoAt >= 120) {
+            self::$_daemonsKo = [];
+            self::$_daemonsKoAt = $now;
+            if (class_exists('plugin')) {
+                foreach (plugin::listPlugin(true) as $plugin) {
+                    try {
+                        if ($plugin->getHasOwnDeamon() != 1 || $plugin->getId() == 'ollamaAgent') {
+                            continue;
+                        }
+                        $info = $plugin->deamon_info();
+                        if (isset($info['state']) && $info['state'] != 'ok' && (!isset($info['auto']) || $info['auto'] == 1)) {
+                            self::$_daemonsKo[$plugin->getId()] = $plugin->getName();
+                        }
+                    } catch (Throwable $e) {
+                        log::add('ollamaAgent', 'debug', '[Veille] Démon ' . $plugin->getId() . ' : ' . $e->getMessage());
+                    }
+                }
+            }
+        }
+        $skip = array_map('mb_strtolower', array_filter(array_map('trim', explode(',', (string)$ignore))));
+        return array_filter(self::$_daemonsKo, function ($name, $id) use ($skip) {
+            return !in_array(mb_strtolower($id), $skip, true) && !in_array(mb_strtolower($name), $skip, true);
+        }, ARRAY_FILTER_USE_BOTH);
+    }
+
+    /** Pour les tests : liste imposée */
+    public static function watchDaemonsSet($list) {
+        self::$_daemonsKo = $list;
+        self::$_daemonsKoAt = PHP_INT_MAX - 1000;
     }
 
     /**
@@ -108,7 +149,7 @@ trait ollamaAgentWatch {
         $l = [];
         foreach ($this->watchRows() as $r) {
             $w = self::watchFromRow($r);
-            if ($w['on'] && ($w['type'] == 'alarme' || trim($w['cmds']) !== '') && (!self::WATCH_DEFAULTS[$w['type']][4] || $w['seuil'] !== '')) {
+            if ($w['on'] && (in_array($w['type'], ['alarme', 'demon'], true) || trim($w['cmds']) !== '') && (!self::WATCH_DEFAULTS[$w['type']][4] || $w['seuil'] !== '')) {
                 $l[] = $w;
             }
         }
@@ -253,6 +294,42 @@ trait ollamaAgentWatch {
             $seuil = trim((string)($w['seuil'] ?? $def[2])) !== '' ? (string)$w['seuil'] : $def[2];
             $dur = max(0, (int)($w['duree'] ?? $def[3])) * 60;
             $repeat = max(0, (int)($w['repeter'] ?? 0)) * 60;
+            if ($type == 'demon') {
+                // démons des plugins (gestion automatique activée) : un message s'il reste arrêté, un autre quand il repart
+                $ko = self::watchDaemonsKo($now, (string)$w['cmds']);
+                $known = [];
+                foreach (array_keys($state) as $k) {
+                    if (strpos($k, 'demon:') === 0) {
+                        $known[] = substr($k, 6);
+                    }
+                }
+                foreach (array_unique(array_merge(array_keys($ko), $known)) as $pid) {
+                    $sk = 'demon:' . $pid;
+                    $st = $state[$sk] ?? ['since' => 0, 'sent' => 0];
+                    if (isset($ko[$pid])) {
+                        $st['name'] = $ko[$pid];
+                        if (!$st['since']) {
+                            $st['since'] = $now;
+                        }
+                        if (!$st['sent'] && $gate && $now - (int)$st['since'] >= $dur) {
+                            $tpl = $w['message'] !== '' ? $w['message'] : $def[4];
+                            $msg = strtr($tpl, ['{nom}' => $st['name'], '{duree}' => self::watchDuration(max(60, $now - (int)$st['since'])), '{valeur}' => 'arrêté', '{seuil}' => '', '{machine}' => '', '{programme}' => '']);
+                            $this->watchSend($msg, false);
+                            $sent[] = $msg;
+                            $st['sent'] = $now;
+                        }
+                        $state[$sk] = $st;
+                    } else {
+                        if (!empty($st['sent'])) {
+                            $msg = '✅ Démon ' . ($st['name'] ?? $pid) . ' reparti (arrêté ' . self::watchDuration(max(60, $now - (int)$st['since'])) . ').';
+                            $this->watchSend($msg, false);
+                            $sent[] = $msg;
+                        }
+                        unset($state[$sk]);
+                    }
+                }
+                continue;
+            }
             $targets = in_array($type, ['alarme', 'equation'], true) ? [null] : $this->watchCmds($w);
             foreach ($targets as $c) {
                 $sk = $type == 'equation' ? 'equation:' . md5((string)$w['cmds']) : $type . ':' . ($c ? $c->getId() : 'alarme') . ':' . $seuil;
@@ -436,6 +513,13 @@ trait ollamaAgentWatch {
         $type = (string)($w['type'] ?? 'sup');
         $def = self::WATCH_TYPES[$type] ?? self::WATCH_TYPES['sup'];
         $tpl = trim((string)($w['message'] ?? '')) !== '' ? (string)$w['message'] : $def[4];
+        if ($type == 'demon') {
+            $ko = self::watchDaemonsKo(time(), (string)$w['cmds']);
+            $msg = '🧪 Test — voici le message que tu recevras : « ' . strtr($tpl, ['{nom}' => 'Zigbee', '{duree}' => self::watchDuration(max(60, (int)$w['duree'] * 60)), '{valeur}' => 'arrêté', '{seuil}' => '', '{machine}' => '', '{programme}' => '']) . ' » En ce moment : '
+                . (empty($ko) ? 'tous les démons tournent.' : 'arrêté(s) : ' . implode(', ', $ko) . '.');
+            $this->watchSend($msg, false);
+            return $msg;
+        }
         if ($type == 'equation') {
             list($ok, $res, $err) = self::watchEvaluate($w['cmds']);
             if ($err !== '') {

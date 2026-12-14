@@ -78,7 +78,7 @@ try {
         if (!is_array($row) || !isset(ollamaAgent::WATCH_TYPES[$row['type'] ?? ''])) {
             throw new Exception('Veille inconnue');
         }
-        if (($row['type'] ?? '') != 'equation') {
+        if (!in_array($row['type'] ?? '', ['equation', 'demon'], true)) {
             $row['cmd'] = jeedom::fromHumanReadable((string)($row['cmd'] ?? ''));
         }
         $w = ollamaAgent::watchFromRow($row);

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.46.0
+
+- Surveillance : nouvelle veille « Démon de plugin arrêté ». Un message si le démon d'un plugin (gestion automatique activée) reste arrêté plus de N min (5 par défaut, le temps que Jeedom le relance), un seul par arrêt, puis « ✅ Démon … reparti ». Plugins à ignorer dans le champ (ex. mcpia, enerSol). Contrôle toutes les 2 min, indépendant du bilan santé quotidien.
+
 ## 2.45.5
 
 - Correction : « image introuvable ou illisible » sur une caméra au nom en majuscules (GARAGE). Le nettoyage des photos (100 max) triait les fichiers par nom au lieu de la date et effaçait la photo qu'on venait de prendre. Il garde maintenant les 150 plus récentes, jamais celle en cours.

@@ -182,6 +182,7 @@ var OA_SV_TYPES = {
     ouvert: {l: '{{Ouvert / allumé trop longtemps}}', seuil: '', duree: '30', cmd: '{{Porte, fenêtre, lumière (vaut 1 quand ouvert / allumé)}}'},
     muette: {l: '{{Sonde sans nouvelle}}', seuil: '', duree: '120', cmd: '{{Sonde ou capteur}}'},
     fin: {l: '{{Fin de cycle hOn}}', seuil: '', duree: '', cmd: '{{Commande « Mode machine » du plugin hOn}}'},
+    demon: {l: '{{Démon de plugin arrêté}}', seuil: '', duree: '5', cmd: '{{Plugins à ignorer, séparés par des virgules (ex. mcpia, enerSol) ; vide = tous}}', nopick: 1},
     equation: {l: '{{Équation Jeedom}}', seuil: '', duree: '0', cmd: '{{Condition comme dans un scénario, ex. #[Salle de bain][Lave-linge][État machine]# == "Terminé"}}', eq: 1}
 };
 
@@ -259,6 +260,7 @@ function oaSvApply(row) {
     var t = OA_SV_TYPES[row.querySelector('.oaSvType').value] || OA_SV_TYPES.sup;
     row.querySelector('.oaSvCmdBox').style.display = t.cmd ? '' : 'none';
     row.querySelector('.oaSvCmd').placeholder = t.cmd;
+    row.querySelector('.oaSvPick').style.display = t.nopick ? 'none' : '';
     row.querySelector('.oaSvSeuilBox').style.display = t.seuil !== '' ? '' : 'none';
     row.querySelector('.oaSvSeuil').placeholder = t.seuil === '?' ? '' : t.seuil;
     row.querySelector('.oaSvUnit').textContent = t.u || '';
