@@ -36,7 +36,14 @@ check('durée réelle ~45 min', $p && abs($p['min'] - 45) <= 1, json_encode($p['
 check('kWh intégrés ~0,57 (15 min à 2 kW + 30 min à 150 W)', $p && abs($p['kwh'] - 0.575) < 0.02, json_encode($p['kwh'] ?? null));
 check('pic retenu (2 300 W)', $p && $p['peak'] == 2300);
 check('courbe minute par minute (moyenne et pic)', $p && count($p['curve']) == 45 && $p['curve'][0][0] == 2000 && $p['curve'][5][1] == 2300 && $p['curve'][20][0] == 150, json_encode(array_slice($p['curve'] ?? [], 0, 6)));
-check('forme en clair : phase de chauffe puis le reste', strpos(ollamaAgent::curveShape($p['curve']), 'de 0 à 15 min ~2') === 0 || strpos(ollamaAgent::curveShape($p['curve']), 'Forte conso de 0 à 15 min') === 0, ollamaAgent::curveShape($p['curve']));
+$hw = ollamaAgent::curveHourly($p['curve']);
+check('énergie heure par heure (Wh) : 1re heure ~575 Wh', count($hw) == 1 && abs($hw[0] - 575) < 15, json_encode($hw));
+check('graphique SVG de la courbe', strpos(ollamaAgent::curveSvg($p['curve']), '<polyline') !== false);
+// créneau : avec la courbe, le surplus de chaque heure ne couvre que la conso de cette heure
+$rows = [['t' => 0, 'export' => 3000], ['t' => 3600, 'export' => 0]];
+$flat = ollamaAgent::bestMachineSlot($rows, 2.0, 2, 7200, 0, 80);
+$real = ollamaAgent::bestMachineSlot($rows, 2.0, 2, 7200, 0, 80, [500, 1500]);
+check('courbe réelle : 1re heure 500 Wh, 2e 1500 Wh → le gros surplus de la 1re heure ne suffit plus', $flat['ok'] === true && $real['ok'] === false && $real['cover'] == 500, json_encode([$flat, $real]));
 check('kWh appris aussi pour le choix du créneau', abs((ollamaAgent::cfgJson('en_learn_900', '{}')['Coton 40'] ?? 0) - 0.575) < 0.02);
 check('résumé pour la page', strpos(implode(' ', ollamaAgent::curveSummary(900)), 'Coton 40 : 0,5') === 0, implode(' ', ollamaAgent::curveSummary(900)));
 // cycle trop court ignoré

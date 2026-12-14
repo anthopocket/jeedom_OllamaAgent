@@ -601,7 +601,7 @@ trait ollamaAgentEnergy {
      * Meilleur départ avant l'heure limite : le premier créneau où le surplus prévu couvre le cycle ;
      * sinon null (pas assez de soleil) et la part qui serait achetée au réseau.
      */
-    public static function bestMachineSlot($rows, $kwh, $hours, $deadline, $now, $coverPct = 80) {
+    public static function bestMachineSlot($rows, $kwh, $hours, $deadline, $now, $coverPct = 80, $hourly = null) {
         $best = null;
         $bestCover = -1;
         $need = $kwh * 1000;
@@ -616,7 +616,8 @@ trait ollamaAgentEnergy {
             }
             $cover = 0;
             for ($k = 0; $k < $n && isset($rows[$i + $k]); $k++) {
-                $cover += $rows[$i + $k]['export'];
+                // avec la vraie courbe : le surplus de chaque heure ne couvre que ce que la machine consomme cette heure-là
+                $cover += is_array($hourly) ? min($rows[$i + $k]['export'], $hourly[$k] ?? 0) : $rows[$i + $k]['export'];
             }
             if ($cover >= $need * $coverPct / 100) {
                 return ['start' => $start, 'cover' => $cover, 'ok' => true];
@@ -673,7 +674,12 @@ trait ollamaAgentEnergy {
         list($prog, $kwh, $hours) = $this->machineNeed($eq);
         $now = $this->enNow();
         $deadline = $this->machineDeadline();
-        $slot = self::bestMachineSlot($this->energyForecast()['rows'], $kwh, $hours, $deadline, $now, $this->enNum('en_mach_cover', 80));
+        $prof = $this->curveProfile($eq->getId(), $prog);
+        $hourly = is_array($prof) && !empty($prof['curve']) ? self::curveHourly($prof['curve']) : null;
+        if ($hourly !== null) {
+            $kwh = round(array_sum($hourly) / 1000, 3);
+        }
+        $slot = self::bestMachineSlot($this->energyForecast()['rows'], $kwh, $hours, $deadline, $now, $this->enNum('en_mach_cover', 80), $hourly);
         $v['machine_prete'][0] = 1;
         $v['machine'][0] = $eq->getName() . ($prog !== '' ? ' (' . $prog . ')' : '');
         $v['machine_creneau'][0] = $slot['ok'] ? (int)date('Gi', $slot['start']) : 0;
@@ -682,7 +688,6 @@ trait ollamaAgentEnergy {
         $v['machine_limite'][0] = (int)date('Gi', max($now, $deadline - (int)($hours * 3600)));
         $v['machine_kwh'][0] = $kwh;
         $v['machine_reportee'][0] = ($this->machineState($eq->getId())['status'] ?? '') === 'tomorrow' ? 1 : 0;
-        $prof = $this->curveProfile($eq->getId(), $prog);
         $v['machine_pic'][0] = is_array($prof) ? (int)$prof['peak'] : 0;
         $v['machine_duree'][0] = (int)round($hours * 60);
         return $v;

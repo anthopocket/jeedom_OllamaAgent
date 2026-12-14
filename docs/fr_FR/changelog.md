@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.44.1
+
+- Courbes des machines : plus de « phases » ; la courbe réelle est affichée en graphique sous chaque machine (puissance moyenne minute par minute, pics en clair).
+- Choix du créneau solaire avec la vraie courbe : énergie de la machine heure par heure comparée au surplus prévu de chaque heure (un gros surplus pendant une heure de faible conso ne compte plus pour la suite). L'IA reçoit la courbe en Wh heure par heure.
+
 ## 2.44.0
 
 - Agent Énergie : courbes de consommation des machines. Avec une commande de puissance (W) par machine, le démon relève la puissance toutes les 10 s pendant chaque cycle (lancé par l'agent ou à la main). Début au-dessus de 10 W, fin après 10 min sous 5 W ou dès que hOn dit « terminé » ; une pause (trempage) ne coupe pas le cycle.

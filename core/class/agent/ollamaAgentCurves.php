@@ -134,7 +134,7 @@ trait ollamaAgentCurves {
         $learn[(string)$c['prog']] = $all[$prog]['kwh'];
         config::save('en_learn_' . $eq->getId(), json_encode($learn, JSON_UNESCAPED_UNICODE), 'ollamaAgent');
         $msg = $eq->getName() . ' « ' . $prog . ' » : ' . str_replace('.', ',', (string)round($kwh, 2)) . ' kWh en ' . self::curveDur($dur)
-            . ', pic ' . round((float)$c['peak']) . ' W. ' . self::curveShape($curve);
+            . ', pic ' . round((float)$c['peak']) . ' W.';
         log::add('ollamaAgent', 'info', '[Courbes] ' . $msg);
         $this->journal('Énergie : cycle mémorisé — ' . $msg);
     }
@@ -143,38 +143,36 @@ trait ollamaAgentCurves {
         return $min < 60 ? $min . ' min' : intdiv($min, 60) . ' h ' . sprintf('%02d', $min % 60);
     }
 
-    /** Description de la courbe en clair : phases fortes (chauffe) et puissance du reste */
-    public static function curveShape($curve) {
+    /** Énergie (Wh) de la courbe heure par heure, depuis le départ : [heure 1, heure 2…] */
+    public static function curveHourly($curve) {
+        $out = [];
+        foreach ($curve as $i => $p) {
+            $h = intdiv($i, 60);
+            $out[$h] = ($out[$h] ?? 0) + $p[0] / 60;
+        }
+        return array_map(function ($v) {
+            return (int)round($v);
+        }, $out);
+    }
+
+    /** Courbe en SVG (moyenne par minute, pics en clair) pour la page de l'agent */
+    public static function curveSvg($curve, $w = 360, $h = 70) {
         if (empty($curve)) {
             return '';
         }
-        $peak = max(array_column($curve, 1)) ?: 1;
-        $hi = max(300, 0.5 * $peak);
-        $phases = [];
-        $start = null;
-        foreach ($curve as $i => $p) {
-            if ($p[0] >= $hi && $start === null) {
-                $start = $i;
-            } elseif ($p[0] < $hi && $start !== null) {
-                $phases[] = [$start, $i - 1];
-                $start = null;
+        $max = max(1, max(array_column($curve, 1)));
+        $n = count($curve);
+        $pts = function ($col) use ($curve, $n, $max, $w, $h) {
+            $p = [];
+            foreach ($curve as $i => $v) {
+                $p[] = round($i * $w / max(1, $n - 1), 1) . ',' . round($h - $v[$col] * ($h - 4) / $max, 1);
             }
-        }
-        if ($start !== null) {
-            $phases[] = [$start, count($curve) - 1];
-        }
-        $low = array_filter(array_column($curve, 0), function ($w) use ($hi) {
-            return $w < $hi;
-        });
-        $base = empty($low) ? 0 : (int)round(array_sum($low) / count($low));
-        if (empty($phases)) {
-            return 'Courbe plate, ~' . $base . ' W.';
-        }
-        $txt = array_map(function ($ph) use ($curve) {
-            $avg = (int)round(array_sum(array_column(array_slice($curve, $ph[0], $ph[1] - $ph[0] + 1), 0)) / ($ph[1] - $ph[0] + 1));
-            return 'de ' . $ph[0] . ' à ' . ($ph[1] + 1) . ' min ~' . $avg . ' W';
-        }, array_slice($phases, 0, 4));
-        return 'Forte conso ' . implode(', ', $txt) . ' ; le reste ~' . $base . ' W.';
+            return implode(' ', $p);
+        };
+        return '<svg width="' . $w . '" height="' . ($h + 14) . '" style="display:block"><polyline fill="none" stroke="#e67e22" stroke-opacity=".45" stroke-width="1" points="' . $pts(1) . '"/>'
+            . '<polyline fill="none" stroke="#3498db" stroke-width="1.5" points="' . $pts(0) . '"/>'
+            . '<text x="0" y="' . ($h + 12) . '" font-size="10" fill="#888">0</text><text x="' . ($w - 40) . '" y="' . ($h + 12) . '" font-size="10" fill="#888">' . $n . ' min</text>'
+            . '<text x="2" y="10" font-size="10" fill="#888">' . round($max) . ' W</text></svg>';
     }
 
     /** Profil appris d'un programme (ou null) */
@@ -194,12 +192,18 @@ trait ollamaAgentCurves {
         return $out;
     }
 
-    /** Forme de la courbe de la machine prête, pour l'IA : « (Forte conso de 2 à 18 min ~2000 W ; le reste ~150 W.) » */
+    /** Courbe de la machine prête, pour l'IA : énergie heure par heure (Wh) */
     private function machineShapeText() {
         if (!is_object($this->_enMachine)) {
             return '';
         }
         $prof = $this->curveProfile($this->_enMachine->getId(), $this->machineNeed($this->_enMachine)[0]);
-        return is_array($prof) && !empty($prof['curve']) ? ' (' . self::curveShape($prof['curve']) . ')' : '';
+        if (!is_array($prof) || empty($prof['curve'])) {
+            return '';
+        }
+        $h = self::curveHourly($prof['curve']);
+        return ' (courbe réelle : ' . implode(', ', array_map(function ($wh, $i) {
+            return 'heure ' . ($i + 1) . ' ' . $wh . ' Wh';
+        }, $h, array_keys($h))) . ')';
     }
 }
