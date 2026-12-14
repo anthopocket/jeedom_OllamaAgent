@@ -1044,7 +1044,9 @@ Caméra interphone : rue devant le portail ; voitures et phares qui passent = no
                     'power' => ['{{Puissance (W)}}', 'fas fa-bolt', '{{Puissance instantanée (prise mesurée…) : courbe relevée toutes les 10 s}}'],
                 ];
                 foreach (ollamaAgent::curveAllMachines() as $oaMid => $oaM) {
-                    echo '<fieldset style="border:1px solid rgba(128,128,128,.3);border-radius:4px;padding:8px 12px;margin-bottom:12px"><legend style="width:auto;border:0;font-size:15px;margin:0;padding:0 6px"><i class="fas fa-tshirt"></i> ' . htmlspecialchars($oaM->getName()) . '</legend>';
+                    $oaObj = $oaM->getObject();
+                    echo '<fieldset style="border:1px solid rgba(128,128,128,.3);border-radius:4px;padding:8px 12px;margin-bottom:12px">'
+                        . '<h4 style="margin:0 0 10px 0;border-bottom:1px solid rgba(128,128,128,.3);padding-bottom:6px"><i class="fas fa-tshirt"></i> ' . htmlspecialchars($oaM->getName()) . (is_object($oaObj) ? ' <small>(' . htmlspecialchars($oaObj->getName()) . ')</small>' : '') . '</h4>';
                     foreach ($oaFields as $oaK => $oaF) {
                         $oaKey = 'en_mach_' . $oaK . '_' . $oaMid;
                         echo '<div class="form-group"><label class="col-sm-3 control-label"><i class="' . $oaF[1] . '"></i> ' . $oaF[0] . '</label><div class="col-sm-8"><div class="input-group">'
