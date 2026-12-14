@@ -285,6 +285,53 @@ function oaSvSave() {
     return list;
 }
 
+/* Courbes des machines : un seul graphique (ligne cliquée), filtre, suppression d'une courbe */
+if (!window.__ollamaAgentCurveEvents) {
+    window.__ollamaAgentCurveEvents = true;
+    document.addEventListener('click', function(e) {
+        var del = e.target && e.target.closest ? e.target.closest('.oaCurveDel') : null;
+        var row = e.target && e.target.closest ? e.target.closest('.oaCurveRow') : null;
+        if (!row) {
+            return;
+        }
+        var box = row.closest('.oaCurves');
+        var prog = row.getAttribute('data-prog');
+        e.preventDefault();
+        if (del) {
+            if (!confirm('{{Oublier la courbe apprise de}} « ' + prog + ' » ?')) {
+                return;
+            }
+            oaAjax({action: 'curveDelete', machine: box.getAttribute('data-machine'), prog: prog}, function(r) {
+                if (r === null) {
+                    return;
+                }
+                row.remove();
+                box.querySelectorAll('.oaCurveChart').forEach(function(c) {
+                    if (c.getAttribute('data-prog') === prog) {
+                        c.remove();
+                    }
+                });
+            });
+            return;
+        }
+        box.querySelectorAll('.oaCurveRow').forEach(function(r) {
+            r.classList.toggle('info', r === row);
+        });
+        box.querySelectorAll('.oaCurveChart').forEach(function(c) {
+            c.style.display = c.getAttribute('data-prog') === prog ? '' : 'none';
+        });
+    });
+    document.addEventListener('input', function(e) {
+        if (!e.target || !e.target.classList || !e.target.classList.contains('oaCurveFilter')) {
+            return;
+        }
+        var q = e.target.value.toLowerCase();
+        e.target.closest('.oaCurves').querySelectorAll('.oaCurveRow').forEach(function(r) {
+            r.style.display = r.getAttribute('data-prog').toLowerCase().indexOf(q) === -1 ? 'none' : '';
+        });
+    });
+}
+
 /* Veilles : événements posés une seule fois (Jeedom recharge ce script à chaque ouverture de l'agent ; sinon « Ajouter une veille » en ajoutait 2) */
 if (!window.__ollamaAgentSvEvents) {
     window.__ollamaAgentSvEvents = true;

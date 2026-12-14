@@ -10,6 +10,20 @@ try {
 
     ajax::init();
 
+    if (init('action') == 'curveDelete') {
+        // oublier la courbe apprise d'un programme (et son kWh appris)
+        $mid = (int)init('machine');
+        $prog = (string)init('prog');
+        $all = ollamaAgent::cfgJson('en_curves_' . $mid, '{}') ?: [];
+        unset($all[$prog]);
+        config::save('en_curves_' . $mid, json_encode($all, JSON_UNESCAPED_UNICODE), 'ollamaAgent');
+        $learn = ollamaAgent::cfgJson('en_learn_' . $mid, '{}') ?: [];
+        unset($learn[$prog]);
+        config::save('en_learn_' . $mid, json_encode($learn, JSON_UNESCAPED_UNICODE), 'ollamaAgent');
+        log::add('ollamaAgent', 'info', '[Courbes] Courbe oubliée : machine ' . $mid . ' « ' . $prog . ' »');
+        ajax::success(true);
+    }
+
     if (init('action') == 'testConnection') {
         $url = init('url');
         if (empty($url)) {

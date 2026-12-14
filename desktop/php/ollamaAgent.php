@@ -1054,13 +1054,30 @@ Caméra interphone : rue devant le portail ; voitures et phares qui passent = no
                             . '<span class="input-group-btn"><a class="btn btn-default oaPick" data-key="' . $oaKey . '" data-type="info" data-mode="set"><i class="fas fa-list-alt"></i></a></span></div></div></div>';
                     }
                     $oaCurves = ollamaAgent::cfgJson('en_curves_' . $oaMid, '{}') ?: [];
-                    echo '<div class="form-group"><label class="col-sm-3 control-label"><i class="fas fa-chart-area"></i> {{Courbes apprises}}</label><div class="col-sm-8">';
+                    echo '<div class="form-group"><label class="col-sm-3 control-label"><i class="fas fa-chart-area"></i> {{Courbes apprises}}</label><div class="col-sm-8 oaCurves" data-machine="' . $oaMid . '">';
                     if (empty($oaCurves)) {
                         echo '<span class="help-block">{{Aucun cycle enregistré pour l\'instant (il faut la commande de puissance et un cycle complet).}}</span>';
-                    }
-                    foreach ($oaCurves as $oaProg => $oaP) {
-                        echo '<div style="margin-bottom:8px"><b>' . htmlspecialchars($oaProg) . '</b> — ' . str_replace('.', ',', (string)round($oaP['kwh'], 2)) . ' kWh, ' . (int)$oaP['min'] . ' min, pic ' . (int)$oaP['peak'] . ' W <small style="opacity:.7">(' . (int)$oaP['n'] . ' cycle' . ($oaP['n'] > 1 ? 's' : '') . ', dernier ' . htmlspecialchars($oaP['date']) . ')</small>'
-                            . ollamaAgent::curveSvg($oaP['curve'] ?? [], 520, 90) . '</div>';
+                    } else {
+                        // tableau compact (le plus récent en haut) ; un seul graphique, celui de la ligne choisie
+                        uasort($oaCurves, function ($x, $y) {
+                            return strcmp((string)($y['date'] ?? ''), (string)($x['date'] ?? ''));
+                        });
+                        echo '<input class="form-control input-sm oaCurveFilter" placeholder="{{Filtrer les programmes…}}" style="margin-bottom:6px;' . (count($oaCurves) < 6 ? 'display:none' : '') . '"/>'
+                            . '<div style="max-height:260px;overflow:auto"><table class="table table-condensed table-hover" style="margin-bottom:6px"><thead><tr><th>{{Programme}}</th><th>kWh</th><th>{{Durée}}</th><th>{{Pic}}</th><th>{{Cycles}}</th><th>{{Dernier}}</th><th></th></tr></thead><tbody>';
+                        $oaFirst = true;
+                        foreach ($oaCurves as $oaProg => $oaP) {
+                            echo '<tr class="oaCurveRow' . ($oaFirst ? ' info' : '') . '" style="cursor:pointer" data-prog="' . htmlspecialchars($oaProg) . '">'
+                                . '<td>' . htmlspecialchars($oaProg) . '</td><td>' . str_replace('.', ',', (string)round($oaP['kwh'], 2)) . '</td><td>' . (int)$oaP['min'] . ' min</td><td>' . (int)$oaP['peak'] . ' W</td><td>' . (int)$oaP['n'] . '</td>'
+                                . '<td><small>' . htmlspecialchars(substr((string)$oaP['date'], 0, 16)) . '</small></td>'
+                                . '<td><a class="btn btn-xs btn-danger oaCurveDel" title="{{Oublier cette courbe}}"><i class="fas fa-trash"></i></a></td></tr>';
+                            $oaFirst = false;
+                        }
+                        echo '</tbody></table></div>';
+                        $oaFirst = true;
+                        foreach ($oaCurves as $oaProg => $oaP) {
+                            echo '<div class="oaCurveChart" data-prog="' . htmlspecialchars($oaProg) . '" style="' . ($oaFirst ? '' : 'display:none') . '"><small><b>' . htmlspecialchars($oaProg) . '</b></small>' . ollamaAgent::curveSvg($oaP['curve'] ?? [], 520, 90) . '</div>';
+                            $oaFirst = false;
+                        }
                     }
                     echo '</div></div></fieldset>';
                 }

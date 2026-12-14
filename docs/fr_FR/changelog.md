@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.47.4
+
+- Onglet Machines : courbes apprises en tableau compact (le plus récent en haut, défilement), un seul graphique affiché (celui de la ligne cliquée), filtre quand il y a beaucoup de programmes, bouton pour oublier une courbe (et son kWh appris).
+
 ## 2.47.3
 
 - Revue du code : retrait du code mort (readHistory, curveSummary, adviceInstruction, watchFromCard, enAct, frigateBurst/burst : jamais appelés).
