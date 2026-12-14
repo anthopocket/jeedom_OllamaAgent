@@ -144,13 +144,27 @@ Apprentissage sans compteur historisé : « Chauffage en marche si » `#[…][Ar
 
 Le **Majordome** a aussi des règles et des habitudes apprises (mêmes écrans) : variables de la maison (`present`, `depuis_depart`, `depuis_retour`, `retour_proche`, `jour_travail`, `heure`, `alarme`, `temp_maison`…), action `eteindre_lumieres` (toutes les lumières allumées, sauf « Lumières à ne pas éteindre »). Exemples posés (désactivés) : en partant → éteindre les lumières ; alarme armée → éteindre les lumières ; au retour le soir → lumière de l'entrée. L'alarme est seulement **lue** (« Alarme armée si »), jamais pilotée.
 
-### Dérogations (agent Énergie)
+### État de la maison : Normal, Absent, Vacances
 
-La **marche normale**, ce sont les règles de l'agent Énergie (chauffe-eau, chauffage… selon une journée normale). Une **dérogation** sort un appareil de sa marche normale pour un temps : coupé, ou une autre consigne, **jusqu'à une heure** ou **jusqu'à ton retour**. Elle passe avant les règles, qui ne touchent plus l'appareil tant qu'elle dure. À la fin, rien n'est forcé : les règles normales reprennent la main.
+Une machine à états simple, la même pour tous les agents. L'IA ne décide rien : elle comprend seulement tes phrases.
 
-- Par la messagerie : « coupe le chauffe-eau jusqu'à samedi 14 h », « chauffage à 16 jusqu'à mon retour », « annule la dérogation ».
-- Par le Majordome, quand tu pars : il choisit la fin avec réflexion. Par exemple, si tu n'es pas là ce soir et que tu es au travail demain, la dérogation finit **dès que tu es vu au travail** (zone OwnTracks parmi les « zones de travail » de l'agent Énergie). La marche normale reprend alors et chauffe avant ton retour comme d'habitude. Une fin de secours est prévue si tu n'es pas vu au travail.
-- Seulement pour un appareil qui a une marche normale (une règle de l'agent), jamais la sûreté, 30 jours au plus. Elles sont visibles et annulables dans l'agent Énergie (« Dérogations en cours »), et chaque début et fin est écrit dans le journal, avec un message à la fin.
+| État | Quand | Fin (retour en Normal) |
+|---|---|---|
+| **Normal** | tous les jours | — |
+| **Absent** | une soirée ou une nuit dehors (« je dors chez Charlotte ») | dès que tu es vu au travail, que tu rentres, ou à l'heure de retour (secours : lendemain midi) |
+| **Vacances** | plusieurs jours, avec une date de retour (« vacances jusqu'à jeudi 18h ») | quand tu rentres (secours : 12 h après la date) |
+
+**Changer d'état** :
+- en le disant au Majordome ;
+- en répondant à ses questions de position. Agent Majordome, partie « État de la maison » : quand tu quittes la **zone de la maison**, il demande « tu pars en vacances ? » ; dans une **zone de nuit dehors** après 19 h, il demande « tu dors là-bas ? ». Tu réponds `oui`, `oui jusqu'à jeudi 18h` ou `non`, sans mot d'appel. Rien ne change sans ton oui ;
+- avec le bouton « Revenir en Normal ».
+
+**Ce qui suit l'état** :
+- **les repas** sont retirés jusqu'au retour (gamelles comprises), puis remis si tu rentres plus tôt ;
+- **les appareils** suivent le tableau « Selon l'état de la maison » de l'agent Énergie : une ligne par appareil, la commande pour Absent et pour Vacances (vide = règle normale). En vacances, plus rien n'est tenu quelques heures avant le retour (3 h par défaut) : tes règles normales reprennent, avec `retour_proche` = 1 pour la chauffe ;
+- **les variables des règles** : `absent_nuit`, `vacances`, `heures_avant_retour`.
+
+La présence, la zone et les zones de travail sont celles réglées dans l'agent Énergie. Le Majordome a deux commandes info : « État de la maison » et « Retour prévu ».
 
 ### Temps réel
 

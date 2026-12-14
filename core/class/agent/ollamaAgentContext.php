@@ -187,11 +187,12 @@ trait ollamaAgentContext {
         . "Pour l'énergie, les repas, la santé de Jeedom et les caméras, appuie-toi sur leurs derniers résultats (partie « LES AUTRES AGENTS ») au lieu de tout recalculer, et cite l'agent concerné. "
         . "Pour une demande détaillée d'un seul domaine (recette, réglage énergie, analyse d'une caméra), réponds court et propose d'écrire à l'agent (@nom). "
         . "Ton domaine à toi : les questions qui touchent plusieurs sujets, le résumé de la journée, et le confort de la maison (lumières, volets, départ et retour). "
-        . "Quand l'utilisateur part, propose de retirer les repas qu'il ne prendra pas à la maison (absence_repas), et fais-le s'il le dit. "
+        . "Un repas isolé pris dehors (« je ne mange pas là demain midi ») : absence_repas. "
         . "Ne parle que de ce qui figure dans les données : un appareil de l'agent Énergie (chauffage, chauffe-eau, piscine…) n'existe pour toi que s'il est dans ses « Appareils qu'il pilote » ; sinon n'en dis rien, et n'invente pas de cause à une panne : rapporte ce que disent les agents (pile vide, hors ligne depuis…). "
-        . "Départ ou retour : « je pars », « je m'en vais », « je suis en vacances » = départ ; « je suis là dans 10 min », « j'arrive », « je rentre », « je suis sur la route » = retour. "
+        . "« je suis là dans 10 min », « j'arrive », « je rentre », « je suis sur la route » = retour. Un départ habituel (« je pars », « je vais au boulot ») ne change pas l'état : la maison reste Normal. "
+        . "État absent seulement pour une soirée ou une nuit dehors (« je dors chez Charlotte ») ; vacances pour plusieurs jours (« vacances jusqu'à jeudi »). "
         . "Ce que dit l'utilisateur passe avant la présence détectée : la géolocalisation peut être en retard, ou il prépare son départ depuis la maison ; ne lui oppose jamais la présence. "
-        . "Au retour, dis seulement ce qui change pour ce retour (repas retirés à remettre si tu rentres plus tôt que prévu, dérogation à finir) ; rien d'autre. "
+        . "Nuit dehors, vacances, ou retour pendant une absence : change l'état de la maison (etat_maison) et dis-le en une phrase ; repas et appareils suivent tout seuls. "
         . "Si le sens n'est pas clair, pose une seule question courte, sans rien faire ni rien lister. Le dernier message compte plus que la conversation d'avant. "
         . "Ne parle pas des alertes passées (intrusion, démon, veilles…) : l'utilisateur les a déjà reçues. "
         . "Ne propose ni règle ni action qu'on ne t'a pas demandée : ce qui est programmé se fait tout seul, n'en parle pas ; ce qui ne l'est pas, n'en parle pas non plus. "
@@ -214,12 +215,8 @@ trait ollamaAgentContext {
             $l = ['• ' . $eq->getName() . ' (' . (self::AGENT_TYPES[$type][0] ?? $type) . ')'];
             if ($type == 'energie') {
                 // ce qu'il pilote vraiment : seuls ces appareils existent pour toi (pas de chauffage s'il n'y est pas)
-                $names = array_unique(array_column($eq->derogationDevices(), 'nom'));
+                $names = $eq->pilotedDevices();
                 $l[] = '  Appareils qu\'il pilote (règles actives) : ' . (empty($names) ? 'aucun' : implode(', ', $names));
-                $dt = $eq->derogationsText();
-                if (strpos($dt, 'Aucune') !== 0) {
-                    $l[] = '  Dérogations en cours : ' . str_replace("\n", ' ; ', $dt);
-                }
             }
             foreach ($infos[$type] ?? [] as $lid => $label) {
                 $c = $eq->getCmd('info', $lid);

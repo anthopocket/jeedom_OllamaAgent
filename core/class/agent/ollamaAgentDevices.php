@@ -163,7 +163,7 @@ trait ollamaAgentDevices {
 
     /** Toutes les règles : celles des cartes d'abord, puis tes règles libres */
     public function allRules() {
-        return array_merge($this->derogationRules(), $this->deviceRules(), $this->energyRules()); // les dérogations d'abord : elles tiennent l'appareil
+        return array_merge($this->modeRules(), $this->deviceRules(), $this->energyRules()); // l'état de la maison d'abord : il tient l'appareil
     }
 
     /** Mode : observer (je note ce que j'aurais fait) ou piloter */

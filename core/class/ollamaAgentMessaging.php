@@ -558,6 +558,13 @@ class ollamaAgentMessaging {
             return;
         }
 
+        // réponse à une question de l'état de la maison (« oui », « non », « oui jusqu'à jeudi 18h ») : sans mot d'appel, sans IA
+        $home = ollamaAgent::homeAnswer($text);
+        if ($home !== null) {
+            self::sendReply($home, $sender, 'Maison');
+            return;
+        }
+
         list($called, $text) = self::isCalled($text, $sender, $agents);
         if (!$called) {
             log::add('ollamaAgent', 'debug', '[Messagerie] Message ignoré : pas d\'appel (« @agent … » ou « ' . implode(' » / « ', self::triggerWords()) . ' … »)');

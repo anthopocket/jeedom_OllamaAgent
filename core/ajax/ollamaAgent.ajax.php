@@ -24,19 +24,15 @@ try {
         ajax::success(true);
     }
 
-    if (init('action') == 'derogList' || init('action') == 'derogCancel') {
-        $eq = ollamaAgent::byId((int)init('id'));
-        if (!is_object($eq) || $eq->getEqType_name() != 'ollamaAgent' || $eq->agentType() != 'energie') {
-            ajax::success([]);
+    if (init('action') == 'homeState') {
+        // état de la maison ; « normal » ramène la maison en Normal
+        if (init('set') === 'normal') {
+            $txt = ollamaAgent::homeSet('normal', null, 'la page du plugin');
+            if ($txt !== '') {
+                ollamaAgent::homeTell($txt);
+            }
         }
-        if (init('action') == 'derogCancel') {
-            $eq->derogationCancel((string)init('derog'));
-        }
-        $out = [];
-        foreach ($eq->derogations() as $d) {
-            $out[] = ['id' => $d['id'], 'texte' => $d['appareil'] . ' ' . ollamaAgent::derogEndText($d) . ($d['raison'] !== '' ? ' — ' . $d['raison'] : '') . ' (par ' . ($d['par'] ?? 'toi') . ')'];
-        }
-        ajax::success($out);
+        ajax::success(['texte' => ollamaAgent::homeText(), 'etat' => ollamaAgent::homeMode()['etat']]);
     }
 
     if (init('action') == 'testConnection') {

@@ -202,11 +202,8 @@ trait ollamaAgentRunner {
         if (($context['source'] ?? '') === 'schedule') {
             $contextParts[] = "Demande programmée : fais ce qui est prévu. S'il n'y a rien d'utile ou de nouveau à dire, réponds exactement « RIEN » : aucun message ne sera envoyé.";
         }
-        if ($this->canDerogate()) {
-            $dh = $this->derogationHelp();
-            if ($dh !== '') {
-                $contextParts[] = "\n" . $dh;
-            }
+        if ($this->agentType() == 'majordome') {
+            $contextParts[] = "\n" . $this->homeHelp();
         }
         if ($this->agentType() == 'majordome') {
             $dg = $this->agentsDigest();

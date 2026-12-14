@@ -22,7 +22,7 @@ require_once dirname(__FILE__) . '/agent/ollamaAgentWatch.php';
 require_once dirname(__FILE__) . '/ollamaAgentRules.php';
 require_once dirname(__FILE__) . '/agent/ollamaAgentEnergy.php';
 require_once dirname(__FILE__) . '/agent/ollamaAgentCurves.php';
-require_once dirname(__FILE__) . '/agent/ollamaAgentDerogation.php';
+require_once dirname(__FILE__) . '/agent/ollamaAgentHomeMode.php';
 require_once dirname(__FILE__) . '/agent/ollamaAgentEnergyRules.php';
 require_once dirname(__FILE__) . '/ollamaAgentLearn.php';
 require_once dirname(__FILE__) . '/agent/ollamaAgentEnergyLearn.php';
@@ -51,7 +51,7 @@ class ollamaAgent extends eqLogic {
     use ollamaAgentWatch;
     use ollamaAgentEnergy;
     use ollamaAgentCurves;
-    use ollamaAgentDerogation;
+    use ollamaAgentHomeMode;
     use ollamaAgentEnergyRules;
     use ollamaAgentEnergyLearn;
     use ollamaAgentSetup;
@@ -244,22 +244,12 @@ class ollamaAgent extends eqLogic {
         return ($this->repasEnabled() || $this->agentType() == 'majordome') && ollamaAgentRepas::disponible();
     }
 
-    /** Peut poser une dérogation : l'agent Énergie lui-même, ou le Majordome (vers l'agent Énergie) */
-    public function canDerogate() {
-        return $this->agentType() == 'energie' || ($this->agentType() == 'majordome' && self::energyAgentFor('') !== null);
-    }
-
-    /** Consignes pour l'IA : appareils dérogeables, marche normale, et comment choisir la fin */
-    public function derogationHelp() {
-        $cat = $this->agentType() == 'energie' ? $this->getName() . " :\n" . $this->derogationDevicesText() . "\nDérogations en cours :\n" . $this->derogationsText() : self::derogationCatalog();
-        if (trim($cat) === '' || strpos($cat, '- ') === false) {
-            return '';
-        }
-        return "DÉROGATIONS (sortir un appareil de sa marche normale pour un temps) :\n" . $cat . "\n"
-            . "Choisis la fin avec réflexion : elle doit tomber quand la marche normale redevient la bonne. "
-            . "Absent ce soir et au travail demain → au_travail (la marche normale reprend dès qu'il est vu au travail, puis elle chauffe avant son retour comme d'habitude), avec une fin de secours le lendemain midi. "
-            . "Vacances avec date de retour → fin quelques heures avant le retour (temps de chauffe). Retour inconnu → au_retour. "
-            . "Dis toujours jusqu'à quand. Une dérogation seulement si l'utilisateur la demande ou la confirme.";
+    /** Pour l'IA du Majordome : état de la maison et comment le changer */
+    public function homeHelp() {
+        return "ÉTAT DE LA MAISON : " . self::homeText() . ".\n"
+            . "États : normal ; absent (une soirée ou une nuit dehors : retour en Normal dès qu'il est vu au travail ou qu'il rentre) ; vacances (plusieurs jours, avec une date de retour). "
+            . "Quand l'utilisateur dit qu'il dort ailleurs, part en vacances, ou qu'il est rentré, change l'état (etat_maison) : les repas et les appareils suivent tout seuls, ne les change pas toi-même. "
+            . "Pour des vacances sans date de retour, demande-la d'abord.";
     }
 
     public function repasEnabled() {
@@ -502,6 +492,10 @@ class ollamaAgent extends eqLogic {
             $rep->save();
         }
         $this->ensureCmd('statut', 'Statut', 'info', 'string');
+        if ($this->agentType() == 'majordome') {
+            $this->ensureCmd('etat_maison', 'État de la maison', 'info', 'string');
+            $this->ensureCmd('retour_prevu', 'Retour prévu', 'info', 'string');
+        }
         $noCmds = self::TYPE_NO_CMDS[$this->agentType()] ?? [];
         if (!in_array('moteur', $noCmds, true)) {
             $this->ensureCmd('moteur', 'Moteur utilisé', 'info', 'string', 0);
@@ -663,6 +657,11 @@ class ollamaAgent extends eqLogic {
     }
 
     public static function cron() {
+        try {
+            self::homeTick(); // état de la maison : fin des absences, questions selon la position
+        } catch (Throwable $e) {
+            log::add('ollamaAgent', 'warning', '[Maison] ' . $e->getMessage());
+        }
         $now = date('H:i');
         $day = (int)date('N');
         foreach (eqLogic::byType('ollamaAgent', true) as $eq) {

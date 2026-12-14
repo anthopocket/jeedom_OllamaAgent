@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.54.0
+
+- **État de la maison** (machine à états) : Normal, Absent (soirée ou nuit dehors), Vacances (avec date de retour). Les transitions sont fixes : on change d'état par une phrase au Majordome ou par un oui à ses questions de position (zone de la maison quittée → vacances ? ; zone de nuit dehors le soir → tu dors là-bas ?). Le retour en Normal est automatique : vu au travail, rentré, ou date passée. L'IA ne décide plus rien, elle comprend seulement tes phrases. Les réponses « oui », « oui jusqu'à jeudi 18h » et « non » sont traitées sans IA.
+- Repas : retirés jusqu'au retour (gamelles comprises), remis si tu rentres plus tôt.
+- Agent Énergie : tableau « Selon l'état de la maison » (appareil × Absent × Vacances). En vacances, les appareils repartent quelques heures avant le retour (3 h par défaut, avec `retour_proche`). Nouvelles variables de règles : `absent_nuit`, `vacances`, `heures_avant_retour`.
+- Majordome : commandes « État de la maison » et « Retour prévu », réglages des zones, bouton « Revenir en Normal ».
+- Retiré : les dérogations par appareil (versions 2.51 à 2.53), remplacées par l'état de la maison. Les dérogations encore en cours sont ignorées.
+
 ## 2.53.0
 
 - Dérogations : nouvelle fin « au travail ». La dérogation s'arrête dès que tu es vu dans une zone de travail (zone OwnTracks et « zones de travail » de l'agent Énergie, par ex. Airbus, Agence). La marche normale reprend alors, avec la chauffe avant ton retour comme d'habitude, et une fin de secours s'applique si tu n'es pas vu. Le Majordome l'utilise pour « nuit dehors, au travail demain ».

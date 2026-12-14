@@ -116,18 +116,12 @@ trait ollamaAgentTools {
                 'annuler' => ['type' => 'boolean', 'description' => 'Vrai pour annuler (couverts automatiques)'],
             ], ['date', 'moment']);
         }
-        if ($this->canDerogate()) {
-            $tools[] = self::tool('deroger', 'Sort un appareil piloté par l\'agent Énergie de sa marche normale jusqu\'à une heure (ou jusqu\'au retour) : coupé, ou consigne. Ensuite les règles normales reprennent. Voir la partie DÉROGATIONS pour les appareils et comment choisir la fin.', [
-                'appareil' => ['type' => 'integer', 'description' => 'ID de la commande (liste DÉROGATIONS), ex. l\'Off du chauffe-eau'],
-                'valeur' => ['type' => 'string', 'description' => 'Valeur pour une consigne (ex. 16), sinon vide'],
-                'fin' => ['type' => 'string', 'description' => 'Fin AAAA-MM-JJ HH:MM, choisie avec réflexion'],
-                'au_retour' => ['type' => 'boolean', 'description' => 'Vrai : finit aussi dès que l\'utilisateur rentre à la maison'],
-                'au_travail' => ['type' => 'boolean', 'description' => 'Vrai : finit dès que l\'utilisateur est vu dans une zone de travail (la marche normale reprend)'],
-                'raison' => ['type' => 'string', 'description' => 'Pourquoi, en quelques mots (ex. absent ce soir)'],
-            ], ['appareil']);
-            $tools[] = self::tool('annuler_derogation', 'Annule une dérogation (marche normale tout de suite).', [
-                'quoi' => ['type' => 'string', 'description' => 'Nom de l\'appareil, identifiant, ou « toutes »'],
-            ], ['quoi']);
+        if ($this->agentType() == 'majordome') {
+            $tools[] = self::tool('etat_maison', 'Change l\'état de la maison : absent (soirée ou nuit dehors), vacances (plusieurs jours, avec date de retour) ou normal (rentré). Les repas et les appareils suivent tout seuls.', [
+                'etat' => ['type' => 'string', 'enum' => ['normal', 'absent', 'vacances'], 'description' => 'Nouvel état'],
+                'retour' => ['type' => 'string', 'description' => 'Retour prévu AAAA-MM-JJ HH:MM (obligatoire pour vacances, facultatif pour absent)'],
+                'raison' => ['type' => 'string', 'description' => 'En quelques mots (ex. nuit chez Charlotte)'],
+            ], ['etat']);
         }
         if ($this->hasFeature('energy')) {
             $tools[] = self::tool('energie_prevision', 'Prévision énergie calculée par le plugin : production solaire prévue, batterie pleine à quelle heure, point bas cette nuit, achat et surplus, heures de soleil, règles actives, dernières décisions du pilotage. À lire avant de parler de la journée énergie.');
@@ -353,20 +347,15 @@ trait ollamaAgentTools {
                     return $this->agentType() == 'energie' ? $this->adviceDossier() : 'Seul l\'agent Énergie a ce dossier.';
                 case 'regles_energie':
                     return in_array($this->agentType(), ['energie', 'majordome'], true) ? $this->rulesAiHelp() : 'Seuls les agents Énergie et Majordome ont des règles.';
-                case 'deroger':
-                case 'annuler_derogation':
-                    if (!$this->canDerogate()) {
-                        return 'Pas d\'agent Énergie pour les dérogations.';
+                case 'etat_maison':
+                    if ($this->agentType() != 'majordome') {
+                        return 'Seul le Majordome change l\'état de la maison.';
                     }
                     $gate = $this->gateAction($toolName, $args);
                     if ($gate !== null) {
                         return $gate;
                     }
-                    $en = $this->agentType() == 'energie' ? $this : self::energyAgentFor($toolName == 'deroger' ? '#' . (int)($args['appareil'] ?? 0) . '#' : '');
-                    if ($en === null) {
-                        return 'Aucun agent Énergie ne pilote cet appareil.';
-                    }
-                    return $toolName == 'deroger' ? $en->derogationAdd($args, $this->agentType() == 'majordome' ? $this->getName() : 'toi') : $en->derogationCancel($args['quoi'] ?? '');
+                    return self::homeSet($args['etat'] ?? '', $args['retour'] ?? null, $this->getName(), $args['raison'] ?? '');
                 case 'proposer_regle':
                     return $this->energyRulePropose($args);
                 case 'energy_rule_add':
@@ -494,8 +483,8 @@ trait ollamaAgentTools {
         if (in_array($this->agentType(), ['energie', 'majordome'], true)) {
             $can[] = "Règle d'énergie (seulement pour une consigne durable ; elle sera proposée à l'utilisateur, qui répond oui ou non) : {\"faire\":\"regle\",\"nom\":\"…\",\"si\":\"…\",\"alors\":\"…\",\"sinon\":\"\",\"duree\":0}\n" . $this->rulesAiHelp();
         }
-        if ($this->canDerogate()) {
-            $can[] = "Dérogation (voir DÉROGATIONS) : {\"faire\":\"derogation\",\"appareil\":123,\"valeur\":\"\",\"fin\":\"AAAA-MM-JJ HH:MM\",\"au_retour\":false,\"au_travail\":false,\"raison\":\"…\"} ; annuler : {\"faire\":\"fin_derogation\",\"quoi\":\"chauffe-eau|toutes\"}";
+        if ($this->agentType() == 'majordome') {
+            $can[] = "État de la maison (départ, nuit dehors, vacances, retour) : {\"faire\":\"etat_maison\",\"etat\":\"absent|vacances|normal\",\"retour\":\"AAAA-MM-JJ HH:MM\",\"raison\":\"…\"}. Repas et appareils suivent tout seuls.";
         }
         if ($this->canSetMeals()) {
             $can[] = "Repas pas pris à la maison (départ, repas dehors ; seulement si l'utilisateur le dit ou le confirme) : {\"faire\":\"absence_repas\",\"date\":\"AAAA-MM-JJ\",\"moment\":\"midi|soir|journée\"} ; ajoute \"annuler\":true pour revenir aux couverts automatiques. Les courses et les gamelles se mettent à jour toutes seules : ne demande pas de le faire ailleurs.";
@@ -555,10 +544,8 @@ trait ollamaAgentTools {
                 $r = $this->executeToolCall('retenir', $a, $allowedActionIds);
             } elseif ($faire === 'regle') {
                 $r = $this->executeToolCall('proposer_regle', $a, $allowedActionIds);
-            } elseif ($faire === 'derogation') {
-                $r = $this->executeToolCall('deroger', $a, $allowedActionIds);
-            } elseif ($faire === 'fin_derogation') {
-                $r = $this->executeToolCall('annuler_derogation', $a, $allowedActionIds);
+            } elseif ($faire === 'etat_maison') {
+                $r = $this->executeToolCall('etat_maison', $a, $allowedActionIds);
             } elseif ($faire === 'absence_repas') {
                 $r = $this->executeToolCall('absence_repas', $a, $allowedActionIds);
             } elseif ($faire === 'recette') {

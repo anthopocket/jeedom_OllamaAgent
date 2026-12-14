@@ -1183,45 +1183,104 @@ function oaPreview() {
 
 /* ---------- Chargement d'un agent (appelé par Jeedom) ---------- */
 
-function oaDerogRender(list) {
-    var box = oaQ('#div_oaDerog');
-    if (!box) {
-        return;
-    }
-    if (!list || !list.length) {
-        box.innerHTML = '<i>{{Aucune : marche normale.}}</i>';
-        return;
-    }
-    box.innerHTML = list.map(function(d) {
-        var t = document.createElement('span');
-        t.textContent = d.texte;
-        return '<div style="margin:3px 0"><a class="btn btn-xs btn-warning oaDerogDel" data-derog="' + d.id + '"><i class="fas fa-times"></i> {{Annuler}}</a> ' + t.innerHTML + '</div>';
-    }).join('');
+/* État de la maison : tableau état × appareil (agent Énergie) */
+function oaModeRow(r) {
+    var tr = document.createElement('tr');
+    tr.className = 'oaModeRow';
+    var cell = function(cls, val, ph, pick) {
+        return '<td>' + (pick ? '<div class="input-group input-group-sm">' : '') + '<input class="form-control input-sm ' + cls + '" placeholder="' + ph + '">'
+            + (pick ? '<span class="input-group-btn"><a class="btn btn-default btn-sm oaModePick"><i class="fas fa-list-alt"></i></a></span></div>' : '') + '</td>';
+    };
+    tr.innerHTML = cell('oaModeNom', '', '{{Chauffe-eau}}', false) + cell('oaModeAbs', '', '{{vide = règle normale}}', true) + cell('oaModeVac', '', '{{vide = règle normale}}', true)
+        + '<td><a class="btn btn-danger btn-xs oaModeDel"><i class="fas fa-minus"></i></a></td>';
+    oaQ('.oaModeNom', tr).value = r.nom || '';
+    oaQ('.oaModeAbs', tr).value = r.absent || '';
+    oaQ('.oaModeVac', tr).value = r.vacances || '';
+    return tr;
 }
 
-function oaDerogLoad(id, action, derog) {
-    if (!id) {
-        oaDerogRender([]);
+function oaModeLoad(conf) {
+    var tb = oaQ('#tb_oaMode');
+    if (!tb) {
         return;
     }
-    oaAjax({action: action || 'derogList', id: id, derog: derog || ''}, function(r) {
-        oaDerogRender(r || []);
+    var t = {};
+    var raw = conf ? conf.en_mode_table : '';
+    if (raw && typeof raw === 'object') {
+        t = raw;
+    } else if (typeof raw === 'string' && raw.trim() !== '') {
+        try { t = JSON.parse(raw); } catch (e) { t = {}; }
+    }
+    tb.innerHTML = '';
+    (t.rows || []).forEach(function(r) {
+        tb.appendChild(oaModeRow(r));
+    });
+    var rel = oaQ('#in_oaModeRelance');
+    if (rel) {
+        rel.value = t.relance !== undefined ? t.relance : '';
+    }
+    oaModeSave();
+}
+
+function oaModeSave() {
+    var rows = oaQA('#tb_oaMode .oaModeRow').map(function(tr) {
+        return {nom: oaQ('.oaModeNom', tr).value.trim(), absent: oaQ('.oaModeAbs', tr).value.trim(), vacances: oaQ('.oaModeVac', tr).value.trim()};
+    });
+    var rel = oaQ('#in_oaModeRelance');
+    var t = {rows: rows};
+    if (rel && rel.value !== '') {
+        t.relance = parseFloat(rel.value);
+    }
+    var h = oaQ('.eqLogicAttr[data-l2key="en_mode_table"]');
+    if (h) {
+        oaVal(h, JSON.stringify(t));
+    }
+}
+
+function oaHomeLoad(set) {
+    var span = oaQ('#span_oaHome');
+    if (!span) {
+        return;
+    }
+    oaAjax({action: 'homeState', set: set || ''}, function(r) {
+        if (r) {
+            span.textContent = r.texte;
+            span.className = 'label ' + (r.etat === 'normal' ? 'label-success' : 'label-warning');
+        }
     });
 }
 
-if (!window.__ollamaAgentDerogEvents) {
-    window.__ollamaAgentDerogEvents = true;
+if (!window.__ollamaAgentModeEvents) {
+    window.__ollamaAgentModeEvents = true;
     document.addEventListener('click', function(e) {
-        var del = e.target && e.target.closest ? e.target.closest('.oaDerogDel') : null;
-        if (!del) {
+        var t = e.target && e.target.closest ? e.target : null;
+        if (!t) {
             return;
         }
-        e.preventDefault();
-        if (!confirm('{{Annuler cette dérogation ? L\'appareil revient à sa marche normale.}}')) {
-            return;
+        if (t.closest('#bt_oaModeAdd')) {
+            e.preventDefault();
+            oaQ('#tb_oaMode').appendChild(oaModeRow({}));
+            oaModeSave();
+        } else if (t.closest('.oaModeDel')) {
+            e.preventDefault();
+            t.closest('.oaModeRow').remove();
+            oaModeSave();
+        } else if (t.closest('.oaModePick')) {
+            e.preventDefault();
+            var input = t.closest('.input-group').querySelector('input');
+            jeedom.cmd.getSelectModal({cmd: {type: 'action'}}, function(r) {
+                input.value = r.human;
+                oaModeSave();
+            });
+        } else if (t.closest('#bt_oaHomeNormal')) {
+            e.preventDefault();
+            oaHomeLoad('normal');
         }
-        var idEl = oaQ('.eqLogicAttr[data-l1key="id"]');
-        oaDerogLoad(idEl ? idEl.value : '', 'derogCancel', del.getAttribute('data-derog'));
+    });
+    document.addEventListener('input', function(e) {
+        if (e.target && e.target.closest && (e.target.closest('#tb_oaMode') || e.target.id === 'in_oaModeRelance')) {
+            oaModeSave();
+        }
     });
 }
 
@@ -1248,7 +1307,8 @@ function printEqLogic(_eqLogic) {
         ollamaAgentMemory('getMemory', {});
     }
     oaExposedInit(_eqLogic);
-    oaDerogLoad(_eqLogic.configuration && _eqLogic.configuration.agent_type == 'energie' ? _eqLogic.id : '');
+    oaModeLoad(_eqLogic.configuration || {});
+    oaHomeLoad('');
     ['det', 'bell'].forEach(function(k) {
         var key = OA_DET_KINDS[k].key;
         if (_eqLogic.configuration && _eqLogic.configuration[key] !== undefined) {

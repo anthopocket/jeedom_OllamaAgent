@@ -120,10 +120,7 @@ agentsDigest
 journalTail
 migrateRoutines
 canSetMeals
-derogationDevices
-derogationAdd
-derogationCancel
-derogations
-derogationRules
-canDerogate
-derogationHelp
+modeTable
+modeRules
+pilotedDevices
+homeHelp

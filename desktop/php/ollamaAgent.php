@@ -655,10 +655,13 @@ $eqLogics = eqLogic::byType($plugin->getId());
                         </div>
                         </div>
                         <div class="typeOnly" data-types="energie">
-                        <legend><i class="fas fa-hand-paper"></i> {{Dérogations en cours}}</legend>
+                        <legend><i class="fas fa-home"></i> {{Selon l'état de la maison}}</legend>
                         <div class="col-sm-offset-1 col-sm-10" style="margin-bottom:12px">
-                            <div class="help-block">{{La marche normale, ce sont les règles ci-dessous. Une dérogation sort un appareil de sa marche normale jusqu'à une heure (ou jusqu'à ton retour), puis les règles reprennent. Demande-la par la messagerie (« coupe le chauffe-eau jusqu'à samedi 14 h ») ou laisse le Majordome la poser quand tu pars.}}</div>
-                            <div id="div_oaDerog"><i>{{Aucune.}}</i></div>
+                            <div class="help-block">{{En Normal, ce sont tes règles ci-dessous. En Absent (soirée ou nuit dehors) et en Vacances, chaque appareil du tableau reçoit la commande de sa colonne, et les règles ne le touchent plus. Vide = la règle normale continue. Une commande avec valeur s'écrit « #[…][Consigne]# = 17 ». L'état se change par le Majordome (« je dors chez Charlotte », « vacances jusqu'à jeudi 18h ») ou en répondant à ses questions de position.}}</div>
+                            <table class="table table-condensed" style="margin-bottom:4px"><thead><tr><th style="width:22%">{{Appareil}}</th><th>{{Absent}}</th><th>{{Vacances}}</th><th style="width:40px"></th></tr></thead><tbody id="tb_oaMode"></tbody></table>
+                            <a class="btn btn-default btn-xs" id="bt_oaModeAdd"><i class="fas fa-plus"></i> {{Ajouter un appareil}}</a>
+                            <span style="margin-left:16px">{{En vacances, relancer les appareils}} <input id="in_oaModeRelance" type="number" min="0" step="0.5" class="form-control input-sm" style="display:inline-block;width:70px" placeholder="3" /> {{h avant le retour (tes règles normales reprennent, retour_proche = 1)}}</span>
+                            <input type="hidden" class="eqLogicAttr" data-l1key="configuration" data-l2key="en_mode_table" />
                         </div>
                         </div>
                         <legend><i class="fas fa-list-ol"></i> {{Mes règles libres}}</legend>
@@ -730,6 +733,34 @@ $eqLogics = eqLogic::byType($plugin->getId());
                         </div>
                         </div>
                         <div class="col-sm-offset-3 col-sm-8 help-block">{{Chaque action passe le verrou de sûreté (alarme, caméras, portes… jamais). Décisions dans le log ollamaAgent_journal et la commande Dernière décision. Pour le point de la journée, demande-le à l'agent (« comment va se passer la journée ? »).}}</div>
+                        </div>
+                        <div class="typeOnly" data-types="majordome">
+                        <legend><i class="fas fa-home"></i> {{État de la maison}}</legend>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Maintenant}}</label>
+                            <div class="col-sm-8"><span id="span_oaHome" class="label label-info">…</span> <a class="btn btn-default btn-xs" id="bt_oaHomeNormal"><i class="fas fa-undo"></i> {{Revenir en Normal}}</a>
+                                <div class="help-block">{{Normal, Absent (soirée ou nuit dehors : Normal dès que tu es vu au travail ou que tu rentres) ou Vacances (retour à une date). Repas retirés puis remis si tu rentres plus tôt ; appareils selon le tableau de l'agent Énergie. Présence, zone et zones de travail : celles de l'agent Énergie.}}</div>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Zone de la maison}}
+                                <sup><i class="fas fa-question-circle tooltips" title="{{Commande binaire OwnTracks de ta zone (ex. Toulouse). Quand tu la quittes, le Majordome te demande si tu pars en vacances.}}"></i></sup>
+                            </label>
+                            <div class="col-sm-6"><div class="input-group">
+                                <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="hm_leave_zone" placeholder="#[Famille][GEO][Toulouse]#" />
+                                <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="hm_leave_zone" data-type="info" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
+                            </div></div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Zones de nuit dehors}}
+                                <sup><i class="fas fa-question-circle tooltips" title="{{Commandes binaires OwnTracks, une par ligne (ex. Charlotte). Si tu y es le soir, le Majordome te demande si tu dors là-bas (une fois par soir).}}"></i></sup>
+                            </label>
+                            <div class="col-sm-6"><div class="input-group">
+                                <textarea class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="hm_night_zones" rows="2" placeholder="#[Famille][GEO][Charlotte]#"></textarea>
+                                <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="hm_night_zones" data-type="info" data-mode="append"><i class="fas fa-list-alt"></i></a></span>
+                            </div></div>
+                            <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{dès}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="hm_night_after" placeholder="19:00" /></div></div>
+                        </div>
                         </div>
                         <div class="typeOnly" data-types="general,majordome">
                         <legend><i class="fas fa-bolt"></i> {{Événements et autonomie}}</legend>
