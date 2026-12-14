@@ -119,7 +119,7 @@ $m = new eqLogic(); $m->setEqType_name('hon')->setName('Lave-linge')->setIsEnabl
 $mk = function ($eq, $lid, $type, $val = null) { $c = new cmd(); $c->eq = $eq; $c->logicalId = $lid; $c->name = $lid; $c->type = $type; $c->value = $val; $c->save(); return $c; };
 $remote = $mk($m, 'remoteCtrValid', 'info', 1);
 $start = $mk($m, 'start_selected', 'action');
-$mk($m, 'prCodeTranslated', 'info', 'Coton 40');
+$progC = $mk($m, 'prCodeTranslated', 'info', 'Coton 40');
 $a->setEnergyRules(array_merge($a->energyRules(), array_map(function ($r) { $r['on'] = 1; return $r; }, $a->ruleTemplates('machines'))));
 $a->setConfiguration('en_solcast_eq', 0); // pas de Solcast : pas de soleil prévu
 $a->setConfiguration('en_winter_months', (string)date('n'));
@@ -163,6 +163,19 @@ $a->setConfiguration('en_adv_off', 1); $evStatus->value = 'Available'; $rv($a); 
 check('désactivé → rien', $a->adviceEvents(false) === []);
 $a->setConfiguration('en_adv_off', 0);
 $short = $a->adviceShortDossier();
+// machine prête : conseil seulement une fois le programme choisi, et de nouveau s'il change
+config::save('en_mach_' . $a->getId() . '_' . $m->getId(), '{}', 'ollamaAgent');
+$remote->value = 1; $progC->value = ''; $evStatus->value = 'Charging'; $loadC->value = 2600;
+config::save('en_adv_prev_' . $a->getId(), '', 'ollamaAgent'); $rv($a); $a->adviceEvents(false);
+config::save('en_adv_last_' . $a->getId(), 0, 'ollamaAgent'); $rv($a);
+check('machine prête sans programme : on attend', !preg_grep('/machine/', $a->adviceEvents(false)));
+$progC->value = 'Synthétique'; $rv($a);
+$em = $a->adviceEvents(false);
+check('programme choisi → conseil', (bool)preg_grep('/machine est prête.*Synthétique/u', $em), json_encode($em, JSON_UNESCAPED_UNICODE));
+$progC->value = 'Coton 60'; $rv($a); config::save('en_adv_last_' . $a->getId(), time() - 120, 'ollamaAgent'); $nl = count(log::$lines);
+$em = $a->adviceEvents(false);
+check('programme changé → nouveau conseil (1 min suffit)', (bool)preg_grep('/programme de la machine vient de changer.*Coton 60/u', $em) && !preg_grep('/sans relance/', array_slice(log::$lines, $nl)), json_encode($em, JSON_UNESCAPED_UNICODE));
+
 check('situation courte sans historiques', strpos($short, 'Maintenant :') === 0 && strpos($short, 'HISTORIQUES') === false);
 
 echo "Conseils calculés\n";

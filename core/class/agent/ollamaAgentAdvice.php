@@ -320,6 +320,15 @@ trait ollamaAgentAdvice {
             'present' => (int)($vars['present']['v'] ?? 0),
             'conso' => round((float)($vars['conso']['v'] ?? 0)),
         ];
+        // machine prête : on attend que le programme soit choisi pour conseiller juste (courbe et durée du bon programme)
+        $cur['mprog'] = '';
+        if ($cur['machine'] == 1) {
+            $wm = $this->waitingMachine();
+            $cur['mprog'] = is_object($wm) ? $this->machineProgSel($wm) : '';
+            if ($cur['mprog'] === '') {
+                $cur['machine'] = 0;
+            }
+        }
         $watch = [];
         foreach ($this->cmdList('en_adv_watch') as $c) {
             if ($c->getType() == 'info') {
@@ -338,8 +347,10 @@ trait ollamaAgentAdvice {
         if ($cur['voiture'] == 1 && (int)($prev['voiture'] ?? 0) == 0) {
             $ev[] = 'la voiture vient d\'être branchée à ' . date('H\hi');
         }
-        if ($cur['machine'] == 1 && (int)($prev['machine'] ?? 0) == 0) {
-            $ev[] = 'une machine est prête à partir : ' . ($vars['machine']['v'] ?? 'machine');
+        $machineEv = false;
+        if ($cur['machine'] == 1 && ((int)($prev['machine'] ?? 0) == 0 || (string)($prev['mprog'] ?? '') !== $cur['mprog'])) {
+            $ev[] = ((int)($prev['machine'] ?? 0) == 1 ? 'le programme de la machine vient de changer : ' : 'une machine est prête à partir : ') . ($vars['machine']['v'] ?? 'machine');
+            $machineEv = true;
         }
         if ($cur['present'] == 1 && (int)($prev['present'] ?? 1) == 0) {
             $ev[] = 'quelqu\'un vient de rentrer à la maison';
@@ -360,7 +371,8 @@ trait ollamaAgentAdvice {
             return [];
         }
         $last = 'en_adv_last_' . $this->getId();
-        if (time() - (int)config::byKey($last, 'ollamaAgent', 0) < 600) {
+        // un programme choisi (ou changé) est conseillé tout de suite : 1 min d'écart suffit
+        if (time() - (int)config::byKey($last, 'ollamaAgent', 0) < ($machineEv ? 60 : 600)) {
             $this->journal('Évènement sans relance (moins de 10 min) : ' . implode(' ; ', $ev));
             return $ev;
         }

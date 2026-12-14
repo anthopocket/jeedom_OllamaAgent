@@ -41,6 +41,19 @@ trait ollamaAgentRealtime {
                 if (is_object($c)) {
                     $ids[(int)$c->getId()] = 1;
                 }
+                // programme et température choisis : le conseil est refait dès qu'ils changent
+                foreach (['prog_sel', 'temp'] as $w) {
+                    $mc = $this->machineCmd($eq->getId(), $w);
+                    if (is_object($mc)) {
+                        $ids[(int)$mc->getId()] = 1;
+                    }
+                }
+                foreach (['prCodeTranslated', 'selectedProgram'] as $lid) {
+                    $mc = $eq->getCmd('info', $lid);
+                    if (is_object($mc)) {
+                        $ids[(int)$mc->getId()] = 1;
+                    }
+                }
             }
         }
         // seulement des commandes info, et pas celles publiées par Majord'IA lui-même : chaque passage

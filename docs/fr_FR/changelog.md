@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.47.5
+
+- Machine prête : l'agent attend que le programme soit choisi avant de conseiller (durée, kWh et courbe du bon programme), et conseille de nouveau si tu changes de programme ou de température (1 min suffit entre deux conseils dans ce cas). Les commandes de programme et de température sont écoutées par le démon.
+
 ## 2.47.4
 
 - Onglet Machines : courbes apprises en tableau compact (le plus récent en haut, défilement), un seul graphique affiché (celui de la ligne cliquée), filtre quand il y a beaucoup de programmes, bouton pour oublier une courbe (et son kWh appris).
