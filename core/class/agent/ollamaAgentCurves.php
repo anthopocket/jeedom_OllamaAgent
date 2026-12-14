@@ -6,18 +6,47 @@ trait ollamaAgentCurves {
 
     private static $_cycles = [];
 
+    /** Toutes les machines du plugin hOn (lave-linge, sèche-linge…), avec ou sans démarrage à distance */
+    public static function curveAllMachines() {
+        $out = [];
+        if (!class_exists('eqLogic')) {
+            return $out;
+        }
+        foreach (eqLogic::byType('hon') as $eq) {
+            if ($eq->getIsEnable()) {
+                $out[$eq->getId()] = $eq;
+            }
+        }
+        return $out;
+    }
+
+    /** Commande réglée dans l'onglet Machines ('prog_sel', 'prog_run', 'state', 'power') ; null si vide */
+    public function machineCmd($eqId, $what) {
+        $c = self::cmdFromConfig($this->getConfiguration('en_mach_' . $what . '_' . $eqId, ''));
+        return is_object($c) ? $c : null;
+    }
+
+    /** Programme sélectionné (réglé, sinon lu dans hOn) */
+    public function machineProgSel($eq) {
+        $c = $this->machineCmd($eq->getId(), 'prog_sel') ?: ($eq->getCmd('info', 'prCodeTranslated') ?: $eq->getCmd('info', 'selectedProgram'));
+        return is_object($c) ? trim((string)$c->execCmd()) : '';
+    }
+
+    /** Programme en cours (réglé, sinon le programme sélectionné) */
+    public function machineProgRun($eq) {
+        $c = $this->machineCmd($eq->getId(), 'prog_run');
+        $v = is_object($c) ? trim((string)$c->execCmd()) : '';
+        return $v !== '' ? $v : $this->machineProgSel($eq);
+    }
+
     /** Machines suivies par cet agent : [eqId => [machine, commande de puissance]] */
     public function curveMachines() {
         $out = [];
-        if ($this->agentType() != 'energie' || $this->getConfiguration('en_has_mach', 0) != 1) {
+        if ($this->agentType() != 'energie') {
             return $out;
         }
-        $off = array_filter(array_map('trim', explode(',', (string)$this->getConfiguration('en_mach_off', ''))));
-        foreach (self::honMachines() as $id => $eq) {
-            if (in_array((string)$id, $off, true)) {
-                continue;
-            }
-            $c = self::cmdFromConfig($this->getConfiguration('en_mach_power_' . $id, ''));
+        foreach (self::curveAllMachines() as $id => $eq) {
+            $c = $this->machineCmd($id, 'power');
             if (is_object($c)) {
                 $out[$id] = [$eq, $c];
             }
@@ -26,13 +55,24 @@ trait ollamaAgentCurves {
     }
 
     /** Appelé par le démon (toutes les 10 s) : un relevé par machine suivie, pour tous les agents Énergie */
+    private static $_curveList = null;
+    private static $_curveListAt = 0;
+
     public static function curveSampleAll($now = null) {
         $now = $now ?? time();
-        foreach (eqLogic::byType('ollamaAgent', true) as $ag) {
-            if ($ag->agentType() != 'energie') {
-                continue;
+        // liste des agents et des commandes relue toutes les 5 min seulement (pas de requêtes toutes les 10 s)
+        if (self::$_curveList === null || $now - self::$_curveListAt >= 300) {
+            self::$_curveList = [];
+            self::$_curveListAt = $now;
+            foreach (eqLogic::byType('ollamaAgent', true) as $ag) {
+                if ($ag->agentType() == 'energie' && !empty($m = $ag->curveMachines())) {
+                    self::$_curveList[] = [$ag, $m];
+                }
             }
-            foreach ($ag->curveMachines() as $id => $m) {
+        }
+        foreach (self::$_curveList as $one) {
+            $ag = $one[0];
+            foreach ($one[1] as $id => $m) {
                 try {
                     $ag->curveSample($m[0], (float)$m[1]->execCmd(), $now);
                 } catch (Throwable $e) {
@@ -53,13 +93,12 @@ trait ollamaAgentCurves {
             if ($w < $startW) {
                 return;
             }
-            $prog = '';
-            $p = $eq->getCmd('info', 'prCodeTranslated') ?: $eq->getCmd('info', 'selectedProgram');
-            if (is_object($p)) {
-                $prog = trim((string)$p->execCmd());
-            }
+            $prog = $this->machineProgRun($eq);
             $c = ['t0' => $now, 'last' => $now, 'active' => $now, 'prog' => $prog, 'wh' => 0.0, 'peak' => $w, 'min' => [], 'low' => 0, 'saved' => 0];
             log::add('ollamaAgent', 'info', '[Courbes] ' . $eq->getName() . ' : début de cycle' . ($prog !== '' ? ' (' . $prog . ')' : '') . ' à ' . round($w) . ' W');
+        }
+        if ((string)$c['prog'] === '') {
+            $c['prog'] = $this->machineProgRun($eq); // programme connu un peu après le départ
         }
         $dt = max(0, min(60, $now - (int)$c['last'])); // un trou (démon arrêté) ne compte pas plus d'une minute
         $c['wh'] += $w * $dt / 3600;
@@ -78,8 +117,8 @@ trait ollamaAgentCurves {
         if ($c['low'] && $now - (int)$c['low'] >= 600) {
             $ended = true; // 10 min sous le seuil d'arrêt
         } elseif ($c['low']) {
-            foreach (['machine_state', 'machMode'] as $lid) {
-                $s = $eq->getCmd('info', $lid);
+            $own = $this->machineCmd($eq->getId(), 'state');
+            foreach ($own ? [$own] : [$eq->getCmd('info', 'machine_state'), $eq->getCmd('info', 'machMode')] as $s) {
                 if (is_object($s) && self::honCycle($s, $s->execCmd())[1]) {
                     $ended = true; // hOn dit que c'est fini, et la puissance est retombée
                     break;

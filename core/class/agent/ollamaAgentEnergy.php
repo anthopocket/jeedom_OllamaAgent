@@ -582,11 +582,7 @@ trait ollamaAgentEnergy {
 
     /** Énergie (kWh) et durée (h) d'un cycle : appris par programme, sinon les valeurs de l'agent */
     private function machineNeed($eq) {
-        $prog = '';
-        $p = $eq->getCmd('info', 'prCodeTranslated') ?: $eq->getCmd('info', 'selectedProgram');
-        if (is_object($p)) {
-            $prog = (string)$p->execCmd();
-        }
+        $prog = $this->machineProgSel($eq);
         $learn = self::cfgJson('en_learn_' . $eq->getId(), '{}') ?: [];
         $kwh = isset($learn[$prog]) ? (float)$learn[$prog] : $this->enNum('en_mach_kwh_' . $eq->getId(), 1.0);
         $hours = max(0.5, $this->enNum('en_mach_hours_' . $eq->getId(), 2));

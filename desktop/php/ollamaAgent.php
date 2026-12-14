@@ -45,6 +45,7 @@ $eqLogics = eqLogic::byType($plugin->getId());
         <ul class="nav nav-tabs" role="tablist">
             <li role="presentation"><a href="#" class="eqLogicAction" data-action="returnToThumbnailDisplay"><i class="fas fa-arrow-circle-left"></i></a></li>
             <li role="presentation" class="active"><a href="#eqlogictab" role="tab" data-toggle="tab"><i class="fas fa-tachometer-alt"></i> {{Agent IA}}</a></li>
+            <li role="presentation" class="typeOnly" data-types="energie"><a href="#machinestab" role="tab" data-toggle="tab"><i class="fas fa-tshirt"></i> {{Machines}}</a></li>
             <li role="presentation" class="typeOnly" data-types="general,majordome,repas,agenda"><a href="#memorytab" role="tab" data-toggle="tab"><i class="fas fa-memory"></i> {{Mémoire}}</a></li>
             <li role="presentation" class="typeOnly" data-types="general,majordome,repas,energie,agenda,surveillance,vision"><a href="#sendtab" role="tab" data-toggle="tab"><i class="fas fa-paper-plane"></i> {{Messagerie & programmation}}</a></li>
             <li role="presentation" class="typeOnly" data-types="general,majordome,agenda"><a href="#pluginstab" role="tab" data-toggle="tab"><i class="fas fa-puzzle-piece"></i> {{Plugins & outils}}</a></li>
@@ -424,15 +425,10 @@ $eqLogics = eqLogic::byType($plugin->getId());
                                         . '<div class="col-sm-2"><div class="input-group"><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_mach_kwh_' . $oaMid . '" placeholder="1.0" /><span class="input-group-addon">kWh</span></div></div>'
                                         . '<div class="col-sm-2"><div class="input-group"><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_mach_hours_' . $oaMid . '" placeholder="2" /><span class="input-group-addon">h</span></div></div>'
                                         . '<div class="col-sm-5"><div class="input-group"><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_mach_meter_' . $oaMid . '" placeholder="{{Compteur (index) pour apprendre}}" /><span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_mach_meter_' . $oaMid . '" data-type="info" data-mode="set"><i class="fas fa-list-alt"></i></a></span></div></div>'
-                                        . '<div class="col-sm-offset-3 col-sm-9" style="margin-top:4px"><div class="input-group"><span class="input-group-addon"><i class="fas fa-chart-line"></i> {{Puissance (W)}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_mach_power_' . $oaMid . '" placeholder="{{Commande de puissance instantanée (prise mesurée…) : courbe relevée toutes les 10 s}}" /><span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_mach_power_' . $oaMid . '" data-type="info" data-mode="set"><i class="fas fa-list-alt"></i></a></span></div>'
-                                        . implode('', array_map(function ($oaProg, $oaP) {
-                                            return '<div class="help-block" style="margin:4px 0"><i class="fas fa-chart-area"></i> ' . htmlspecialchars($oaProg . ' : ' . str_replace('.', ',', (string)round($oaP['kwh'], 2)) . ' kWh, ' . $oaP['min'] . ' min, pic ' . $oaP['peak'] . ' W (' . $oaP['n'] . ' cycle' . ($oaP['n'] > 1 ? 's' : '') . ', dernier ' . $oaP['date'] . ')')
-                                                . ollamaAgent::curveSvg($oaP['curve'] ?? []) . '</div>';
-                                        }, array_keys($oaCurves = (ollamaAgent::cfgJson('en_curves_' . $oaMid, '{}') ?: [])), $oaCurves))
-                                        . '</div></div>';
+                                        . '</div>';
                                 }
                                 ?>
-                                <span class="help-block">{{kWh et durée par défaut ; avec un compteur, il apprend la vraie consommation de chaque programme. Avec la commande de puissance, le démon relève la courbe toutes les 10 s pendant chaque cycle (même lancé à la main) et retient par programme la courbe réelle (puissance minute par minute), la durée, les kWh et le pic. Le choix du créneau solaire compare la courbe au surplus prévu heure par heure.}}</span>
+                                <span class="help-block">{{kWh et durée par défaut ; avec un compteur, il apprend la vraie consommation de chaque programme. Programmes, état, puissance et courbes : onglet Machines.}}</span>
                             </div>
                         </div>
                         <div class="form-group">
@@ -1035,6 +1031,42 @@ Caméra interphone : rue devant le portail ; voitures et phares qui passent = no
                 </form>
             </div>
 
+            <div role="tabpanel" class="tab-pane" id="machinestab">
+                <br/>
+                <div class="alert alert-info">{{Pour chaque machine : la commande du programme sélectionné (avant le départ), du programme en cours, de l'état (« Terminé »…) et de la puissance (W). Pendant chaque cycle, le démon relève la puissance toutes les 10 s et garde la courbe réelle par programme. Vide = valeurs lues automatiquement dans le plugin hOn.}}</div>
+                <form class="form-horizontal">
+                <?php
+                $oaFields = [
+                    'prog_sel' => ['{{Programme sélectionné}}', 'fas fa-list-ol', '{{Programme choisi avant le départ (sert à prévoir kWh, durée et courbe)}}'],
+                    'prog_run' => ['{{Programme en cours}}', 'fas fa-play', '{{Programme pendant le cycle (sert à ranger la courbe)}}'],
+                    'state' => ['{{État machine}}', 'fas fa-info-circle', '{{État en texte (« Terminé » = fin de cycle) ou numérique}}'],
+                    'power' => ['{{Puissance (W)}}', 'fas fa-bolt', '{{Puissance instantanée (prise mesurée…) : courbe relevée toutes les 10 s}}'],
+                ];
+                foreach (ollamaAgent::curveAllMachines() as $oaMid => $oaM) {
+                    echo '<fieldset style="border:1px solid rgba(128,128,128,.3);border-radius:4px;padding:8px 12px;margin-bottom:12px"><legend style="width:auto;border:0;font-size:15px;margin:0;padding:0 6px"><i class="fas fa-tshirt"></i> ' . htmlspecialchars($oaM->getName()) . '</legend>';
+                    foreach ($oaFields as $oaK => $oaF) {
+                        $oaKey = 'en_mach_' . $oaK . '_' . $oaMid;
+                        echo '<div class="form-group"><label class="col-sm-3 control-label"><i class="' . $oaF[1] . '"></i> ' . $oaF[0] . '</label><div class="col-sm-8"><div class="input-group">'
+                            . '<input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="' . $oaKey . '" placeholder="' . $oaF[2] . '" />'
+                            . '<span class="input-group-btn"><a class="btn btn-default oaPick" data-key="' . $oaKey . '" data-type="info" data-mode="set"><i class="fas fa-list-alt"></i></a></span></div></div></div>';
+                    }
+                    $oaCurves = ollamaAgent::cfgJson('en_curves_' . $oaMid, '{}') ?: [];
+                    echo '<div class="form-group"><label class="col-sm-3 control-label"><i class="fas fa-chart-area"></i> {{Courbes apprises}}</label><div class="col-sm-8">';
+                    if (empty($oaCurves)) {
+                        echo '<span class="help-block">{{Aucun cycle enregistré pour l\'instant (il faut la commande de puissance et un cycle complet).}}</span>';
+                    }
+                    foreach ($oaCurves as $oaProg => $oaP) {
+                        echo '<div style="margin-bottom:8px"><b>' . htmlspecialchars($oaProg) . '</b> — ' . str_replace('.', ',', (string)round($oaP['kwh'], 2)) . ' kWh, ' . (int)$oaP['min'] . ' min, pic ' . (int)$oaP['peak'] . ' W <small style="opacity:.7">(' . (int)$oaP['n'] . ' cycle' . ($oaP['n'] > 1 ? 's' : '') . ', dernier ' . htmlspecialchars($oaP['date']) . ')</small>'
+                            . ollamaAgent::curveSvg($oaP['curve'] ?? [], 520, 90) . '</div>';
+                    }
+                    echo '</div></div></fieldset>';
+                }
+                if (empty(ollamaAgent::curveAllMachines())) {
+                    echo '<div class="alert alert-warning">{{Aucune machine du plugin hOn trouvée.}}</div>';
+                }
+                ?>
+                </form>
+            </div>
             <div role="tabpanel" class="tab-pane" id="sendtab">
                 <form class="form-horizontal">
                     <fieldset>

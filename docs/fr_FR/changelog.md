@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.45.0
+
+- Agent Énergie : nouvel onglet « Machines ». Pour chaque machine hOn (lave-linge, sèche-linge…, avec ou sans démarrage à distance) : commandes Programme sélectionné, Programme en cours, État machine et Puissance (W), choisies avec le bouton liste (vide = lu automatiquement dans hOn), et les courbes apprises en graphique.
+- Le programme sélectionné sert à prévoir kWh / durée / courbe ; le programme en cours range la courbe ; l'état (« Terminé ») termine le cycle.
+
 ## 2.44.1
 
 - Courbes des machines : plus de « phases » ; la courbe réelle est affichée en graphique sous chaque machine (puissance moyenne minute par minute, pics en clair).
