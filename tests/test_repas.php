@@ -44,22 +44,6 @@ check('sans mot d\'appel, 1 h après : ignoré', ollamaAgentMessaging::isCalled(
 ollamaAgentMessaging::sendReply('Voici ta recette.', '33600000000@s.whatsapp.net', 'Repas');
 check('sans mot d\'appel juste après la réponse (même si la recette a mis longtemps) : pris', ollamaAgentMessaging::isCalled('enregistre la', '33600000000@s.whatsapp.net', $ag)[0] === true);
 config::save('msg_followup_min', 0, 'ollamaAgent');
-echo "Plusieurs conversations en cours\n";
-config::save('ollama_url', 'http://127.0.0.1:' . getenv('MOCK_PORT'), 'ollamaAgent');
-$b = new ollamaAgent(); $b->setEqType_name('ollamaAgent')->setName('Majordome')->setIsEnable(1); $b->setConfiguration('agent_type', 'majordome'); $b->save();
-$ag2 = [(string)$a->getId() => $a, (string)$b->getId() => $b];
-$last = ['agent' => $b->getId(), 'ts' => time() - 30, 'recent' => [
-    (string)$a->getId() => ['ts' => time() - 120, 'reply' => 'Voici une recette de poulet aux poireaux pour 2.'],
-    (string)$b->getId() => ['ts' => time() - 30, 'reply' => 'Il fait 20,5 °C au salon.'],
-]];
-check('« enregistre la » : à l\'agent Repas qui a proposé la recette, pas au dernier (Majordome)', ollamaAgentMessaging::followUp('enregistre la', $ag2, $last) === $a);
-check('nouvelle demande courte : pas une suite, tri normal', ollamaAgentMessaging::followUp('allume le garage', $ag2, $last) === null);
-$last['recent'][(string)$a->getId()]['ts'] = time() - 1200;
-check('une seule conversation récente : directement à cet agent', ollamaAgentMessaging::followUp('et demain ?', $ag2, $last) === $b);
-config::save('msg_last', json_encode(['33611111111' => ['agent' => $a->getId(), 'ts' => time() - 30, 'recent' => [(string)$a->getId() => ['ts' => time() - 30, 'reply' => 'Voici une recette.']]]]), 'ollamaAgent');
-ollamaAgentMessaging::sendReply('⏳ Agent Repas réfléchit…', '33611111111@s.whatsapp.net', 'Agent Repas');
-$r = ollamaAgent::configArray('msg_last')['33611111111']['recent'][(string)$a->getId()]['reply'] ?? '';
-check('« ⏳ réfléchit… » ne remplace pas la réponse retenue', $r === 'Voici une recette.', $r);
 config::save('msg_followup_min', 30, 'ollamaAgent');
 check('délai de suite = réglage « suite sans mot d\'appel » (30 min)', ollamaAgentMessaging::followUp('enregistre la', $ag, ['agent' => $a->getId(), 'ts' => time() - 1200]) === $a);
 config::save('msg_followup_min', 0, 'ollamaAgent');

@@ -368,38 +368,14 @@ class ollamaAgentMessaging {
         return (is_array($all) && isset($all[$key])) ? $all[$key] : null;
     }
 
-    /** Réponse envoyée : la conversation reste ouverte à partir de maintenant, et on retient quel agent a répondu quoi */
-    private static function touchRoute($sender, $agentName = '', $message = '') {
+    /** Réponse envoyée : la conversation reste ouverte à partir de maintenant */
+    private static function touchRoute($sender) {
         $all = ollamaAgent::configArray('msg_last');
         $key = self::digits($sender) ?: (string)$sender;
-        if (!is_array($all) || !isset($all[$key])) {
-            return;
+        if (is_array($all) && isset($all[$key])) {
+            $all[$key]['ts'] = time();
+            config::save('msg_last', json_encode($all), 'ollamaAgent');
         }
-        $now = time();
-        $all[$key]['ts'] = $now;
-        $id = '';
-        if ($agentName !== '' && mb_strpos(ltrim((string)$message), '⏳') !== 0) {
-            foreach (self::agents() as $aid => $eq) {
-                if ($eq->getName() === $agentName) {
-                    $id = (string)$aid;
-                    break;
-                }
-            }
-        }
-        if ($id === '') {
-            // message du système (« ⏳ réfléchit… », liste, erreur) : la conversation reste ouverte, sans changer les réponses retenues
-            config::save('msg_last', json_encode($all, JSON_UNESCAPED_UNICODE), 'ollamaAgent');
-            return;
-        }
-        $recent = is_array($all[$key]['recent'] ?? null) ? $all[$key]['recent'] : [];
-        foreach ($recent as $rid => $r) {
-            if ($now - (int)($r['ts'] ?? 0) > 3600) {
-                unset($recent[$rid]);
-            }
-        }
-        $recent[$id] = ['ts' => $now, 'reply' => mb_substr(trim(preg_replace('/\s+/u', ' ', (string)$message)), 0, 300)];
-        $all[$key]['recent'] = $recent;
-        config::save('msg_last', json_encode($all, JSON_UNESCAPED_UNICODE), 'ollamaAgent');
     }
 
     private static function saveRoute($sender, $eq) {
@@ -407,10 +383,8 @@ class ollamaAgentMessaging {
         if (!is_array($all)) {
             $all = [];
         }
-        $key = self::digits($sender) ?: (string)$sender;
-        $recent = is_array($all[$key]['recent'] ?? null) ? $all[$key]['recent'] : [];
-        $all[$key] = ['agent' => $eq->getId(), 'ts' => time(), 'recent' => $recent];
-        config::save('msg_last', json_encode($all, JSON_UNESCAPED_UNICODE), 'ollamaAgent');
+        $all[self::digits($sender) ?: (string)$sender] = ['agent' => $eq->getId(), 'ts' => time()];
+        config::save('msg_last', json_encode($all), 'ollamaAgent');
     }
 
     private static function defaultAgent($agents) {
@@ -429,85 +403,15 @@ class ollamaAgentMessaging {
         return reset($agents);
     }
 
-    /** Agents qui ont répondu récemment (délai « suite sans mot d'appel », 15 min par défaut) : [id => ['ts', 'reply']], le plus récent d'abord */
-    public static function recentAgents($agents, $last, $window = null) {
-        if ($window === null) {
-            $min = (int)config::byKey('msg_followup_min', 'ollamaAgent', 0);
-            $window = $min > 0 ? $min * 60 : 900; // même délai que la « suite sans mot d'appel »
-        }
-        $out = [];
-        foreach ((is_array($last) && is_array($last['recent'] ?? null)) ? $last['recent'] : [] as $id => $r) {
-            if (isset($agents[(string)$id]) && time() - (int)($r['ts'] ?? 0) <= $window) {
-                $out[(string)$id] = $r;
-            }
-        }
-        if (empty($out) && is_array($last) && isset($agents[(string)$last['agent']]) && time() - (int)$last['ts'] <= $window) {
-            $out[(string)$last['agent']] = ['ts' => (int)$last['ts'], 'reply' => ''];
-        }
-        uasort($out, function ($a, $b) {
-            return (int)$b['ts'] - (int)$a['ts'];
-        });
-        return $out;
-    }
-
-    /**
-     * Message court juste après une réponse (moins de 15 min) : la suite d'une conversation.
-     * Un seul agent a répondu récemment : c'est lui. Plusieurs : l'IA choisit d'après leur dernière réponse (ou « nouvelle demande » → tri normal).
-     */
+    /** Message court juste après une réponse (délai « suite sans mot d'appel », 15 min si 0) : la suite de la même conversation, chez le dernier agent */
     public static function followUp($text, $agents, $last) {
+        $min = (int)config::byKey('msg_followup_min', 'ollamaAgent', 0);
+        $window = $min > 0 ? $min * 60 : 900;
+        if (!is_array($last) || !isset($agents[(string)$last['agent']]) || time() - (int)$last['ts'] > $window) {
+            return null;
+        }
         $words = preg_split('/\s+/u', trim((string)$text), -1, PREG_SPLIT_NO_EMPTY);
-        if (count($words) > 6) {
-            return null;
-        }
-        $recent = self::recentAgents($agents, $last);
-        if (empty($recent)) {
-            return null;
-        }
-        if (count($recent) == 1) {
-            return $agents[(string)key($recent)];
-        }
-        return self::routeRecent($text, $agents, $recent);
-    }
-
-    /** Plusieurs conversations en cours : l'IA choisit celle que le message continue (sinon la plus récente) */
-    public static function routeRecent($text, $agents, $recent) {
-        $first = $agents[(string)key($recent)];
-        $model = trim((string)config::byKey('msg_router_model', 'ollamaAgent', '')) ?: self::defaultAgent($agents)->modelName();
-        $lines = [];
-        foreach ($recent as $id => $r) {
-            $lines[] = $id . ' : ' . $agents[$id]->getName() . ' (' . self::description($agents[$id]) . '), il y a ' . max(1, round((time() - (int)$r['ts']) / 60)) . ' min, a répondu : « ' . ((string)($r['reply'] ?? '') !== '' ? $r['reply'] : '…') . ' »';
-        }
-        $payload = [
-            'model' => $model,
-            'stream' => false,
-            'think' => false,
-            'format' => ['type' => 'object', 'properties' => ['agent' => ['type' => 'string', 'enum' => array_merge(array_map('strval', array_keys($recent)), ['nouveau'])]], 'required' => ['agent']],
-            'options' => ['temperature' => 0],
-            'messages' => [
-                ['role' => 'system', 'content' => "Plusieurs assistants de la maison viennent de répondre à l'utilisateur. Son nouveau message, court, est la suite d'une de ces conversations. "
-                    . "Choisis l'assistant dont la dernière réponse est continuée (« enregistre-la » → celui qui a proposé une recette, « et demain ? » → celui qui parlait de la journée). Si c'est en fait une nouvelle demande sans lien avec ces réponses, réponds « nouveau ». Réponds uniquement en JSON.\nConversations :\n" . implode("\n", $lines)],
-                ['role' => 'user', 'content' => $text],
-            ],
-        ];
-        for ($try = 0; $try < 5; $try++) {
-            $res = ollamaAgent::chatOllama($payload, 60, true);
-            if (empty($res['interrupted'])) {
-                break;
-            }
-            ollamaAgent::waitPriority();
-        }
-        if (!empty($res['ok'])) {
-            $data = json_decode(trim((string)($res['data']['message']['content'] ?? '')), true);
-            $id = is_array($data) ? (string)($data['agent'] ?? '') : '';
-            if (isset($recent[$id])) {
-                return $agents[$id];
-            }
-            if ($id === 'nouveau') {
-                return null; // nouvelle demande : tri normal
-            }
-        }
-        log::add('ollamaAgent', 'debug', '[Messagerie] Suite : choix impossible entre ' . count($recent) . ' conversations, la plus récente est gardée');
-        return $first;
+        return count($words) <= 6 ? $agents[(string)$last['agent']] : null;
     }
 
     /** Agent pour un message hors sujet : celui réglé par défaut, sinon un Majordome ou un agent général ; null sinon */
@@ -700,7 +604,7 @@ class ollamaAgentMessaging {
 
     /** Envoie la réponse : dans le groupe canal jeeWhatsapp (ou en privé à l'expéditeur), sinon avec la commande choisie */
     public static function sendReply($message, $sender, $agentName) {
-        self::touchRoute($sender, $agentName, $message); // le délai « suite sans mot d'appel » part de la réponse, pas de la question
+        self::touchRoute($sender); // le délai « suite sans mot d'appel » part de la réponse, pas de la question
         $cmd = self::replyCmd();
         if (!is_object($cmd)) {
             log::add('ollamaAgent', 'warning', '[Messagerie] Pas de commande de réponse valide : réponse non envoyée.');

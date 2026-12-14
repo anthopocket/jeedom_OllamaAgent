@@ -257,7 +257,7 @@ Les autres messages du groupe sont ignorés. Le mot d'appel se change dans la co
 
 **Comment l'agent est choisi :**
 - `@repas …` ou `agenda: …` → l'agent nommé (nom, type ou mot d'appel) ;
-- sinon, l'IA choisit d'après les sujets de chaque agent. Une réponse courte dans les 15 min (« enregistre la », « et samedi aussi ») va à l'agent qui t'a répondu ; si plusieurs agents t'ont répondu, l'IA choisit la conversation que tu continues ;
+- sinon, l'IA choisit d'après les sujets de chaque agent. Une réponse courte juste après (« enregistre la », « et samedi aussi ») va au dernier agent qui t'a répondu ; si tu parles à deux agents en même temps, préfixe avec `@repas …` ;
 - `/agents` donne la liste, et `/oublie` démarre une nouvelle conversation avec le dernier agent utilisé.
 
 ## Un agent par type

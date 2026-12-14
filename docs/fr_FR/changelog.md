@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.48.2
+
+- Messagerie simplifiée : le choix de conversation par l'IA (version 2.48.0) est retiré. Une réponse courte va au dernier agent qui t'a répondu ; si tu parles à deux agents en même temps, préfixe avec `@repas …`. On garde le délai « Suite sans mot d'appel », compté depuis la réponse de l'agent (15 min si le réglage est à 0).
+
 ## 2.48.1
 
 - Relecture : le kWh mesuré au compteur en fin de cycle ne modifie plus un programme qui a déjà sa courbe (cohérent avec « programme connu non réenregistré »).
