@@ -650,6 +650,7 @@ trait ollamaAgentEnergy {
             'machine_reportee' => [0, 'la machine a déjà été reportée d\'un jour', ''],
             'machine_pic' => [0, 'pic de puissance du programme (appris sur la courbe ; 0 = pas encore appris)', 'W'],
             'machine_duree' => [0, 'durée du programme (apprise sur la courbe, sinon réglée)', 'min'],
+            'machine_connu' => [0, 'le programme choisi a déjà été mesuré (courbe ou kWh appris) ; 0 = jamais vu, valeurs par défaut', ''],
         ];
         if ($eq === null) {
             return $v;
@@ -672,6 +673,8 @@ trait ollamaAgentEnergy {
         $v['machine_kwh'][0] = $kwh;
         $v['machine_reportee'][0] = ($this->machineState($eq->getId())['status'] ?? '') === 'tomorrow' ? 1 : 0;
         $v['machine_pic'][0] = is_array($prof) ? (int)$prof['peak'] : 0;
+        $learned = self::cfgJson('en_learn_' . $eq->getId(), '{}') ?: [];
+        $v['machine_connu'][0] = (is_array($prof) || ($prog !== '' && isset($learned[$prog]))) ? 1 : 0;
         $v['machine_duree'][0] = (int)round($hours * 60);
         return $v;
     }

@@ -2,6 +2,7 @@
 
 ## 2.47.5
 
+- Programme jamais mesuré (ni courbe ni kWh appris) : le conseil ne propose pas d'heure, il dit qu'il ne connaît pas encore ce programme et te laisse choisir. Nouvelle variable de règles machine_connu (1 = programme déjà mesuré), par ex. pour ne lancer automatiquement que les programmes connus.
 - Machine prête : l'agent attend que le programme soit choisi avant de conseiller (durée, kWh et courbe du bon programme), et conseille de nouveau si tu changes de programme ou de température (1 min suffit entre deux conseils dans ce cas). Les commandes de programme et de température sont écoutées par le démon.
 
 ## 2.47.4

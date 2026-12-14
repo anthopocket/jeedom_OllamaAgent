@@ -175,6 +175,10 @@ check('programme choisi → conseil', (bool)preg_grep('/machine est prête.*Synt
 $progC->value = 'Coton 60'; $rv($a); config::save('en_adv_last_' . $a->getId(), time() - 120, 'ollamaAgent'); $nl = count(log::$lines);
 $em = $a->adviceEvents(false);
 check('programme changé → nouveau conseil (1 min suffit)', (bool)preg_grep('/programme de la machine vient de changer.*Coton 60/u', $em) && !preg_grep('/sans relance/', array_slice(log::$lines, $nl)), json_encode($em, JSON_UNESCAPED_UNICODE));
+$rv($a);
+check('programme jamais mesuré : l\'IA te laisse choisir', strpos($a->adviceShortDossier(), 'PROGRAMME JAMAIS MESURÉ') !== false && strpos($a->adviceShortDossier(), 'tu le laisses choisir') !== false, $a->adviceShortDossier());
+config::save('en_learn_' . $m->getId(), json_encode(['Coton 60' => 1.2]), 'ollamaAgent'); $rv($a);
+check('programme connu : conseil normal', strpos($a->adviceShortDossier(), 'JAMAIS MESURÉ') === false && strpos($a->adviceShortDossier(), 'Machine prête') !== false);
 
 check('situation courte sans historiques', strpos($short, 'Maintenant :') === 0 && strpos($short, 'HISTORIQUES') === false);
 
