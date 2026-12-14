@@ -105,14 +105,32 @@ trait ollamaAgentCurves {
     }
 
     /** Un relevé de puissance (W) d'une machine à l'instant $now */
+    /** État de la machine : [en marche, fini] ; [null, null] si aucune commande d'état */
+    private function machineRunState($eq) {
+        $own = $this->machineCmd($eq->getId(), 'state');
+        foreach ($own ? [$own] : [$eq->getCmd('info', 'machine_state'), $eq->getCmd('info', 'machMode')] as $s) {
+            if (is_object($s)) {
+                return self::honCycle($s, $s->execCmd());
+            }
+        }
+        return [null, null];
+    }
+
+    /**
+     * Un relevé de puissance (W) d'une machine à l'instant $now. Le cycle entier est gardé, du départ à « Terminé » :
+     * les moments à faible puissance (prise d'eau, trempage, anti-froissage) comptent aussi.
+     * Départ : la machine passe en marche (état) ou dépasse « Démarrage » W. Fin : l'état dit « Terminé » ;
+     * sans commande d'état, 10 min sous « Arrêt » W.
+     */
     public function curveSample($eq, $w, $now) {
         $key = 'en_cycle_' . $this->getId() . '_' . $eq->getId();
         $c = self::$_cycles[$key] ?? (self::cfgJson($key, '') ?: null);
         $startW = $this->enNum('en_curve_start_w', 10);
         $endW = $this->enNum('en_curve_end_w', 5);
         $w = max(0, $w);
+        list($running, $done) = $this->machineRunState($eq);
         if ($c === null) {
-            if ($w < $startW) {
+            if (!($running === true || ($running === null && $w >= $startW) || ($done !== true && $w >= $startW))) {
                 return;
             }
             $prog = $this->machineProgRun($eq);
@@ -136,19 +154,16 @@ trait ollamaAgentCurves {
             $c['low'] = $now;
         }
         $ended = false;
-        if ($c['low'] && $now - (int)$c['low'] >= 600) {
-            $ended = true; // 10 min sous le seuil d'arrêt
-        } elseif ($c['low']) {
-            $own = $this->machineCmd($eq->getId(), 'state');
-            foreach ($own ? [$own] : [$eq->getCmd('info', 'machine_state'), $eq->getCmd('info', 'machMode')] as $s) {
-                if (is_object($s) && self::honCycle($s, $s->execCmd())[1]) {
-                    $ended = true; // hOn dit que c'est fini, et la puissance est retombée
-                    break;
-                }
-            }
+        if ($done === true && $now - (int)$c['t0'] >= 60) {
+            $ended = true; // la machine dit « Terminé » : fin du cycle entier, maintenant
+            $c['end'] = $now;
+        } elseif ($running !== true && $c['low'] && $now - (int)$c['low'] >= 600) {
+            $ended = true; // pas d'état « en marche » et 10 min sous le seuil d'arrêt
+            $c['end'] = (int)$c['active'];
         }
         if ($now - (int)$c['t0'] > 6 * 3600) {
             $ended = true; // garde-fou
+            $c['end'] = $now;
         }
         if ($ended) {
             unset(self::$_cycles[$key]);
@@ -166,7 +181,7 @@ trait ollamaAgentCurves {
 
     /** Fin de cycle : courbe gardée pour le programme, kWh et durée appris */
     private function curveFinish($eq, $c) {
-        $dur = (int)ceil(((int)$c['active'] - (int)$c['t0']) / 60);
+        $dur = (int)ceil(((int)($c['end'] ?? $c['active']) - (int)$c['t0']) / 60);
         $kwh = round((float)$c['wh'] / 1000, 3);
         if ($dur < 5 || $kwh < 0.02) {
             log::add('ollamaAgent', 'info', '[Courbes] ' . $eq->getName() . ' : cycle trop court ignoré (' . $dur . ' min, ' . $kwh . ' kWh)');

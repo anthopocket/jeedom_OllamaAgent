@@ -58,6 +58,21 @@ for ($s = 600; $s < 1000; $s += 10) { $a->curveSample($m, 2, $t + 20000 + $s); }
 for ($s = 1000; $s < 1600; $s += 10) { $a->curveSample($m, 800, $t + 20000 + $s); }
 check('pause de 6 min (trempage) : le cycle continue', !isset(ollamaAgent::cfgJson('en_curves_900', '{}')['Laine']));
 
+// sèche-linge : anti-froissage à 3 W pendant 40 min avant « Terminé » → gardé dans le cycle entier
+$m->prog = 'Séchage'; $m->state = 'Séchage';
+$t2 = $t + 50000;
+for ($s = 0; $s < 60 * 60; $s += 10) { $a->curveSample($m, 900, $t2 + $s); }
+for ($s = 3600; $s < 100 * 60; $s += 10) { $a->curveSample($m, 3, $t2 + $s); }
+check('anti-froissage (40 min à 3 W) : le cycle continue tant que la machine est en marche', !isset(ollamaAgent::cfgJson('en_curves_900', '{}')['Séchage']));
+$m->state = 'Terminé';
+$a->curveSample($m, 3, $t2 + 100 * 60);
+$sp = ollamaAgent::cfgJson('en_curves_900', '{}')['Séchage'] ?? null;
+check('« Terminé » : cycle entier gardé (100 min, anti-froissage compris)', $sp && $sp['min'] == 100 && count($sp['curve']) == 100, json_encode($sp ? [$sp['min'], count($sp['curve'])] : null));
+// démarrage par l'état, même à faible puissance (prise d'eau)
+$m->prog = 'Rapide'; $m->state = 'Lavage';
+$a->curveSample($m, 4, $t + 90000);
+check('départ par l\'état « en marche » même à 4 W', ollamaAgent::cfgJson('en_cycle_' . $a->getId() . '_900', '') !== '');
+
 check('programme + température : « Coton · 40 °C »', ollamaAgent::progWithTemp('Coton', '40') === 'Coton · 40 °C' && ollamaAgent::progWithTemp('Séchage', '') === 'Séchage' && ollamaAgent::progWithTemp('Coton', 'Froid') === 'Coton · Froid');
 
 echo "\n$ok réussi(s), $ko échec(s)\n";

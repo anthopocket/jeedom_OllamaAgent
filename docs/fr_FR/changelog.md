@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.45.2
+
+- Courbes des machines : le cycle entier est gardé, du départ à « Terminé ». Départ dès que la machine passe en marche (état), même à faible puissance (prise d'eau) ; les moments à faible puissance (trempage, anti-froissage du sèche-linge) restent dans la courbe et les kWh ; fin à « Terminé ». Sans commande d'état : départ au-dessus de 10 W, fin après 10 min sous 5 W.
+
 ## 2.45.1
 
 - Onglet Machines : commande « Température de lavage ». Le programme et sa température sont appris ensemble (« Coton · 40 °C » et « Coton · 60 °C » ont chacun leurs kWh, durée et courbe) ; la température est gardée dans le profil.
