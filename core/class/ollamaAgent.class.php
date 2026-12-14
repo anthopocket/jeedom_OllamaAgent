@@ -153,16 +153,19 @@ class ollamaAgent extends eqLogic {
     ];
 
     /** Rendez-vous du majordome proposés à la création (modifiables ou supprimables ensuite) */
-    const MAJORDOME_ROUTINES = "07:00;1-5;Résumé du matin à partir des autres agents : agenda et repas du jour, conseil énergie (solaire, machines), alertes de la nuit. Court.\n"
-        . "08:30;6,7;Résumé du week-end à partir des autres agents : agenda, repas, énergie, alertes. Court.\n"
-        . "20:30;*;Bilan du soir à partir des autres agents : ce qu'ils ont signalé aujourd'hui (alertes, machines, caméras, santé de Jeedom) et ce qui est prévu demain. Court.";
+    const MAJORDOME_ROUTINES = "07:00;1-5;Résumé du matin à partir des autres agents : ce qui t'attend aujourd'hui (agenda, repas, énergie et machines). Court.\n"
+        . "08:30;6,7;Résumé du week-end à partir des autres agents : ce qui t'attend aujourd'hui (agenda, repas, énergie). Court.\n"
+        . "20:30;*;Bilan du soir à partir des autres agents : ce qui est prévu demain (agenda, repas, énergie) et ce qui reste à régler maintenant (appareil hors ligne, pile vide…). Court.";
 
     /** Anciens rendez-vous par défaut (avant 2.49) : remplacés s'ils n'ont pas été modifiés ; la liste de courses revient à l'agent Repas */
     const MAJORDOME_ROUTINES_OLD = [
-        "07:00;1-5;Briefing du matin : agenda du jour et repas du jour. Court." => "07:00;1-5;Résumé du matin à partir des autres agents : agenda et repas du jour, conseil énergie (solaire, machines), alertes de la nuit. Court.",
-        "08:30;6,7;Briefing du week-end : agenda et repas. Court." => "08:30;6,7;Résumé du week-end à partir des autres agents : agenda, repas, énergie, alertes. Court.",
+        "07:00;1-5;Résumé du matin à partir des autres agents : agenda et repas du jour, conseil énergie (solaire, machines), alertes de la nuit. Court." => "07:00;1-5;Résumé du matin à partir des autres agents : ce qui t'attend aujourd'hui (agenda, repas, énergie et machines). Court.",
+        "08:30;6,7;Résumé du week-end à partir des autres agents : agenda, repas, énergie, alertes. Court." => "08:30;6,7;Résumé du week-end à partir des autres agents : ce qui t'attend aujourd'hui (agenda, repas, énergie). Court.",
+        "20:30;*;Bilan du soir à partir des autres agents : ce qu'ils ont signalé aujourd'hui (alertes, machines, caméras, santé de Jeedom) et ce qui est prévu demain. Court." => "20:30;*;Bilan du soir à partir des autres agents : ce qui est prévu demain (agenda, repas, énergie) et ce qui reste à régler maintenant (appareil hors ligne, pile vide…). Court.",
+        "07:00;1-5;Briefing du matin : agenda du jour et repas du jour. Court." => "07:00;1-5;Résumé du matin à partir des autres agents : ce qui t'attend aujourd'hui (agenda, repas, énergie et machines). Court.",
+        "08:30;6,7;Briefing du week-end : agenda et repas. Court." => "08:30;6,7;Résumé du week-end à partir des autres agents : ce qui t'attend aujourd'hui (agenda, repas, énergie). Court.",
         "12:00;5;Liste de courses de la semaine, rangée par rayon, avant les courses de cet après-midi." => null,
-        "20:30;*;Bilan du soir : ce qui est prévu demain (agenda, repas), alertes de Jeedom à traiter. Court." => "20:30;*;Bilan du soir à partir des autres agents : ce qu'ils ont signalé aujourd'hui (alertes, machines, caméras, santé de Jeedom) et ce qui est prévu demain. Court.",
+        "20:30;*;Bilan du soir : ce qui est prévu demain (agenda, repas), alertes de Jeedom à traiter. Court." => "20:30;*;Bilan du soir à partir des autres agents : ce qui est prévu demain (agenda, repas, énergie) et ce qui reste à régler maintenant (appareil hors ligne, pile vide…). Court.",
     ];
 
     const MAX_NOTES = 40;
@@ -458,11 +461,11 @@ class ollamaAgent extends eqLogic {
             if ($this->getConfiguration('msg_enable', '') === '') {
                 $this->setConfiguration('msg_enable', 1); // la porte d'entrée de la messagerie
             }
-            $this->setConfiguration('routines_v2', 1);
+            $this->setConfiguration('routines_v3', 1);
         }
-        if ($this->agentType() == 'majordome' && $this->getConfiguration('routines_v2', 0) != 1) {
+        if ($this->agentType() == 'majordome' && $this->getConfiguration('routines_v3', 0) != 1) {
             $this->setConfiguration('schedules', self::migrateRoutines((string)$this->getConfiguration('schedules', '')));
-            $this->setConfiguration('routines_v2', 1);
+            $this->setConfiguration('routines_v3', 1);
         }
         // un agent Énergie reçoit ses premières règles (reprises des anciens réglages, sinon des exemples)
         if ($this->agentType() == 'energie' && $this->getConfiguration('en_rules_init', 0) != 1) {

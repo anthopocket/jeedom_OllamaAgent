@@ -234,7 +234,21 @@ $old = "07:00;1-5;Briefing du matin : agenda du jour et repas du jour. Court.\n1
 $new = ollamaAgent::migrateRoutines($old);
 check('anciens rendez-vous : résumé à partir des agents, courses retirées, les tiens gardés', strpos($new, 'Résumé du matin à partir des autres agents') !== false && strpos($new, 'Liste de courses') === false && strpos($new, 'Ma routine à moi') !== false, $new);
 $mj2 = new ollamaAgent(); $mj2->setEqType_name('ollamaAgent')->setName('Majordome neuf')->setIsEnable(1); $mj2->setConfiguration('agent_type', 'majordome'); $mj2->save();
-check('nouveau majordome : pas de liste de courses (agent Repas)', strpos($mj2->getConfiguration('schedules'), 'courses') === false && $mj2->getConfiguration('routines_v2') == 1);
+check('nouveau majordome : pas de liste de courses (agent Repas)', strpos($mj2->getConfiguration('schedules'), 'courses') === false && $mj2->getConfiguration('routines_v3') == 1);
+echo "Rendez-vous sans rien à dire, alertes passées\n";
+$wa = new cmd(); $wa->eq = eqn('jeewhatsapp', 'WA2'); $wa->name = 'Envoyer'; $wa->type = 'action'; $wa->subType = 'message'; $wa->logicalId = 'send2'; $wa->save();
+$mj2->setConfiguration('notify_cmd', tag($wa)); $mj2->save();
+$fin = new ReflectionMethod($mj2, 'finishRequest'); $fin->setAccessible(true);
+$fin->invoke($mj2, 'RIEN', false, '', microtime(true), ['source' => 'schedule']);
+check('rendez-vous programmé, réponse « RIEN » : aucun message', count($wa->executed) == 0, json_encode($wa->executed, JSON_UNESCAPED_UNICODE));
+$fin->invoke($mj2, 'Machine à lancer vers 12 h.', false, '', microtime(true), ['source' => 'schedule']);
+check('rendez-vous avec quelque chose à dire : envoyé', count($wa->executed) == 1);
+$vis = new ollamaAgent(); $vis->setEqType_name('ollamaAgent')->setName('Agent Vision')->setIsEnable(1); $vis->setConfiguration('agent_type', 'vision'); $vis->save();
+$vis->checkAndUpdateCmd('reponse', 'INTRUSION : un homme en pull noir');
+file_put_contents(log::getPathToLog('ollamaAgent_journal'), '[' . date('Y-m-d H:i:s', time() - 600) . '][INFO] : [Agent Vision] Intrusion : Caméra garage → INTRUSION' . "\n", FILE_APPEND);
+$dg = $mj->agentsDigest();
+check('pas d\'alertes passées dans le résumé des agents (Vision)', strpos($dg, 'pull noir') === false && strpos($dg, 'Caméra garage → INTRUSION') === false, $dg);
+check('consignes : ni alertes passées ni propositions non demandées', strpos(ollamaAgent::MAJORDOME_ROLE, 'alertes passées') !== false && strpos(ollamaAgent::MAJORDOME_ROLE, 'qu\'on ne t\'a pas demandée') !== false);
 
 echo "\n$ok réussi(s), $ko échec(s)\n";
 exit($ko ? 1 : 0);

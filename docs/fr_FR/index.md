@@ -12,7 +12,7 @@ Le **Majordome** ne refait pas le travail des autres agents : il fait le lien en
 - **les repas quand tu pars** : « je pars demain soir » → il te propose de retirer les repas que tu ne prendras pas, et les retire si tu le dis (0 couvert dans le plugin repas, donc plus dans les courses ; « remets le repas de demain » pour annuler). L'agent Repas sait le faire aussi ;
 - l'agenda (un événement avec un effet que le plugin repas prend en compte) et ses notes.
 
-Il ne parle que de ce qui figure dans les données (pas de chauffage s'il n'est pas réglé), n'invente pas de cause à une panne, et sur la messagerie il reste court (6 points au plus).
+Il ne parle que de ce qui figure dans les données (pas de chauffage s'il n'est pas réglé), n'invente pas de cause à une panne, ne revient pas sur les alertes passées, ne propose rien qu'on ne lui a pas demandé, et sur la messagerie il reste court (6 points au plus). Un rendez-vous programmé sans rien d'utile à dire n'envoie aucun message.
 
 Pour une demande détaillée d'un seul domaine, il répond court et te propose d'écrire à l'agent concerné (`@repas …`). Pour une question visuelle, il passe par l'agent Vision.
 

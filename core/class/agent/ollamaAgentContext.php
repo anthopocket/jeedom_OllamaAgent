@@ -189,6 +189,8 @@ trait ollamaAgentContext {
         . "Ton domaine à toi : les questions qui touchent plusieurs sujets, le résumé de la journée, et le confort de la maison (lumières, volets, départ et retour). "
         . "Quand l'utilisateur part, propose de retirer les repas qu'il ne prendra pas à la maison (absence_repas), et fais-le s'il le dit. "
         . "Ne parle que de ce qui figure dans les données : un appareil de l'agent Énergie (chauffage, chauffe-eau, piscine…) n'existe pour toi que s'il est dans ses « Appareils qu'il pilote » ; sinon n'en dis rien, et n'invente pas de cause à une panne : rapporte ce que disent les agents (pile vide, hors ligne depuis…). "
+        . "Ne parle pas des alertes passées (intrusion, démon, veilles…) : l'utilisateur les a déjà reçues. "
+        . "Ne propose ni règle ni action qu'on ne t'a pas demandée : ce qui est programmé se fait tout seul, n'en parle pas ; ce qui ne l'est pas, n'en parle pas non plus. "
         . "Sur la messagerie, sois court : 6 points au plus, le plus important d'abord, sans dire ce qui va bien.";
 
     /** Ce que les autres agents savent : dernier résultat, état utile et journal des dernières 24 h */
@@ -197,7 +199,6 @@ trait ollamaAgentContext {
             'energie' => ['en_decision' => 'Dernière décision', 'en_surplus' => 'Surplus (W)', 'en_achat' => 'Achat réseau (W)', 'en_soc_nuit' => 'Batterie au plus bas cette nuit (%)',
                 'en_prod_restante' => 'Production restante aujourd\'hui (kWh)', 'en_prod_demain' => 'Production prévue demain (kWh)'],
             'surveillance' => ['sante_resume' => 'Santé de Jeedom'],
-            'vision' => ['verdict' => 'Dernier verdict', 'description' => 'Ce qu\'elle a vu'],
         ];
         $journal = self::journalTail(86400);
         $out = [];
@@ -231,13 +232,14 @@ trait ollamaAgentContext {
                 } catch (Throwable $e) {
                 }
             }
-            $c = $eq->getCmd('info', 'reponse');
+            $c = in_array($type, ['vision', 'surveillance'], true) ? null : $eq->getCmd('info', 'reponse'); // pas d'alertes passées
             $v = is_object($c) ? trim(preg_replace('/\s+/u', ' ', (string)$c->execCmd())) : '';
             if ($v !== '') {
                 $d = method_exists($c, 'getValueDate') ? (string)$c->getValueDate() : '';
                 $l[] = '  Dernière réponse' . ($d !== '' ? ' (' . substr($d, 0, 16) . ')' : '') . ' : ' . mb_substr($v, 0, 300);
             }
-            $j = array_slice($journal[$eq->getName()] ?? [], -6);
+            // journal des 24 h : seulement l'énergie et les repas (les alertes passées, l'utilisateur les a déjà reçues)
+            $j = in_array($type, ['energie', 'repas'], true) ? array_slice($journal[$eq->getName()] ?? [], -6) : [];
             if (!empty($j)) {
                 $l[] = '  Journal des dernières 24 h :';
                 foreach ($j as $line) {

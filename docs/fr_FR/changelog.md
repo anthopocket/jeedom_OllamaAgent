@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.52.0
+
+- Majordome : il ne parle plus des alertes passées (intrusion, démon, veilles), puisque tu les as déjà reçues. Son résumé des autres agents ne contient plus les réponses ni le journal des agents Vision et Surveillance. Il garde l'état actuel : appareils hors ligne, piles.
+- Majordome : il ne propose plus de règle ni d'action qu'on ne lui a pas demandée (fini « je peux te proposer une règle pour les lumières »). Ce qui est programmé se fait tout seul, sans qu'il en parle. Ce qui ne l'est pas, il n'en parle pas non plus.
+- Rendez-vous programmés : s'il n'y a rien d'utile ou de nouveau à dire, l'agent répond « RIEN » et aucun message n'est envoyé. Une ligne est écrite dans le journal.
+- Rendez-vous par défaut du Majordome : ce qui t'attend aujourd'hui, ce qui est prévu demain et ce qui reste à régler maintenant, sans les alertes de la journée. Ceux que tu n'as pas modifiés sont mis à jour.
+
 ## 2.51.2
 
 - Repas retirés : le compte rendu est court (« Repas du 15/12 midi et soir retiré, gamelle du 14/12 soir annulée »). L'IA sait que les courses et les gamelles se mettent à jour toutes seules : elle ne te renvoie plus vers @Repas pour le faire.

@@ -199,6 +199,9 @@ trait ollamaAgentRunner {
             $contextParts[] = $systemPrompt;
         }
         $contextParts[] = self::dateContext();
+        if (($context['source'] ?? '') === 'schedule') {
+            $contextParts[] = "Demande programmée : fais ce qui est prévu. S'il n'y a rien d'utile ou de nouveau à dire, réponds exactement « RIEN » : aucun message ne sera envoyé.";
+        }
         if ($this->canDerogate()) {
             $dh = $this->derogationHelp();
             if ($dh !== '') {
@@ -484,6 +487,12 @@ trait ollamaAgentRunner {
             $this->checkAndUpdateCmd('fausse_alarme', $verdict == 'RAS' ? 1 : 0);
             $this->checkAndUpdateCmd('verdict', $verdict);
             log::add('ollamaAgent', 'info', '[Vision] Verdict ' . $verdict . ' : ' . $v['description']);
+        }
+        if (!$isError && ($context['source'] ?? '') === 'schedule' && preg_match('/^\W*RIEN\W*$/u', trim((string)$reply))) {
+            // rendez-vous programmé sans rien à dire : pas de message
+            $this->checkAndUpdateCmd('statut', 'Prêt');
+            $this->journal('Rendez-vous : rien à signaler, pas de message');
+            return;
         }
         $duree = round(microtime(true) - $tStart, 1);
         $this->checkAndUpdateCmd('duree', $duree);
