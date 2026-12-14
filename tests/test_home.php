@@ -248,6 +248,7 @@ $vis->checkAndUpdateCmd('reponse', 'INTRUSION : un homme en pull noir');
 file_put_contents(log::getPathToLog('ollamaAgent_journal'), '[' . date('Y-m-d H:i:s', time() - 600) . '][INFO] : [Agent Vision] Intrusion : Caméra garage → INTRUSION' . "\n", FILE_APPEND);
 $dg = $mj->agentsDigest();
 check('pas d\'alertes passées dans le résumé des agents (Vision)', strpos($dg, 'pull noir') === false && strpos($dg, 'Caméra garage → INTRUSION') === false, $dg);
+check('consignes : « je suis là dans 10 min » = retour', strpos(ollamaAgent::MAJORDOME_ROLE, '« je suis là dans 10 min »') !== false && strpos(ollamaAgent::MAJORDOME_ROLE, 'une seule question courte') !== false);
 check('consignes : ni alertes passées ni propositions non demandées', strpos(ollamaAgent::MAJORDOME_ROLE, 'alertes passées') !== false && strpos(ollamaAgent::MAJORDOME_ROLE, 'qu\'on ne t\'a pas demandée') !== false);
 
 echo "\n$ok réussi(s), $ko échec(s)\n";

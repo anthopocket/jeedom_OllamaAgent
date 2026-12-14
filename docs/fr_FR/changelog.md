@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.52.1
+
+- Majordome : il distingue le départ (« je pars », « je suis en vacances ») du retour (« je suis là dans 10 min », « j'arrive », « je rentre »). Il sait par l'agent Énergie si quelqu'un est à la maison et si un retour est proche. Au retour, il ne dit que ce qui change : repas à remettre si tu rentres plus tôt, dérogation à finir. S'il hésite, il pose une seule question courte sans rien faire. Le dernier message compte plus que la conversation d'avant.
+
 ## 2.52.0
 
 - Majordome : il ne parle plus des alertes passées (intrusion, démon, veilles), puisque tu les as déjà reçues. Son résumé des autres agents ne contient plus les réponses ni le journal des agents Vision et Surveillance. Il garde l'état actuel : appareils hors ligne, piles.

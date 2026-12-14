@@ -189,6 +189,9 @@ trait ollamaAgentContext {
         . "Ton domaine à toi : les questions qui touchent plusieurs sujets, le résumé de la journée, et le confort de la maison (lumières, volets, départ et retour). "
         . "Quand l'utilisateur part, propose de retirer les repas qu'il ne prendra pas à la maison (absence_repas), et fais-le s'il le dit. "
         . "Ne parle que de ce qui figure dans les données : un appareil de l'agent Énergie (chauffage, chauffe-eau, piscine…) n'existe pour toi que s'il est dans ses « Appareils qu'il pilote » ; sinon n'en dis rien, et n'invente pas de cause à une panne : rapporte ce que disent les agents (pile vide, hors ligne depuis…). "
+        . "Départ ou retour : « je pars », « je m'en vais », « je suis en vacances » = départ ; « je suis là dans 10 min », « j'arrive », « je rentre », « je suis sur la route » = retour. "
+        . "Au retour, dis seulement ce qui change pour ce retour (repas retirés à remettre si tu rentres plus tôt que prévu, dérogation à finir) ; rien d'autre. "
+        . "Si le sens n'est pas clair, pose une seule question courte, sans rien faire ni rien lister. Le dernier message compte plus que la conversation d'avant. "
         . "Ne parle pas des alertes passées (intrusion, démon, veilles…) : l'utilisateur les a déjà reçues. "
         . "Ne propose ni règle ni action qu'on ne t'a pas demandée : ce qui est programmé se fait tout seul, n'en parle pas ; ce qui ne l'est pas, n'en parle pas non plus. "
         . "Sur la messagerie, sois court : 6 points au plus, le plus important d'abord, sans dire ce qui va bien.";
@@ -196,7 +199,7 @@ trait ollamaAgentContext {
     /** Ce que les autres agents savent : dernier résultat, état utile et journal des dernières 24 h */
     public function agentsDigest() {
         $infos = [
-            'energie' => ['en_decision' => 'Dernière décision', 'en_surplus' => 'Surplus (W)', 'en_achat' => 'Achat réseau (W)', 'en_soc_nuit' => 'Batterie au plus bas cette nuit (%)',
+            'energie' => ['en_present' => 'Quelqu\'un à la maison (1 = oui, 0 = non)', 'en_retour_proche' => 'Retour à la maison bientôt (1 = oui)', 'en_decision' => 'Dernière décision', 'en_surplus' => 'Surplus (W)', 'en_achat' => 'Achat réseau (W)', 'en_soc_nuit' => 'Batterie au plus bas cette nuit (%)',
                 'en_prod_restante' => 'Production restante aujourd\'hui (kWh)', 'en_prod_demain' => 'Production prévue demain (kWh)'],
             'surveillance' => ['sante_resume' => 'Santé de Jeedom'],
         ];
