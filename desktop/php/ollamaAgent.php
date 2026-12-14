@@ -1033,12 +1033,13 @@ Caméra interphone : rue devant le portail ; voitures et phares qui passent = no
 
             <div role="tabpanel" class="tab-pane" id="machinestab">
                 <br/>
-                <div class="alert alert-info">{{Pour chaque machine : la commande du programme sélectionné (avant le départ), du programme en cours, de l'état (« Terminé »…) et de la puissance (W). Pendant chaque cycle, le démon relève la puissance toutes les 10 s et garde la courbe réelle par programme. Vide = valeurs lues automatiquement dans le plugin hOn.}}</div>
+                <div class="alert alert-info">{{Pour chaque machine : la commande du programme sélectionné (avant le départ), du programme en cours, de la température de lavage, de l'état (« Terminé »…) et de la puissance (W). Programme et température sont appris ensemble (« Coton · 40 °C » et « Coton · 60 °C » ont chacun leur courbe). Pendant chaque cycle, le démon relève la puissance toutes les 10 s et garde la courbe réelle par programme. Vide = valeurs lues automatiquement dans le plugin hOn.}}</div>
                 <form class="form-horizontal">
                 <?php
                 $oaFields = [
                     'prog_sel' => ['{{Programme sélectionné}}', 'fas fa-list-ol', '{{Programme choisi avant le départ (sert à prévoir kWh, durée et courbe)}}'],
                     'prog_run' => ['{{Programme en cours}}', 'fas fa-play', '{{Programme pendant le cycle (sert à ranger la courbe)}}'],
+                    'temp' => ['{{Température de lavage}}', 'fas fa-thermometer-half', '{{Température du programme (°C) : gardée avec le programme, ex. « Coton · 40 °C »}}'],
                     'state' => ['{{État machine}}', 'fas fa-info-circle', '{{État en texte (« Terminé » = fin de cycle) ou numérique}}'],
                     'power' => ['{{Puissance (W)}}', 'fas fa-bolt', '{{Puissance instantanée (prise mesurée…) : courbe relevée toutes les 10 s}}'],
                 ];

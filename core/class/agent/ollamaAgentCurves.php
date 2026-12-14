@@ -26,17 +26,39 @@ trait ollamaAgentCurves {
         return is_object($c) ? $c : null;
     }
 
-    /** Programme sélectionné (réglé, sinon lu dans hOn) */
-    public function machineProgSel($eq) {
+    /** Nom du programme sélectionné (réglé, sinon lu dans hOn) */
+    private function machineProgSelName($eq) {
         $c = $this->machineCmd($eq->getId(), 'prog_sel') ?: ($eq->getCmd('info', 'prCodeTranslated') ?: $eq->getCmd('info', 'selectedProgram'));
         return is_object($c) ? trim((string)$c->execCmd()) : '';
     }
 
-    /** Programme en cours (réglé, sinon le programme sélectionné) */
+    /** Programme sélectionné avec sa température (« Coton · 40 °C ») : clé des kWh, durées et courbes apprises */
+    public function machineProgSel($eq) {
+        return self::progWithTemp($this->machineProgSelName($eq), $this->machineTemp($eq));
+    }
+
+    /** Programme en cours (réglé, sinon le programme sélectionné), avec la température de lavage : « Coton · 40 °C » */
     public function machineProgRun($eq) {
         $c = $this->machineCmd($eq->getId(), 'prog_run');
         $v = is_object($c) ? trim((string)$c->execCmd()) : '';
-        return $v !== '' ? $v : $this->machineProgSel($eq);
+        return self::progWithTemp($v !== '' ? $v : $this->machineProgSelName($eq), $this->machineTemp($eq));
+    }
+
+    /** Température de lavage réglée (commande de l'onglet Machines, sinon lue dans hOn) ; '' si inconnue */
+    public function machineTemp($eq) {
+        $c = $this->machineCmd($eq->getId(), 'temp') ?: ($eq->getCmd('info', 'temp') ?: $eq->getCmd('info', 'tempSel'));
+        $v = is_object($c) ? trim((string)$c->execCmd()) : '';
+        return ($v === '' || (is_numeric($v) && (float)$v <= 0)) ? '' : $v;
+    }
+
+    /** « Coton » + 40 → « Coton · 40 °C » (le programme et sa température sont appris ensemble) */
+    public static function progWithTemp($prog, $temp) {
+        $prog = trim((string)$prog);
+        $temp = trim((string)$temp);
+        if ($temp === '') {
+            return $prog;
+        }
+        return trim($prog . ' · ' . (is_numeric($temp) ? round((float)$temp) . ' °C' : $temp));
     }
 
     /** Machines suivies par cet agent : [eqId => [machine, commande de puissance]] */
@@ -94,7 +116,7 @@ trait ollamaAgentCurves {
                 return;
             }
             $prog = $this->machineProgRun($eq);
-            $c = ['t0' => $now, 'last' => $now, 'active' => $now, 'prog' => $prog, 'wh' => 0.0, 'peak' => $w, 'min' => [], 'low' => 0, 'saved' => 0];
+            $c = ['temp' => $this->machineTemp($eq), 't0' => $now, 'last' => $now, 'active' => $now, 'prog' => $prog, 'wh' => 0.0, 'peak' => $w, 'min' => [], 'low' => 0, 'saved' => 0];
             log::add('ollamaAgent', 'info', '[Courbes] ' . $eq->getName() . ' : début de cycle' . ($prog !== '' ? ' (' . $prog . ')' : '') . ' à ' . round($w) . ' W');
         }
         if ((string)$c['prog'] === '') {
@@ -160,6 +182,7 @@ trait ollamaAgentCurves {
         $o = $all[$prog] ?? null;
         $n = (int)($o['n'] ?? 0);
         $all[$prog] = [
+            'temp' => (string)($c['temp'] ?? ''),
             'n' => $n + 1,
             'kwh' => $o ? round(0.7 * (float)$o['kwh'] + 0.3 * $kwh, 3) : $kwh,
             'min' => $o ? (int)round(0.7 * (float)$o['min'] + 0.3 * $dur) : $dur,

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.45.1
+
+- Onglet Machines : commande « Température de lavage ». Le programme et sa température sont appris ensemble (« Coton · 40 °C » et « Coton · 60 °C » ont chacun leurs kWh, durée et courbe) ; la température est gardée dans le profil.
+
 ## 2.45.0
 
 - Agent Énergie : nouvel onglet « Machines ». Pour chaque machine hOn (lave-linge, sèche-linge…, avec ou sans démarrage à distance) : commandes Programme sélectionné, Programme en cours, État machine et Puissance (W), choisies avec le bouton liste (vide = lu automatiquement dans hOn), et les courbes apprises en graphique.

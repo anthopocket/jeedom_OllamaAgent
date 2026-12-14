@@ -58,5 +58,7 @@ for ($s = 600; $s < 1000; $s += 10) { $a->curveSample($m, 2, $t + 20000 + $s); }
 for ($s = 1000; $s < 1600; $s += 10) { $a->curveSample($m, 800, $t + 20000 + $s); }
 check('pause de 6 min (trempage) : le cycle continue', !isset(ollamaAgent::cfgJson('en_curves_900', '{}')['Laine']));
 
+check('programme + température : « Coton · 40 °C »', ollamaAgent::progWithTemp('Coton', '40') === 'Coton · 40 °C' && ollamaAgent::progWithTemp('Séchage', '') === 'Séchage' && ollamaAgent::progWithTemp('Coton', 'Froid') === 'Coton · Froid');
+
 echo "\n$ok réussi(s), $ko échec(s)\n";
 exit($ko ? 1 : 0);
