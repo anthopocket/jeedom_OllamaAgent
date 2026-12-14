@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.47.6
+
+- Alarme armée + détecteur déclenché : message WhatsApp immédiat « 🚨 Alarme armée : … déclenché à HH:MM. Analyse des caméras en cours… » et annonce sur l'enceinte tout de suite, sans attendre photos ni analyse. Les lumières restent réservées au verdict INTRUSION. Si toutes les caméras disent RAS, un message « ✅ Analyse terminée : rien d'anormal » clôt l'alerte. L'alarme elle-même n'est jamais touchée.
+
 ## 2.47.5
 
 - Programme jamais mesuré (ni courbe ni kWh appris) : le conseil ne propose pas d'heure, il dit qu'il ne connaît pas encore ce programme et te laisse choisir. Nouvelle variable de règles machine_connu (1 = programme déjà mesuré), par ex. pour ne lancer automatiquement que les programmes connus.

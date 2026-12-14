@@ -1133,8 +1133,23 @@ trait ollamaAgentIntrusion {
         }
     }
 
-    /** Dissuasion : lumières et annonce (jamais la sûreté : chaque commande passe le verrou) */
-    private function deter($camLabel) {
+    /** Annonce sur l'enceinte (dès le déclenchement du radar, sans attendre l'analyse) */
+    private function announceIntrusion() {
+        $alexa = self::cmdFromConfig($this->getConfiguration('intr_alexa_cmd', ''));
+        if (!is_object($alexa) || $alexa->getType() != 'action') {
+            return;
+        }
+        $txt = trim((string)$this->getConfiguration('intr_alexa_text', '')) ?: 'Attention, vous êtes filmé. Le propriétaire est prévenu.';
+        try {
+            self::speak($alexa, $txt, $this->getConfiguration('intr_alexa_volume', ''));
+            $this->journal('Intrusion : annonce sur l\'enceinte');
+        } catch (Throwable $e) {
+            log::add('ollamaAgent', 'warning', '[Intrusion] Enceinte : ' . $e->getMessage());
+        }
+    }
+
+    /** Dissuasion : lumières (l'annonce est faite dès le déclenchement) ; jamais la sûreté : chaque commande passe le verrou */
+    private function deter($camLabel, $speak = false) {
         foreach ($this->cmdList('intr_lights') as $c) {
             if ($c->getType() != 'action' || ollamaAgentData::safetyReason($c) !== null) {
                 continue;
@@ -1146,15 +1161,8 @@ trait ollamaAgentIntrusion {
                 log::add('ollamaAgent', 'warning', '[Intrusion] ' . $c->getHumanName() . ' : ' . $e->getMessage());
             }
         }
-        $alexa = self::cmdFromConfig($this->getConfiguration('intr_alexa_cmd', ''));
-        if (is_object($alexa) && $alexa->getType() == 'action') {
-            $txt = trim((string)$this->getConfiguration('intr_alexa_text', '')) ?: 'Attention, vous êtes filmé. Le propriétaire est prévenu.';
-            try {
-                self::speak($alexa, $txt, $this->getConfiguration('intr_alexa_volume', ''));
-                $this->journal('Intrusion : annonce Alexa');
-            } catch (Throwable $e) {
-                log::add('ollamaAgent', 'warning', '[Intrusion] Alexa : ' . $e->getMessage());
-            }
+        if ($speak) {
+            $this->announceIntrusion();
         }
     }
 
@@ -1271,12 +1279,19 @@ trait ollamaAgentIntrusion {
 
     public function handleDetector($det, $test = false) {
         $detName = $det['cmd']->getEqLogic()->getName() . ' › ' . $det['cmd']->getName();
+        if (!$test) {
+            // tout de suite, sans attendre les photos ni l'analyse : message et annonce sur l'enceinte
+            $this->sendText('🚨 Alarme armée : ' . $detName . ' déclenché à ' . date('H:i') . '. Analyse des caméras en cours…');
+            $this->announceIntrusion();
+        }
         $cams = self::frigateCameras();
         $n = max(1, (int)$this->getConfiguration('intr_det_shots', 3));
         list($sources, $shots, $followCams, $startTs) = $this->captureSet($det, $n);
         // chaque caméra est analysée et a son message (test : toujours ; alarme : sauf RAS)
         $any = false;
         $intrusion = null;
+        $alerted = false;
+        $rasCams = [];
         foreach ($sources as $k => $one) {
             $label = $one[0];
             $file = $this->mosaic($one[1], $shots[$k] ?? []);
@@ -1353,8 +1368,10 @@ trait ollamaAgentIntrusion {
                 continue;
             }
             if ($verdict == 'RAS') {
+                $rasCams[] = $label;
                 continue; // rien sur cette caméra : journal seulement
             }
+            $alerted = true;
             $head = $verdict == 'INTRUSION' ? '🚨 INTRUSION' : ($verdict == 'DOUTE' ? '⚠️ Doute' : '⚠️ Analyse impossible');
             $this->sendPhoto($head . ' — ' . $detName . ', caméra ' . $label . ' à ' . date('H:i') . ($desc !== '' ? ' : ' . $desc : ''), $file);
             if ($zoom !== '') {
@@ -1365,12 +1382,16 @@ trait ollamaAgentIntrusion {
             }
             if ($verdict == 'INTRUSION' && $intrusion === null) {
                 $intrusion = $label;
-                $this->deter($label); // lumières et annonce dès la première caméra qui voit l'intrusion
+                $this->deter($label); // lumières dès la première caméra qui voit l'intrusion (annonce déjà faite au déclenchement)
             }
         }
         if (!$any && !$test) {
             $this->sendText('⚠️ Alarme armée : ' . $detName . ' déclenché à ' . date('H:i') . ', mais aucune image de caméra (voir le serveur Frigate et les caméras).');
             return;
+        }
+        if (!$test && !$alerted && !empty($rasCams)) {
+            // le message « analyse en cours » attend une suite : rien d'anormal
+            $this->sendText('✅ Analyse terminée : rien d\'anormal sur ' . implode(', ', $rasCams) . ' (fausse alerte probable).');
         }
         if ($intrusion !== null && $this->getConfiguration('intr_follow', 1) == 1) {
             $this->follow($followCams);
@@ -1405,7 +1426,7 @@ trait ollamaAgentIntrusion {
         $head = $verdict == 'INTRUSION' ? '🚨 INTRUSION' : ($verdict == 'DOUTE' ? '⚠️ Doute' : '⚠️ Analyse impossible');
         $this->sendPhoto($head . ' — ' . $camLabel . ' à ' . date('H:i') . ($desc !== '' ? ' : ' . $desc : ''), $file);
         if ($verdict == 'INTRUSION') {
-            $this->deter($camLabel);
+            $this->deter($camLabel, true); // détection Frigate : lumières et annonce
             if ($this->getConfiguration('intr_follow', 1) == 1) {
                 $this->follow();
             }
