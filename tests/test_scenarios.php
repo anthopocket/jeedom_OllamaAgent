@@ -348,5 +348,21 @@ $pres->value = 0; tick(); later(); $pres->value = 1; tick();
 check('départ puis retour : le pilotage normal reprend', pac() === 'en marche');
 check('une autre phrase n\'allume rien', ollamaAgent::heatAnswer('le chauffage consomme combien ?') === null);
 
+echo "Outil « chauffage » de l'IA\n";
+fresh([], 1); tick(); msgs();
+$call = function ($obj, $name, $args) { $m = new ReflectionMethod($obj, $name); $m->setAccessible(true); return $m->invokeArgs($obj, $args); };
+$names = array_map(function ($t) { return $t['function']['name'] ?? ''; }, $call($e, 'buildReadTools', []));
+check('l\'IA de l\'agent Énergie a l\'outil « chauffage »', in_array('chauffage', $names, true), json_encode($names));
+check('« marche » quand elle tourne : déjà en marche, rien envoyé', $call($e, 'executeToolCall', ['chauffage', ['etat' => 'marche'], []]) === '🔥 Le chauffage est déjà en marche.');
+$n = count($son->executed);
+$r = $call($e, 'executeToolCall', ['chauffage', ['etat' => 'arret'], []]);
+hand(1);
+check('« arret » : PAC arrêtée, réponse du plugin', count($son->executed) == $n + 1 && strpos($r, '👍 Chauffage éteint') === 0, $r);
+tick(); tick();
+check('l\'agent la laisse arrêtée', pac() === 'arrêtée' && count(preg_grep('/✋/u', msgs())) == 0);
+$e->setConfiguration('en_has_heat', 0); $e->save();
+$names = array_map(function ($t) { return $t['function']['name'] ?? ''; }, $call($e, 'buildReadTools', []));
+check('carte chauffage décochée : pas d\'outil « chauffage »', !in_array('chauffage', $names, true));
+
 echo "\n$ok réussi(s), $ko échec(s)\n";
 exit($ko ? 1 : 0);

@@ -433,7 +433,11 @@ trait ollamaAgentHomeMode {
         if (!preg_match('/^ (?:tu peux |peux tu |stp |svp )?(r?allum\w*|lanc\w*|demarr\w*|mets? en marche|etein\w*|eteind\w*|coup\w*|arret\w*|stop\w*) (?:le |la |du )?(chauffage|pac)\b/', $s, $m)) {
             return null;
         }
-        $on = (bool)preg_match('/^(r?allum|lanc|demarr|mets? en marche)/', $m[1]);
+        return self::heatSet((bool)preg_match('/^(r?allum|lanc|demarr|mets? en marche)/', $m[1]));
+    }
+
+    /** Chauffage marche ou arrêt, comme le bouton : l'état est vérifié d'abord. Réponse courte, ou null sans chauffage piloté. */
+    public static function heatSet($on) {
         foreach (eqLogic::byType('ollamaAgent', true) as $e) {
             if ($e->agentType() != 'energie' || !$e->getConfiguration('en_has_heat', 0)) {
                 continue;
@@ -456,6 +460,16 @@ trait ollamaAgentHomeMode {
                 : '👍 Chauffage éteint. Je n\'y touche plus jusqu\'à ton prochain départ, retour ou surplus.';
         }
         return null;
+    }
+
+    /** Un agent Énergie actif pilote le chauffage (carte cochée) */
+    public static function heatPiloted() {
+        foreach (eqLogic::byType('ollamaAgent', true) as $e) {
+            if ($e->agentType() == 'energie' && $e->getConfiguration('en_has_heat', 0) && trim((string)$e->getConfiguration('en_heat_run', '')) !== '') {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Heure de retour donnée pour aujourd'hui (« je rentre à 22h30 »), encore valable */

@@ -310,6 +310,7 @@ trait ollamaAgentRunner {
         $isError = false;
         $retriedWithoutTools = false;
         $actions = [];
+        $this->_heatReply = null;
         $interruptible = $this->interruptible();
         $interruptions = 0;
 
@@ -440,6 +441,9 @@ trait ollamaAgentRunner {
                 } elseif (!empty($done)) {
                     $reply .= "\n(Fait : " . implode(' ; ', $done) . ')';
                 }
+            }
+            if ($this->_heatReply !== null) {
+                $reply = $this->_heatReply; // chauffage : la réponse du plugin, courte et juste, pas le texte de l'IA
             }
             if ($reply === '') {
                 $reply = "Aucune réponse reçue d'Ollama.";

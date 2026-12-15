@@ -8,6 +8,7 @@ trait ollamaAgentEvents {
     private $_actionMode = 'agir';
     private $_pendingActions = [];
     private $_autonomous = false;
+    private $_heatReply = null; // réponse de l'outil chauffage : elle remplace celle de l'IA
 
     /* ---------- Réglages ---------- */
 
@@ -155,11 +156,14 @@ trait ollamaAgentEvents {
     }
 
     private static function isActionTool($toolName) {
-        return $toolName === 'ajouter_agenda' || $toolName === 'absence_repas' || $toolName === 'etat_maison' || strpos($toolName, 'exec_cmd_') === 0;
+        return $toolName === 'ajouter_agenda' || $toolName === 'absence_repas' || $toolName === 'etat_maison' || $toolName === 'chauffage' || strpos($toolName, 'exec_cmd_') === 0;
     }
 
     /** Texte court d'une action, pour la question et le journal */
     private function describeAction($toolName, $args) {
+        if ($toolName === 'chauffage') {
+            return 'chauffage ' . (($args['etat'] ?? '') === 'marche' ? 'en marche' : 'arrêté');
+        }
         if ($toolName === 'etat_maison') {
             return 'état de la maison : ' . ($args['etat'] ?? '?') . (!empty($args['retour']) ? ', retour ' . $args['retour'] : '');
         }

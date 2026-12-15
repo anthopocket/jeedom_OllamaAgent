@@ -123,6 +123,11 @@ trait ollamaAgentTools {
                 'raison' => ['type' => 'string', 'description' => 'En quelques mots (ex. nuit chez Charlotte)'],
             ], ['etat']);
         }
+        if (in_array($this->agentType(), ['energie', 'majordome'], true) && self::heatPiloted()) {
+            $tools[] = self::tool('chauffage', 'Met le chauffage en marche ou l\'arrête, comme le bouton (l\'état est vérifié avant). La réponse de l\'outil est la réponse à donner, telle quelle. Seulement si l\'utilisateur le demande.', [
+                'etat' => ['type' => 'string', 'enum' => ['marche', 'arret'], 'description' => 'marche ou arret'],
+            ], ['etat']);
+        }
         if ($this->hasFeature('energy')) {
             $tools[] = self::tool('energie_prevision', 'Prévision énergie calculée par le plugin : production solaire prévue, batterie pleine à quelle heure, point bas cette nuit, achat et surplus, heures de soleil, règles actives, dernières décisions du pilotage. À lire avant de parler de la journée énergie.');
         }
@@ -356,6 +361,20 @@ trait ollamaAgentTools {
                         return $gate;
                     }
                     return self::homeSet($args['etat'] ?? '', $args['retour'] ?? null, $this->getName(), $args['raison'] ?? '');
+                case 'chauffage':
+                    if (!in_array($this->agentType(), ['energie', 'majordome'], true)) {
+                        return 'Seuls les agents Énergie et Majordome pilotent le chauffage.';
+                    }
+                    $gate = $this->gateAction($toolName, $args);
+                    if ($gate !== null) {
+                        return $gate;
+                    }
+                    $r = self::heatSet(($args['etat'] ?? '') === 'marche');
+                    if ($r === null) {
+                        return 'Pas de chauffage piloté par l\'agent Énergie (carte Chauffage non cochée).';
+                    }
+                    $this->_heatReply = $r;
+                    return $r;
                 case 'proposer_regle':
                     return $this->energyRulePropose($args);
                 case 'energy_rule_add':
@@ -483,6 +502,9 @@ trait ollamaAgentTools {
         if (in_array($this->agentType(), ['energie', 'majordome'], true)) {
             $can[] = "Règle d'énergie (seulement pour une consigne durable ; elle sera proposée à l'utilisateur, qui répond oui ou non) : {\"faire\":\"regle\",\"nom\":\"…\",\"si\":\"…\",\"alors\":\"…\",\"sinon\":\"\",\"duree\":0}\n" . $this->rulesAiHelp();
         }
+        if (in_array($this->agentType(), ['energie', 'majordome'], true) && self::heatPiloted()) {
+            $can[] = "Chauffage en marche ou arrêté (seulement si l'utilisateur le demande, même avec des fautes) : {\"faire\":\"chauffage\",\"etat\":\"marche|arret\"}. N'utilise jamais une commande de la PAC pour ça. N'écris rien d'autre : la réponse est donnée par le plugin.";
+        }
         if ($this->agentType() == 'majordome') {
             $can[] = "État de la maison (départ, nuit dehors, vacances, retour) : {\"faire\":\"etat_maison\",\"etat\":\"absent|vacances|normal\",\"retour\":\"AAAA-MM-JJ HH:MM\",\"raison\":\"…\"}. Les repas suivent tout seuls.";
         }
@@ -544,6 +566,8 @@ trait ollamaAgentTools {
                 $r = $this->executeToolCall('retenir', $a, $allowedActionIds);
             } elseif ($faire === 'regle') {
                 $r = $this->executeToolCall('proposer_regle', $a, $allowedActionIds);
+            } elseif ($faire === 'chauffage') {
+                $r = $this->executeToolCall('chauffage', $a, $allowedActionIds);
             } elseif ($faire === 'etat_maison') {
                 $r = $this->executeToolCall('etat_maison', $a, $allowedActionIds);
             } elseif ($faire === 'absence_repas') {

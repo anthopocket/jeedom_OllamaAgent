@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.66.0
+
+- Nouvel outil « chauffage » pour l'IA des agents Énergie et Majordome. Une demande tournée autrement (« il fait froid, mets un peu de chauffage »), même avec des fautes, est comprise par l'IA, puis faite par le plugin : il vérifie l'état et répond court (« 🔥 déjà en marche » ou « 👍 Chauffage éteint… »). La réponse du plugin remplace le texte de l'IA, et l'IA n'utilise plus les commandes « state on / state off » de la PAC.
+
 ## 2.65.1
 
 - « Allume / éteins le chauffage » : les fautes de frappe passent (« eteints », « allumes », « arret »…).
