@@ -433,7 +433,11 @@ trait ollamaAgentRunner {
             if ($useClaude && $reply !== '') {
                 list($reply, $done) = $this->runClaudeActions($reply, $selectedActionIds);
                 $actions = array_merge($actions, $done);
-                if (!empty($done)) {
+                $failed = self::failedActions($done);
+                if (!empty($failed)) {
+                    // la réponse a été écrite avant de faire les actions : si une action a échoué, elle dirait l'inverse de ce qui s'est passé
+                    $reply = '❌ Pas fait : ' . implode(' ; ', $failed);
+                } elseif (!empty($done)) {
                     $reply .= "\n(Fait : " . implode(' ; ', $done) . ')';
                 }
             }

@@ -423,6 +423,40 @@ trait ollamaAgentHomeMode {
         return '👍 Retour à ' . date('H\hi', $t) . ' noté.';
     }
 
+    /**
+     * « allume le chauffage », « éteins la PAC » : comme le bouton, sans IA. L'agent Énergie n'y retouche plus
+     * jusqu'au prochain changement (départ, retour, surplus). Retourne la réponse courte, ou null.
+     */
+    public static function heatAnswer($text) {
+        $s = ' ' . self::homeFold(preg_replace('/^\s*@\S+\s*/u', '', (string)$text)) . ' ';
+        if (!preg_match('/^ (?:tu peux |peux tu )?(allume|allumer|rallume|lance|lancer|demarre|mets en marche|met en marche|eteins|eteint|eteindre|coupe|couper|arrete|arreter|stoppe) (?:le |la )?(chauffage|pac)\b/', $s, $m)) {
+            return null;
+        }
+        $on = in_array($m[1], ['allume', 'allumer', 'rallume', 'lance', 'lancer', 'demarre', 'mets en marche', 'met en marche'], true);
+        foreach (eqLogic::byType('ollamaAgent', true) as $e) {
+            if ($e->agentType() != 'energie' || !$e->getConfiguration('en_has_heat', 0)) {
+                continue;
+            }
+            $cmd = cmd::byId(trim((string)$e->getConfiguration($on ? 'en_heat_run' : 'en_heat_stop', ''), '#'));
+            if (!is_object($cmd)) {
+                return null;
+            }
+            $t = self::targetState($cmd);
+            if ($t !== null && (ollamaAgentRules::truthy($t[0]->execCmd()) ? 1 : 0) === $t[1]) {
+                return $on ? '🔥 Le chauffage est déjà en marche.' : '❄️ Le chauffage est déjà arrêté.';
+            }
+            $cmd->execCmd();
+            $hk = 'en_held_' . $e->getId();
+            $held = self::cfgJson($hk, '{}') ?: [];
+            $held[self::claimKey($cmd)] = 'main|*'; // comme à la main, quelle que soit la règle qui pilote
+            self::cfgSave($hk, json_encode($held));
+            $e->journal('Énergie : chauffage ' . ($on ? 'allumé' : 'éteint') . ' par message ; plus de pilotage jusqu\'au prochain changement.');
+            return $on ? '👍 Chauffage allumé. Je n\'y touche plus jusqu\'à ton prochain départ, retour ou surplus.'
+                : '👍 Chauffage éteint. Je n\'y touche plus jusqu\'à ton prochain départ, retour ou surplus.';
+        }
+        return null;
+    }
+
     /** Heure de retour donnée pour aujourd'hui (« je rentre à 22h30 »), encore valable */
     public static function returnOnce($now = null) {
         $now = $now ?? time();

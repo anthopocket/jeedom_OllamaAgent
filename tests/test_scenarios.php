@@ -331,5 +331,22 @@ check('« je rentre dans 1h30 »', ollamaAgent::returnAnswer('je rentre dans 1h3
 check('une autre phrase n\'est pas prise pour un retour', ollamaAgent::returnAnswer('je rentre les poubelles') === null && ollamaAgent::returnAnswer('quelle heure est-il à 22h ?') === null);
 config::save('en_return_once', 0, 'ollamaAgent');
 
+echo "Réponse de l'IA quand une action est refusée\n";
+check('commande refusée : la réponse ne prétend pas l\'avoir faite', ollamaAgent::failedActions(['Commande #13309# non autorisée.']) === ['je n\'ai pas le droit de piloter cet appareil (il n\'est pas dans les « Commandes autorisées » de l\'agent)']);
+check('commande faite : rien à corriger', ollamaAgent::failedActions(['Commande #13309# exécutée avec succès.']) === []);
+
+echo "« Allume le chauffage » par message\n";
+fresh([], 1); tick(); msgs(); // à la maison : la règle la met en marche
+check('« allume le chauffage » quand elle tourne : déjà en marche, rien envoyé', ollamaAgent::heatAnswer('allume le chauffage') === '🔥 Le chauffage est déjà en marche.');
+$n = count($son->executed);
+$r = ollamaAgent::heatAnswer('@energie éteins la PAC');
+hand(1);
+check('« éteins la PAC » : arrêtée, réponse courte', count($son->executed) == $n + 1 && strpos((string)$r, '👍 Chauffage éteint') === 0, (string)$r);
+tick(); tick();
+check('l\'agent la laisse arrêtée, sans « ✋ » en plus', pac() === 'arrêtée' && count(preg_grep('/✋/u', msgs())) == 0);
+$pres->value = 0; tick(); later(); $pres->value = 1; tick();
+check('départ puis retour : le pilotage normal reprend', pac() === 'en marche');
+check('une autre phrase n\'allume rien', ollamaAgent::heatAnswer('le chauffage consomme combien ?') === null);
+
 echo "\n$ok réussi(s), $ko échec(s)\n";
 exit($ko ? 1 : 0);

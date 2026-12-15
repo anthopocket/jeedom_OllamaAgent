@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.65.0
+
+- « Allume le chauffage », « éteins la PAC », « coupe le chauffage » : compris sans IA, comme le bouton. L'agent regarde d'abord l'état (« 🔥 Le chauffage est déjà en marche. »), sinon il agit et répond « 👍 Chauffage éteint. Je n'y touche plus jusqu'à ton prochain départ, retour ou surplus. ».
+- Réponses de l'IA (moteur Claude) : si une action est refusée, la réponse ne prétend plus l'avoir faite. Elle dit seulement « ❌ Pas fait : … ».
+
 ## 2.64.0
 
 - Plus de « 🔥 Préchauffage lancé » (ni d'ordre envoyé) quand la PAC tourne déjà, par exemple si tu l'as lancée à la main avant.

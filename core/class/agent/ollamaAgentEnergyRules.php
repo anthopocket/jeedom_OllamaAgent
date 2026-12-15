@@ -790,7 +790,7 @@ trait ollamaAgentEnergyRules {
                     $held = self::cfgJson($hk, '{}') ?: [];
                     $cidS = self::claimKey($cmd); // par appareil : On et Off liés au même état comptent pour un
                     $hv = explode('|', (string)($held[$cidS] ?? ''), 2);
-                    $hs = (isset($hv[1]) && $hv[1] !== $plan['key']) ? '' : $hv[0]; // marque posée par une autre règle : pas la mienne
+                    $hs = (isset($hv[1]) && $hv[1] !== $plan['key'] && $hv[1] !== '*') ? '' : $hv[0]; // « * » : allumé/éteint par message // marque posée par une autre règle : pas la mienne
                     if ($changed && !$off) {
                         // la condition change mais l'appareil est déjà dans l'état voulu (ex. PAC lancée à la main avant le préchauffage) :
                         // rien à envoyer, pas de message

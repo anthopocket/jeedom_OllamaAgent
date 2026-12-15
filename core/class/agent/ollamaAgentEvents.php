@@ -228,6 +228,19 @@ trait ollamaAgentEvents {
     }
 
     /** Fin de demande : en mode proposer, la question part avec la réponse */
+    /** Actions refusées ou ratées, dites simplement */
+    public static function failedActions($done) {
+        $out = [];
+        foreach ((array)$done as $d) {
+            if (preg_match('/non autoris/iu', $d)) {
+                $out[] = 'je n\'ai pas le droit de piloter cet appareil (il n\'est pas dans les « Commandes autorisées » de l\'agent)';
+            } elseif (preg_match('/refus|non exécut|illisible|introuvable|erreur|impossible/iu', $d)) {
+                $out[] = $d;
+            }
+        }
+        return array_values(array_unique($out));
+    }
+
     private function finishActionMode($reply) {
         if (empty($this->_pendingActions)) {
             return $reply;

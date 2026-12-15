@@ -582,7 +582,7 @@ class ollamaAgentMessaging {
         }
 
         // « je rentre à 22h30 » : heure de retour notée pour le chauffage, sans IA
-        $back = ollamaAgent::returnAnswer($text);
+        $back = ollamaAgent::returnAnswer($text) ?? ollamaAgent::heatAnswer($text);
         if ($back !== null) {
             self::sendReply($back, $sender, 'Énergie');
             return;
