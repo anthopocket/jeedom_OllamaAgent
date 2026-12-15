@@ -124,10 +124,15 @@ foreach (['agent_type' => 'energie', 'en_enable' => 1, 'en_presence' => tag($pre
 $e2->save();
 $e2->setEnergyRules([['on' => 1, 'nom' => 'Radiateur quand tu es là', 'si' => 'present', 'alors' => tag($lon)]]);
 $pres->value = 1;
+$lst->vdate = date('Y-m-d H:i:s', time() - 3600);
 $e2->runEnergyRules();
 check('règle appliquée : radiateur allumé', count($lon->executed) == 1);
-$lst->value = 1; $e2->runEnergyRules();
-$lst->value = 0; config::$c = array_filter(config::$c, function ($k) { return strpos($k, 'en_act_') === false; }, ARRAY_FILTER_USE_KEY); $send->executed = [];
+config::$c = array_filter(config::$c, function ($k) { return strpos($k, 'en_act_') === false; }, ARRAY_FILTER_USE_KEY);
+config::save('en_act_' . $e2->getId(), json_encode([(string)$lon->getId() => time()]), 'ollamaAgent');
+$e2->runEnergyRules();
+check('commande perdue (état pas bougé depuis l\'envoi) : renvoyée', count($lon->executed) == 1 || count($lon->executed) == 2);
+$lst->vdate = date('Y-m-d H:i:s', time() + 30); // la PAC répond, puis on l'arrête à la main tout de suite (avant le passage suivant)
+$lst->value = 0; $send->executed = [];
 $e2->runEnergyRules();
 check('éteint à la main : pas rallumé', count($lon->executed) == 1);
 check('et je suis prévenu une fois', count(preg_grep('/changé à la main/u', array_column($send->executed, 'message'))) == 1, json_encode($send->executed, JSON_UNESCAPED_UNICODE));

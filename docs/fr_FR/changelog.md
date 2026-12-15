@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.60.1
+
+- Changement à la main : il est maintenant reconnu même juste après une commande de l'agent. Le critère est l'heure du dernier changement d'état de l'appareil : s'il a bougé après notre commande, c'est toi qui l'as changé, et on n'y touche plus. Avant, un arrêt fait quelques secondes après une remise en marche était pris pour une commande perdue, et la PAC repartait 10 min plus tard. S'il n'a pas bougé depuis notre commande, elle est perdue et on la renvoie.
+
 ## 2.60.0
 
 - **Changement à la main respecté** : si tu arrêtes (ou rallumes) un appareil piloté par une règle, par exemple le chauffage quand tu es à la maison, l'agent ne le remet plus dans l'état de la règle. Il le laisse tel quel jusqu'au prochain changement de la condition (départ, retour, surplus…), puis la règle reprend la main. Tu es prévenu une fois (« ✋ Arrêt PAC changé à la main : je n'y touche plus jusqu'à ton prochain départ ou retour ») si le mode test est coché ou la règle à « prévenir ». Une commande perdue (l'appareil n'a jamais atteint l'état voulu) est toujours renvoyée.

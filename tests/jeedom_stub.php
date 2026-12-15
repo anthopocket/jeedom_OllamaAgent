@@ -98,7 +98,8 @@ class cmd {
     public function getUnite() { return $this->unite; }
     public function setUnite($u) { $this->unite = $u; return $this; }
     public function execCmd($o = []) { if ($this->type == 'action') { $this->executed[] = $o; return null; } return $this->value; }
-    public function getValueDate() { return date('Y-m-d H:i:s'); }
+    public $vdate = null;
+    public function getValueDate() { return $this->vdate ?? date('Y-m-d H:i:s', time() - 3600); }
     public function getCollectDate() { return date('Y-m-d H:i:s'); }
     public function remove() { if ($this->eq) { unset($this->eq->cmds[$this->logicalId]); } }
     public function save() {

@@ -518,6 +518,19 @@ trait ollamaAgentEnergyRules {
     }
 
     /** [info d'état, valeur voulue] si on sait dans quel état la commande met l'appareil */
+    /**
+     * L'état de l'appareil a bougé après notre dernière commande (il l'avait donc reçue, puis quelqu'un l'a changé) ?
+     * Sans changement depuis notre envoi : commande perdue, on la renvoie.
+     */
+    private function changedSinceSent($cmd, $info) {
+        $sent = (int)((self::cfgJson('en_act_' . $this->getId(), '{}') ?: [])[(string)$cmd->getId()] ?? 0);
+        $vd = method_exists($info, 'getValueDate') ? strtotime((string)$info->getValueDate()) : false;
+        if ($vd === false || $vd <= 0) {
+            return false;
+        }
+        return $sent > 0 && $vd > $sent + 5;
+    }
+
     public static function targetState($cmd) {
         $i = self::linkedInfo($cmd);
         $t = self::onOff($cmd);
@@ -764,7 +777,7 @@ trait ollamaAgentEnergyRules {
                         }
                         $lines[] = $cmd->getHumanName() . ' : déjà dans l\'état voulu';
                         continue;
-                    } elseif ($off && !$changed && in_array($held[$cidS] ?? '', ['atteint', 'main'], true)) {
+                    } elseif ($off && !$changed && (in_array($held[$cidS] ?? '', ['atteint', 'main'], true) || $this->changedSinceSent($cmd, $target[0]))) {
                         $lines[] = $cmd->getHumanName() . ' : changé à la main, je n\'y touche plus jusqu\'au prochain changement';
                         if (!$dry && ($held[$cidS] ?? '') !== 'main') {
                             $held[$cidS] = 'main';
