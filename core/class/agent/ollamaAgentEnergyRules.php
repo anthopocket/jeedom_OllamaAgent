@@ -17,9 +17,8 @@ trait ollamaAgentEnergyRules {
     const TEST_INFO = [
         'batterie_pleine' => ['🔋 La batterie n\'est plus pleine', '🔋 La batterie est pleine'],
         'present' => ['🚪 Tu es parti', '🏠 Tu es rentré'],
-        'retour_proche' => ['', '🚗 Tu rentres bientôt : le chauffage peut repartir'],
+        'retour_proche' => ['', '🚗 Tu rentres bientôt'],
         'jour_travail' => ['📅 Aujourd\'hui : jour de repos', '📅 Aujourd\'hui : jour de travail'],
-        'heure_prechauffage' => ['', '🔥 Préchauffage prévu à %s'],
     ];
 
     public static function energyInfoCmds() {

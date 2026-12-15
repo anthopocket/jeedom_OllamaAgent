@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.58.5
+
+- Mode test : plus de message sur l'heure de préchauffage prévue. Tu es prévenu quand le préchauffage est lancé (« 🔥 Préchauffage lancé pour ton retour »). Si tu es à la maison, le message est « 🔥 Chauffage en marche : tu es là ».
+
 ## 2.58.4
 
 - Mode test : « 🔥 Préchauffage prévu à… » n'est plus renvoyé chaque fois que l'heure glisse d'une minute. Le message part seulement quand un préchauffage apparaît ou que l'heure bouge d'au moins 15 min.

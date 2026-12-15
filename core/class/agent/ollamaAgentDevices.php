@@ -65,7 +65,7 @@ trait ollamaAgentDevices {
                     $si .= ' OU (heure_prechauffage > 0 ET heure >= heure_prechauffage)';
                     $why[] = 'c\'est l\'heure du préchauffage pour ton retour';
                 }
-                $add('Chauffage', 'Chauffage en marche quand ' . implode(', ', array_slice($why, 0, -1)) . ' ou ' . end($why) . '.', $si, $run, '', ['court' => '🔥 Chauffage en marche']);
+                $add('Chauffage', 'Chauffage en marche quand ' . implode(', ', array_slice($why, 0, -1)) . ' ou ' . end($why) . '.', $si, $run, '', ['court' => $this->isPresent() ? '🔥 Chauffage en marche : tu es là' : '🔥 Préchauffage lancé pour ton retour']);
                 $sw = trim((string)$this->getConfiguration('en_heat_surplus', ''));
                 if (is_numeric($sw) && (float)$sw > 0) {
                     $add('Chauffage', 'Chauffage en marche même en ton absence quand la batterie est pleine et qu\'on renvoie plus de ' . (int)$sw . ' W au réseau depuis 10 min (chaleur gratuite).', 'batterie_pleine ET surplus >= ' . (int)$sw, $run, '', ['duree' => 10, 'court' => '☀️ Batterie pleine : surplus dans le chauffage']);
