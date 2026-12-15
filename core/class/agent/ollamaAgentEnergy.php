@@ -470,9 +470,7 @@ trait ollamaAgentEnergy {
         if (config::byKey('en_learn_date_' . $this->getId(), 'ollamaAgent', '') !== date('Y-m-d') && (int)date('G') >= 3) {
             $this->energyLearn();
         }
-        // mode observation : rien n'est piloté, le journal dit ce que l'agent aurait fait
-        $steps = !$this->energyEnabled() ? ['observeTick'] : ($this->agentType() == 'energie' ? ['machinesTrack', 'runEnergyRules'] : ['runEnergyRules']);
-        $steps[] = 'adviceEvents'; // réévaluation par l'IA quand il se passe quelque chose (dans les deux modes)
+        $steps = $this->agentType() == 'energie' ? ['machinesTrack', 'runEnergyRules', 'adviceEvents'] : ['runEnergyRules', 'adviceEvents'];
         foreach ($steps as $step) {
             try {
                 $this->$step();

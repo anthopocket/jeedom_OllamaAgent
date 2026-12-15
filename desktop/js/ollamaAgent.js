@@ -1248,10 +1248,6 @@ function printEqLogic(_eqLogic) {
     oaRulesLoad(_eqLogic);
     oaSvLoad(_eqLogic.configuration || {});
     var conf0 = _eqLogic.configuration || {};
-    var modeSel = oaQ('.eqLogicAttr[data-l2key="en_mode"]');
-    if (modeSel && !conf0.en_mode) {
-        modeSel.value = conf0.en_enable == 1 ? 'piloter' : 'observer';
-    }
     oaHasFromValues(conf0);
     var pv = oaQ('#div_enPreview');
     if (pv) {

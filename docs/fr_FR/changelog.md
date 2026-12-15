@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.59.0
+
+- Agent Énergie : le **mode observation est retiré**. L'agent pilote toujours. Pour suivre ce qu'il fait, coche **Mode test** (partie Notifications) : un message court à chaque action (« ☀️ Batterie pleine : surplus dans le chauffe-eau », « 🔥 Préchauffage lancé pour ton retour »…) et à chaque info qui change.
+
 ## 2.58.5
 
 - Mode test : plus de message sur l'heure de préchauffage prévue. Tu es prévenu quand le préchauffage est lancé (« 🔥 Préchauffage lancé pour ton retour »). Si tu es à la maison, le message est « 🔥 Chauffage en marche : tu es là ».

@@ -91,7 +91,7 @@ Pour que l'agent agisse lui-même plus tard : coche **Piloter les appareils** (c
 
 ## Pilotage énergie (option « Piloter les appareils »)
 
-**Pour démarrer** : 1. *L'essentiel* → **Trouver mes commandes**, vérifie ; 2. *Mes appareils* → coche et remplis chaque carte (chauffage, chauffe-eau, voiture, machines, piscine) ; sauvegarde ; 3. *Ce que fait l'agent* → tes règles en phrases et **Que ferais-tu maintenant ?** ; 4. *Mode* → **Observe** quelques jours (le journal `ollamaAgent_journal` dit ce qu'il aurait fait), puis **Pilote**. Tout ce qui suit (variables, règles libres, apprentissage) est dans *Réglages avancés* : utile seulement pour aller plus loin.
+**Pour démarrer** : 1. *L'essentiel* → **Trouver mes commandes**, vérifie ; 2. *Mes appareils* → coche et remplis chaque carte (chauffage, chauffe-eau, voiture, machines, piscine) ; sauvegarde ; 3. *Ce que fait l'agent* → tes règles en phrases et **Que ferais-tu maintenant ?** ; 4. *Notifications* → coche **Mode test** les premiers jours : un message court à chaque action et à chaque info qui change (l'agent pilote toujours), puis décoche-le. Tout ce qui suit (variables, règles libres, apprentissage) est dans *Réglages avancés* : utile seulement pour aller plus loin.
 
 **Tu es maître des règles.** Le plugin ne fait que **calculer** (variables et commandes info) ; **toutes les décisions sont des règles** que tu lis, testes et modifies dans l'agent : confort, chauffage, chauffe-eau, voiture, batterie, machines. Le code ne garde que deux verrous non négociables : la **sûreté** (alarme, caméras, portes, serrures, modes… jamais) et l'**anti-va-et-vient**.
 

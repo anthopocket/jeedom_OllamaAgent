@@ -176,37 +176,9 @@ trait ollamaAgentDevices {
         return array_merge($this->deviceRules(), $this->energyRules());
     }
 
-    /** Mode : observer (je note ce que j'aurais fait) ou piloter */
+    /** L'agent pilote toujours (plus de mode observation : le mode test prévient de chaque action) */
     public function pilotMode() {
-        $m = (string)$this->getConfiguration('en_mode', '');
-        if ($m === '') {
-            $m = $this->getConfiguration('en_enable', 0) == 1 ? 'piloter' : 'observer';
-        }
-        return $m === 'piloter' ? 'piloter' : 'observer';
-    }
-
-    /** Mode observation : note dans le journal ce que l'agent aurait fait, seulement quand ça change */
-    public function observeTick() {
-        $rep = $this->runEnergyRules(true);
-        $key = 'en_obs_' . $this->getId();
-        $old = self::cfgJson($key, '{}') ?: [];
-        $new = [];
-        foreach ($rep as $r) {
-            $acts = array_values(array_filter($r['lignes'], function ($l) {
-                return preg_match('/^(Mettrait|Lancerait|Enverrait|Ferait|Noterait)/', $l);
-            }));
-            $sig = md5(implode('|', $acts));
-            $new[$r['nom']] = $sig;
-            if (!empty($acts) && ($old[$r['nom']] ?? '') !== $sig) {
-                $this->oaQuiet = true; // le journal garde le détail ; le mode test envoie une phrase courte
-                $this->journal('Observation : « ' . $r['nom'] . ' » → j\'aurais : ' . implode(' ; ', $acts));
-                $this->oaQuiet = false;
-                if ($this->testNotify()) {
-                    $this->sendToUser('👀 J\'aurais fait : ' . (($r['court'] ?? '') !== '' ? $r['court'] : '⚡ ' . $r['nom']));
-                }
-            }
-        }
-        self::cfgSave($key, json_encode($new));
+        return 'piloter';
     }
 
     /** « Que ferais-tu maintenant ? » : chaque règle en phrase et ce qu'elle ferait */

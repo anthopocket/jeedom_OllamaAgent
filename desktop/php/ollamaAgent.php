@@ -541,20 +541,11 @@ $eqLogics = eqLogic::byType($plugin->getId());
                             <div class="help-block">{{Les règles écrites à partir de tes appareils, en phrases. Sauvegarde, puis « Que ferais-tu maintenant ? » montre ce que chacune ferait à l'instant.}}</div>
                             <div id="div_enPreview"></div>
                         </div>
-                        <legend><i class="fas fa-play-circle"></i> {{Mode}}</legend>
-                        <div class="form-group">
-                            <label class="col-sm-3 control-label">{{L'agent}}</label>
-                            <div class="col-sm-6">
-                                <select class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_mode">
-                                    <option value="observer">{{Observe : il note dans le journal ce qu'il aurait fait, sans rien toucher}}</option>
-                                    <option value="piloter">{{Pilote : il agit}}</option>
-                                </select>
-                            </div>
-                        </div>
+                        <legend><i class="fas fa-play-circle"></i> {{Notifications}}</legend>
                         <div class="form-group">
                             <label class="col-sm-3 control-label">{{Me prévenir}}</label>
                             <div class="col-sm-8"><label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="en_notify" checked /> {{Valeur par défaut de la case « prévenir » des règles posées par le plugin}}</label>
-                                <br/><label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="en_test_notify" /> <b>{{Mode test}}</b> : {{me prévenir de chaque action, de chaque info (présent, retour proche, batterie pleine, jour de travail, préchauffage…) et, en observation, de ce qu'il ferait. À décocher après les essais.}}</label></div>
+                                <br/><label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="en_test_notify" /> <b>{{Mode test}}</b> : {{me prévenir de chaque action, de chaque info (présent, retour proche, batterie pleine, jour de travail, préchauffage…). À décocher après les essais.}}</label></div>
                         </div>
                         <div class="form-group"><div class="col-sm-offset-1 col-sm-10"><label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr oaHasCb" data-l1key="configuration" data-l2key="en_has_more" /> <b>{{Réglages avancés}}</b> {{(retour, jours de travail, apprentissage, règles libres, habitudes, temps réel)}}</label></div></div>
                         <div class="oaHas" data-has="en_has_more">
