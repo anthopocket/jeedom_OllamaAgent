@@ -360,9 +360,7 @@ trait ollamaAgentAdvice {
             $ev[] = ((int)($prev['machine'] ?? 0) == 1 ? 'le programme de la machine vient de changer : ' : 'une machine est prête à partir : ') . ($vars['machine']['v'] ?? 'machine');
             $machineEv = true;
         }
-        if ($cur['present'] == 1 && (int)($prev['present'] ?? 1) == 0) {
-            $ev[] = 'tu viens de rentrer à la maison';
-        }
+        // le retour à la maison n'appelle plus l'IA : les règles s'occupent du chauffage, sans blabla
         $jump = (int)$this->getConfiguration('en_adv_jump', 1500);
         $jumpKey = 'en_adv_jump_' . $this->getId();
         if ($jump > 0 && isset($prev['conso']) && $cur['conso'] - (float)$prev['conso'] >= $jump && $cur['voiture'] == (int)($prev['voiture'] ?? 0)

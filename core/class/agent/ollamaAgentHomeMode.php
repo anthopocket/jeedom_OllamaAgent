@@ -385,6 +385,51 @@ trait ollamaAgentHomeMode {
     }
 
     /** Minuscules sans accents, ponctuation en espaces (garde / et :) */
+    /**
+     * « je rentre à 22h30 », « j'arrive dans 20 min », « je serai là vers 19h » : heure de retour pour ce soir, sans IA.
+     * Retourne la réponse courte, ou null si le message n'est pas ça (ou s'il n'y a pas d'agent Énergie).
+     */
+    public static function returnAnswer($text, $now = null) {
+        $now = $now ?? time();
+        $s = ' ' . self::homeFold(preg_replace('/^\s*@\S+\s*/u', '', (string)$text)) . ' ';
+        if (!preg_match('/^ (je |j )?(rentre|rentrerai|serai la|serai a la maison|serai rentre|arrive|arriverai|suis la|suis a la maison)\b/', $s)) {
+            return null;
+        }
+        $t = null;
+        if (preg_match('/ dans (\d{1,3}) ?(min|mn|minutes?) /', $s, $m)) {
+            $t = $now + (int)$m[1] * 60;
+        } elseif (preg_match('/ dans (\d{1,2}) ?h(?:eures?)? ?(\d{2})? /', $s, $m)) {
+            $t = $now + (int)$m[1] * 3600 + (int)($m[2] ?? 0) * 60;
+        } elseif (preg_match('/ (?:a|vers|pour) (\d{1,2}) ?(?:h|heures?|:) ?(\d{2})? /', $s, $m) && (int)$m[1] < 24) {
+            $t = strtotime(sprintf('%s %02d:%02d', date('Y-m-d', $now), (int)$m[1], (int)($m[2] ?? 0)));
+            if ($t < $now - 3600) {
+                $t += 86400; // « à 7h » dit le soir : demain matin
+            }
+        }
+        if ($t === null) {
+            return null;
+        }
+        $agents = array_filter(eqLogic::byType('ollamaAgent', true), function ($e) {
+            return $e->agentType() == 'energie';
+        });
+        if (empty($agents)) {
+            return null;
+        }
+        config::save('en_return_once', $t, 'ollamaAgent');
+        $hm = self::homeMode();
+        if ($hm['etat'] == 'absent') { // « dehors cette nuit » mais finalement je rentre
+            self::homeEnd('tu rentres à ' . date('H\hi', $t), $now);
+        }
+        return '👍 Retour à ' . date('H\hi', $t) . ' noté.';
+    }
+
+    /** Heure de retour donnée pour aujourd'hui (« je rentre à 22h30 »), encore valable */
+    public static function returnOnce($now = null) {
+        $now = $now ?? time();
+        $t = (int)config::byKey('en_return_once', 'ollamaAgent', 0);
+        return ($t > 0 && $now <= $t + 3 * 3600) ? $t : null;
+    }
+
     private static function homeFold($t) {
         $t = mb_strtolower((string)$t);
         $t = strtr($t, ['à' => 'a', 'â' => 'a', 'ä' => 'a', 'é' => 'e', 'è' => 'e', 'ê' => 'e', 'ë' => 'e', 'î' => 'i', 'ï' => 'i', 'ô' => 'o', 'ö' => 'o', 'ù' => 'u', 'û' => 'u', 'ü' => 'u', 'ç' => 'c', '’' => ' ', "'" => ' ']);

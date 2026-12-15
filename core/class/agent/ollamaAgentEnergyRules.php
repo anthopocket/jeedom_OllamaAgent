@@ -72,6 +72,10 @@ trait ollamaAgentEnergyRules {
         if ($hm['etat'] == 'vacances') {
             return !empty($hm['retour']) ? (int)$hm['retour'] : null;
         }
+        $once = self::returnOnce($now);
+        if ($once !== null) {
+            return $once; // « je rentre à 22h30 »
+        }
         $t = strtotime(date('Y-m-d', $now) . ' ' . ((string)$this->getConfiguration('en_return_time', '17:30') ?: '17:30'));
         return $t === false ? null : $t;
     }
@@ -90,6 +94,11 @@ trait ollamaAgentEnergyRules {
             $ahead = max($this->enNum('en_heat_ahead', 60), 180) * 60; // 3 h au moins après des jours sans chauffage
             $now = $this->enNow();
             return $back !== null && !$this->isPresent() && $now >= $back - $ahead && $now <= $back + 3 * 3600;
+        }
+        $once = self::returnOnce($this->enNow());
+        if ($once !== null) { // « je rentre à 22h30 » : vaut aussi un jour de repos
+            $now = $this->enNow();
+            return !$this->isPresent() && $now >= $once - $this->enNum('en_heat_ahead', 60) * 60;
         }
         if ($this->isPresent() || !$this->isWorkday()) {
             return false;

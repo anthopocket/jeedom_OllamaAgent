@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.64.0
+
+- « Je rentre à 22h30 », « j'arrive dans 20 min », « je serai là vers 19h » : l'heure de retour est notée sans IA, avec une seule réponse « 👍 Retour à 22h30 noté. ». Le chauffage est relancé à temps, même un jour de repos ou après une soirée prévue dehors.
+- Retour à la maison : plus de message de l'IA. Si le chauffage tourne déjà (préchauffage), rien n'est envoyé.
+
 ## 2.63.0
 
 - Correctif : un agent désactivé bloquait encore les appareils de ses règles (« déjà pilotée par une règle de l'agent… »). Seuls les agents actifs comptent maintenant.

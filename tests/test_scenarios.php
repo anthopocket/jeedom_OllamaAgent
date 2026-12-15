@@ -311,5 +311,25 @@ $grid->value = 300; $soc->value = 89; tick();
 check('fin du soleil : PAC arrêtée et chauffe-eau à 50 °C', pac() === 'arrêtée' && wh() == 50);
 check('un message par action, sans « ✋ »', count(preg_grep('/✋/u', $mm = msgs())) == 0, json_encode($mm, JSON_UNESCAPED_UNICODE));
 
+echo "« Je rentre à 22h30 »\n";
+fresh(['en_workday' => tag($soc) . ' ; =1'], 1); // jour de repos : l'heure habituelle ne compte pas
+$pres->value = 0; tick(); later(); msgs();
+$at = time() + 30 * 60;
+$r = ollamaAgent::returnAnswer('Je rentre a ' . date('G\hi', $at));
+check('« Je rentre a 22h30 » compris sans IA, réponse courte', $r === '👍 Retour à ' . date('H\hi', $at) . ' noté.', (string)$r);
+tick(); later();
+check('retour dans 30 min : PAC en marche (même un jour de repos)', pac() === 'en marche');
+check('message « Préchauffage lancé pour ton retour »', count(preg_grep('/Préchauffage lancé/u', msgs())) == 1);
+$pres->value = 1; tick(); tick();
+check('je rentre, la PAC tourne déjà : aucun message « préchauffage » de plus', pac() === 'en marche' && count(preg_grep('/chauffage/ui', msgs())) == 0);
+config::save('en_return_once', 0, 'ollamaAgent');
+$fmt = function ($t) { return date('H\hi', $t); };
+$n0 = time();
+check('« j\'arrive dans 20 min »', ollamaAgent::returnAnswer('j\'arrive dans 20 min') === '👍 Retour à ' . $fmt($n0 + 1200) . ' noté.');
+check('« @energie je serai là vers 19h »', strpos((string)ollamaAgent::returnAnswer('@energie je serai là vers 19h'), 'noté') !== false);
+check('« je rentre dans 1h30 »', ollamaAgent::returnAnswer('je rentre dans 1h30') === '👍 Retour à ' . $fmt(time() + 5400) . ' noté.');
+check('une autre phrase n\'est pas prise pour un retour', ollamaAgent::returnAnswer('je rentre les poubelles') === null && ollamaAgent::returnAnswer('quelle heure est-il à 22h ?') === null);
+config::save('en_return_once', 0, 'ollamaAgent');
+
 echo "\n$ok réussi(s), $ko échec(s)\n";
 exit($ko ? 1 : 0);

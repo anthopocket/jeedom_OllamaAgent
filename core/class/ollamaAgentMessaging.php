@@ -581,6 +581,13 @@ class ollamaAgentMessaging {
             return;
         }
 
+        // « je rentre à 22h30 » : heure de retour notée pour le chauffage, sans IA
+        $back = ollamaAgent::returnAnswer($text);
+        if ($back !== null) {
+            self::sendReply($back, $sender, 'Énergie');
+            return;
+        }
+
         list($called, $text) = self::isCalled($text, $sender, $agents);
         if (!$called) {
             log::add('ollamaAgent', 'debug', '[Messagerie] Message ignoré : pas d\'appel (« @agent … » ou « ' . implode(' » / « ', self::triggerWords()) . ' … »)');
