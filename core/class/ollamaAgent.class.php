@@ -661,6 +661,7 @@ class ollamaAgent extends eqLogic {
 
     public static function cron() {
         try {
+            self::heatTick(); // chauffage programmé par message
             self::homeTick(); // état de la maison : fin des absences, questions selon la position
         } catch (Throwable $e) {
             log::add('ollamaAgent', 'warning', '[Maison] ' . $e->getMessage());

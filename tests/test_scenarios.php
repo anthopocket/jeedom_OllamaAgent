@@ -372,5 +372,24 @@ $e->setConfiguration('en_has_heat', 0); $e->save();
 $names = array_map(function ($t) { return $t['function']['name'] ?? ''; }, $call($e, 'buildReadTools', []));
 check('carte chauffage décochée : pas d\'outil « chauffage »', !in_array('chauffage', $names, true));
 
+echo "« Lance le chauffage à 22h38 »\n";
+fresh(['en_heat_absent_stop' => 0], 1); $pres->value = 0; tick(); msgs();
+$n = count($soff->executed);
+$at = time() + 30 * 60;
+$r = ollamaAgent::heatAnswer('@majordome lance le chauffage a ' . date('G\hi', $at));
+check('heure à venir : rien tout de suite, réponse « ⏰ »', count($soff->executed) == $n && $r === '⏰ Chauffage allumé à ' . date('H\hi', $at) . '.', (string)$r);
+ollamaAgent::heatTick($at - 60);
+check('pas avant l\'heure', count($soff->executed) == $n);
+ollamaAgent::heatTick($at + 10); hand(0);
+check('à l\'heure : allumé, et prévenu « 👍 Chauffage allumé. »', count($soff->executed) == $n + 1 && in_array('👍 Chauffage allumé.', msgs(), true));
+ollamaAgent::heatTick($at + 120);
+check('une seule fois', count($soff->executed) == $n + 1);
+$past = time() - 58 * 60;
+$r = ollamaAgent::heatAnswer('lance le chauffage a ' . date('G\hi', $past));
+check('heure déjà passée (il y a 58 min) : programmé demain, et dit clairement', $r === '⏰ Chauffage allumé demain à ' . date('H\hi', $past) . '.', (string)$r);
+$r = ollamaAgent::heatAnswer('eteins le chauffage dans 20 min');
+check('« éteins le chauffage dans 20 min »', $r === '⏰ Chauffage éteint à ' . date('H\hi', time() + 1200) . '.', (string)$r);
+config::remove('en_heat_at', 'ollamaAgent');
+
 echo "\n$ok réussi(s), $ko échec(s)\n";
 exit($ko ? 1 : 0);

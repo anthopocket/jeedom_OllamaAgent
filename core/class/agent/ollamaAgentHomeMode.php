@@ -385,6 +385,21 @@ trait ollamaAgentHomeMode {
     }
 
     /** Minuscules sans accents, ponctuation en espaces (garde / et :) */
+    /** « dans 20 min », « dans 1h30 », « à 22h30 », « vers 19h » dans un texte replié ; une heure passée de plus de $past s = demain */
+    private static function spokenTime($s, $now, $past) {
+        if (preg_match('/ dans (\d{1,3}) ?(min|mn|minutes?) /', $s, $m)) {
+            return $now + (int)$m[1] * 60;
+        }
+        if (preg_match('/ dans (\d{1,2}) ?h(?:eures?)? ?(\d{2})? /', $s, $m)) {
+            return $now + (int)$m[1] * 3600 + (int)($m[2] ?? 0) * 60;
+        }
+        if (preg_match('/ (?:a|vers|pour) (\d{1,2}) ?(?:h|heures?|:) ?(\d{2})? /', $s, $m) && (int)$m[1] < 24) {
+            $t = strtotime(sprintf('%s %02d:%02d', date('Y-m-d', $now), (int)$m[1], (int)($m[2] ?? 0)));
+            return $t < $now - $past ? $t + 86400 : $t; // « à 7h » dit le soir : demain matin
+        }
+        return null;
+    }
+
     /**
      * « je rentre à 22h30 », « j'arrive dans 20 min », « je serai là vers 19h » : heure de retour pour ce soir, sans IA.
      * Retourne la réponse courte, ou null si le message n'est pas ça (ou s'il n'y a pas d'agent Énergie).
@@ -395,17 +410,7 @@ trait ollamaAgentHomeMode {
         if (!preg_match('/^ (je |j )?(rentre|rentrerai|serai la|serai a la maison|serai rentre|arrive|arriverai|suis la|suis a la maison)\b/', $s)) {
             return null;
         }
-        $t = null;
-        if (preg_match('/ dans (\d{1,3}) ?(min|mn|minutes?) /', $s, $m)) {
-            $t = $now + (int)$m[1] * 60;
-        } elseif (preg_match('/ dans (\d{1,2}) ?h(?:eures?)? ?(\d{2})? /', $s, $m)) {
-            $t = $now + (int)$m[1] * 3600 + (int)($m[2] ?? 0) * 60;
-        } elseif (preg_match('/ (?:a|vers|pour) (\d{1,2}) ?(?:h|heures?|:) ?(\d{2})? /', $s, $m) && (int)$m[1] < 24) {
-            $t = strtotime(sprintf('%s %02d:%02d', date('Y-m-d', $now), (int)$m[1], (int)($m[2] ?? 0)));
-            if ($t < $now - 3600) {
-                $t += 86400; // « à 7h » dit le soir : demain matin
-            }
-        }
+        $t = self::spokenTime($s, $now, 3600);
         if ($t === null) {
             return null;
         }
@@ -433,7 +438,35 @@ trait ollamaAgentHomeMode {
         if (!preg_match('/^ (?:tu peux |peux tu |stp |svp )?(r?allum\w*|lanc\w*|demarr\w*|mets? en marche|etein\w*|eteind\w*|coup\w*|arret\w*|stop\w*) (?:le |la |du )?(chauffage|pac)\b/', $s, $m)) {
             return null;
         }
-        return self::heatSet((bool)preg_match('/^(r?allum|lanc|demarr|mets? en marche)/', $m[1]));
+        $on = (bool)preg_match('/^(r?allum|lanc|demarr|mets? en marche)/', $m[1]);
+        $now = time();
+        $t = self::spokenTime($s, $now, 300);
+        if ($t !== null && $t > $now + 60) { // « lance le chauffage à 22h30 » : plus tard, pas tout de suite
+            if (!self::heatPiloted()) {
+                return null;
+            }
+            self::cfgSave('en_heat_at', json_encode(['t' => $t, 'on' => $on ? 1 : 0]));
+            $day = date('Y-m-d', $t) === date('Y-m-d', $now) ? '' : (date('Y-m-d', $t) === date('Y-m-d', $now + 86400) ? 'demain ' : 'le ' . date('d/m', $t) . ' ');
+            return '⏰ Chauffage ' . ($on ? 'allumé' : 'éteint') . ' ' . $day . 'à ' . date('H\hi', $t) . '.';
+        }
+        return self::heatSet($on);
+    }
+
+    /** Chaque minute : chauffage programmé par message (« lance le chauffage à 22h30 ») */
+    public static function heatTick($now = null) {
+        $now = $now ?? time();
+        $p = self::cfgJson('en_heat_at', '');
+        if (!is_array($p) || empty($p['t']) || $now < (int)$p['t']) {
+            return;
+        }
+        config::remove('en_heat_at', 'ollamaAgent');
+        if ($now - (int)$p['t'] > 3600) {
+            return; // démon ou Jeedom arrêté longtemps : trop tard
+        }
+        $r = self::heatSet(!empty($p['on']));
+        if ($r !== null) {
+            self::homeTell($r);
+        }
     }
 
     /** Chauffage marche ou arrêt, comme le bouton : l'état est vérifié d'abord. Réponse courte, ou null sans chauffage piloté. */

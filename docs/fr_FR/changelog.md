@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.67.0
+
+- « Lance le chauffage à 22h30 », « éteins le chauffage dans 20 min » : programmé, plus fait tout de suite. Réponse « ⏰ Chauffage allumé à 22h30. » (avec « demain » si l'heure est déjà passée), puis « 👍 Chauffage allumé. » à l'heure dite.
+
 ## 2.66.2
 
 - Chauffage par message : une seule réponse claire (« 👍 Chauffage allumé. » ou « 👍 Chauffage éteint. Il reste arrêté jusqu'à ton prochain départ ou retour. »), sans le 🧪 du journal ni « 👍 remis comme le veut la règle » en plus.
