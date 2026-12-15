@@ -791,7 +791,16 @@ trait ollamaAgentEnergyRules {
                     $cidS = self::claimKey($cmd); // par appareil : On et Off liés au même état comptent pour un
                     $hv = explode('|', (string)($held[$cidS] ?? ''), 2);
                     $hs = (isset($hv[1]) && $hv[1] !== $plan['key']) ? '' : $hv[0]; // marque posée par une autre règle : pas la mienne
-                    if ($changed && isset($held[$cidS])) {
+                    if ($changed && !$off) {
+                        // la condition change mais l'appareil est déjà dans l'état voulu (ex. PAC lancée à la main avant le préchauffage) :
+                        // rien à envoyer, pas de message
+                        if (!$dry) {
+                            $held[$cidS] = 'atteint|' . $plan['key'];
+                            self::cfgSave($hk, json_encode($held));
+                        }
+                        $lines[] = $cmd->getHumanName() . ' : déjà dans l\'état voulu';
+                        continue;
+                    } elseif ($changed && isset($held[$cidS])) {
                         unset($held[$cidS]);
                         if (!$dry) {
                             self::cfgSave($hk, json_encode($held));

@@ -2,6 +2,7 @@
 
 ## 2.64.0
 
+- Plus de « 🔥 Préchauffage lancé » (ni d'ordre envoyé) quand la PAC tourne déjà, par exemple si tu l'as lancée à la main avant.
 - « Je rentre à 22h30 », « j'arrive dans 20 min », « je serai là vers 19h » : l'heure de retour est notée sans IA, avec une seule réponse « 👍 Retour à 22h30 noté. ». Le chauffage est relancé à temps, même un jour de repos ou après une soirée prévue dehors.
 - Retour à la maison : plus de message de l'IA. Si le chauffage tourne déjà (préchauffage), rien n'est envoyé.
 
