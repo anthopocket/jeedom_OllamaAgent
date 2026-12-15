@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.58.4
+
+- Mode test : « 🔥 Préchauffage prévu à… » n'est plus renvoyé chaque fois que l'heure glisse d'une minute. Le message part seulement quand un préchauffage apparaît ou que l'heure bouge d'au moins 15 min.
+
 ## 2.58.3
 
 - Mode test, agent en observation : au lieu de « Observation : « Chauffage arrêté quand… » → j'aurais : Lancerait [Chauffage et Ventilation][Arrêt PAC]… », tu reçois « 👀 J'aurais fait : ❄️ Chauffage arrêté : personne à la maison ». Le détail reste dans le journal.

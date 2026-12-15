@@ -231,7 +231,12 @@ trait ollamaAgentEnergyRules {
                     if (is_object($c) && $old !== '' && $old !== $new) {
                         $t = self::TEST_INFO[$var];
                         $msg = $d[1] === 'binary' ? ($t[(int)$new ? 1 : 0] ?? '') : str_replace('%s', $new, $t[1]);
-                        if ($msg !== '' && !($var === 'heure_prechauffage' && $new === '—')) {
+                        // préchauffage : l'heure glisse d'une minute à l'autre ; on ne prévient qu'à l'apparition ou pour un écart de 15 min
+                        $hm = function ($x) {
+                            return preg_match('/^(\d{1,2})h(\d{2})$/', $x, $m) ? (int)$m[1] * 60 + (int)$m[2] : null;
+                        };
+                        $small = $var === 'heure_prechauffage' && $hm($old) !== null && $hm($new) !== null && abs($hm($old) - $hm($new)) < 15;
+                        if ($msg !== '' && !$small && !($var === 'heure_prechauffage' && $new === '—')) {
                             $this->sendToUser($msg);
                         }
                     }
