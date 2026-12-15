@@ -122,7 +122,8 @@ $lon = mk($lamp, 'On', 'action', 'other', 'on'); $lon->link = $lst->getId();
 $e2 = new ollamaAgent(); $e2->setEqType_name('ollamaAgent')->setName('Énergie 2')->setIsEnable(1);
 foreach (['agent_type' => 'energie', 'en_enable' => 1, 'en_presence' => tag($pres) . ' ; =1', 'notify_cmd' => tag($send), 'en_test_notify' => 1] as $k => $v) { $e2->setConfiguration($k, $v); }
 $e2->save();
-$e2->setEnergyRules([['on' => 1, 'nom' => 'Radiateur quand tu es là', 'si' => 'present', 'alors' => tag($lon)]]);
+$e2->setEnergyRules([['on' => 1, 'nom' => 'Radiateur quand tu es là', 'si' => 'present', 'alors' => tag($lon)],
+    ['on' => 1, 'nom' => 'Radiateur sur le surplus', 'si' => 'surplus > 99999', 'alors' => tag($lon)]]); // une autre règle sur le même appareil, toujours fausse
 $pres->value = 1;
 $lst->vdate = date('Y-m-d H:i:s', time() - 3600);
 $e2->runEnergyRules();
@@ -137,7 +138,8 @@ $e2->runEnergyRules();
 check('éteint à la main : pas rallumé', count($lon->executed) == 1);
 check('et je suis prévenu une fois', count(preg_grep('/changé à la main/u', array_column($send->executed, 'message'))) == 1, json_encode($send->executed, JSON_UNESCAPED_UNICODE));
 $e2->runEnergyRules();
-check('toujours pas rallumé, pas de nouveau message', count($lon->executed) == 1 && count(preg_grep('/changé à la main/u', array_column($send->executed, 'message'))) == 1);
+$e2->runEnergyRules(); $e2->runEnergyRules();
+check('toujours pas rallumé, pas de nouveau message (même avec une autre règle sur l\'appareil)', count($lon->executed) == 1 && count(preg_grep('/changé à la main/u', array_column($send->executed, 'message'))) == 1, json_encode($send->executed, JSON_UNESCAPED_UNICODE));
 $lst->value = 1; $send->executed = []; $e2->runEnergyRules();
 check('rallumé à la main : « je reprends le pilotage normal »', count(preg_grep('/reprends le pilotage normal/u', array_column($send->executed, 'message'))) == 1 && count($lon->executed) == 1, json_encode($send->executed, JSON_UNESCAPED_UNICODE));
 $lst->vdate = date('Y-m-d H:i:s', time() + 60); $lst->value = 0; $e2->runEnergyRules();

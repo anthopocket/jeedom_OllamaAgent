@@ -631,7 +631,7 @@ trait ollamaAgentEnergyRules {
                 $plan['since'] = $since;
                 $plan['branch'] = $branch;
                 $plan['changed'] = $branch !== ($st['b'] ?? '');
-                if (($plan['changed'] || $branch === '') && !$dry) {
+                if ($plan['changed'] && !$dry) { // seulement quand SA condition bouge (pas à chaque passage d'une autre règle sur le même appareil)
                     // la condition a bougé : un appareil « changé à la main » reprend sa règle
                     $hk = 'en_held_' . $this->getId();
                     $held = self::cfgJson($hk, '{}') ?: [];

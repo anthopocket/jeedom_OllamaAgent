@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.60.3
+
+- Correctif : « ✋ … changé à la main » était renvoyé chaque minute. Une autre règle sur le même appareil (« chauffage sur le surplus », toujours fausse) effaçait la mémoire du changement à chaque passage. Seul un vrai changement de la condition d'une règle la remet à zéro.
+
 ## 2.60.2
 
 - Changement à la main : quand tu remets l'appareil dans l'état que veut la règle (par exemple tu relances le chauffage en étant à la maison), le pilotage normal reprend tout de suite. Tu es prévenu (« 👍 Arrêt PAC remis comme le veut la règle : je reprends le pilotage normal ») si le mode test est coché ou la règle à « prévenir ».
