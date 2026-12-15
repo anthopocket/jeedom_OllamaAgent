@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.60.2
+
+- Changement à la main : quand tu remets l'appareil dans l'état que veut la règle (par exemple tu relances le chauffage en étant à la maison), le pilotage normal reprend tout de suite. Tu es prévenu (« 👍 Arrêt PAC remis comme le veut la règle : je reprends le pilotage normal ») si le mode test est coché ou la règle à « prévenir ».
+
 ## 2.60.1
 
 - Changement à la main : il est maintenant reconnu même juste après une commande de l'agent. Le critère est l'heure du dernier changement d'état de l'appareil : s'il a bougé après notre commande, c'est toi qui l'as changé, et on n'y touche plus. Avant, un arrêt fait quelques secondes après une remise en marche était pris pour une commande perdue, et la PAC repartait 10 min plus tard. S'il n'a pas bougé depuis notre commande, elle est perdue et on la renvoie.

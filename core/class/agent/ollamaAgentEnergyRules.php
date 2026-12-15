@@ -772,6 +772,11 @@ trait ollamaAgentEnergyRules {
                         }
                     } elseif (!$off && !$changed) {
                         if (($held[$cidS] ?? '') !== 'atteint' && !$dry) {
+                            if (($held[$cidS] ?? '') === 'main' && ($this->testNotify() || $plan['r']['prevenir'])) {
+                                // remis à la main dans l'état de la règle : le pilotage normal reprend
+                                $eqn = is_object($cmd->getEqLogic()) ? $cmd->getEqLogic()->getName() : $cmd->getName();
+                                $this->sendToUser('👍 ' . $eqn . ' remis comme le veut la règle : je reprends le pilotage normal.');
+                            }
                             $held[$cidS] = 'atteint';
                             self::cfgSave($hk, json_encode($held));
                         }
