@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.60.4
+
+- Correctif : la création d'un équipement échouait (erreur MySQL « Unknown column 'oaQuiet' »). Deux variables internes étaient prises pour des colonnes de la base.
+
 ## 2.60.3
 
 - Correctif : « ✋ … changé à la main » était renvoyé chaque minute. Une autre règle sur le même appareil (« chauffage sur le surplus », toujours fausse) effaçait la mémoire du changement à chaque passage. Seul un vrai changement de la condition d'une règle la remet à zéro.

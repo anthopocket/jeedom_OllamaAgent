@@ -9,11 +9,11 @@
  * Effet : repas retirés puis remis si tu rentres plus tôt. L'agent Énergie garde sa marche à lui (présence, retour). */
 trait ollamaAgentHomeMode {
 
-    public static $HOME_STATES = ['normal' => 'Normal', 'absent' => 'Absent', 'vacances' => 'Vacances'];
+    public static $_HOME_STATES = ['normal' => 'Normal', 'absent' => 'Absent', 'vacances' => 'Vacances'];
 
     public static function homeMode() {
         $m = self::cfgJson('home_mode', '{}') ?: [];
-        if (!isset(self::$HOME_STATES[$m['etat'] ?? ''])) {
+        if (!isset(self::$_HOME_STATES[$m['etat'] ?? ''])) {
             $m = ['etat' => 'normal'];
         }
         return $m;
@@ -23,7 +23,7 @@ trait ollamaAgentHomeMode {
         self::cfgSave('home_mode', json_encode($m, JSON_UNESCAPED_UNICODE));
         foreach (eqLogic::byType('ollamaAgent', true) as $eq) {
             if ($eq->agentType() == 'majordome') {
-                $eq->checkAndUpdateCmd('etat_maison', self::$HOME_STATES[$m['etat']]);
+                $eq->checkAndUpdateCmd('etat_maison', self::$_HOME_STATES[$m['etat']]);
                 $eq->checkAndUpdateCmd('retour_prevu', !empty($m['retour']) ? date('d/m H:i', (int)$m['retour']) : '');
             }
         }
@@ -111,7 +111,7 @@ trait ollamaAgentHomeMode {
     public static function homeSet($etat, $retour = null, $by = 'toi', $raison = '', $now = null) {
         $now = $now ?? time();
         $etat = self::homeFold((string)$etat);
-        if (!isset(self::$HOME_STATES[$etat])) {
+        if (!isset(self::$_HOME_STATES[$etat])) {
             return 'État inconnu : ' . $etat . ' (normal, absent ou vacances).';
         }
         $old = self::homeMode();
@@ -160,7 +160,7 @@ trait ollamaAgentHomeMode {
         ];
         self::homeSave($m);
         self::cfgSave('home_ask', '');
-        $txt = '🏠 État de la maison : ' . self::$HOME_STATES[$etat] . ($rt ? ', retour ' . date('d/m à H:i', $rt) : ($etat == 'vacances' ? ' (dis-moi la date de retour)' : ''))
+        $txt = '🏠 État de la maison : ' . self::$_HOME_STATES[$etat] . ($rt ? ', retour ' . date('d/m à H:i', $rt) : ($etat == 'vacances' ? ' (dis-moi la date de retour)' : ''))
             . '. ' . ($etat == 'absent' ? 'Retour en Normal dès que tu es vu au travail ou que tu rentres.' : 'Retour en Normal quand tu rentres.')
             . (!empty($did) ? ' Repas retirés : ' . implode(', ', $did) . '.' : '');
         self::homeJournal($txt . ' (par ' . $by . ')');
@@ -399,7 +399,7 @@ trait ollamaAgentHomeMode {
     /** Texte de l'état pour l'IA */
     public static function homeText() {
         $m = self::homeMode();
-        return 'État de la maison : ' . self::$HOME_STATES[$m['etat']]
+        return 'État de la maison : ' . self::$_HOME_STATES[$m['etat']]
             . (!empty($m['retour']) ? ', retour prévu ' . date('d/m à H:i', (int)$m['retour']) : '')
             . ($m['etat'] != 'normal' && !empty($m['raison']) ? ' (' . $m['raison'] . ')' : '');
     }

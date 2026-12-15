@@ -594,11 +594,11 @@ trait ollamaAgentEnergyRules {
      * 2) les actions sont faites (sûreté, anti-va-et-vient, journal).
      */
     public function runEnergyRules($dry = false, $only = null) {
-        $this->oaQuiet = true; // mode test : un message court par règle appliquée, pas une ligne par commande
+        $this->_oaQuiet = true; // mode test : un message court par règle appliquée, pas une ligne par commande
         try {
             return $this->runEnergyRulesInner($dry, $only);
         } finally {
-            $this->oaQuiet = false;
+            $this->_oaQuiet = false;
         }
     }
 
