@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.66.1
+
+- Moteur Claude : une action écrite sans le bloc ```actions (par ex. `{"faire":"chauffage","etat":"marche"}` tout seul) est quand même faite, et le JSON ne t'est plus renvoyé tel quel.
+
 ## 2.66.0
 
 - Nouvel outil « chauffage » pour l'IA des agents Énergie et Majordome. Une demande tournée autrement (« il fait froid, mets un peu de chauffage »), même avec des fautes, est comprise par l'IA, puis faite par le plugin : il vérifie l'état et répond court (« 🔥 déjà en marche » ou « 👍 Chauffage éteint… »). La réponse du plugin remplace le texte de l'IA, et l'IA n'utilise plus les commandes « state on / state off » de la PAC.

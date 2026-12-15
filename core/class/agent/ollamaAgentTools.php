@@ -531,11 +531,18 @@ trait ollamaAgentTools {
 
     /** Exécute le bloc ```actions de la réponse de Claude ; renvoie [réponse sans le bloc, comptes rendus] */
     private function runClaudeActions($reply, $allowedActionIds) {
-        if (!preg_match('/```actions\s*(.*?)```/s', $reply, $m)) {
+        if (preg_match('/```(?:actions|json)?\s*(\[?\s*\{.*?"faire".*?\}\s*\]?)\s*```/s', $reply, $m)) {
+            $clean = trim(str_replace($m[0], '', $reply));
+            $list = json_decode(trim($m[1]), true);
+        } elseif (preg_match_all('/\{[^{}]*"faire"\s*:[^{}]*\}/u', $reply, $mm)) {
+            // le modèle a oublié le bloc ```actions : les objets {"faire":…} écrits tels quels comptent quand même
+            $clean = trim(str_replace($mm[0], '', $reply), " \t\n\r[],");
+            $list = array_values(array_filter(array_map(function ($j) {
+                return json_decode($j, true);
+            }, $mm[0]), 'is_array'));
+        } else {
             return [$reply, []];
         }
-        $clean = trim(str_replace($m[0], '', $reply));
-        $list = json_decode(trim($m[1]), true);
         if (!is_array($list)) {
             log::add('ollamaAgent', 'warning', '[Claude] Bloc actions illisible : ' . mb_substr($m[1], 0, 200));
             return [$clean, ['actions illisibles, rien n\'a été fait']];
