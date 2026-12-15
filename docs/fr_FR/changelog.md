@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.59.2
+
+- Conseil : une machine prête sans programme choisi n'apparaît plus dans le conseil. Avant, elle donnait « je ne connais pas ce programme, je te laisse choisir ». Le conseil sur la machine vient quand tu choisis le programme.
+
 ## 2.59.1
 
 - Correctif chauffage : le préchauffage pour ton retour s'arrêtait puis repartait (« Préchauffage lancé », « Chauffage arrêté », « Préchauffage lancé »…). En chauffant, la maison repoussait l'heure de lancement calculée, et la règle « arrêté quand tu es absent » reprenait la main. Une fois lancé, le préchauffage est maintenant gardé jusqu'à ton retour (ou 2 h après l'heure prévue), et la règle d'arrêt ne joue plus pendant le préchauffage.

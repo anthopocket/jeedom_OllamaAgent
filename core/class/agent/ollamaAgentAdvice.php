@@ -139,7 +139,7 @@ trait ollamaAgentAdvice {
             $d[] = "\nPRÉVISION : indisponible (" . $e->getMessage() . ')';
         }
         $m = $this->machineVars();
-        if ($m['machine_prete'][0]) {
+        if ($m['machine_prete'][0] && !empty($m['machine_programme'][0])) { // pas de programme choisi : pas de conseil machine
             if (!$m['machine_connu'][0]) {
                 $d[] = "\nMACHINE PRÊTE : " . $m['machine'][0] . ' — PROGRAMME JAMAIS MESURÉ (kWh et durée = valeurs par défaut) : ne propose pas d\'heure, dis que tu ne connais pas encore ce programme et que tu le laisses choisir';
             } else {
@@ -300,7 +300,7 @@ trait ollamaAgentAdvice {
         } catch (Throwable $e) {
         }
         $m = $this->machineVars();
-        if ($m['machine_prete'][0]) {
+        if ($m['machine_prete'][0] && !empty($m['machine_programme'][0])) { // pas de programme choisi : pas de conseil machine
             if (!$m['machine_connu'][0]) {
                 $d[] = 'Machine prête : ' . $m['machine'][0] . ' — PROGRAMME JAMAIS MESURÉ (kWh et durée = valeurs par défaut) : ne propose pas d\'heure, dis que tu ne connais pas encore ce programme et que tu le laisses choisir';
             } else {

@@ -169,6 +169,7 @@ $remote->value = 1; $progC->value = ''; $evStatus->value = 'Charging'; $loadC->v
 config::save('en_adv_prev_' . $a->getId(), '', 'ollamaAgent'); $rv($a); $a->adviceEvents(false);
 config::save('en_adv_last_' . $a->getId(), 0, 'ollamaAgent'); $rv($a);
 check('machine prête sans programme : on attend', !preg_grep('/machine/', $a->adviceEvents(false)));
+check('machine prête sans programme : rien sur la machine dans le conseil', stripos($a->adviceShortDossier(), 'Machine prête') === false && stripos($a->adviceDossier(), 'MACHINE PRÊTE') === false, $a->adviceShortDossier());
 $progC->value = 'Synthétique'; $rv($a);
 $em = $a->adviceEvents(false);
 check('programme choisi → conseil', (bool)preg_grep('/machine est prête.*Synthétique/u', $em), json_encode($em, JSON_UNESCAPED_UNICODE));
