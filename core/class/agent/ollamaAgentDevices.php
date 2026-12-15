@@ -83,7 +83,7 @@ trait ollamaAgentDevices {
                         $missing[] = 'Chauffage : choisis la commande « Arrêter » (ou décoche « arrêter en mon absence »)';
                     } else {
                         $off = 'NON present ET NON retour_proche' . ($this->getConfiguration('en_heat_preheat_return', 1) == 1 ? ' ET NON (heure_prechauffage > 0 ET heure >= heure_prechauffage)' : '');
-                        $add('Chauffage', 'Chauffage arrêté quand tu es absent, ne rentres pas bientôt et que le préchauffage n\'est pas lancé.', $off, $stop, '', ['court' => '❄️ Chauffage arrêté : personne à la maison']);
+                        $add('Chauffage', 'Chauffage arrêté quand tu es absent depuis 10 min, ne rentres pas bientôt et que le préchauffage n\'est pas lancé.', $off, $stop, '', ['duree' => 10, 'court' => '❄️ Chauffage arrêté : personne à la maison']); // 10 min : un trou de géolocalisation n'arrête pas la PAC
                     }
                 }
             }
@@ -108,6 +108,9 @@ trait ollamaAgentDevices {
                     $v = $this->enNum('en_wh_vac', 20);
                     $add('Chauffe-eau', 'Pendant tes vacances, retour à ' . $v . ' °C quand on achète plus de 200 W ou que la batterie passe sous 90 % (seulement le surplus, la température normale revient 6 h avant ton retour).',
                         'achat > 200 OU soc < 90', $wh . ' = ' . $v, '', ['court' => '🏖️ Chauffe-eau à ' . $v . ' °C pendant les vacances']);
+                } elseif ($hm['etat'] == 'vacances') {
+                    // retour dans moins de 6 h : la température normale tout de suite, pour avoir de l'eau chaude en rentrant
+                    $add('Chauffe-eau', 'Tu rentres de vacances dans moins de 6 h : retour à ' . $n . ' °C.', 'VRAI', $wh . ' = ' . $n, '', ['court' => '🚿 Chauffe-eau à ' . $n . ' °C pour ton retour']);
                 } else {
                     $add('Chauffe-eau', 'Retour à ' . $n . ' °C seulement quand on achète plus de 200 W au réseau ou que la batterie passe sous 90 %.',
                         'achat > 200 OU soc < 90', $wh . ' = ' . $n, '', ['court' => '🚿 Chauffe-eau revenu à ' . $n . ' °C']);

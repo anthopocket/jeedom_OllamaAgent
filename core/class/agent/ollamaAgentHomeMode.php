@@ -13,7 +13,7 @@ trait ollamaAgentHomeMode {
 
     public static function homeMode() {
         $m = self::cfgJson('home_mode', '{}') ?: [];
-        if (!isset(self::$_HOME_STATES[$m['etat'] ?? ''])) {
+        if (!isset(self::$_HOME_STATES[$m['etat'] ?? '']) || self::homeMajordome() === null) { // sans Majordome : toujours Normal (pas d'état oublié)
             $m = ['etat' => 'normal'];
         }
         return $m;

@@ -22,6 +22,8 @@ JT_ROOT="$ROOT" php "$HERE/tests/test_learn.php" || rc=1
 echo "Maison : PAC, majordome"
 JT_ROOT="$ROOT" php "$HERE/tests/test_home.php" || rc=1
 JT_ROOT="$ROOT" php "$HERE/tests/test_home_mode.php" || rc=1
+echo "Scénarios chauffage et chauffe-eau"
+JT_ROOT="$ROOT" php "$HERE/tests/test_scenarios.php" || rc=1
 echo "Veilles (surveillance)"
 JT_ROOT="$ROOT" php "$HERE/tests/test_watch.php" || rc=1
 echo "Repas : création de recettes"

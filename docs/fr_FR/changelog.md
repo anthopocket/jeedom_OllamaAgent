@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.62.0
+
+- Chauffage : la PAC ne s'arrête qu'après 10 min d'absence. Un trou de géolocalisation ne la coupe plus.
+- Chauffe-eau, vacances : dans les 6 h avant ton retour, la température normale revient tout de suite, même s'il n'y a pas d'achat au réseau. Avant, elle pouvait rester à 20 °C jusqu'au soir.
+- Sans Majordome, la maison est toujours en « Normal » : un état Absent ou Vacances ne peut plus rester bloqué.
+- Nouveaux tests : tous les cas du chauffage et du chauffe-eau sur une journée simulée (à la maison, départ, main, surplus, vacances).
+
 ## 2.61.0
 
 - Chauffage sur le surplus, sans va-et-vient : une fois lancée par le surplus, la PAC continue tant qu'on n'achète pas au réseau et que la batterie reste au-dessus de 90 %. Avant, la PAC mangeait elle-même le surplus et s'arrêtait aussitôt, puis repartait 10 min plus tard.
