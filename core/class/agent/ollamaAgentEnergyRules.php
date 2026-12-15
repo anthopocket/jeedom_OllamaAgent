@@ -807,7 +807,7 @@ trait ollamaAgentEnergyRules {
                         }
                     } elseif (!$off && !$changed) {
                         if ($hs !== 'atteint' && !$dry) {
-                            if ($hs === 'main' && ($this->testNotify() || $plan['r']['prevenir'])) {
+                            if ($hs === 'main' && ($hv[1] ?? '') !== '*' && ($this->testNotify() || $plan['r']['prevenir'])) { // « * » : demandé par message, déjà répondu
                                 // remis à la main dans l'état de la règle : le pilotage normal reprend
                                 $eqn = is_object($cmd->getEqLogic()) ? $cmd->getEqLogic()->getName() : $cmd->getName();
                                 $this->sendToUser('👍 ' . $eqn . ' remis comme le veut la règle : je reprends le pilotage normal.');

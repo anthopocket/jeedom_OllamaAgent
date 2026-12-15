@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.66.2
+
+- Chauffage par message : une seule réponse claire (« 👍 Chauffage allumé. » ou « 👍 Chauffage éteint. Il reste arrêté jusqu'à ton prochain départ ou retour. »), sans le 🧪 du journal ni « 👍 remis comme le veut la règle » en plus.
+
 ## 2.66.1
 
 - Moteur Claude : une action écrite sans le bloc ```actions (par ex. `{"faire":"chauffage","etat":"marche"}` tout seul) est quand même faite, et le JSON ne t'est plus renvoyé tel quel.

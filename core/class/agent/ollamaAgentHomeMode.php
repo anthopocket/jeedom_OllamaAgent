@@ -455,9 +455,10 @@ trait ollamaAgentHomeMode {
             $held = self::cfgJson($hk, '{}') ?: [];
             $held[self::claimKey($cmd)] = 'main|*'; // comme à la main, quelle que soit la règle qui pilote
             self::cfgSave($hk, json_encode($held));
+            $e->_oaQuiet = true; // une seule réponse : pas de 🧪 du journal en plus
             $e->journal('Énergie : chauffage ' . ($on ? 'allumé' : 'éteint') . ' par message ; plus de pilotage jusqu\'au prochain changement.');
-            return $on ? '👍 Chauffage allumé. Je n\'y touche plus jusqu\'à ton prochain départ, retour ou surplus.'
-                : '👍 Chauffage éteint. Je n\'y touche plus jusqu\'à ton prochain départ, retour ou surplus.';
+            $e->_oaQuiet = false;
+            return $on ? '👍 Chauffage allumé.' : '👍 Chauffage éteint. Il reste arrêté jusqu\'à ton prochain départ ou retour.';
         }
         return null;
     }
