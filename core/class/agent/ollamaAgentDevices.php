@@ -198,7 +198,12 @@ trait ollamaAgentDevices {
             $sig = md5(implode('|', $acts));
             $new[$r['nom']] = $sig;
             if (!empty($acts) && ($old[$r['nom']] ?? '') !== $sig) {
+                $this->oaQuiet = true; // le journal garde le détail ; le mode test envoie une phrase courte
                 $this->journal('Observation : « ' . $r['nom'] . ' » → j\'aurais : ' . implode(' ; ', $acts));
+                $this->oaQuiet = false;
+                if ($this->testNotify()) {
+                    $this->sendToUser('👀 J\'aurais fait : ' . (($r['court'] ?? '') !== '' ? $r['court'] : '⚡ ' . $r['nom']));
+                }
             }
         }
         self::cfgSave($key, json_encode($new));

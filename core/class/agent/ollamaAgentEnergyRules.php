@@ -751,7 +751,7 @@ trait ollamaAgentEnergyRules {
                 $this->sendToUser('⚡ ' . $name . ' : ' . implode(', ', $acted));
             }
             $newState[$plan['key']] = !empty($plan['error']) ? $plan['st'] : ['b' => $retry ? ($plan['st']['b'] ?? '') : $plan['branch'], 's' => $plan['since']];
-            $report[] = ['nom' => $name, 'lignes' => $lines, 'groupe' => $plan['r']['groupe'] ?? 'Mes règles'];
+            $report[] = ['nom' => $name, 'lignes' => $lines, 'groupe' => $plan['r']['groupe'] ?? 'Mes règles', 'court' => (string)($plan['r']['court'] ?? '')];
         }
         // limites sur des consignes qu'aucune règle n'a touchées ce passage : on corrige la valeur actuelle si besoin
         foreach ($limits as $cid => $l) {

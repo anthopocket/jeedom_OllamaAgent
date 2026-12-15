@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.58.3
+
+- Mode test, agent en observation : au lieu de « Observation : « Chauffage arrêté quand… » → j'aurais : Lancerait [Chauffage et Ventilation][Arrêt PAC]… », tu reçois « 👀 J'aurais fait : ❄️ Chauffage arrêté : personne à la maison ». Le détail reste dans le journal.
+
 ## 2.58.2
 
 - Mode test de l'agent Énergie : des messages courts et clairs, un par règle appliquée (« ☀️ Batterie pleine : surplus dans le chauffe-eau (65 °C) », « 🚿 Chauffe-eau revenu à 55 °C », « 🔥 Chauffage en marche », « ❄️ Chauffage arrêté : personne à la maison », « ☀️ Surplus dans la voiture »…), et des phrases pour les infos (« 🔋 La batterie est pleine », « 🚪 Tu es parti », « 🏠 Tu es rentré », « 🚗 Tu rentres bientôt », « 🔥 Préchauffage prévu à 16h20 »).
