@@ -159,7 +159,7 @@ Une machine à états simple, la même pour tous les agents. L'IA ne décide rie
 - en répondant à ses questions de position. Agent Majordome, partie « État de la maison » : quand tu quittes la **zone de la maison**, il demande « tu pars en vacances ? » ; dans une **zone de nuit dehors** après 19 h, il demande « tu dors là-bas ? ». Tu réponds `oui`, `oui jusqu'à jeudi 18h` ou `non`, sans mot d'appel. Rien ne change sans ton oui ;
 - avec le bouton « Revenir en Normal ».
 
-**Ce qui suit l'état** : les **repas** sont retirés jusqu'au retour (gamelles comprises), puis remis si tu rentres plus tôt. L'agent Énergie garde sa marche à lui (cartes, règles, présence, retour).
+**Ce qui suit l'état** : les **repas** sont retirés jusqu'au retour (gamelles comprises), puis remis si tu rentres plus tôt. Côté énergie, deux ajustements seulement. En **Absent** (nuit dehors), le chauffage ne se relance pas à ton heure habituelle. En **Vacances**, il se relance avant la date de retour (préchauffage appris, 3 h au moins), et le chauffe-eau ne chauffe que sur le surplus, à sa température « En vacances », jusqu'à 6 h avant le retour. Le surplus passe toujours avant tout.
 
 La présence, la zone et les zones de travail sont celles réglées dans l'agent Énergie. Le Majordome a deux commandes info : « État de la maison » et « Retour prévu ».
 

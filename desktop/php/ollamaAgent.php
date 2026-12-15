@@ -325,6 +325,12 @@ $eqLogics = eqLogic::byType($plugin->getId());
                             </label>
                             <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{normal}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_wh_normal" placeholder="50" /><span class="input-group-addon">{{°C}}</span></div></div><div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{surplus}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_wh_boost" placeholder="60" /><span class="input-group-addon">{{°C}}</span></div></div><div class="col-sm-3"><div class="input-group"><span class="input-group-addon">{{à partir de}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_wh_surplus" placeholder="600" /><span class="input-group-addon">{{W}}</span></div></div>
                         </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{En vacances}}
+                                <sup><i class="fas fa-question-circle tooltips" title="{{État Vacances du Majordome : le chauffe-eau ne chauffe que sur le surplus et redescend à cette température ; la température normale revient 6 h avant ton retour.}}"></i></sup>
+                            </label>
+                            <div class="col-sm-2"><div class="input-group"><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_wh_vac" placeholder="20" /><span class="input-group-addon">{{°C}}</span></div></div>
+                        </div>
                             </div>
                         </div>
                         <div class="panel panel-default typeOnly" data-types="energie" style="margin-bottom:10px">

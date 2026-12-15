@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.58.0
+
+- Absences courtes et vacances, sans nouveau mécanisme, à partir de l'état de la maison du Majordome :
+  - **Nuit dehors** (état Absent) : le chauffage ne se relance pas à ton heure de retour habituelle. Dès que tu es vu au travail ou que tu rentres, tout reprend comme d'habitude.
+  - **Vacances** (avec date de retour) : pas de relance habituelle. Le chauffage se relance avant la date de retour, avec le préchauffage appris ou au moins 3 h d'avance. Le chauffe-eau ne chauffe que sur le surplus et redescend à sa température « En vacances » (20 °C par défaut, nouveau champ de la carte). Sa température normale revient 6 h avant ton retour.
+  - **Surplus** : inchangé, il passe avant tout, quel que soit l'état.
+
 ## 2.57.1
 
 - Les règles libres que la 2.56 avait désactivées (préfixe « [remplacée par la grille] ») sont réactivées avec leur nom d'origine à l'enregistrement de l'agent Énergie, ou à la mise à jour.

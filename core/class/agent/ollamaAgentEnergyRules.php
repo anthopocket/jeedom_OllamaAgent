@@ -51,10 +51,37 @@ trait ollamaAgentEnergyRules {
         }
     }
 
-    /** Retour bientôt (jour de travail, heure de retour moins l'avance) ou condition « approche » vraie */
+    /**
+     * Heure de retour attendue : ton heure habituelle ; aucune pendant une nuit dehors (état Absent) ;
+     * la date de retour pendant des vacances (état Vacances du Majordome).
+     */
+    public function expectedReturn($now = null) {
+        $now = $now ?? $this->enNow();
+        $hm = self::homeMode();
+        if ($hm['etat'] == 'absent') {
+            return null;
+        }
+        if ($hm['etat'] == 'vacances') {
+            return !empty($hm['retour']) ? (int)$hm['retour'] : null;
+        }
+        $t = strtotime(date('Y-m-d', $now) . ' ' . ((string)$this->getConfiguration('en_return_time', '17:30') ?: '17:30'));
+        return $t === false ? null : $t;
+    }
+
+    /** Retour bientôt (jour de travail, heure de retour moins l'avance ; en vacances, avant la date de retour) ou condition « approche » vraie */
     public function returnSoon() {
         if ($this->enCondition('en_approach') === true) {
             return true;
+        }
+        $hm = self::homeMode();
+        if ($hm['etat'] == 'absent') {
+            return false; // nuit dehors : pas de relance à l'heure habituelle
+        }
+        if ($hm['etat'] == 'vacances') {
+            $back = $this->expectedReturn();
+            $ahead = max($this->enNum('en_heat_ahead', 60), 180) * 60; // 3 h au moins après des jours sans chauffage
+            $now = $this->enNow();
+            return $back !== null && !$this->isPresent() && $now >= $back - $ahead && $now <= $back + 3 * 3600;
         }
         if ($this->isPresent() || !$this->isWorkday()) {
             return false;

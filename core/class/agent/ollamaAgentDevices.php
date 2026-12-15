@@ -91,8 +91,16 @@ trait ollamaAgentDevices {
                 // donc on ne redescend que quand on achète vraiment ou que la batterie baisse
                 $add('Chauffe-eau', 'Chauffe-eau à ' . $b . ' °C quand la batterie est pleine et qu\'on renvoie plus de ' . $w . ' W depuis 10 min.',
                     'batterie_pleine ET surplus >= ' . $w, $wh . ' = ' . $b, '', ['duree' => 10]);
-                $add('Chauffe-eau', 'Retour à ' . $n . ' °C seulement quand on achète plus de 200 W au réseau ou que la batterie passe sous 90 %.',
-                    'achat > 200 OU soc < 90', $wh . ' = ' . $n);
+                // vacances : seulement le surplus ; la température normale revient 6 h avant le retour
+                $hm = self::homeMode();
+                if ($hm['etat'] == 'vacances' && (empty($hm['retour']) || (int)$hm['retour'] - time() > 6 * 3600)) {
+                    $v = $this->enNum('en_wh_vac', 20);
+                    $add('Chauffe-eau', 'Pendant tes vacances, retour à ' . $v . ' °C quand on achète plus de 200 W ou que la batterie passe sous 90 % (seulement le surplus, la température normale revient 6 h avant ton retour).',
+                        'achat > 200 OU soc < 90', $wh . ' = ' . $v);
+                } else {
+                    $add('Chauffe-eau', 'Retour à ' . $n . ' °C seulement quand on achète plus de 200 W au réseau ou que la batterie passe sous 90 %.',
+                        'achat > 200 OU soc < 90', $wh . ' = ' . $n);
+                }
             }
         }
 

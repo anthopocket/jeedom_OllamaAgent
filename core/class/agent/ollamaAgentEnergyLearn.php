@@ -96,14 +96,14 @@ trait ollamaAgentEnergyLearn {
             $text = (float)$text;
             $v['perte_heure'][0] = round($m['k'] * ($tin - $text), 2);
             $now = $this->enNow();
-            $back = strtotime(date('Y-m-d', $now) . ' ' . ((string)$this->getConfiguration('en_return_time', '17:30') ?: '17:30'));
-            if ($back !== false && $back > $now) {
+            $back = $this->expectedReturn($now); // rien pendant une nuit dehors, la date de retour pendant des vacances
+            if ($back !== null && $back > $now && $back - $now <= 24 * 3600) {
                 $tr = ollamaAgentLearn::coolTo($tin, $text, $m['k'], ($back - $now) / 3600);
                 $v['temp_retour'][0] = round($tr, 1);
                 if ($m['a'] && $m['pmax']) {
                     $min = ollamaAgentLearn::heatMinutes($tr, $this->thermalTarget(), $text, $m['k'], $m['a'], $m['pmax']);
                     $v['minutes_prechauffage'][0] = $min === null ? 720 : $min;
-                    if ($min !== null && $min > 0) {
+                    if ($min !== null && $min > 0 && date('Y-m-d', max($now, $back - $min * 60)) === date('Y-m-d', $now)) {
                         $v['heure_prechauffage'][0] = (int)date('Gi', max($now, $back - $min * 60));
                     }
                 }
