@@ -655,6 +655,9 @@ trait ollamaAgentEnergy {
             return $v;
         }
         list($prog, $kwh, $hours) = $this->machineNeed($eq);
+        if ($prog === '') {
+            return $v; // pas encore de programme choisi : la machine n'attend pas encore de décision (ni conseil, ni lancement)
+        }
         $now = $this->enNow();
         $deadline = $this->machineDeadline();
         $prof = $this->curveProfile($eq->getId(), $prog);

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.59.3
+
+- Machines : sans programme choisi, une machine n'est plus « prête » du tout. Avant, les variables le disaient encore à l'IA, qui en parlait dans « Infos énergie ». Sans programme, il n'y a ni conseil, ni lancement au soleil, ni mention dans les messages.
+
 ## 2.59.2
 
 - Conseil : une machine prête sans programme choisi n'apparaît plus dans le conseil. Avant, elle donnait « je ne connais pas ce programme, je te laisse choisir ». Le conseil sur la machine vient quand tu choisis le programme.
