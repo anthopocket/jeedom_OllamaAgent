@@ -214,6 +214,18 @@ trait ollamaAgentEnergyRules {
                 $val = $val ? sprintf('%dh%02d', intdiv($val, 100), $val % 100) : ($var === 'pleine_a' ? 'pas aujourd\'hui' : '—');
             }
             if ($val !== null) {
+                // mode test : chaque changement d'une info d'état (présent, retour proche, batterie pleine, jour de travail, préchauffage…)
+                if ($this->testNotify() && in_array($d[1], ['binary', 'string'], true)) {
+                    $c = $this->getCmd('info', 'en_' . $var);
+                    $old = is_object($c) ? (string)$c->execCmd() : '';
+                    $new = (string)$val;
+                    if (is_object($c) && $old !== '' && $old !== $new) {
+                        $fmt = function ($x) use ($d) {
+                            return $d[1] === 'binary' ? ((int)$x ? 'oui' : 'non') : $x;
+                        };
+                        $this->sendToUser('🧪 Info ' . $this->getName() . ' : ' . $d[0] . ' ' . $fmt($old) . ' → ' . $fmt($new));
+                    }
+                }
                 $this->checkAndUpdateCmd('en_' . $var, $val);
             }
         }
@@ -713,7 +725,7 @@ trait ollamaAgentEnergyRules {
                     $acted[] = $cmd->getName();
                 }
             }
-            if (!$dry && $plan['r']['prevenir'] && !empty($acted)) {
+            if (!$dry && $plan['r']['prevenir'] && !empty($acted) && !$this->testNotify()) {
                 $this->sendToUser('⚡ ' . $name . ' : ' . implode(', ', $acted));
             }
             $newState[$plan['key']] = !empty($plan['error']) ? $plan['st'] : ['b' => $retry ? ($plan['st']['b'] ?? '') : $plan['branch'], 's' => $plan['since']];

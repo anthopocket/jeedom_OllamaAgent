@@ -122,3 +122,4 @@ migrateRoutines
 canSetMeals
 pilotedDevices
 homeHelp
+testNotify

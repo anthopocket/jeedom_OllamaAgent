@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.58.1
+
+- Agent Énergie : case **Mode test** (« Me prévenir »). Elle envoie un message pour chaque action, avec la commande et la valeur, et pour chaque ligne du journal : cycle de machine, observation (« j'aurais… »). Elle envoie aussi chaque changement d'une info d'état : présent, retour proche, batterie pleine, jour de travail, heure de préchauffage, batterie pleine vers. Les messages « ⚡ » habituels sont alors remplacés pour éviter les doublons. À décocher après les essais.
+
 ## 2.58.0
 
 - Absences courtes et vacances, sans nouveau mécanisme, à partir de l'état de la maison du Majordome :

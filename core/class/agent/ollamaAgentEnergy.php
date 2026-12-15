@@ -418,7 +418,7 @@ trait ollamaAgentEnergy {
         $dec[] = date('H:i') . ' ' . $why;
         self::cfgSave('en_decisions_' . $this->getId(), implode(' | ', $dec));
         $this->checkAndUpdateCmd('en_decision', date('H:i') . ' ' . $why);
-        if ($notify && $this->getConfiguration('en_notify', 1) == 1) {
+        if ($notify && $this->getConfiguration('en_notify', 1) == 1 && !$this->testNotify()) {
             $this->sendToUser('⚡ ' . $why);
         }
         return true;

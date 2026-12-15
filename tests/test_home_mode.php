@@ -94,6 +94,19 @@ $hr = array_values(array_filter($e->deviceRules(), function ($r) { return $r['gr
 check('chauffage sur le surplus : toujours là', (bool)preg_grep('/surplus >= /', array_column($hr, 'si')) || $e->getConfiguration('en_heat_surplus', '') === '');
 ollamaAgent::homeSet('normal');
 $pres->value = 1;
+echo "Mode test (Énergie)\n";
+$e->setConfiguration('notify_cmd', tag($send)); $e->setConfiguration('en_test_notify', 1); $e->save();
+$send->executed = [];
+$e->journal('Énergie : chauffe-eau à 65 °C (essai)');
+check('mode test : chaque ligne du journal est envoyée', strpos(end($send->executed)['message'] ?? '', '🧪 Agent Energie : Énergie : chauffe-eau à 65 °C') === 0, json_encode($send->executed, JSON_UNESCAPED_UNICODE));
+$e->checkAndUpdateCmd('en_present', 1); $pres->value = 0; $send->executed = [];
+$pub = new ReflectionMethod($e, 'energyPublish'); $pub->setAccessible(true);
+$pub->invoke($e, ['present' => ['v' => 0]]);
+check('mode test : info qui change envoyée (Présent oui → non)', strpos(end($send->executed)['message'] ?? '', '🧪 Info Agent Energie : Présent oui → non') === 0, json_encode($send->executed, JSON_UNESCAPED_UNICODE));
+$e->setConfiguration('en_test_notify', 0); $e->save(); $send->executed = [];
+$e->journal('Énergie : rien');
+check('mode test décoché : rien n\'est envoyé', count($send->executed) == 0);
+$pres->value = 1;
 
 echo "Questions de position\n";
 config::save('home_ask', '', 'ollamaAgent'); config::save('home_seen', '', 'ollamaAgent');
