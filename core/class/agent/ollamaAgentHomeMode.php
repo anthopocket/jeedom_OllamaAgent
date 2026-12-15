@@ -429,10 +429,11 @@ trait ollamaAgentHomeMode {
      */
     public static function heatAnswer($text) {
         $s = ' ' . self::homeFold(preg_replace('/^\s*@\S+\s*/u', '', (string)$text)) . ' ';
-        if (!preg_match('/^ (?:tu peux |peux tu )?(allume|allumer|rallume|lance|lancer|demarre|mets en marche|met en marche|eteins|eteint|eteindre|coupe|couper|arrete|arreter|stoppe) (?:le |la )?(chauffage|pac)\b/', $s, $m)) {
+        // fautes de frappe tolérées : « eteints », « allumes », « arret »…
+        if (!preg_match('/^ (?:tu peux |peux tu |stp |svp )?(r?allum\w*|lanc\w*|demarr\w*|mets? en marche|etein\w*|eteind\w*|coup\w*|arret\w*|stop\w*) (?:le |la |du )?(chauffage|pac)\b/', $s, $m)) {
             return null;
         }
-        $on = in_array($m[1], ['allume', 'allumer', 'rallume', 'lance', 'lancer', 'demarre', 'mets en marche', 'met en marche'], true);
+        $on = (bool)preg_match('/^(r?allum|lanc|demarr|mets? en marche)/', $m[1]);
         foreach (eqLogic::byType('ollamaAgent', true) as $e) {
             if ($e->agentType() != 'energie' || !$e->getConfiguration('en_has_heat', 0)) {
                 continue;

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.65.1
+
+- « Allume / éteins le chauffage » : les fautes de frappe passent (« eteints », « allumes », « arret »…).
+
 ## 2.65.0
 
 - « Allume le chauffage », « éteins la PAC », « coupe le chauffage » : compris sans IA, comme le bouton. L'agent regarde d'abord l'état (« 🔥 Le chauffage est déjà en marche. »), sinon il agit et répond « 👍 Chauffage éteint. Je n'y touche plus jusqu'à ton prochain départ, retour ou surplus. ».

@@ -339,7 +339,7 @@ echo "« Allume le chauffage » par message\n";
 fresh([], 1); tick(); msgs(); // à la maison : la règle la met en marche
 check('« allume le chauffage » quand elle tourne : déjà en marche, rien envoyé', ollamaAgent::heatAnswer('allume le chauffage') === '🔥 Le chauffage est déjà en marche.');
 $n = count($son->executed);
-$r = ollamaAgent::heatAnswer('@energie éteins la PAC');
+$r = ollamaAgent::heatAnswer('@majordome eteints le chauffage');
 hand(1);
 check('« éteins la PAC » : arrêtée, réponse courte', count($son->executed) == $n + 1 && strpos((string)$r, '👍 Chauffage éteint') === 0, (string)$r);
 tick(); tick();
