@@ -569,7 +569,7 @@ trait ollamaAgentEnergyRules {
     /** Agent (autre que celui-ci) dont une règle active pilote déjà cet appareil */
     public function otherOwner($cmd) {
         $key = self::claimKey($cmd);
-        foreach (eqLogic::byType('ollamaAgent') as $eq) {
+        foreach (eqLogic::byType('ollamaAgent', true) as $eq) { // un agent désactivé ne tient rien
             if ($eq->getId() == $this->getId() || !in_array($eq->agentType(), ['energie', 'majordome'], true)) {
                 continue;
             }

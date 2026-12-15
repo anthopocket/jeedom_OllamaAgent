@@ -216,15 +216,22 @@ trait ollamaAgentHomeMode {
         $m = self::homeMode();
         $present = self::homePresent();
         if ($m['etat'] != 'normal') {
-            if ($present === false && empty($m['parti'])) {
+            if ($present === false && (empty($m['parti']) || !empty($m['vu']))) {
                 $m['parti'] = 1; // le retour ne compte qu'après un départ
+                unset($m['vu']);
                 self::homeSave($m);
             }
             $why = '';
             if ($m['etat'] == 'absent' && self::homeAtWork() === true) {
                 $why = 'tu es au travail';
             } elseif (!empty($m['parti']) && $present === true) {
-                $why = 'tu es rentré';
+                // rentré depuis 10 min (un trou de géolocalisation ne finit pas les vacances)
+                if (empty($m['vu'])) {
+                    $m['vu'] = $now;
+                    self::homeSave($m);
+                } elseif ($now - (int)$m['vu'] >= 600) {
+                    $why = 'tu es rentré';
+                }
             } elseif (!empty($m['secours']) && $now >= (int)$m['secours']) {
                 $why = $m['etat'] == 'absent' ? 'heure de retour passée' : 'date de retour passée';
             }

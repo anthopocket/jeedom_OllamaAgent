@@ -69,6 +69,10 @@ check('Vacances : repas retirés jusqu\'au retour', ollamaAgent::homeMode()['eta
 $pres->value = 0; ollamaAgent::homeTick($now + 3600);
 $pres->value = 1;
 ollamaAgent::homeTick($now + 2 * 86400);
+check('rentré depuis 1 min : encore en vacances (trou de géolocalisation)', ollamaAgent::homeMode()['etat'] == 'vacances');
+$pres->value = 0; ollamaAgent::homeTick($now + 2 * 86400 + 120); $pres->value = 1; ollamaAgent::homeTick($now + 2 * 86400 + 180); ollamaAgent::homeTick($now + 2 * 86400 + 700);
+check('reparti puis revu : le compte repart de zéro', ollamaAgent::homeMode()['etat'] == 'vacances');
+ollamaAgent::homeTick($now + 2 * 86400 + 800);
 check('rentré plus tôt : Normal, repas à venir remis', ollamaAgent::homeMode()['etat'] == 'normal' && (repas::$couverts[date('Y-m-d', $ret) . ' midi'] ?? null) === 'auto', json_encode(repas::$couverts));
 
 echo "Énergie : nuit dehors et vacances\n";

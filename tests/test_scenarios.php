@@ -31,7 +31,7 @@ $seen = ['on' => 0, 'off' => 0];
 function tick() {
     global $e, $st, $soff, $son, $clock, $seen;
     // le temps passe : les pauses anti-va-et-vient sont écoulées (la mémoire des envois reste, elle sert à reconnaître une main)
-    $a = ollamaAgent::cfgJson('en_act_' . $e->getId());
+    $a = ollamaAgent::cfgJson('en_act_' . $e->getId()) ?: [];
     foreach ($a as $k => $t) { $a[$k] = $t - 700; }
     config::save('en_act_' . $e->getId(), json_encode($a), 'ollamaAgent');
     $e->energyVars(true);
@@ -47,7 +47,7 @@ function tick() {
 /** le temps passe : les conditions vraies le sont depuis 11 min */
 function later() {
     global $e;
-    $s = ollamaAgent::cfgJson('en_rules_state_' . $e->getId());
+    $s = ollamaAgent::cfgJson('en_rules_state_' . $e->getId()) ?: [];
     foreach ($s as $k => $x) { if (!empty($x['s'])) { $s[$k]['s'] -= 660; } }
     config::save('en_rules_state_' . $e->getId(), json_encode($s), 'ollamaAgent');
     tick();
@@ -154,6 +154,162 @@ ollamaAgent::homeSet('vacances', time() + 2 * 3600); tick();
 check('retour dans 2 h : préchauffage, PAC en marche', pac() === 'en marche');
 $m->setIsEnable(0); $m->save();
 check('Majordome supprimé : la maison revient en Normal', ollamaAgent::homeMode()['etat'] === 'normal');
+
+
+/* ---------- Plus de cas : chaque partie repart d'un agent neuf ---------- */
+$zone = mk(eqn('owntracks', 'GEO Zone'), 'Zone', 'info', 'string', 'zone'); $zone->value = 'Maison';
+$base = ['agent_type' => 'energie', 'en_enable' => 1, 'en_presence' => tag($pres) . ' ; =1', 'en_soc' => tag($soc), 'en_grid' => tag($grid), 'en_zone' => tag($zone), 'en_work_zones' => 'Airbus',
+         'en_has_heat' => 1, 'en_heat_run' => tag($soff), 'en_heat_stop' => tag($son), 'en_heat_surplus' => 1500, 'en_heat_preheat_return' => 0,
+         'en_has_wh' => 1, 'en_wh_cmd' => tag($ce), 'en_wh_normal' => 50, 'en_wh_boost' => 60, 'en_wh_surplus' => 600, 'en_wh_vac' => 20,
+         'en_return_time' => date('H:i', time() + 8 * 3600), 'en_night_msg' => 0, 'notify_cmd' => tag($send), 'en_test_notify' => 1];
+/** agent neuf, maison à l'état donné ; PAC arrêtée depuis longtemps */
+function fresh($cfg = [], $pacState = 1) {
+    global $e, $base, $st, $soff, $son, $ce, $send, $seen, $pres, $soc, $grid, $zone, $m;
+    $e->setIsEnable(0); $e->save();
+    if (isset($m)) { $m->setIsEnable(0); $m->save(); }
+    config::save('home_mode', '{}', 'ollamaAgent');
+    $e = new ollamaAgent(); $e->setEqType_name('ollamaAgent')->setName('Énergie')->setIsEnable(1);
+    foreach (array_merge($base, $cfg) as $k => $v) { $e->setConfiguration($k, $v); }
+    $e->save();
+    $st->value = $pacState; $st->vdate = date('Y-m-d H:i:s', time() - 7200);
+    $soff->executed = []; $son->executed = []; $ce->executed = []; $send->executed = []; $seen = ['on' => 0, 'off' => 0];
+    $pres->value = 1; $soc->value = 60; $grid->value = 500; $zone->value = 'Maison';
+}
+function majordome() { global $m; $m = new ollamaAgent(); $m->setEqType_name('ollamaAgent')->setName('Majordome')->setIsEnable(1); $m->setConfiguration('agent_type', 'majordome'); $m->save(); }
+function sent() { global $soff, $son; return count($soff->executed) + count($son->executed); }
+
+echo "PAC qui ne répond pas, ou lentement\n";
+fresh();
+config::$c = array_filter(config::$c, function ($k) { return strpos($k, 'en_act_') === false; }, ARRAY_FILTER_USE_KEY);
+$e->energyVars(true); $e->energyTick();
+$st->value = 1; // l'ordre est perdu : la PAC reste arrêtée
+$n = count($soff->executed);
+$e->energyVars(true); $e->energyTick();
+check('ordre perdu : pas de rafale dans la minute', count($soff->executed) == $n);
+tick();
+check('ordre perdu : renvoyé après la pause', count($soff->executed) == $n + 1 && pac() === 'en marche');
+check('aucun « ✋ » pour un ordre perdu', count(preg_grep('/✋/u', msgs())) == 0);
+$st->vdate = date('Y-m-d H:i:s', time() + ($clock += 120)); tick(); tick();
+check('la PAC répète son état (même valeur) : pas une main', count(preg_grep('/✋/u', msgs())) == 0 && pac() === 'en marche');
+
+echo "Géolocalisation\n";
+fresh([], 0);
+tick(); msgs();
+$pres->value = 0; tick(); later();
+check('fausse absence de plus de 10 min : PAC arrêtée', pac() === 'arrêtée');
+$pres->value = 1; tick();
+check('… et relancée dès que je suis revu', pac() === 'en marche');
+$pres->value = 0; tick(); $pres->value = 1; tick(); $pres->value = 0; tick(); $pres->value = 1; tick();
+check('présence qui clignote : la PAC reste en marche', pac() === 'en marche' && count($son->executed) == 1);
+
+echo "Retour du travail (heure habituelle)\n";
+fresh(['en_return_time' => date('H:i', time() + 30 * 60), 'en_workday' => tag($pres) . ' ; =0'], 0);
+$pres->value = 0; $zone->value = 'Airbus'; tick(); later();
+check('jour de travail, retour dans 30 min : PAC en marche avant que j\'arrive', pac() === 'en marche');
+fresh(['en_return_time' => date('H:i', time() + 3 * 3600), 'en_workday' => tag($pres) . ' ; =0'], 0);
+$pres->value = 0; $zone->value = 'Airbus'; tick(); later();
+check('retour dans 3 h : arrêtée en attendant', pac() === 'arrêtée');
+fresh(['en_return_time' => date('H:i', time() + 30 * 60), 'en_workday' => tag($soc) . ' ; =1'], 0);
+$pres->value = 0; $zone->value = 'Ailleurs'; tick(); later();
+check('jour de repos, sorti : pas de relance à l\'heure du travail', pac() === 'arrêtée');
+
+echo "Soirée dehors (état Absent)\n";
+fresh(['en_return_time' => date('H:i', time() + 30 * 60), 'en_workday' => tag($pres) . ' ; =0'], 0);
+majordome(); $pres->value = 0;
+ollamaAgent::homeSet('absent');
+tick(); later();
+check('nuit dehors : pas de relance à l\'heure habituelle', pac() === 'arrêtée');
+$pres->value = 1; ollamaAgent::homeTick(); tick();
+check('je rentre quand même : PAC en marche tout de suite', pac() === 'en marche');
+
+echo "Vacances : cas limites\n";
+fresh([], 0); majordome(); $pres->value = 0;
+ollamaAgent::homeSet('vacances', time() + 4 * 86400);
+tick(); later();
+check('vacances : arrêtée', pac() === 'arrêtée' && wh() == 20);
+$pres->value = 1; ollamaAgent::homeTick(); tick();
+check('trou de géolocalisation en vacances (vu 1 min) : toujours en vacances', ollamaAgent::homeMode()['etat'] === 'vacances');
+$pres->value = 0; ollamaAgent::homeTick(); tick(); later();
+check('… la PAC relancée 1 min se ré-arrête après 10 min', pac() === 'arrêtée');
+$pres->value = 1; $now = time(); ollamaAgent::homeTick($now); ollamaAgent::homeTick($now + 660); tick();
+check('rentré plus tôt (vu 10 min) : fin des vacances, PAC en marche', ollamaAgent::homeMode()['etat'] === 'normal' && pac() === 'en marche');
+$grid->value = 500; tick();
+check('… chauffe-eau revenu à 50 °C', wh() == 50);
+fresh([], 0); majordome(); $pres->value = 0;
+ollamaAgent::homeSet('vacances');
+tick(); later();
+check('vacances sans date : chauffe-eau à 20 °C, PAC arrêtée', wh() == 20 && pac() === 'arrêtée');
+
+echo "Surplus : cas limites\n";
+fresh(); $pres->value = 0; tick(); later(); msgs();
+$soc->value = 97; $grid->value = -2000; tick();
+$s0 = ollamaAgent::cfgJson('en_rules_state_' . $e->getId()) ?: [];
+foreach ($s0 as $k => $x) { if (!empty($x['s'])) { $s0[$k]['s'] -= 300; } }
+config::save('en_rules_state_' . $e->getId(), json_encode($s0), 'ollamaAgent');
+$grid->value = -1000; tick(); $grid->value = -2000; tick();
+$s0 = ollamaAgent::cfgJson('en_rules_state_' . $e->getId()) ?: [];
+foreach ($s0 as $k => $x) { if (!empty($x['s'])) { $s0[$k]['s'] -= 400; } }
+config::save('en_rules_state_' . $e->getId(), json_encode($s0), 'ollamaAgent');
+tick();
+check('le surplus retombe sous le seuil pendant l\'attente : on recompte 10 min', pac() === 'arrêtée');
+later();
+check('10 min de surplus d\'affilée : en marche', pac() === 'en marche');
+$soc->value = 94; $grid->value = 0; tick(); later();
+check('batterie 94 % (plus « pleine »), pas d\'achat : continue', pac() === 'en marche');
+$grid->value = 250; tick();
+check('achat de 250 W : arrêtée', pac() === 'arrêtée');
+$grid->value = 150; $soc->value = 96; tick(); later();
+check('achat de 150 W, batterie pleine, pas de surplus : reste arrêtée', pac() === 'arrêtée');
+fresh(['en_soc' => '']); $pres->value = 0; $grid->value = -3000; tick(); later();
+check('sans batterie réglée : jamais de chauffage sur le surplus', pac() === 'arrêtée');
+
+echo "Cartes et réglages\n";
+fresh(['en_has_heat' => 0], 1);
+tick(); later();
+check('carte chauffage décochée : la PAC n\'est jamais touchée', sent() == 0);
+fresh(['en_heat_absent_stop' => 0], 0);
+$pres->value = 0; tick(); later();
+check('« arrêter en mon absence » décoché : elle reste en marche', pac() === 'en marche' && count($son->executed) == 0);
+fresh(['en_heat_surplus' => ''], 1);
+$pres->value = 0; $soc->value = 100; $grid->value = -3000; tick(); later();
+check('pas de seuil de surplus : pas de chauffage sur le surplus', pac() === 'arrêtée' && count($soff->executed) == 0);
+fresh(['en_has_wh' => 0]);
+$soc->value = 100; $grid->value = -3000; tick(); later();
+check('carte chauffe-eau décochée : consigne jamais touchée', count($ce->executed) == 0);
+fresh(['en_presence' => '']);
+$pres->value = 0; tick(); later();
+check('présence non réglée : on considère que tu es là (PAC en marche)', pac() === 'en marche');
+
+echo "Redémarrage du démon\n";
+fresh([], 0); tick(); tick();
+$n = sent();
+config::save('en_rules_state_' . $e->getId(), '{}', 'ollamaAgent');
+tick(); tick();
+check('mémoire des règles perdue : au plus un ordre (le même), pas de va-et-vient', sent() <= $n + 1 && pac() === 'en marche');
+
+echo "Chauffe-eau : à la main\n";
+fresh(); tick();
+check('départ : 50 °C', wh() == 50);
+$n = count($ce->executed); tick(); later();
+check('je le règle à 55 °C à la main : l\'agent ne le remet pas à 50', count($ce->executed) == $n);
+$soc->value = 97; $grid->value = -900; tick(); later();
+check('surplus : 60 °C', wh() == 60);
+$grid->value = 400; $soc->value = 85; tick();
+check('on achète : 50 °C', wh() == 50);
+$soc->value = 92; $grid->value = 0; tick(); later();
+check('batterie entre 90 et 95 %, ni achat ni surplus : rien ne bouge', wh() == 50 && count($ce->executed) == $n + 2);
+fresh(['en_wh_surplus' => 600]);
+$soc->value = 97; $grid->value = -700; tick();
+$soc->value = 97; $grid->value = -500; tick(); later();
+check('surplus qui retombe sous 600 W pendant l\'attente : pas de 60 °C', wh() != 60);
+
+echo "Les deux en même temps\n";
+fresh(); $pres->value = 0; tick(); later(); msgs();
+$soc->value = 97; $grid->value = -2500; tick(); later();
+check('gros surplus en mon absence : PAC en marche et chauffe-eau à 60 °C', pac() === 'en marche' && wh() == 60);
+$grid->value = 300; $soc->value = 89; tick();
+check('fin du soleil : PAC arrêtée et chauffe-eau à 50 °C', pac() === 'arrêtée' && wh() == 50);
+check('un message par action, sans « ✋ »', count(preg_grep('/✋/u', $mm = msgs())) == 0, json_encode($mm, JSON_UNESCAPED_UNICODE));
 
 echo "\n$ok réussi(s), $ko échec(s)\n";
 exit($ko ? 1 : 0);

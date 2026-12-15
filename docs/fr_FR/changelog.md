@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.63.0
+
+- Correctif : un agent désactivé bloquait encore les appareils de ses règles (« déjà pilotée par une règle de l'agent… »). Seuls les agents actifs comptent maintenant.
+- Vacances / Absent : il faut être revu à la maison 10 min pour que l'état se termine. Un trou de géolocalisation ne finit plus les vacances.
+- Tests : 80 cas du chauffage et du chauffe-eau sur des journées simulées (PAC qui ne répond pas, géolocalisation qui clignote, retour du travail, soirée dehors, vacances, surplus, réglages décochés, redémarrage, changements à la main).
+
 ## 2.62.0
 
 - Chauffage : la PAC ne s'arrête qu'après 10 min d'absence. Un trou de géolocalisation ne la coupe plus.
