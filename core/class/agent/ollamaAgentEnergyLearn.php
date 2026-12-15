@@ -108,6 +108,24 @@ trait ollamaAgentEnergyLearn {
                     }
                 }
             }
+            // préchauffage lancé : on le garde jusqu'au retour, même si la maison se réchauffe et que l'heure calculée recule
+            // (sinon : lancé, arrêté, relancé…)
+            $key = 'en_preheat_' . $this->getId();
+            $latch = self::cfgJson($key, '{}') ?: [];
+            if ($this->isPresent() || ($latch['date'] ?? '') !== date('Y-m-d', $now) || $back === null || $now > $back + 2 * 3600) {
+                if (!empty($latch)) {
+                    self::cfgSave($key, '');
+                }
+                $latch = [];
+            }
+            $h = (int)$v['heure_prechauffage'][0];
+            if (empty($latch) && $h > 0 && (int)date('Gi', $now) >= $h && !$this->isPresent()) {
+                $latch = ['date' => date('Y-m-d', $now), 'at' => $h];
+                self::cfgSave($key, json_encode($latch));
+            }
+            if (!empty($latch)) {
+                $v['heure_prechauffage'][0] = (int)$latch['at'];
+            }
         }
         return $v;
     }

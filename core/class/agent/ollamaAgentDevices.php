@@ -74,7 +74,8 @@ trait ollamaAgentDevices {
                     if ($stop === null) {
                         $missing[] = 'Chauffage : choisis la commande « Arrêter » (ou décoche « arrêter en mon absence »)';
                     } else {
-                        $add('Chauffage', 'Chauffage arrêté quand tu es absent et ne rentres pas bientôt.', 'NON present ET NON retour_proche', $stop, '', ['court' => '❄️ Chauffage arrêté : personne à la maison']);
+                        $off = 'NON present ET NON retour_proche' . ($this->getConfiguration('en_heat_preheat_return', 1) == 1 ? ' ET NON (heure_prechauffage > 0 ET heure >= heure_prechauffage)' : '');
+                        $add('Chauffage', 'Chauffage arrêté quand tu es absent, ne rentres pas bientôt et que le préchauffage n\'est pas lancé.', $off, $stop, '', ['court' => '❄️ Chauffage arrêté : personne à la maison']);
                     }
                 }
             }

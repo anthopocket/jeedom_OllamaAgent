@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.59.1
+
+- Correctif chauffage : le préchauffage pour ton retour s'arrêtait puis repartait (« Préchauffage lancé », « Chauffage arrêté », « Préchauffage lancé »…). En chauffant, la maison repoussait l'heure de lancement calculée, et la règle « arrêté quand tu es absent » reprenait la main. Une fois lancé, le préchauffage est maintenant gardé jusqu'à ton retour (ou 2 h après l'heure prévue), et la règle d'arrêt ne joue plus pendant le préchauffage.
+
 ## 2.59.0
 
 - Agent Énergie : le **mode observation est retiré**. L'agent pilote toujours. Pour suivre ce qu'il fait, coche **Mode test** (partie Notifications) : un message court à chaque action (« ☀️ Batterie pleine : surplus dans le chauffe-eau », « 🔥 Préchauffage lancé pour ton retour »…) et à chaque info qui change.

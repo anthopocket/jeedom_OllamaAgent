@@ -80,6 +80,23 @@ config::save('en_test_now', strtotime('today 09:00'), 'ollamaAgent');
 $tv = $a->thermalVars();
 check('température prévue au retour (19 °C à 9h → 13,9 °C à 18h)', abs($tv['temp_retour'][0] - 13.9) < 0.11, json_encode($tv));
 check('préchauffage : 6,1 °C à 1,4 °C/h ≈ 4h20 → vers 13h40', $tv['heure_prechauffage'][0] >= 1330 && $tv['heure_prechauffage'][0] <= 1350, json_encode([$tv['heure_prechauffage'], $tv['minutes_prechauffage']]));
+// préchauffage lancé : gardé même si la maison chauffe et que l'heure calculée recule (pas de marche / arrêt / marche)
+$pres->value = 0; $oldT = $room->value;
+for ($t = strtotime('today 14:00'); $t < strtotime('today 18:00'); $t += 300) { // jusqu'à l'heure du lancement
+    config::save('en_test_now', $t, 'ollamaAgent');
+    $tv1 = $a->thermalVars();
+    if ($tv1['heure_prechauffage'][0] > 0 && (int)date('Gi', $t) >= $tv1['heure_prechauffage'][0]) {
+        break;
+    }
+}
+$t1 = $t;
+$room->value = 19.8;
+config::save('en_test_now', $t1 + 1800, 'ollamaAgent');
+$tv2 = $a->thermalVars();
+check('préchauffage lancé : gardé jusqu\'au retour', $tv1['heure_prechauffage'][0] > 0 && $tv2['heure_prechauffage'][0] === $tv1['heure_prechauffage'][0] && $tv2['heure_prechauffage'][0] <= (int)date('Gi', $t1), json_encode([$tv1['heure_prechauffage'], $tv2['heure_prechauffage'], $tv2['minutes_prechauffage']]));
+$pres->value = 1; $room->value = $oldT;
+$a->thermalVars();
+check('rentré : préchauffage remis à zéro', config::byKey('en_preheat_' . $a->getId(), 'ollamaAgent', '') === '');
 config::save('en_test_now', 0, 'ollamaAgent');
 check('variables dispo dans les règles', isset($a->energyVars(true)['heure_prechauffage']) && isset($a->energyVars()['depuis_depart']));
 
