@@ -361,7 +361,7 @@ trait ollamaAgentAdvice {
             $machineEv = true;
         }
         if ($cur['present'] == 1 && (int)($prev['present'] ?? 1) == 0) {
-            $ev[] = 'quelqu\'un vient de rentrer à la maison';
+            $ev[] = 'tu viens de rentrer à la maison';
         }
         $jump = (int)$this->getConfiguration('en_adv_jump', 1500);
         $jumpKey = 'en_adv_jump_' . $this->getId();

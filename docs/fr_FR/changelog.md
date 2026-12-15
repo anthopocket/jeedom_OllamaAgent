@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.59.4
+
+- Messagerie : « merci », « ok super », « 👍 »… ne déclenchent plus de réponse. Avant, « Merci » partait à l'agent Vision, qui refaisait une analyse des caméras.
+- Énergie : l'évènement de retour devient « tu viens de rentrer à la maison » (au lieu de « quelqu'un »). En mode test, les lignes internes « Réévaluation : … » ne sont plus envoyées, puisque le message de l'IA qui suit suffit.
+
 ## 2.59.3
 
 - Machines : sans programme choisi, une machine n'est plus « prête » du tout. Avant, les variables le disaient encore à l'IA, qui en parlait dans « Infos énergie ». Sans programme, il n'y a ni conseil, ni lancement au soleil, ni mention dans les messages.

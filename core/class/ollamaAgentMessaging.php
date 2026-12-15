@@ -229,6 +229,22 @@ class ollamaAgentMessaging {
         return $d !== '' ? $d : (self::TYPE_DESCRIPTIONS[$eq->agentType()] ?? '');
     }
 
+    /** Simple remerciement ou accord (« merci », « ok super », « 👍 ») : pas une demande */
+    public static function isThanks($text) {
+        $t = trim(preg_replace('/^\s*@\S+\s*/u', '', (string)$text));
+        $t = mb_strtolower(trim(preg_replace('/[\s!.,…:;)(]+/u', ' ', $t)));
+        if ($t === '') {
+            return false;
+        }
+        if (preg_match('/^[\x{1F300}-\x{1FAFF}\x{2600}-\x{27BF}\x{FE0F}\s]+$/u', $t) === 1) {
+            return true; // que des émojis
+        }
+        // quelques mots, tous de remerciement ou d'accord
+        $ok = ['merci', 'mercii', 'beaucoup', 'bien', 'ok', 'okay', 'oki', 'd\'accord', 'daccord', 'dac', 'super', 'top', 'parfait', 'cool', 'génial', 'nickel', 'ça', 'ca', 'marche', 'reçu', 'vu', 'bravo', 'au', 'très', 'tres', 'impec', 'oui'];
+        $w = preg_split('/\s+/u', $t);
+        return count($w) <= 4 && count(array_diff($w, $ok)) === 0 && count(array_intersect($w, ['merci', 'mercii', 'super', 'top', 'parfait', 'cool', 'génial', 'nickel', 'reçu', 'bravo', 'impec', 'ok', 'okay', 'oki', 'marche', 'vu'])) > 0;
+    }
+
     /** « @nom … » qui désigne un agent actif dont la messagerie n'est pas cochée ; null sinon */
     public static function namedButClosed($text, $agents) {
         if (!preg_match('/^\s*@([\p{L}\d_\-]+)/u', (string)$text, $m)) {
@@ -569,6 +585,10 @@ class ollamaAgentMessaging {
         if (!$called) {
             log::add('ollamaAgent', 'debug', '[Messagerie] Message ignoré : pas d\'appel (« @agent … » ou « ' . implode(' » / « ', self::triggerWords()) . ' … »)');
             return;
+        }
+        if (self::isThanks($text)) {
+            log::add('ollamaAgent', 'debug', '[Messagerie] Remerciement, pas de réponse : ' . $text);
+            return; // « merci », « ok », « 👍 » : rien à demander à un agent
         }
 
         $route = self::routeByPrefix($text, $agents);

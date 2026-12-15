@@ -247,7 +247,7 @@ trait ollamaAgentEvents {
     /** Journal lisible dans Analyse → Logs → ollamaAgent_journal */
     public function journal($text) {
         log::add('ollamaAgent_journal', 'info', '[' . $this->getName() . '] ' . $text);
-        if ($this->testNotify() && empty($this->oaQuiet)) {
+        if ($this->testNotify() && empty($this->oaQuiet) && !preg_match('/^(Réévaluation|Évènement sans relance)/u', $text)) { // ces deux-là annoncent juste le message de l'IA qui suit
             $this->sendToUser('🧪 ' . preg_replace('/^Énergie : /u', '', $text)); // mode test : chaque info du journal (cycles, observation…)
         }
     }

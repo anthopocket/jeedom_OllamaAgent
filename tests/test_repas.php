@@ -71,6 +71,8 @@ $mjr = new ollamaAgent(); $mjr->setEqType_name('ollamaAgent')->setName('Majordom
 check('le Majordome peut retirer un repas sans la case repas', $mjr->canSetMeals() && !$mjr->repasEnabled());
 list($clean, $done) = $run->invoke($mjr, "Bon voyage.\n```actions\n[{\"faire\":\"absence_repas\",\"date\":\"$demain\",\"moment\":\"midi\"}]\n```", []);
 check('Claude : le bloc « absence_repas » retire le repas', $clean === 'Bon voyage.' && (repas::$couverts[$demain . ' midi'] ?? null) === 0, json_encode($done, JSON_UNESCAPED_UNICODE));
+check('« merci », « ok super », « 👍 » : pas une demande', ollamaAgentMessaging::isThanks('Merci') && ollamaAgentMessaging::isThanks('ok super !') && ollamaAgentMessaging::isThanks('👍') && ollamaAgentMessaging::isThanks('@majordome merci'));
+check('une vraie demande n\'est pas un merci', !ollamaAgentMessaging::isThanks('merci de lancer la machine') && !ollamaAgentMessaging::isThanks('ok lance la machine'));
 
 echo "\n$ok réussi(s), $ko échec(s)\n";
 exit($ko ? 1 : 0);
