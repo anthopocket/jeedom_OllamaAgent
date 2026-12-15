@@ -155,6 +155,30 @@ check('le chauffe-eau mange le surplus (plus que 100 W renvoyés) : reste à 60 
 $gridW->value = 400; clearGap(); $w->energyTick();
 check('on achète 400 W : retour à 50 °C', end($whc->executed)['slider'] == 50, json_encode($whc->executed));
 
+echo "Chauffage sur le surplus sans va-et-vient (absent)\n";
+$c->setConfiguration('en_has_heat', 0); $c->save();
+$h = new ollamaAgent(); $h->setEqType_name('ollamaAgent')->setName('Énergie PAC')->setIsEnable(1);
+foreach (['agent_type' => 'energie', 'en_presence' => tag($pres) . ' ; =1', 'en_soc' => tag($socW), 'en_grid' => tag($gridW), 'en_has_heat' => 1, 'en_heat_run' => tag($soff), 'en_heat_stop' => tag($son),
+          'en_heat_surplus' => 1500, 'en_heat_preheat_return' => 0, 'en_night_msg' => 0, 'en_return_time' => date('H:i', time() + 8 * 3600)] as $k => $v) { $h->setConfiguration($k, $v); }
+$h->save();
+$pres->value = 0; $st->value = 1; $st->vdate = date('Y-m-d H:i:s', time() - 3600); $socW->value = 100; $gridW->value = -2000; $soff->executed = []; $son->executed = [];
+$h->energyVars(true); $h->energyTick();
+$st3 = ollamaAgent::cfgJson('en_rules_state_' . $h->getId());
+foreach ($st3 as $k => $x) { if ($x['s']) { $st3[$k]['s'] = time() - 700; } }
+config::save('en_rules_state_' . $h->getId(), json_encode($st3), 'ollamaAgent');
+clearGap(); $h->energyVars(true); $h->energyTick();
+check('2000 W renvoyés depuis 10 min : PAC en marche', count($soff->executed) == 1, json_encode([$soff->executed, $son->executed]));
+$son->executed = []; $st->value = 0; $st->vdate = date('Y-m-d H:i:s', time() + 20); $gridW->value = -500;
+clearGap(); $h->energyVars(true); $h->energyTick();
+check('la PAC mange le surplus (500 W renvoyés) : elle continue', count($son->executed) == 0, json_encode($son->executed));
+$gridW->value = 300;
+clearGap(); $h->energyVars(true); $h->energyTick();
+check('on achète au réseau : la règle d\'absence l\'arrête (pas pris pour un changement à la main)', count($son->executed) == 1, json_encode($son->executed));
+$st->value = 1; $st->vdate = date('Y-m-d H:i:s', time() + 40);
+clearGap(); $h->energyVars(true); $h->energyTick();
+check('arrêtée : rien de plus', count($son->executed) == 1 && count($soff->executed) == 1);
+$pres->value = 1;
+
 echo "Conseil IA (dossier)\n";
 $c->setConfiguration('en_follow', tag($st) . "\n" . tag($tc) . "\n" . tag($pres));
 $dos = $c->adviceDossier();

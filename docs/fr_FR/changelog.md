@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.61.0
+
+- Chauffage sur le surplus, sans va-et-vient : une fois lancée par le surplus, la PAC continue tant qu'on n'achète pas au réseau et que la batterie reste au-dessus de 90 %. Avant, la PAC mangeait elle-même le surplus et s'arrêtait aussitôt, puis repartait 10 min plus tard.
+- Correctif : quand une règle de l'agent remettait en marche un appareil (par ex. le surplus), la règle d'arrêt prenait ça pour un changement à la main et laissait la PAC tourner. Le changement à la main est maintenant suivi par appareil, et ce que fait l'agent lui-même n'en est plus un.
+- Le message « ✋ changé à la main » dit maintenant « jusqu'au prochain changement (départ, retour ou surplus) ».
+
 ## 2.60.4
 
 - Correctif : la création d'un équipement échouait (erreur MySQL « Unknown column 'oaQuiet' »). Deux variables internes étaient prises pour des colonnes de la base.

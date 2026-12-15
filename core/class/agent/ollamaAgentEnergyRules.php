@@ -522,13 +522,28 @@ trait ollamaAgentEnergyRules {
      * L'état de l'appareil a bougé après notre dernière commande (il l'avait donc reçue, puis quelqu'un l'a changé) ?
      * Sans changement depuis notre envoi : commande perdue, on la renvoie.
      */
+    /** L'état de l'appareil a changé après le dernier ordre de l'agent sur cet appareil (On ou Off), sans être celui qu'il avait demandé */
     private function changedSinceSent($cmd, $info) {
-        $sent = (int)((self::cfgJson('en_act_' . $this->getId(), '{}') ?: [])[(string)$cmd->getId()] ?? 0);
         $vd = method_exists($info, 'getValueDate') ? strtotime((string)$info->getValueDate()) : false;
         if ($vd === false || $vd <= 0) {
             return false;
         }
-        return $sent > 0 && $vd > $sent + 5;
+        $key = self::claimKey($cmd);
+        $sent = 0;
+        $last = null;
+        foreach (self::cfgJson('en_act_' . $this->getId(), '{}') ?: [] as $cid => $t) {
+            $c = ((int)$t > $sent) ? cmd::byId($cid) : null;
+            if (is_object($c) && self::claimKey($c) === $key) {
+                $sent = (int)$t;
+                $last = $c;
+            }
+        }
+        if ($sent <= 0 || $vd <= $sent + 5) {
+            return false;
+        }
+        $t = self::targetState($last);
+        // l'appareil est dans l'état de mon dernier ordre (par ex. une autre de mes règles l'a allumé) : ce n'est pas une main
+        return $t === null || (ollamaAgentRules::truthy($t[0]->execCmd()) ? 1 : 0) !== $t[1];
     }
 
     public static function targetState($cmd) {
@@ -641,7 +656,7 @@ trait ollamaAgentEnergyRules {
                         foreach ($mm[0] as $ref) {
                             $hc = self::cmdFromConfig($ref);
                             if (is_object($hc)) {
-                                unset($held[(string)$hc->getId()]);
+                                unset($held[self::claimKey($hc)]);
                             }
                         }
                         if (count($held) !== $n0) {
@@ -764,33 +779,35 @@ trait ollamaAgentEnergyRules {
                     // → on n'y touche plus jusqu'au prochain changement de la condition (départ, retour, surplus…)
                     $hk = 'en_held_' . $this->getId();
                     $held = self::cfgJson($hk, '{}') ?: [];
-                    $cidS = (string)$cmd->getId();
+                    $cidS = self::claimKey($cmd); // par appareil : On et Off liés au même état comptent pour un
+                    $hv = explode('|', (string)($held[$cidS] ?? ''), 2);
+                    $hs = (isset($hv[1]) && $hv[1] !== $plan['key']) ? '' : $hv[0]; // marque posée par une autre règle : pas la mienne
                     if ($changed && isset($held[$cidS])) {
                         unset($held[$cidS]);
                         if (!$dry) {
                             self::cfgSave($hk, json_encode($held));
                         }
                     } elseif (!$off && !$changed) {
-                        if (($held[$cidS] ?? '') !== 'atteint' && !$dry) {
-                            if (($held[$cidS] ?? '') === 'main' && ($this->testNotify() || $plan['r']['prevenir'])) {
+                        if ($hs !== 'atteint' && !$dry) {
+                            if ($hs === 'main' && ($this->testNotify() || $plan['r']['prevenir'])) {
                                 // remis à la main dans l'état de la règle : le pilotage normal reprend
                                 $eqn = is_object($cmd->getEqLogic()) ? $cmd->getEqLogic()->getName() : $cmd->getName();
                                 $this->sendToUser('👍 ' . $eqn . ' remis comme le veut la règle : je reprends le pilotage normal.');
                             }
-                            $held[$cidS] = 'atteint';
+                            $held[$cidS] = 'atteint|' . $plan['key'];
                             self::cfgSave($hk, json_encode($held));
                         }
                         $lines[] = $cmd->getHumanName() . ' : déjà dans l\'état voulu';
                         continue;
-                    } elseif ($off && !$changed && (in_array($held[$cidS] ?? '', ['atteint', 'main'], true) || $this->changedSinceSent($cmd, $target[0]))) {
+                    } elseif ($off && !$changed && (in_array($hs, ['atteint', 'main'], true) || $this->changedSinceSent($cmd, $target[0]))) {
                         $lines[] = $cmd->getHumanName() . ' : changé à la main, je n\'y touche plus jusqu\'au prochain changement';
-                        if (!$dry && ($held[$cidS] ?? '') !== 'main') {
-                            $held[$cidS] = 'main';
+                        if (!$dry && $hs !== 'main') {
+                            $held[$cidS] = 'main|' . $plan['key'];
                             self::cfgSave($hk, json_encode($held));
                             $eqn = is_object($cmd->getEqLogic()) ? $cmd->getEqLogic()->getName() : $cmd->getName();
                             $this->journal('Énergie : ' . $eqn . ' changé à la main, la règle « ' . $name . ' » n\'y touche plus jusqu\'au prochain changement.');
                             if ($this->testNotify() || $plan['r']['prevenir']) {
-                                $this->sendToUser('✋ ' . $eqn . ' changé à la main : je n\'y touche plus jusqu\'à ton prochain départ ou retour.');
+                                $this->sendToUser('✋ ' . $eqn . ' changé à la main : je n\'y touche plus jusqu\'au prochain changement (départ, retour ou surplus).');
                             }
                         }
                         continue;
@@ -808,6 +825,14 @@ trait ollamaAgentEnergyRules {
                     $retry = true; // trop tôt (anti-va-et-vient) : on réessaie au prochain passage
                 } elseif ($res === true) {
                     $acted[] = $cmd->getName();
+                    if ($target !== null) { // c'est moi qui change l'appareil : pas une main
+                        $hk = 'en_held_' . $this->getId();
+                        $held = self::cfgJson($hk, '{}') ?: [];
+                        if (isset($held[self::claimKey($cmd)])) {
+                            unset($held[self::claimKey($cmd)]);
+                            self::cfgSave($hk, json_encode($held));
+                        }
+                    }
                 }
             }
             if (!$dry && !empty($acted) && $this->testNotify()) {

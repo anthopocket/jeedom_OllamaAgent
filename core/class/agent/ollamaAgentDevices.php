@@ -68,7 +68,15 @@ trait ollamaAgentDevices {
                 $add('Chauffage', 'Chauffage en marche quand ' . implode(', ', array_slice($why, 0, -1)) . ' ou ' . end($why) . '.', $si, $run, '', ['court' => $this->isPresent() ? '🔥 Chauffage en marche : tu es là' : '🔥 Préchauffage lancé pour ton retour']);
                 $sw = trim((string)$this->getConfiguration('en_heat_surplus', ''));
                 if (is_numeric($sw) && (float)$sw > 0) {
-                    $add('Chauffage', 'Chauffage en marche même en ton absence quand la batterie est pleine et qu\'on renvoie plus de ' . (int)$sw . ' W au réseau depuis 10 min (chaleur gratuite).', 'batterie_pleine ET surplus >= ' . (int)$sw, $run, '', ['duree' => 10, 'court' => '☀️ Batterie pleine : surplus dans le chauffage']);
+                    // pas de va-et-vient : la PAC mange elle-même le surplus en tournant ; une fois lancée,
+                    // elle continue tant qu'on n'achète pas au réseau et que la batterie reste au-dessus de 90 %
+                    $si = 'batterie_pleine ET surplus >= ' . (int)$sw;
+                    $rc = cmd::byId(trim($run, '#'));
+                    $ts = is_object($rc) ? self::targetState($rc) : null;
+                    if ($ts !== null) {
+                        $si = '(' . $si . ') OU (#' . $ts[0]->getId() . '# = ' . $ts[1] . ' ET achat <= 200 ET soc >= 90)';
+                    }
+                    $add('Chauffage', 'Chauffage en marche même en ton absence quand la batterie est pleine et qu\'on renvoie plus de ' . (int)$sw . ' W au réseau depuis 10 min (chaleur gratuite). Il continue tant qu\'on n\'achète pas au réseau et que la batterie reste au-dessus de 90 %.', $si, $run, '', ['duree' => 10, 'court' => '☀️ Batterie pleine : surplus dans le chauffage']);
                 }
                 if ($this->getConfiguration('en_heat_absent_stop', 1) == 1) {
                     if ($stop === null) {
