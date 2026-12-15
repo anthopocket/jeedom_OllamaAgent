@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.60.0
+
+- **Changement à la main respecté** : si tu arrêtes (ou rallumes) un appareil piloté par une règle, par exemple le chauffage quand tu es à la maison, l'agent ne le remet plus dans l'état de la règle. Il le laisse tel quel jusqu'au prochain changement de la condition (départ, retour, surplus…), puis la règle reprend la main. Tu es prévenu une fois (« ✋ Arrêt PAC changé à la main : je n'y touche plus jusqu'à ton prochain départ ou retour ») si le mode test est coché ou la règle à « prévenir ». Une commande perdue (l'appareil n'a jamais atteint l'état voulu) est toujours renvoyée.
+
 ## 2.59.4
 
 - Messagerie : « merci », « ok super », « 👍 »… ne déclenchent plus de réponse. Avant, « Merci » partait à l'agent Vision, qui refaisait une analyse des caméras.

@@ -115,6 +115,29 @@ $e->journal('Énergie : rien');
 check('mode test décoché : rien n\'est envoyé', count($send->executed) == 0);
 $pres->value = 1;
 
+echo "Changé à la main\n";
+$lamp = eqn('virtual', 'Radiateur');
+$lst = mk($lamp, 'Etat', 'info', 'binary', 'etat'); $lst->value = 0;
+$lon = mk($lamp, 'On', 'action', 'other', 'on'); $lon->link = $lst->getId();
+$e2 = new ollamaAgent(); $e2->setEqType_name('ollamaAgent')->setName('Énergie 2')->setIsEnable(1);
+foreach (['agent_type' => 'energie', 'en_enable' => 1, 'en_presence' => tag($pres) . ' ; =1', 'notify_cmd' => tag($send), 'en_test_notify' => 1] as $k => $v) { $e2->setConfiguration($k, $v); }
+$e2->save();
+$e2->setEnergyRules([['on' => 1, 'nom' => 'Radiateur quand tu es là', 'si' => 'present', 'alors' => tag($lon)]]);
+$pres->value = 1;
+$e2->runEnergyRules();
+check('règle appliquée : radiateur allumé', count($lon->executed) == 1);
+$lst->value = 1; $e2->runEnergyRules();
+$lst->value = 0; config::$c = array_filter(config::$c, function ($k) { return strpos($k, 'en_act_') === false; }, ARRAY_FILTER_USE_KEY); $send->executed = [];
+$e2->runEnergyRules();
+check('éteint à la main : pas rallumé', count($lon->executed) == 1);
+check('et je suis prévenu une fois', count(preg_grep('/changé à la main/u', array_column($send->executed, 'message'))) == 1, json_encode($send->executed, JSON_UNESCAPED_UNICODE));
+$e2->runEnergyRules();
+check('toujours pas rallumé, pas de nouveau message', count($lon->executed) == 1 && count(preg_grep('/changé à la main/u', array_column($send->executed, 'message'))) == 1);
+$pres->value = 0; $e2->energyVars(true); $e2->runEnergyRules(); $pres->value = 1; $e2->energyVars(true);
+config::$c = array_filter(config::$c, function ($k) { return strpos($k, 'en_act_') === false; }, ARRAY_FILTER_USE_KEY);
+$e2->runEnergyRules();
+check('après un départ puis un retour : la règle reprend la main', count($lon->executed) == 2);
+
 echo "Questions de position\n";
 config::save('home_ask', '', 'ollamaAgent'); config::save('home_seen', '', 'ollamaAgent');
 $t = strtotime('tomorrow 10:00');
