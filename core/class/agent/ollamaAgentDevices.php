@@ -25,7 +25,9 @@ trait ollamaAgentDevices {
     public function deviceRules(&$missing = []) {
         $out = [];
         $add = function ($groupe, $phrase, $si, $alors, $sinon = '', $extra = []) use (&$out) {
-            $out[] = array_merge(ollamaAgentRules::normalize(array_merge(['on' => 1, 'nom' => $phrase, 'si' => $si, 'alors' => $alors, 'sinon' => $sinon], $extra)), ['phrase' => $phrase, 'groupe' => $groupe, 'gen' => 1]);
+            $court = $extra['court'] ?? '';
+            unset($extra['court']);
+            $out[] = array_merge(ollamaAgentRules::normalize(array_merge(['on' => 1, 'nom' => $phrase, 'si' => $si, 'alors' => $alors, 'sinon' => $sinon], $extra)), ['phrase' => $phrase, 'groupe' => $groupe, 'gen' => 1, 'court' => $court]);
         };
         $has = function ($k) {
             return $this->getConfiguration($k, 0) == 1;
@@ -63,16 +65,16 @@ trait ollamaAgentDevices {
                     $si .= ' OU (heure_prechauffage > 0 ET heure >= heure_prechauffage)';
                     $why[] = 'c\'est l\'heure du préchauffage pour ton retour';
                 }
-                $add('Chauffage', 'Chauffage en marche quand ' . implode(', ', array_slice($why, 0, -1)) . ' ou ' . end($why) . '.', $si, $run);
+                $add('Chauffage', 'Chauffage en marche quand ' . implode(', ', array_slice($why, 0, -1)) . ' ou ' . end($why) . '.', $si, $run, '', ['court' => '🔥 Chauffage en marche']);
                 $sw = trim((string)$this->getConfiguration('en_heat_surplus', ''));
                 if (is_numeric($sw) && (float)$sw > 0) {
-                    $add('Chauffage', 'Chauffage en marche même en ton absence quand la batterie est pleine et qu\'on renvoie plus de ' . (int)$sw . ' W au réseau depuis 10 min (chaleur gratuite).', 'batterie_pleine ET surplus >= ' . (int)$sw, $run, '', ['duree' => 10]);
+                    $add('Chauffage', 'Chauffage en marche même en ton absence quand la batterie est pleine et qu\'on renvoie plus de ' . (int)$sw . ' W au réseau depuis 10 min (chaleur gratuite).', 'batterie_pleine ET surplus >= ' . (int)$sw, $run, '', ['duree' => 10, 'court' => '☀️ Batterie pleine : surplus dans le chauffage']);
                 }
                 if ($this->getConfiguration('en_heat_absent_stop', 1) == 1) {
                     if ($stop === null) {
                         $missing[] = 'Chauffage : choisis la commande « Arrêter » (ou décoche « arrêter en mon absence »)';
                     } else {
-                        $add('Chauffage', 'Chauffage arrêté quand tu es absent et ne rentres pas bientôt.', 'NON present ET NON retour_proche', $stop);
+                        $add('Chauffage', 'Chauffage arrêté quand tu es absent et ne rentres pas bientôt.', 'NON present ET NON retour_proche', $stop, '', ['court' => '❄️ Chauffage arrêté : personne à la maison']);
                     }
                 }
             }
@@ -90,16 +92,16 @@ trait ollamaAgentDevices {
                 // pas de va-et-vient : le chauffe-eau mange lui-même le surplus en chauffant,
                 // donc on ne redescend que quand on achète vraiment ou que la batterie baisse
                 $add('Chauffe-eau', 'Chauffe-eau à ' . $b . ' °C quand la batterie est pleine et qu\'on renvoie plus de ' . $w . ' W depuis 10 min.',
-                    'batterie_pleine ET surplus >= ' . $w, $wh . ' = ' . $b, '', ['duree' => 10]);
+                    'batterie_pleine ET surplus >= ' . $w, $wh . ' = ' . $b, '', ['duree' => 10, 'court' => '☀️ Batterie pleine : surplus dans le chauffe-eau (' . $b . ' °C)']);
                 // vacances : seulement le surplus ; la température normale revient 6 h avant le retour
                 $hm = self::homeMode();
                 if ($hm['etat'] == 'vacances' && (empty($hm['retour']) || (int)$hm['retour'] - time() > 6 * 3600)) {
                     $v = $this->enNum('en_wh_vac', 20);
                     $add('Chauffe-eau', 'Pendant tes vacances, retour à ' . $v . ' °C quand on achète plus de 200 W ou que la batterie passe sous 90 % (seulement le surplus, la température normale revient 6 h avant ton retour).',
-                        'achat > 200 OU soc < 90', $wh . ' = ' . $v);
+                        'achat > 200 OU soc < 90', $wh . ' = ' . $v, '', ['court' => '🏖️ Chauffe-eau à ' . $v . ' °C pendant les vacances']);
                 } else {
                     $add('Chauffe-eau', 'Retour à ' . $n . ' °C seulement quand on achète plus de 200 W au réseau ou que la batterie passe sous 90 %.',
-                        'achat > 200 OU soc < 90', $wh . ' = ' . $n);
+                        'achat > 200 OU soc < 90', $wh . ' = ' . $n, '', ['court' => '🚿 Chauffe-eau revenu à ' . $n . ' °C']);
                 }
             }
         }
@@ -125,13 +127,13 @@ trait ollamaAgentDevices {
                 $bOn = trim((string)$this->getConfiguration('en_batt_on_cmd', ''));
                 $batt = $bOff !== '' && $bOn !== '';
                 $add('Voiture', 'Le soir après ' . $ev . ', maison calme (moins de ' . $low . ' W) : charge à fond (' . $maxA . ' A)' . ($batt ? ', batterie au repos (la voiture charge sur le réseau)' : '') . '.',
-                    $evening, $cur . ' = ' . $maxA . ($batt ? ' ; ' . $bOff : '') . ' ; ' . $start, '', ['prevenir' => $notify]);
+                    $evening, $cur . ' = ' . $maxA . ($batt ? ' ; ' . $bOff : '') . ' ; ' . $start, '', ['prevenir' => $notify, 'court' => '🚗 Voiture : charge à fond ce soir (' . $maxA . ' A)']);
                 $add('Voiture', 'En journée, la voiture ne prend que le surplus solaire : le courant suit le soleil (' . $minA . ' à ' . $maxA . ' A).',
-                    'voiture_branchee ET NON ' . $night . ' ET courant_surplus >= ' . $minA . ' ET (voiture_charge OU batterie_pleine)', $cur . ' = min(' . $maxA . ', courant_surplus) ; ' . $start, '', ['prevenir' => $notify, 'pause' => 0]);
+                    'voiture_branchee ET NON ' . $night . ' ET courant_surplus >= ' . $minA . ' ET (voiture_charge OU batterie_pleine)', $cur . ' = min(' . $maxA . ', courant_surplus) ; ' . $start, '', ['prevenir' => $notify, 'pause' => 0, 'court' => '☀️ Surplus dans la voiture']);
                 $add('Voiture', 'En journée, plus assez de soleil depuis 10 min : charge en pause (la maison et la batterie d\'abord).',
-                    'voiture_charge ET NON ' . $night . ' ET courant_surplus < ' . $minA, $stopC . ' ; message "Charge de la voiture en pause : plus assez de soleil."', '', ['duree' => 10]);
+                    'voiture_charge ET NON ' . $night . ' ET courant_surplus < ' . $minA, $stopC . ' ; message "Charge de la voiture en pause : plus assez de soleil."', '', ['duree' => 10, 'court' => '🚗 Voiture en pause : plus assez de soleil']);
                 if ($batt) {
-                    $add('Voiture', 'Le reste du temps, batterie en marche.', 'NON (' . $evening . ')', $bOn);
+                    $add('Voiture', 'Le reste du temps, batterie en marche.', 'NON (' . $evening . ')', $bOn, '', ['court' => '🔋 Batterie remise en marche']);
                 }
             }
         }
@@ -142,11 +144,11 @@ trait ollamaAgentDevices {
                 $missing[] = 'Machines : aucune machine hOn trouvée';
             }
             $add('Machines', 'Machine préparée (contrôle à distance) : je te dis à quelle heure je la lance au soleil.', 'machine_prete ET machine_creneau > heure', 'message "{machine} : je la lance à {machine_creneau} (soleil)."');
-            $add('Machines', 'Je la lance à cette heure-là.', 'machine_prete ET machine_creneau > 0 ET heure >= machine_creneau', 'lancer_machine');
+            $add('Machines', 'Je la lance à cette heure-là.', 'machine_prete ET machine_creneau > 0 ET heure >= machine_creneau', 'lancer_machine', '', ['court' => '☀️ Je lance la machine au soleil']);
             if ($this->getConfiguration('en_mach_ask', 1) == 1) {
                 $add('Machines', 'En hiver sans soleil, je te demande : oui (maintenant), non (demain) ou une heure.', 'machine_prete ET machine_creneau = 0 ET hiver ET NON machine_reportee', 'demander_machine');
             }
-            $add('Machines', 'Sinon je la lance au moment le plus ensoleillé avant l\'heure limite.', 'machine_prete ET machine_creneau = 0 ET (' . ($this->getConfiguration('en_mach_ask', 1) == 1 ? 'NON hiver OU machine_reportee' : 'VRAI') . ') ET heure >= machine_meilleur', 'lancer_machine');
+            $add('Machines', 'Sinon je la lance au moment le plus ensoleillé avant l\'heure limite.', 'machine_prete ET machine_creneau = 0 ET (' . ($this->getConfiguration('en_mach_ask', 1) == 1 ? 'NON hiver OU machine_reportee' : 'VRAI') . ') ET heure >= machine_meilleur', 'lancer_machine', '', ['court' => '👕 Je lance la machine (meilleur moment avant l\'heure limite)']);
         }
 
         // 🏊 Piscine / charge sur le surplus
@@ -157,8 +159,8 @@ trait ollamaAgentDevices {
                 $missing[] = 'Piscine / charge : choisis Marche et Arrêt';
             } else {
                 $w = (int)$this->enNum('en_load_w', 900);
-                $add('Piscine', $this->devName('en_load_on') . ' en marche quand la batterie est pleine et qu\'on renvoie plus de ' . $w . ' W depuis 10 min.', 'batterie_pleine ET surplus >= ' . $w, $on, '', ['duree' => 10]);
-                $add('Piscine', $this->devName('en_load_on') . ' arrêtée dès qu\'on achète plus de 300 W au réseau.', 'achat > 300', $off);
+                $add('Piscine', $this->devName('en_load_on') . ' en marche quand la batterie est pleine et qu\'on renvoie plus de ' . $w . ' W depuis 10 min.', 'batterie_pleine ET surplus >= ' . $w, $on, '', ['duree' => 10, 'court' => '☀️ Batterie pleine : surplus dans ' . $this->devName('en_load_on')]);
+                $add('Piscine', $this->devName('en_load_on') . ' arrêtée dès qu\'on achète plus de 300 W au réseau.', 'achat > 300', $off, '', ['court' => '⏹️ ' . $this->devName('en_load_on') . ' arrêtée : on achète au réseau']);
             }
         }
 

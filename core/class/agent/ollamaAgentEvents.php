@@ -247,10 +247,13 @@ trait ollamaAgentEvents {
     /** Journal lisible dans Analyse → Logs → ollamaAgent_journal */
     public function journal($text) {
         log::add('ollamaAgent_journal', 'info', '[' . $this->getName() . '] ' . $text);
-        if ($this->testNotify()) {
-            $this->sendToUser('🧪 ' . $this->getName() . ' : ' . $text); // mode test : chaque action et chaque info du journal
+        if ($this->testNotify() && empty($this->oaQuiet)) {
+            $this->sendToUser('🧪 ' . preg_replace('/^Énergie : /u', '', $text)); // mode test : chaque info du journal (cycles, observation…)
         }
     }
+
+    /** Pendant le passage des règles : pas de message par commande (un message court par règle) */
+    public $oaQuiet = false;
 
     /** Mode test de l'agent Énergie : me prévenir de chaque action et de chaque info */
     public function testNotify() {

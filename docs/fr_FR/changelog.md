@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.58.2
+
+- Mode test de l'agent Énergie : des messages courts et clairs, un par règle appliquée (« ☀️ Batterie pleine : surplus dans le chauffe-eau (65 °C) », « 🚿 Chauffe-eau revenu à 55 °C », « 🔥 Chauffage en marche », « ❄️ Chauffage arrêté : personne à la maison », « ☀️ Surplus dans la voiture »…), et des phrases pour les infos (« 🔋 La batterie est pleine », « 🚪 Tu es parti », « 🏠 Tu es rentré », « 🚗 Tu rentres bientôt », « 🔥 Préchauffage prévu à 16h20 »).
+
 ## 2.58.1
 
 - Agent Énergie : case **Mode test** (« Me prévenir »). Elle envoie un message pour chaque action, avec la commande et la valeur, et pour chaque ligne du journal : cycle de machine, observation (« j'aurais… »). Elle envoie aussi chaque changement d'une info d'état : présent, retour proche, batterie pleine, jour de travail, heure de préchauffage, batterie pleine vers. Les messages « ⚡ » habituels sont alors remplacés pour éviter les doublons. À décocher après les essais.

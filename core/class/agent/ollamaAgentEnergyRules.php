@@ -13,6 +13,15 @@ trait ollamaAgentEnergyRules {
     /* ---------- Variables ---------- */
 
     /** Commandes info publiées : variable => [nom, sous-type, unité, visible] */
+    /** Mode test : phrases pour les infos qui changent ([quand ça passe à 0, quand ça passe à 1], ou [_, texte avec %s]) */
+    const TEST_INFO = [
+        'batterie_pleine' => ['🔋 La batterie n\'est plus pleine', '🔋 La batterie est pleine'],
+        'present' => ['🚪 Tu es parti', '🏠 Tu es rentré'],
+        'retour_proche' => ['', '🚗 Tu rentres bientôt : le chauffage peut repartir'],
+        'jour_travail' => ['📅 Aujourd\'hui : jour de repos', '📅 Aujourd\'hui : jour de travail'],
+        'heure_prechauffage' => ['', '🔥 Préchauffage prévu à %s'],
+    ];
+
     public static function energyInfoCmds() {
         return [
             'surplus' => ['Surplus disponible', 'numeric', 'W', 1],
@@ -215,15 +224,16 @@ trait ollamaAgentEnergyRules {
             }
             if ($val !== null) {
                 // mode test : chaque changement d'une info d'état (présent, retour proche, batterie pleine, jour de travail, préchauffage…)
-                if ($this->testNotify() && in_array($d[1], ['binary', 'string'], true)) {
+                if ($this->testNotify() && isset(self::TEST_INFO[$var])) {
                     $c = $this->getCmd('info', 'en_' . $var);
                     $old = is_object($c) ? (string)$c->execCmd() : '';
                     $new = (string)$val;
                     if (is_object($c) && $old !== '' && $old !== $new) {
-                        $fmt = function ($x) use ($d) {
-                            return $d[1] === 'binary' ? ((int)$x ? 'oui' : 'non') : $x;
-                        };
-                        $this->sendToUser('🧪 Info ' . $this->getName() . ' : ' . $d[0] . ' ' . $fmt($old) . ' → ' . $fmt($new));
+                        $t = self::TEST_INFO[$var];
+                        $msg = $d[1] === 'binary' ? ($t[(int)$new ? 1 : 0] ?? '') : str_replace('%s', $new, $t[1]);
+                        if ($msg !== '' && !($var === 'heure_prechauffage' && $new === '—')) {
+                            $this->sendToUser($msg);
+                        }
                     }
                 }
                 $this->checkAndUpdateCmd('en_' . $var, $val);
@@ -567,6 +577,15 @@ trait ollamaAgentEnergyRules {
      * 2) les actions sont faites (sûreté, anti-va-et-vient, journal).
      */
     public function runEnergyRules($dry = false, $only = null) {
+        $this->oaQuiet = true; // mode test : un message court par règle appliquée, pas une ligne par commande
+        try {
+            return $this->runEnergyRulesInner($dry, $only);
+        } finally {
+            $this->oaQuiet = false;
+        }
+    }
+
+    private function runEnergyRulesInner($dry = false, $only = null) {
         $rules = $only !== null ? [ollamaAgentRules::normalize($only)] : $this->allRules();
         $ctx = $this->ruleCtx();
         $claimed = [];
@@ -724,6 +743,9 @@ trait ollamaAgentEnergyRules {
                 } elseif ($res === true) {
                     $acted[] = $cmd->getName();
                 }
+            }
+            if (!$dry && !empty($acted) && $this->testNotify()) {
+                $this->sendToUser((string)($plan['r']['court'] ?? '') !== '' ? $plan['r']['court'] : '⚡ ' . $name);
             }
             if (!$dry && $plan['r']['prevenir'] && !empty($acted) && !$this->testNotify()) {
                 $this->sendToUser('⚡ ' . $name . ' : ' . implode(', ', $acted));
