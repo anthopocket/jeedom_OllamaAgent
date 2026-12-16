@@ -245,6 +245,9 @@ function oaSvRender(list) {
             + '<a class="btn btn-success btn-sm oaSvTest" title="{{Envoie le message tel qu\'il partirait}}"><i class="fas fa-vial"></i> {{Tester}}</a>'
             + '<a class="btn btn-danger btn-sm oaSvDel" title="{{Supprimer}}"><i class="fas fa-trash"></i></a></div>'
             + '<div class="input-group input-group-sm oaSvCmdBox" style="margin-top:4px"><input class="form-control oaSvCmd"/><span class="input-group-btn"><a class="btn btn-default oaSvPick"><i class="fas fa-list-alt"></i></a></span></div>'
+            + '<div class="oaSvSensBox" style="margin-top:4px"><div class="oaSvSens"></div>'
+            + '<a class="btn btn-default btn-xs oaSvPick"><i class="fas fa-plus"></i> {{Capteur}}</a> '
+            + '<a class="btn btn-default btn-xs oaSvGen" title="{{Ajoute les commandes de type générique Porte, Fenêtre, Garage, Portail (contacts zigbee inversés d\'office)}}"><i class="fas fa-magic"></i> {{Toutes mes portes et fenêtres (types génériques)}}</a></div>'
             + '<div style="margin-top:4px;display:flex;gap:10px;flex-wrap:wrap">'
             + '<span class="oaSvSeuilBox">{{Seuil}} <input class="form-control input-sm oaSvSeuil" style="display:inline-block;width:80px"/> <span class="oaSvUnit"></span></span>'
             + '<label class="checkbox-inline oaSvInvBox" style="margin:0" title="{{À cocher si le capteur vaut 1 quand c\'est fermé (contacts zigbee) ou 0 en cas d\'alerte}}"><input type="checkbox" class="oaSvInv"/> {{Inversé (1 = fermé)}}</label>'
@@ -256,6 +259,11 @@ function oaSvRender(list) {
         row.querySelector('.oaSvDuree').value = w.duree !== undefined ? w.duree : '';
         row.querySelector('.oaSvMsg').value = w.message || '';
         row.querySelector('.oaSvInv').checked = !!w.inv;
+        if ((OA_SV_TYPES[t] || {}).multi && w.inv) {
+            // ancienne case « Inversé » de la veille (2.68.0) : reportée sur chaque capteur
+            row.querySelector('.oaSvInv').checked = false;
+            row.querySelector('.oaSvCmd').value = oaSvSensItems(row).map(function(i) { return (i.inv ? '' : '!') + i.ref; }).join(' ; ');
+        }
         oaSvApply(row);
         div.appendChild(row);
     });
@@ -274,7 +282,44 @@ function oaSvApply(row) {
     row.querySelector('.oaSvDuree').placeholder = t.duree;
     row.querySelector('.oaSvMsg').style.display = t.eq ? '' : 'none';
     row.querySelector('.oaSvDureeHelp').style.display = t.eq ? '' : 'none';
-    row.querySelector('.oaSvInvBox').style.display = t.inv ? '' : 'none';
+    row.querySelector('.oaSvInvBox').style.display = t.inv && !t.multi ? '' : 'none';
+    row.querySelector('.oaSvCmdBox').style.display = t.cmd && !t.multi ? '' : 'none';
+    row.querySelector('.oaSvSensBox').style.display = t.multi ? '' : 'none';
+    if (t.multi) {
+        oaSvSensRender(row);
+    }
+}
+
+/* Portes et fenêtres d'une veille : une ligne par capteur avec sa case « Inversé » (rangé dans la commande : « ! » devant = inversé) */
+function oaSvSensItems(row) {
+    return row.querySelector('.oaSvCmd').value.split(/\s*;\s*/).filter(function(x) { return x.trim() !== ''; }).map(function(x) {
+        x = x.trim();
+        return {inv: x.charAt(0) === '!', ref: x.replace(/^!+/, '')};
+    });
+}
+
+function oaSvSensWrite(row, items) {
+    var seen = {};
+    row.querySelector('.oaSvCmd').value = items.filter(function(i) {
+        var k = i.ref;
+        return seen[k] ? false : (seen[k] = 1);
+    }).map(function(i) { return (i.inv ? '!' : '') + i.ref; }).join(' ; ');
+    oaSvSensRender(row);
+    oaSvSave();
+}
+
+function oaSvSensRender(row) {
+    var box = row.querySelector('.oaSvSens');
+    box.innerHTML = '';
+    oaSvSensItems(row).forEach(function(it, i) {
+        var d = document.createElement('div');
+        d.style.cssText = 'display:flex;gap:8px;align-items:center;margin-bottom:2px';
+        d.innerHTML = '<span style="flex:1"></span><label class="checkbox-inline" style="margin:0" title="{{À cocher si ce capteur vaut 1 quand c\'est fermé (contacts zigbee)}}"><input type="checkbox" class="oaSvSensInv"/> {{Inversé}}</label><a class="btn btn-danger btn-xs oaSvSensDel"><i class="fas fa-times"></i></a>';
+        d.querySelector('span').textContent = it.ref.replace(/^#\[|\]#$/g, '').split('][').join(' › ');
+        d.querySelector('.oaSvSensInv').checked = it.inv;
+        d.setAttribute('data-i', i);
+        box.appendChild(d);
+    });
 }
 
 function oaSvRow(row) {
@@ -348,8 +393,39 @@ if (!window.__ollamaAgentSvEvents) {
             if (e.target.classList.contains('oaSvType')) {
                 oaSvApply(row);
             }
+            if (e.target.classList.contains('oaSvSensInv')) {
+                var items = oaSvSensItems(row);
+                items[+e.target.closest('[data-i]').getAttribute('data-i')].inv = e.target.checked;
+                oaSvSensWrite(row, items);
+                return;
+            }
             oaSvSave();
         }
+    });
+    document.addEventListener('click', function(e) {
+        var el = e.target && e.target.closest ? e.target.closest('.oaSvSensDel, .oaSvGen') : null;
+        var row = el ? el.closest('.oaSvRow') : null;
+        if (!row) {
+            return;
+        }
+        e.preventDefault();
+        if (el.classList.contains('oaSvSensDel')) {
+            var items = oaSvSensItems(row);
+            items.splice(+el.closest('[data-i]').getAttribute('data-i'), 1);
+            oaSvSensWrite(row, items);
+            return;
+        }
+        oaAjax({action: 'watchGeneric', kind: 'ouvrants'}, function(list) {
+            if (!list || !list.length) {
+                oaAlert('{{Aucune commande de type générique Porte, Fenêtre, Garage ou Portail.}}', 'warning');
+                return;
+            }
+            var items = oaSvSensItems(row);
+            list.forEach(function(c) {
+                items.push({inv: !!c.inv, ref: '#' + c.human + '#'});
+            });
+            oaSvSensWrite(row, items);
+        });
     });
     document.addEventListener('input', function(e) {
         if (e.target && e.target.closest && e.target.closest('.oaSvRow')) {
@@ -380,8 +456,11 @@ if (!window.__ollamaAgentSvEvents) {
                     // équation : la commande est insérée là où est le curseur
                     var p = inp.selectionStart !== null && inp.selectionStart !== undefined ? inp.selectionStart : inp.value.length;
                     inp.value = inp.value.slice(0, p) + r.human + inp.value.slice(p);
-                } else if ((OA_SV_TYPES[row.querySelector('.oaSvType').value] || {}).multi && inp.value.trim() !== '') {
-                    inp.value = inp.value.trim().replace(/;\s*$/, '') + ' ; ' + r.human; // plusieurs capteurs dans la même veille
+                } else if ((OA_SV_TYPES[row.querySelector('.oaSvType').value] || {}).multi) {
+                    var items = oaSvSensItems(row); // plusieurs capteurs dans la même veille
+                    items.push({inv: false, ref: r.human});
+                    oaSvSensWrite(row, items);
+                    return;
                 } else {
                     inp.value = r.human;
                 }

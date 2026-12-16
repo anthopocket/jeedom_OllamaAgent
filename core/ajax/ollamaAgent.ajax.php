@@ -110,6 +110,11 @@ try {
         ajax::success($eqLogic->watchTest($w));
     }
 
+    if (init('action') == 'watchGeneric') {
+        // veille : remplir avec les commandes typées (portes et fenêtres, fuites, fumée)
+        ajax::success(ollamaAgent::watchGenericCmds((string)init('kind')));
+    }
+
     if (init('action') == 'intrusionTestDetector') {
         $eqLogic = ollamaAgent::byId(init('id'));
         if (!is_object($eqLogic) || $eqLogic->getEqType_name() != 'ollamaAgent') {

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.69.0
+
+- Veilles de portes et fenêtres (départ, soir, chauffage, ouvert trop longtemps) : une ligne par capteur, avec sa propre case « Inversé ».
+- Bouton « Toutes mes portes et fenêtres (types génériques) » : ajoute les commandes typées Porte, Fenêtre, Garage ou Portail. Les contacts zigbee sont inversés d'office (ils valent 1 quand c'est fermé).
+- La case « Inversé » de la veille entière (2.68.0) est reportée sur chaque capteur.
+
 ## 2.68.0
 
 - Agent Surveillance, nouvelles veilles de sûreté (lecture seule : l'agent prévient, il n'arme rien et n'ouvre rien) :

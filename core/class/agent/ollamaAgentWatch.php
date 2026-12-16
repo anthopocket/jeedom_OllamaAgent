@@ -259,12 +259,57 @@ trait ollamaAgentWatch {
             return array_values($out);
         }
         foreach (preg_split('/[\r\n;,]+/', (string)($w['cmds'] ?? '')) as $ref) {
-            $c = self::cmdFromConfig(trim($ref));
+            $c = self::cmdFromConfig(ltrim(trim($ref), '!')); // « ! » devant = capteur inversé (vaut 1 quand c'est fermé)
             if (is_object($c) && $c->getType() == 'info') {
                 $out[] = $c;
             }
         }
         return $out;
+    }
+
+    /** Capteurs inversés d'une veille : « ! » devant la commande, et la case « Inversé » de la veille inverse tout */
+    private function watchIsInv($w, $c) {
+        $inv = false;
+        foreach (preg_split('/[\r\n;,]+/', (string)($w['cmds'] ?? '')) as $ref) {
+            $ref = trim($ref);
+            if ($ref !== '' && $ref[0] === '!') {
+                $x = self::cmdFromConfig(ltrim($ref, '!'));
+                if (is_object($x) && $x->getId() == $c->getId()) {
+                    $inv = true;
+                    break;
+                }
+            }
+        }
+        return !empty($w['inv']) ? !$inv : $inv;
+    }
+
+    /** Types génériques à proposer selon la veille : portes et fenêtres, fuites, fumée */
+    const WATCH_GENERIC = [
+        'ouvrants' => ['OPENING', 'OPENING_WINDOW', 'GARAGE_STATE', 'BARRIER_STATE'],
+        'eau' => ['FLOOD', 'WATER_LEAK'],
+        'alerte' => ['SMOKE'],
+    ];
+
+    /**
+     * Commandes info typées (type générique) pour remplir une veille : [[human, inv]] ; les contacts zigbee
+     * (logicalId « contact ») valent 1 quand c'est fermé : inversés d'office.
+     */
+    public static function watchGenericCmds($kind) {
+        $types = self::WATCH_GENERIC[$kind] ?? self::WATCH_GENERIC['ouvrants'];
+        $out = [];
+        foreach ($types as $gt) {
+            foreach ((array)cmd::byGenericType($gt) as $c) {
+                if (!is_object($c) || $c->getType() != 'info') {
+                    continue;
+                }
+                $eq = $c->getEqLogic();
+                if (!is_object($eq) || !$eq->getIsEnable()) {
+                    continue;
+                }
+                $out[$c->getId()] = ['cmd' => '#' . $c->getId() . '#', 'human' => $c->getHumanName(), 'inv' => $c->getLogicalId() === 'contact' ? 1 : 0];
+            }
+        }
+        return array_values($out);
     }
 
     /** Présence : réglage de l'agent (« commande ; condition »), sinon l'agent Énergie ou Majordome ; null = inconnue */
@@ -411,7 +456,7 @@ trait ollamaAgentWatch {
                 $sk = $type == 'equation' ? 'equation:' . md5((string)$w['cmds']) : $type . ':' . ($c ? $c->getId() : 'alarme') . ':' . $seuil;
                 $st = $state[$sk] ?? ['since' => 0, 'sent' => 0, 'high' => 0];
                 $val = $c ? $c->execCmd() : '';
-                if (!empty($w['inv'])) {
+                if ($c && in_array($type, self::WATCH_INVERTIBLE, true) && $this->watchIsInv($w, $c)) {
                     $val = ollamaAgentRules::truthy($val) ? 0 : 1; // capteur qui vaut 1 quand c'est fermé
                 }
                 $eqErr = '';
@@ -528,7 +573,7 @@ trait ollamaAgentWatch {
         $open = [];
         foreach ($this->watchCmds($w) as $c) {
             $v = ollamaAgentRules::truthy($c->execCmd());
-            if (!empty($w['inv']) ? !$v : $v) {
+            if ($this->watchIsInv($w, $c) ? !$v : $v) {
                 $open[] = self::watchShort($c);
             }
         }

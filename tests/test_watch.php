@@ -214,5 +214,19 @@ $fire->value = 1;
 check('alerte : « 🚨 Incendie RDC ! » tout de suite', $a->watchTick($base + 60) === ['🚨 Incendie RDC !']);
 $a->setConfiguration('sv_list', ''); $a->save();
 
+echo "Sûreté : un sens par capteur (« ! » devant) et types génériques\n";
+$g1 = cmd::fake('z2m', 'Fenêtre Bureau', 'contact', 'info', 'binary', 'OPENING_WINDOW'); $g1->logicalId = 'contact'; $g1->value = 0; // zigbee ouvert
+$g2 = cmd::fake('ipx800v4', 'Porte de garage', 'Position', 'info', 'binary', 'GARAGE_STATE'); $g2->value = 1; // IPX : 1 = fermé ici
+$g3 = cmd::fake('virtual', 'Lampe', 'Etat', 'info', 'binary', 'LIGHT_STATE');
+$gen = ollamaAgent::watchGenericCmds('ouvrants');
+$ids = array_column($gen, 'inv', 'cmd');
+check('types génériques : fenêtre et garage proposés, pas la lampe', isset($ids[$tag($g1)]) && isset($ids[$tag($g2)]) && !isset($ids[$tag($g3)]), json_encode($gen, JSON_UNESCAPED_UNICODE));
+check('contact zigbee inversé d\'office, garage non', $ids[$tag($g1)] === 1 && $ids[$tag($g2)] === 0);
+$a->setConfiguration('sv_list', json_encode([['on' => 1, 'type' => 'soir', 'nom' => 'Soir', 'cmd' => '!' . $tag($g1) . ' ; !' . $tag($g2), 'seuil' => '23:00']])); $a->save();
+config::save('sv_state_' . $a->getId(), '{}', 'ollamaAgent');
+$m = $a->watchTick(strtotime('today 23:01'));
+check('« ! » par capteur : seule la fenêtre ouverte est citée', $m === ['🌙 Encore ouvert : Fenêtre Bureau.'], json_encode($m, JSON_UNESCAPED_UNICODE));
+$a->setConfiguration('sv_list', ''); $a->save();
+
 echo "\n$ok réussi(s), $ko échec(s)\n";
 exit($ko ? 1 : 0);

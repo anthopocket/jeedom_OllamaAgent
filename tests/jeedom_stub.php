@@ -109,6 +109,7 @@ class cmd {
         return $this;
     }
     public static function byId($id) { return self::$all[(int)$id] ?? null; }
+    public static function byGenericType($g, $eq = null, $one = false) { $r = array_values(array_filter(self::$all, function ($c) use ($g) { return $c->generic === $g; })); return $one ? ($r[0] ?? null) : $r; }
     public static function humanReadableToCmd($s) {
         return preg_replace_callback('/#(\[[^#]+\])#/', function ($m) { foreach (self::$all as $c) { if ($c->getHumanName() === $m[1]) { return '#' . $c->id . '#'; } } return $m[0]; }, $s);
     }
