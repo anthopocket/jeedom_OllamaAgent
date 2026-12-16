@@ -413,5 +413,24 @@ $n = count($mode->executed); tick(); later();
 check('pas de renvoi', count($mode->executed) == $n);
 $soc->value = 60;
 
+echo "Mode de l'onduleur : vérifié, renvoyé toutes les 10 min s'il n'est pas passé\n";
+$modeInfo = mk($mode->eq, 'Mode', 'info', 'string', 'mode'); $modeInfo->value = 'On';
+$mode->link = $modeInfo->getId(); $mode->executed = [];
+fresh(['en_has_heat' => 0, 'en_has_wh' => 0, 'en_has_batmode' => 1, 'en_bat_mode' => tag($mode)]);
+$soc->value = 20; tick(); later(); msgs();
+check('20 % : « Charger only » envoyé', $lastMode() === 'Charger only');
+$n = count($mode->executed);
+tick(); later();
+check('pas passé (toujours « On ») : on attend 10 min', count($mode->executed) == $n);
+$spt = 'en_spt_' . $e->getId() . '_' . $mode->getId();
+config::save($spt, time() - 601, 'ollamaAgent');
+tick();
+check('10 min plus tard, toujours pas passé : renvoyé, avec « 🔁 … je renvoie la commande »', count($mode->executed) == $n + 1 && count(preg_grep('/🔁 MultiPlus toujours en « On » au lieu de « Charger only »/u', msgs())) == 1);
+$modeInfo->value = 'Charger only'; tick();
+check('passé : « ✅ MultiPlus : « Charger only » bien passé »', count(preg_grep('/✅ MultiPlus : « Charger only » bien passé/u', msgs())) == 1);
+tick(); later();
+check('ensuite plus rien', count($mode->executed) == $n + 1 && msgs() === []);
+$soc->value = 60; $mode->link = '';
+
 echo "\n$ok réussi(s), $ko échec(s)\n";
 exit($ko ? 1 : 0);

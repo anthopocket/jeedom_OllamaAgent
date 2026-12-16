@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.72.1
+
+- Commandes à choix avec un état (ex. mode du MultiPlus) : l'agent vérifie que le mode est bien passé. Sinon il renvoie la commande au plus toutes les 10 min (« 🔁 MultiPlus toujours en « On » au lieu de « Charger only » : je renvoie la commande », un message au 1er et au 3e essai), puis « ✅ … bien passé » quand c'est bon.
+
 ## 2.72.0
 
 - Agent Énergie, nouvelle carte « Protection de la batterie (mode de l'onduleur) » : batterie à 20 % ou moins (2 min de suite), l'onduleur passe en « Charger only » (il ne décharge plus la batterie, elle se recharge) ; remontée à 40 %, il revient en « On ». Entre les deux, rien ne change. Seuils et modes réglables, notification courte à chaque changement.

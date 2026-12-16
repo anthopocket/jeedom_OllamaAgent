@@ -889,9 +889,39 @@ trait ollamaAgentEnergyRules {
     private function setpointSend($cmd, $opts, $why, $gap, $dry, &$lines) {
         $val = reset($opts);
         $mem = 'en_sp_' . $this->getId() . '_' . $cmd->getId();
+        $sentAt = 'en_spt_' . $this->getId() . '_' . $cmd->getId();
         if ((string)config::byKey($mem, 'ollamaAgent', '') === (string)$val) {
-            $lines[] = $cmd->getHumanName() . ' déjà à ' . $val;
-            return false;
+            // commande à choix (ex. mode de l'onduleur) avec un état : on vérifie que le mode est bien passé ;
+            // sinon on renvoie, au plus toutes les 10 min
+            $info = $cmd->getSubType() == 'select' ? self::linkedInfo($cmd) : null;
+            $now = is_object($info) ? mb_strtolower(trim((string)$info->execCmd())) : null;
+            if ($now === null || $now === mb_strtolower(trim((string)$val))) {
+                if ($now !== null && (int)config::byKey($sentAt . '_n', 'ollamaAgent', 0) > 0) {
+                    config::remove($sentAt . '_n', 'ollamaAgent');
+                    if (!$dry) {
+                        $this->sendToUser('✅ ' . $cmd->getEqLogic()->getName() . ' : « ' . $val . ' » bien passé.');
+                    }
+                }
+                $lines[] = $cmd->getHumanName() . ' déjà à ' . $val;
+                return false;
+            }
+            if (time() - (int)config::byKey($sentAt, 'ollamaAgent', 0) < 600) {
+                $lines[] = $cmd->getHumanName() . ' : « ' . $val . ' » envoyé, pas encore passé (état : ' . $info->execCmd() . ') ; nouvel essai dans 10 min au plus';
+                return false;
+            }
+            if ($dry) {
+                $lines[] = 'Renverrait ' . $cmd->getHumanName() . ' à ' . $val . ' (pas passé : état ' . $info->execCmd() . ')';
+                return false;
+            }
+            $n = (int)config::byKey($sentAt . '_n', 'ollamaAgent', 0) + 1;
+            config::save($sentAt . '_n', $n, 'ollamaAgent');
+            if ($n == 1 || $n == 3) {
+                $this->sendToUser('🔁 ' . $cmd->getEqLogic()->getName() . ' toujours en « ' . $info->execCmd() . ' » au lieu de « ' . $val . ' » : je renvoie la commande'
+                    . ($n == 3 ? ' (3e essai, vérifie l\'onduleur)' : '') . '.');
+            }
+            $this->enActCmd($cmd, $opts, $why . ' (nouvel essai)', false, 0);
+            config::save($sentAt, time(), 'ollamaAgent');
+            return true;
         }
         if ($dry) {
             $lines[] = 'Mettrait ' . $cmd->getHumanName() . ' à ' . $val;
@@ -899,6 +929,8 @@ trait ollamaAgentEnergyRules {
         }
         if ($this->enActCmd($cmd, $opts, $why, false, $gap) === true) {
             self::cfgSave($mem, (string)$val);
+            config::save($sentAt, time(), 'ollamaAgent');
+            config::remove($sentAt . '_n', 'ollamaAgent');
             return true;
         }
         return false;
