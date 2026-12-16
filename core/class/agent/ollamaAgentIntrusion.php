@@ -1464,7 +1464,9 @@ trait ollamaAgentIntrusion {
                 $src = 'image EN DIRECT : Frigate ne donne aucune détection pour la caméra « ' . $cam['name'] . ' » (vérifie que c\'est bien son nom dans Frigate)';
             }
             list($verdict, $desc) = $this->analyzeImage($file, 'Caméra ' . $camLabel . '. ' . $this->camContextText($camLabel) . 'Y a-t-il une personne ? Est-ce une vraie intrusion ?', true);
-            $this->sendPhoto('🧪 Test — ' . $camLabel . ' : ✅ image récupérée (' . $src . '). Vision : ' . $verdict . ($desc !== '' ? ' — ' . $desc : ''), $file);
+            // le verdict d'abord : le message est coupé à 300 caractères
+            $say = ['INTRUSION' => '👤 personne confirmée', 'RAS' => '✅ pas de personne', 'DOUTE' => '❓ doute'][$verdict] ?? ('⚠️ analyse impossible (' . $verdict . ')');
+            $this->sendPhoto('🧪 Test — ' . $camLabel . ' : Vision → ' . $say . ($desc !== '' ? ' : ' . rtrim($desc, ' .') : '') . '. Image : ' . $src . '.', $file);
             return;
         }
         if ($evRaw !== null && empty($ev)) {

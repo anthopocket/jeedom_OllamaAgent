@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.72.9
+
+- Bouton 🧪 de la contre-vérification Frigate : le verdict de Vision vient en premier (« Vision → 👤 personne confirmée : … »), puis la source de l'image. Avant, le message était coupé à 300 caractères et le verdict pouvait disparaître.
+
 ## 2.72.8
 
 - Frigate : si l'image d'une détection ne se télécharge pas (« snapshots » désactivés dans Frigate pour la caméra), l'agent prend sa **miniature** avant de se rabattre sur l'image en direct.
