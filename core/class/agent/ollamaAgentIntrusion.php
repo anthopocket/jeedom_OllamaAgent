@@ -834,15 +834,23 @@ trait ollamaAgentIntrusion {
     }
 
     /** Image encadrée : celle de l'évènement Frigate, sinon l'image en direct (avec cadre) */
-    private function frigateImage($cam, $eventId = '') {
+    private function frigateImage($cam, $eventId = '', &$src = null) {
         $img = null;
+        $src = '';
         if ($eventId !== '') {
+            // l'image de la détection ; si les « snapshots » ne sont pas activés dans Frigate, sa miniature
             $img = self::frigateGet($cam['base'] . '/api/events/' . rawurlencode($eventId) . '/snapshot.jpg?bbox=1&h=720');
+            $src = 'detection';
+            if ($img === null || strlen($img) < 1000) {
+                $img = self::frigateGet($cam['base'] . '/api/events/' . rawurlencode($eventId) . '/thumbnail.jpg');
+                $src = 'miniature';
+            }
         }
-        if ($img === null || strlen($img) < 1000) {
+        if ($img === null || strlen($img) < 500) {
             $img = self::frigateGet($cam['base'] . '/api/' . rawurlencode($cam['name']) . '/latest.jpg?bbox=1&h=720');
+            $src = 'direct';
         }
-        if ($img === null || strlen($img) < 1000) {
+        if ($img === null || strlen($img) < 500) {
             return '';
         }
         return self::saveImage($cam['name'], $img);
@@ -1435,14 +1443,26 @@ trait ollamaAgentIntrusion {
         $score = $ev['data']['top_score'] ?? ($ev['top_score'] ?? null);
         if ($test) {
             // ce qui a été lu sur le serveur Frigate, dit simplement
-            $file = $this->frigateImage($cam, (string)($ev['id'] ?? ''));
+            $how = '';
+            $file = $this->frigateImage($cam, (string)($ev['id'] ?? ''), $how);
             if ($file === '') {
                 $this->sendText('🧪 Test — ' . $camLabel . ' : ❌ aucune image récupérée sur ' . $cam['base'] . ' (caméra « ' . $cam['name'] . ' »).'
                     . ($evRaw === null ? ' Le serveur Frigate ne répond pas : vérifie « Serveur Frigate » dans l\'agent.' : ''));
                 return;
             }
-            $src = !empty($ev['id']) ? 'dernière détection Frigate (' . ($label ?: '?') . ($score !== null ? ', ' . round($score * 100) . ' %' : '')
-                . (!empty($ev['start_time']) ? ', ' . date('d/m H:i', (int)$ev['start_time']) : '') . ')' : 'image en direct (aucune détection récente)';
+            $what = !empty($ev['id']) ? '(' . ($label ?: '?') . ($score !== null ? ', ' . round($score * 100) . ' %' : '')
+                . (!empty($ev['start_time']) ? ', ' . date('d/m H:i', (int)$ev['start_time']) : '') . ')' : '';
+            if ($how == 'detection') {
+                $src = 'image de la dernière détection ' . $what;
+            } elseif ($how == 'miniature') {
+                $src = 'miniature de la dernière détection ' . $what . ' ; pour une image nette, active « snapshots » pour cette caméra dans Frigate';
+            } elseif (!empty($ev['id'])) {
+                $src = 'image EN DIRECT : la détection ' . $what . ' a été trouvée mais son image ne se télécharge pas';
+            } elseif ($evRaw === null) {
+                $src = 'image EN DIRECT : la liste des détections (' . $cam['base'] . '/api/events) ne répond pas';
+            } else {
+                $src = 'image EN DIRECT : Frigate ne donne aucune détection pour la caméra « ' . $cam['name'] . ' » (vérifie que c\'est bien son nom dans Frigate)';
+            }
             list($verdict, $desc) = $this->analyzeImage($file, 'Caméra ' . $camLabel . '. ' . $this->camContextText($camLabel) . 'Y a-t-il une personne ? Est-ce une vraie intrusion ?', true);
             $this->sendPhoto('🧪 Test — ' . $camLabel . ' : ✅ image récupérée (' . $src . '). Vision : ' . $verdict . ($desc !== '' ? ' — ' . $desc : ''), $file);
             return;

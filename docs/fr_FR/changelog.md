@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.72.8
+
+- Frigate : si l'image d'une détection ne se télécharge pas (« snapshots » désactivés dans Frigate pour la caméra), l'agent prend sa **miniature** avant de se rabattre sur l'image en direct.
+- Bouton 🧪 de la contre-vérification : le message dit d'où vient l'image (détection, miniature ou direct) et, si c'est le direct, **pourquoi** (aucune détection pour ce nom de caméra, liste des détections qui ne répond pas, image de la détection introuvable).
+
 ## 2.72.7
 
 - Tous les agents : réponse à la question posée seulement, en une ou deux phrases ; les détails, explications et propositions seulement si tu les demandes. Agent Repas : « c'est quoi ce soir ? » → le nom du plat, la recette ou les courses seulement sur demande. Les demandes programmées ne changent pas.
