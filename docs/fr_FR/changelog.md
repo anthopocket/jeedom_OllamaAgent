@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.72.6
+
+- Relais : marche aussi quand l'agent appelé est de type « Général » (ton Majordome n'était pas reconnu, il gardait toutes les questions).
+- Log Claude : le début du jeton n'est plus écrit dans le log, seulement sa longueur.
+
 ## 2.72.5
 
 - Relais du Majordome : les mots du sujet (« repas », « recette », « batterie »…) choisissent l'agent avant l'IA, qui ne tranche plus qu'en cas de doute. Le log dit à qui le Majordome a passé la question, ou pourquoi il l'a gardée.

@@ -659,8 +659,8 @@ class ollamaAgentMessaging {
                 }
             }
         }
-        // Majordome : si la question revient à un agent spécialisé (repas, énergie, vision…), il lui passe la main
-        if ($agent->agentType() == 'majordome') {
+        // Majordome (ou agent général) : si la question revient à un agent spécialisé (repas, énergie, vision…), il lui passe la main
+        if (in_array($agent->agentType(), ['majordome', 'general'], true)) {
             $spec = self::delegate($text, $agent);
             if ($spec !== null) {
                 $agent = $spec;

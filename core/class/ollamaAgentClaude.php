@@ -214,7 +214,7 @@ class ollamaAgentClaude {
             'DISABLE_ERROR_REPORTING' => '1',
             'CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC' => '1',
         ];
-        log::add('ollamaAgent', 'debug', '[Claude] Lancement de Claude Code : ' . self::binary() . ' | modèle=' . $model . ' | jeton ' . substr($token, 0, 14) . '…' . substr($token, -4) . ' (' . strlen($token) . ' car.) | instructions ' . round(strlen($system) / 1024, 1) . ' Ko | demande ' . round(strlen($prompt) / 1024, 1) . ' Ko | délai max ' . (int)$timeout . ' s');
+        log::add('ollamaAgent', 'debug', '[Claude] Lancement de Claude Code : ' . self::binary() . ' | modèle=' . $model . ' | jeton présent (' . strlen($token) . ' car.) | instructions ' . round(strlen($system) / 1024, 1) . ' Ko | demande ' . round(strlen($prompt) / 1024, 1) . ' Ko | délai max ' . (int)$timeout . ' s');
         $t0 = microtime(true);
         $proc = proc_open($cmd, [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, $work, $env);
         if (!is_resource($proc)) {
