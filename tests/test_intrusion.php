@@ -54,7 +54,7 @@ $v->handleDetection($fc[$cam->getId()]);
 check('Vision doute (même après le zoom) : pas de notification', $send->executed === [] && strpos(file_get_contents(getenv('MOCK_LOG')), '/api/events/1765.abc/snapshot.jpg?crop=1') !== false);
 file_put_contents($vf, 'INTRUSION;person');
 $v->handleDetection($fc[$cam->getId()]);
-check('Vision confirme : photo « 🚨 INTRUSION » et lumières', count($send->executed) == 1 && strpos($send->executed[0]['message'], '🚨 INTRUSION — Caméra garage') === 0 && is_file($send->executed[0]['files'][0] ?? '') && count($light->executed) >= 1, json_encode($send->executed, JSON_UNESCAPED_UNICODE));
+check('Vision confirme : juste la photo « 👤 Personne vue par… », ni lumières ni commande Intrusion', count($send->executed) == 1 && strpos($send->executed[0]['message'], '👤 Personne vue par Caméra garage à') === 0 && is_file($send->executed[0]['files'][0] ?? '') && count($light->executed) == 0 && $v->getCmd(null, 'intrusion')->value != 1, json_encode($send->executed, JSON_UNESCAPED_UNICODE));
 file_put_contents($vf, 'RAS;car'); $send->executed = [];
 $v->handleDetection($fc[$cam->getId()]);
 check('une voiture : ignorée (personnes seulement)', $send->executed === []);

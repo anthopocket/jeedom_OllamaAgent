@@ -821,7 +821,7 @@ $eqLogics = eqLogic::byType($plugin->getId());
                             </div>
                             <div class="form-group">
                                 <div class="col-sm-offset-3 col-sm-9">
-                                    <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="intr_frigate" /> {{Contre-vérifier les détections Frigate : quand l'alarme est armée et qu'une de ces caméras voit une personne, Vision regarde l'image et ne te prévient que si c'est confirmé}}</label>
+                                    <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="intr_frigate" /> {{Contre-vérifier les détections Frigate : quand l'alarme est armée et qu'une de ces caméras voit une personne, Vision vérifie l'image ; si c'est bien une personne, une notification avec la photo (rien d'autre : ni lumières, ni annonce, ni scénario)}}</label>
                                     <input type="hidden" class="eqLogicAttr" data-l1key="configuration" data-l2key="intr_cams_sel" />
                                     <div style="margin-top:4px"><span id="div_intrFrigCams"></span> <a class="btn btn-default btn-xs oaCamAdd" data-target="frig"><i class="fas fa-video"></i> {{Caméra Frigate}}</a></div>
                                 </div>

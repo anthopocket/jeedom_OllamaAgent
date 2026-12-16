@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.71.4
+
+- Contre-vérification Frigate : seulement une notification « 👤 Personne vue par Caméra garage à 14:30 : … » avec la photo, quand Vision confirme qu'il y a bien une personne. Plus de lumières, d'annonce ni de suivi, et la commande « Intrusion » de l'agent n'est pas touchée (aucun scénario déclenché). Vision vérifie seulement qu'il s'agit bien d'une personne (Frigate se trompe parfois : ombre, animal, reflet).
+
 ## 2.71.3
 
 - Contre-vérification Frigate : l'agent demande à Frigate la détection de **personne des 2 dernières minutes** sur la caméra (avant : la dernière détection, qui pouvait être une voiture ou une vieille image). Aucune personne récente : rien n'est analysé.

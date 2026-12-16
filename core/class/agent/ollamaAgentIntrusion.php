@@ -1462,28 +1462,26 @@ trait ollamaAgentIntrusion {
             return;
         }
         $fr = ['person' => 'une personne', 'car' => 'une voiture', 'bicycle' => 'un vélo', 'motorcycle' => 'une moto', 'dog' => 'un chien', 'cat' => 'un chat'];
-        $question = 'Alarme armée, maison vide. Caméra ' . $camLabel . ' : Frigate a détecté ' . ($fr[$label] ?? ($label ?: 'quelque chose'))
-            . ($score !== null ? ' (' . round($score * 100) . ' %)' : '') . ', encadré sur l\'image. ' . $this->camContextText($camLabel) . 'Est-ce une vraie intrusion ?';
-        list($verdict, $desc) = $this->analyzeImage($file, $question);
+        // Frigate se trompe parfois (ombre, animal, reflet) : Vision vérifie seulement qu'il y a bien une personne
+        $question = 'Caméra ' . $camLabel . ' : Frigate pense avoir vu ' . ($fr[$label] ?? ($label ?: 'une personne'))
+            . ($score !== null ? ' (' . round($score * 100) . ' %)' : '') . ', encadré sur l\'image. ' . $this->camContextText($camLabel)
+            . 'Y a-t-il vraiment une personne ? Réponds INTRUSION s\'il y a bien une personne, RAS si c\'est autre chose (ombre, animal, objet, reflet), DOUTE si tu ne sais pas.';
+        list($verdict, $desc) = $this->analyzeImage($file, $question, true); // ne touche pas aux commandes d'intrusion (pas de scénario)
         if ($verdict == 'DOUTE' && ($ev['id'] ?? '') !== '') {
             // contre-vérification : deuxième regard sur la personne recadrée par Frigate
             $crop = self::frigateGet($cam['base'] . '/api/events/' . rawurlencode((string)$ev['id']) . '/snapshot.jpg?crop=1&h=480');
             if ($crop !== null && strlen($crop) > 1000) {
-                list($verdict, $desc) = $this->secondLook(self::saveImage($cam['name'] . '_zoom', $crop), $camLabel, $desc);
+                list($verdict, $desc) = $this->secondLook(self::saveImage($cam['name'] . '_zoom', $crop), $camLabel, $desc, true);
             }
         }
-        $this->journal('Intrusion : ' . $camLabel . ' (détection Frigate) → ' . $verdict . ' : ' . $desc);
+        $this->journal('Frigate : ' . $camLabel . ' → ' . ($verdict == 'INTRUSION' ? 'personne confirmée' : $verdict) . ' : ' . $desc);
         if ($verdict == 'RAS' || $verdict == 'DOUTE') {
             return; // pas confirmé par Vision : journal seulement, pas de notification
         }
-        $head = $verdict == 'INTRUSION' ? '🚨 INTRUSION' : '⚠️ Personne vue par Frigate, Vision n\'a pas pu vérifier';
-        $this->sendPhoto($head . ' — ' . $camLabel . ' à ' . date('H:i') . ($desc !== '' && $verdict == 'INTRUSION' ? ' : ' . $desc : ''), $file);
-        if ($verdict == 'INTRUSION') {
-            $this->deter($camLabel, true); // détection Frigate : lumières et annonce
-            if ($this->getConfiguration('intr_follow', 1) == 1) {
-                $this->follow();
-            }
-        }
+        // une notification, rien d'autre : ni lumières, ni annonce, ni suivi
+        $this->sendPhoto($verdict == 'INTRUSION'
+            ? '👤 Personne vue par ' . $camLabel . ' à ' . date('H:i') . ($desc !== '' ? ' : ' . $desc : '')
+            : '👤 Personne vue par ' . $camLabel . ' à ' . date('H:i') . ' (Frigate ; Vision n\'a pas pu vérifier)', $file);
     }
 
     /** Suivi : toutes les 15 s, tant que l'alarme est armée (10 min au plus), sur les caméras qui voient quelqu'un */
