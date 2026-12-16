@@ -289,6 +289,17 @@ $eqLogics = eqLogic::byType($plugin->getId());
                             </div>
                         </div>
                         <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Consigne à ton retour}}
+                                <sup><i class="fas fa-question-circle tooltips" title="{{Un nombre (20) ou la commande info de consigne de ta PAC (ex. PAC Ribo › Consigne Salon). Le préchauffage vise cette température.}}"></i></sup>
+                            </label>
+                            <div class="col-sm-3">
+                                <div class="input-group">
+                                    <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_th_target" placeholder="20" />
+                                    <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_th_target" data-type="info" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-group">
                             <label class="col-sm-3 control-label">{{Température extérieure}}
                             </label>
                             <div class="col-sm-6">
@@ -622,17 +633,6 @@ $eqLogics = eqLogic::byType($plugin->getId());
                                 <div class="input-group">
                                     <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_th_on" placeholder="#[…][Arrêt PAC][state]# ; =0" />
                                     <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_th_on" data-type="info" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="form-group">
-                            <label class="col-sm-3 control-label">{{Consigne à ton retour}}
-                                <sup><i class="fas fa-question-circle tooltips" title="{{Un nombre (20) ou une commande info de consigne.}}"></i></sup>
-                            </label>
-                            <div class="col-sm-3">
-                                <div class="input-group">
-                                    <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_th_target" placeholder="20" />
-                                    <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_th_target" data-type="info" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
                                 </div>
                             </div>
                         </div>

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.67.2
+
+- « Consigne à ton retour » est maintenant dans la carte Chauffage, sous « Température de la maison ». Elle était cachée dans les réglages avancés.
+
 ## 2.67.1
 
 - Mode test : seulement les actions et les infos. Plus de 🧪 pour les conseils (qui partaient en double), les questions, les règles proposées ni l'apprentissage de la nuit.
