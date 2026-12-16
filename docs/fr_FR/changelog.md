@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.72.10
+
+- Contre-vérification Frigate : Vision répond à une seule question, « y a-t-il vraiment une personne ? », sans chercher à savoir si c'est un habitant, un ouvrier ou un intrus (elle répondait « doute » alors qu'elle voyait bien la personne). Le bouton 🧪 pose exactement la même question que pour de vrai, avec le deuxième regard sur la personne recadrée en cas de doute.
+
 ## 2.72.9
 
 - Bouton 🧪 de la contre-vérification Frigate : le verdict de Vision vient en premier (« Vision → 👤 personne confirmée : … »), puis la source de l'image. Avant, le message était coupé à 300 caractères et le verdict pouvait disparaître.

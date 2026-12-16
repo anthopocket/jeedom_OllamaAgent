@@ -1202,6 +1202,15 @@ trait ollamaAgentIntrusion {
         $eq->handleDetection($cams[$camEqId]);
     }
 
+    /** Question à Vision pour une détection Frigate : y a-t-il vraiment une personne ? (pas « est-ce une intrusion ») */
+    private function frigateQuestion($camLabel, $label, $score) {
+        $fr = ['person' => 'une personne', 'car' => 'une voiture', 'dog' => 'un chien', 'cat' => 'un chat'];
+        return 'Caméra ' . $camLabel . ' : Frigate pense avoir vu ' . ($fr[$label] ?? ($label ?: 'une personne'))
+            . ($score !== null ? ' (' . round($score * 100) . ' %)' : '') . ', encadré sur l\'image. ' . $this->camContextText($camLabel)
+            . 'Question unique : y a-t-il vraiment une personne sur l\'image ? Ne juge pas si c\'est un habitant, un ouvrier ou un intrus. '
+            . 'Réponds INTRUSION s\'il y a bien une personne, RAS si c\'est autre chose (ombre, animal, objet, reflet), DOUTE seulement si l\'image ne permet pas de le dire.';
+    }
+
     /** Bouton « Tester » de la contre-vérification Frigate : en arrière-plan, une caméra */
     public function testFrigateCam($camEqId) {
         $worker = dirname(__FILE__) . '/../../php/worker.php';
@@ -1463,7 +1472,13 @@ trait ollamaAgentIntrusion {
             } else {
                 $src = 'image EN DIRECT : Frigate ne donne aucune détection pour la caméra « ' . $cam['name'] . ' » (vérifie que c\'est bien son nom dans Frigate)';
             }
-            list($verdict, $desc) = $this->analyzeImage($file, 'Caméra ' . $camLabel . '. ' . $this->camContextText($camLabel) . 'Y a-t-il une personne ? Est-ce une vraie intrusion ?', true);
+            list($verdict, $desc) = $this->analyzeImage($file, $this->frigateQuestion($camLabel, $label, $score), true); // même question que pour de vrai
+            if ($verdict == 'DOUTE' && !empty($ev['id'])) {
+                $crop = self::frigateGet($cam['base'] . '/api/events/' . rawurlencode((string)$ev['id']) . '/snapshot.jpg?crop=1&h=480');
+                if ($crop !== null && strlen($crop) > 1000) {
+                    list($verdict, $desc) = $this->secondLook(self::saveImage($cam['name'] . '_zoom', $crop), $camLabel, $desc, true);
+                }
+            }
             // le verdict d'abord : le message est coupé à 300 caractères
             $say = ['INTRUSION' => '👤 personne confirmée', 'RAS' => '✅ pas de personne', 'DOUTE' => '❓ doute'][$verdict] ?? ('⚠️ analyse impossible (' . $verdict . ')');
             $this->sendPhoto('🧪 Test — ' . $camLabel . ' : Vision → ' . $say . ($desc !== '' ? ' : ' . rtrim($desc, ' .') : '') . '. Image : ' . $src . '.', $file);
@@ -1485,10 +1500,7 @@ trait ollamaAgentIntrusion {
         }
         $fr = ['person' => 'une personne', 'car' => 'une voiture', 'bicycle' => 'un vélo', 'motorcycle' => 'une moto', 'dog' => 'un chien', 'cat' => 'un chat'];
         // Frigate se trompe parfois (ombre, animal, reflet) : Vision vérifie seulement qu'il y a bien une personne
-        $question = 'Caméra ' . $camLabel . ' : Frigate pense avoir vu ' . ($fr[$label] ?? ($label ?: 'une personne'))
-            . ($score !== null ? ' (' . round($score * 100) . ' %)' : '') . ', encadré sur l\'image. ' . $this->camContextText($camLabel)
-            . 'Y a-t-il vraiment une personne ? Réponds INTRUSION s\'il y a bien une personne, RAS si c\'est autre chose (ombre, animal, objet, reflet), DOUTE si tu ne sais pas.';
-        list($verdict, $desc) = $this->analyzeImage($file, $question, true); // ne touche pas aux commandes d'intrusion (pas de scénario)
+        list($verdict, $desc) = $this->analyzeImage($file, $this->frigateQuestion($camLabel, $label, $score), true); // ne touche pas aux commandes d'intrusion (pas de scénario)
         if ($verdict == 'DOUTE' && ($ev['id'] ?? '') !== '') {
             // contre-vérification : deuxième regard sur la personne recadrée par Frigate
             $crop = self::frigateGet($cam['base'] . '/api/events/' . rawurlencode((string)$ev['id']) . '/snapshot.jpg?crop=1&h=480');
