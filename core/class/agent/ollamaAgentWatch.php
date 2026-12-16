@@ -22,6 +22,7 @@ trait ollamaAgentWatch {
         'depart' => ['Ouvert à mon départ', 'liste', '', 10, '🚪 Tu es parti, encore ouvert : {liste}.', 0],
         'soir' => ['Ouvert le soir', 'liste', '23:00', 0, '🌙 Encore ouvert : {liste}.', 0],
         'chauffe' => ['Ouvert pendant que le chauffage tourne', 'on', '', 10, '🪟 {nom} ouvert depuis {duree}, chauffage en marche.', 0],
+        'horsligne' => ['Équipement hors ligne', 'sante', 'ip,zigbee,zwave,bluetooth', 60, '📵 Hors ligne : {liste}.', 0],
     ];
 
     /** Types où la case « Inversé » compte (capteurs qui valent 1 quand c'est fermé, ex. contacts zigbee) */
@@ -44,6 +45,7 @@ trait ollamaAgentWatch {
         'depart' => [0, 0, 0, 'toujours', 0, 1], // un seul message par départ, seulement s'il reste quelque chose d'ouvert
         'soir' => [0, 0, 0, 'toujours', 1, 0], // seuil = heure (23:00), un message par soir s'il reste quelque chose d'ouvert
         'chauffe' => [0, 0, 0, 'toujours', 0, 1],
+        'horsligne' => [0, 0, 1, 'toujours', 1, 1], // seuil = familles ; au plus un message par équipement et par jour
     ];
 
     /** Une veille complète à partir d'une ligne saisie (type, nom, commande(s), seuil, durée) : le reste vient du moteur */
@@ -217,7 +219,7 @@ trait ollamaAgentWatch {
         $l = [];
         foreach ($this->watchRows() as $r) {
             $w = self::watchFromRow($r);
-            if ($w['on'] && (in_array($w['type'], ['alarme', 'demon'], true) || trim($w['cmds']) !== '') && (!self::WATCH_DEFAULTS[$w['type']][4] || $w['seuil'] !== '')) {
+            if ($w['on'] && (in_array($w['type'], ['alarme', 'demon', 'horsligne'], true) || trim($w['cmds']) !== '') && (!self::WATCH_DEFAULTS[$w['type']][4] || $w['seuil'] !== '')) {
                 $l[] = $w;
             }
         }
@@ -444,6 +446,12 @@ trait ollamaAgentWatch {
                 }
                 continue;
             }
+            if ($type == 'horsligne') {
+                foreach ($this->watchOfflineTick($w, $state, $now, $i) as $msg) {
+                    $sent[] = $msg;
+                }
+                continue;
+            }
             if ($type == 'depart' || $type == 'soir') {
                 $msg = $this->watchListTick($w, $def, $state, $now, $i);
                 if ($msg !== null) {
@@ -517,7 +525,7 @@ trait ollamaAgentWatch {
                 } elseif ($type == 'ouvert' || $type == 'alerte') {
                     $true = ollamaAgentRules::truthy($val);
                 } elseif ($type == 'chauffe') {
-                    $true = ollamaAgentRules::truthy($val) && self::heatRunning();
+                    $true = ollamaAgentRules::truthy($val) && self::heatRunning() && !isset(self::watchOfflineIds()[(int)$c->getEqLogic()->getId()]);
                 } else {
                     $true = self::watchCompare($val, $op, $seuil);
                 }
@@ -561,6 +569,97 @@ trait ollamaAgentWatch {
         return $sent;
     }
 
+    /**
+     * « Équipement hors ligne » : d'après le contrôle de santé (rafraîchi toutes les 30 min par le cron tant que cette veille existe).
+     * Hors ligne depuis la durée choisie : un seul message pour tous ceux qui viennent de tomber ; au plus un par équipement et par jour.
+     * « Revenu » seulement pour ceux qui avaient eu un message. Familles dans le seuil (ip,zigbee,zwave,bluetooth), exclusions dans la commande.
+     */
+    private function watchOfflineTick($w, &$state, $now, $i = 0) {
+        $fam = array_filter(preg_split('/[\s,.;\/]+/', mb_strtolower((string)$w['seuil']))); // « , » devient « . » dans le seuil (nombres)
+        $skip = array_filter(array_map('trim', preg_split('/[\r\n;,]+/', mb_strtolower((string)$w['cmds']))));
+        $sk = 'horsligne:' . $i;
+        $st = $state[$sk] ?? [];
+        $down = [];
+        foreach (self::watchOfflineIds() as $id => $e) {
+            if (!empty($fam) && !in_array($e['cat'], $fam, true)) {
+                continue;
+            }
+            $n = mb_strtolower($e['name']);
+            foreach ($skip as $x) {
+                if ($x === (string)$id || ($x !== '' && mb_strpos($n, $x) !== false)) {
+                    continue 2;
+                }
+            }
+            $down[$id] = $e['name'];
+        }
+        $out = [];
+        $new = [];
+        $back = [];
+        foreach ($down as $id => $name) {
+            $e = $st[$id] ?? ['since' => $now, 'day' => '', 'told' => 0];
+            if (!empty($e['up']) || empty($e['since'])) {
+                $e = ['since' => $now, 'day' => $e['day'] ?? '', 'told' => 0]; // retombé : le délai repart de zéro
+            }
+            if ($now - (int)$e['since'] >= max(0, (int)$w['duree']) * 60 && empty($e['told']) && $e['day'] !== date('Y-m-d', $now)) {
+                $new[] = $name;
+                $e['told'] = 1;
+                $e['day'] = date('Y-m-d', $now);
+            }
+            $st[$id] = $e;
+        }
+        foreach ($st as $id => $e) {
+            if (!isset($down[$id])) {
+                if (!empty($e['told'])) {
+                    $back[] = $e['name'] ?? (string)$id;
+                }
+                if ($e['day'] === date('Y-m-d', $now)) {
+                    $st[$id] = ['since' => 0, 'day' => $e['day'], 'told' => 0, 'up' => 1]; // revenu : on garde le jour, pas d'autre message aujourd'hui
+                } else {
+                    unset($st[$id]);
+                }
+            }
+        }
+        foreach ($st as $id => $e) {
+            if (isset($down[$id])) {
+                $st[$id]['name'] = $down[$id];
+            }
+        }
+        $state[$sk] = $st;
+        $clean = function ($l) {
+            return implode(', ', array_map(function ($x) {
+                return trim(str_replace('][', ' › ', $x), '[]');
+            }, $l));
+        };
+        if (!empty($new)) {
+            $tpl = trim((string)($w['message'] ?? '')) !== '' ? (string)$w['message'] : self::WATCH_TYPES['horsligne'][4];
+            $msg = strtr($tpl, ['{liste}' => $clean($new), '{nom}' => (string)$w['nom']]);
+            $this->watchSend($msg, false);
+            $this->journal('Veille « ' . $w['nom'] . ' » : ' . $msg);
+            $out[] = $msg;
+        }
+        if (!empty($back) && !empty($w['retour'])) {
+            $msg = '✅ De retour : ' . $clean($back) . '.';
+            $this->watchSend($msg, false);
+            $out[] = $msg;
+        }
+        return $out;
+    }
+
+    /** Une veille « Équipement hors ligne » active : le contrôle de santé est rafraîchi toutes les 30 min */
+    public static function watchNeedsHealth() {
+        foreach (eqLogic::byType('ollamaAgent', true) as $eq) {
+            if ($eq->agentType() != 'surveillance') {
+                continue;
+            }
+            foreach ($eq->watchList() as $w) {
+                if ($w['type'] == 'horsligne') {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     /** Nom court d'un capteur dans une liste : « Fenêtre (Chambre Papa) » */
     private static function watchShort($c) {
         $eq = $c->getEqLogic();
@@ -568,10 +667,27 @@ trait ollamaAgentWatch {
         return $eq->getName() . (is_object($obj) ? ' (' . $obj->getName() . ')' : '');
     }
 
-    /** Ce qui est ouvert dans une veille (case « Inversé » prise en compte) */
+    /** Équipements hors ligne d'après le dernier contrôle de santé (en cache) : [eqLogicId => famille] */
+    public static function watchOfflineIds() {
+        $h = json_decode((string)cache::byKey('ollamaAgent::health')->getValue(''), true);
+        $out = [];
+        foreach ((array)($h['categories'] ?? []) as $cat => $c) {
+            foreach ((array)($c['hs'] ?? []) as $e) {
+                $out[(int)$e['id']] = ['cat' => $cat, 'name' => (string)$e['name']];
+            }
+        }
+        return $out;
+    }
+
+    /** Ce qui est ouvert dans une veille (case « Inversé » prise en compte) ; un capteur hors ligne est cité « (capteur muet) » */
     private function watchOpenNames($w) {
         $open = [];
+        $off = self::watchOfflineIds();
         foreach ($this->watchCmds($w) as $c) {
+            if (isset($off[(int)$c->getEqLogic()->getId()])) {
+                $open[] = self::watchShort($c) . ' (capteur muet)'; // sa valeur n'est plus sûre
+                continue;
+            }
             $v = ollamaAgentRules::truthy($c->execCmd());
             if ($this->watchIsInv($w, $c) ? !$v : $v) {
                 $open[] = self::watchShort($c);
@@ -721,6 +837,19 @@ trait ollamaAgentWatch {
                 . ($present === null ? 'présence INCONNUE (règle « Tu es là si » vide ou commande introuvable)' : ($present ? 'tu es là' : 'tu es absent'))
                 . ', alarme ' . ($armed === null ? 'INCONNUE (règle « Alarme armée si »)' : ($armed ? 'armée' : 'pas armée'))
                 . ($present === false && $armed === false ? ' → alerte quand l\'absence aura duré ' . (int)($w['duree'] ?? $def[3]) . ' min.' : ($present === null || $armed === null ? ' → la veille ne peut pas fonctionner.' : ' → pas d\'alerte.'));
+            $this->watchSend($msg, false);
+            return $msg;
+        }
+        if ($type == 'horsligne') {
+            if (!is_array(json_decode((string)cache::byKey('ollamaAgent::health')->getValue(''), true))) {
+                self::refreshHealth();
+            }
+            $l = [];
+            foreach (self::watchOfflineIds() as $id => $e) {
+                $l[] = trim(str_replace('][', ' › ', $e['name']), '[]') . ' (' . $e['cat'] . ')';
+            }
+            $msg = '🧪 Dernier contrôle de santé : ' . (empty($l) ? 'rien hors ligne.' : count($l) . ' hors ligne (toutes familles, avant exclusions) : ' . implode(', ', $l) . '.')
+                . ' Message au plus une fois par jour et par équipement.';
             $this->watchSend($msg, false);
             return $msg;
         }

@@ -177,6 +177,7 @@ var OA_SV_TYPES = {
     alerte: {l: '{{Alerte (incendie, panne de la centrale…)}}', seuil: '', duree: '0', cmd: '{{Commande info qui vaut 1 en cas d\'alerte (ex. Risco › Z1 Alarme, Trouble alimentation)}}', inv: 1},
     depart: {l: '{{Ouvert à mon départ}}', seuil: '', duree: '10', cmd: '{{Portes et fenêtres, plusieurs à la suite (bouton liste pour en ajouter)}}', inv: 1, multi: 1},
     soir: {l: '{{Ouvert le soir}}', seuil: '23:00', duree: '', cmd: '{{Portes et fenêtres, plusieurs à la suite (bouton liste pour en ajouter)}}', inv: 1, multi: 1, u: '{{heure}}'},
+    horsligne: {l: '{{Équipement hors ligne (au plus 1 message par jour et par équipement)}}', seuil: 'ip,zigbee,zwave,bluetooth', duree: '60', cmd: '{{Équipements à ignorer : noms ou morceaux de nom séparés par des virgules (ex. Ping mesh)}}', nopick: 1, u: '{{familles}}'},
     chauffe: {l: '{{Ouvert pendant que le chauffage tourne}}', seuil: '', duree: '10', cmd: '{{Portes et fenêtres, plusieurs à la suite (bouton liste pour en ajouter)}}', inv: 1, multi: 1},
     alarme: {l: '{{Absent, alarme pas armée}}', seuil: '', duree: '15', cmd: ''},
     frigo: {l: '{{Réfrigérateur trop chaud}}', seuil: '8', duree: '30', cmd: '{{Sonde de température du réfrigérateur}}', u: '°C'},
