@@ -93,6 +93,19 @@ function oaCamChips(list, target) {
     }).join('');
 }
 
+/* Caméras Frigate contre-vérifiées par Vision : intr_cams_sel = [{id, n}] */
+function oaFrigCamsRender(raw) {
+    var list = oaCamList(typeof raw === 'string' ? raw : JSON.stringify(raw || []));
+    var h = oaQ('.eqLogicAttr[data-l2key="intr_cams_sel"]');
+    if (h) {
+        oaVal(h, list.length ? JSON.stringify(list) : '');
+    }
+    var div = oaQ('#div_intrFrigCams');
+    if (div) {
+        div.innerHTML = list.length ? oaCamChips(list, 'frig') : '<span style="opacity:.7">{{Aucune caméra choisie : rien n\'est contre-vérifié}}</span>';
+    }
+}
+
 /* Détecteurs associés à des caméras : intr_detectors = [{cmd: "#…#", cams: [{id, n}], caps: "…"}] */
 
 /* deux listes de même forme : détecteurs (alarme armée) et sonnettes (toujours) */
@@ -1334,6 +1347,7 @@ function printEqLogic(_eqLogic) {
         }
         oaDetRender(oaDetLoad(k), k);
     });
+    oaFrigCamsRender((_eqLogic.configuration || {}).intr_cams_sel);
     oaRulesLoad(_eqLogic);
     oaSvLoad(_eqLogic.configuration || {});
     var conf0 = _eqLogic.configuration || {};
@@ -1447,6 +1461,22 @@ if (!window.__ollamaAgentEvents) {
 
     document.addEventListener('click', function(e) {
         var cam = e.target && e.target.closest ? e.target.closest('.oaCamAdd, .oaCamDel') : null;
+        if (cam && cam.getAttribute('data-target') === 'frig') {
+            // caméras dont les détections Frigate sont contre-vérifiées
+            var fl = oaCamList(oaVal(oaQ('.eqLogicAttr[data-l2key="intr_cams_sel"]')));
+            if (cam.classList.contains('oaCamDel')) {
+                fl.splice(parseInt(cam.getAttribute('data-i'), 10), 1);
+                oaFrigCamsRender(JSON.stringify(fl));
+            } else {
+                jeedom.eqLogic.getSelectModal({eqLogic: {eqType_name: 'frigate'}}, function(r) {
+                    if (r && r.id && !fl.some(function(c) { return c.id === String(r.id); })) {
+                        fl.push({id: String(r.id), n: r.human.replace(/^#|#$/g, '')});
+                        oaFrigCamsRender(JSON.stringify(fl));
+                    }
+                });
+            }
+            return;
+        }
         if (cam) {
             var drow = cam.closest('.oaDetRow');
             var list = drow.oaCams;

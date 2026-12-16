@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.71.1
+
+- Contre-vérification Frigate : tu choisis les caméras avec le bouton « Caméra Frigate » sous la case (avant : toutes les caméras, sans les voir). Sans caméra choisie, rien n'est contre-vérifié.
+
 ## 2.71.0
 
 - Agent Vision, nouvelle case « Contre-vérifier les détections Frigate » : quand l'alarme est armée et qu'une caméra Frigate voit une personne, Vision analyse l'image de l'évènement (puis la personne recadrée en cas de doute). Tu n'es prévenu (photo « 🚨 INTRUSION », lumières, annonce, suivi) que si Vision confirme. Fausse alerte ou doute : journal seulement. Si Vision ne peut pas analyser, tu es prévenu quand même.

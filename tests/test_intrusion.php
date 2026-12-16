@@ -41,8 +41,10 @@ $c = $cams[$cam->getId()];
 
 echo "Contre-vérification des détections Frigate\n";
 $v->setConfiguration('intr_frigate', 1); $v->setConfiguration('intr_follow', 0); $v->save();
+check('case cochée sans caméra choisie : rien d\'écouté', $v->intrusionCameras() === []);
+$v->setConfiguration('intr_cams_sel', json_encode([['id' => (string)$cam->getId(), 'n' => '[Garage][Caméra garage]']])); $v->save();
 $fc = $v->intrusionCameras();
-check('case cochée : caméras Frigate écoutées', isset($fc[$cam->getId()]) && is_object(listener::byClassAndFunction('ollamaAgent', 'onIntrusion', ['agent' => (int)$v->getId()])));
+check('caméra choisie : écoutée', isset($fc[$cam->getId()]) && is_object(listener::byClassAndFunction('ollamaAgent', 'onIntrusion', ['agent' => (int)$v->getId()])));
 file_put_contents($vf, 'RAS;person'); $send->executed = []; $light->executed = [];
 $v->handleDetection($fc[$cam->getId()]);
 check('Vision dit RAS : pas de notification', $send->executed === []);

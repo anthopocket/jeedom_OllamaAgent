@@ -88,13 +88,15 @@ trait ollamaAgentIntrusion {
      * Agents d'avant ce réglage : toutes, sauf celles décochées.
      */
     public function intrusionCameras() {
-        // « Contre-vérifier les détections Frigate » : toutes les caméras Frigate actives (personne vue → analyse Vision)
+        // « Contre-vérifier les détections Frigate » : les caméras choisies avec le bouton (personne vue → analyse Vision)
         if ($this->getConfiguration('intr_frigate', 0) != 1) {
             return [];
         }
+        $sel = $this->getConfiguration('intr_cams_sel', '');
+        $ids = self::camIds(is_array($sel) ? $sel : json_decode((string)$sel, true));
         $out = [];
         foreach (self::frigateCameras() as $id => $c) {
-            if ($c['eq']->getIsEnable() && is_object($c['all'])) {
+            if ($c['eq']->getIsEnable() && is_object($c['all']) && in_array((string)$id, $ids, true)) {
                 $c['base'] = $this->frigateBase($c['base']);
                 $out[$id] = $c;
             }
