@@ -57,6 +57,9 @@ check('Vision confirme : photo « 🚨 INTRUSION » et lumières', count($send->
 file_put_contents($vf, 'RAS;car'); $send->executed = [];
 $v->handleDetection($fc[$cam->getId()]);
 check('une voiture : ignorée (personnes seulement)', $send->executed === []);
+$send->executed = []; $light->executed = [];
+ollamaAgent::runIntrusion($v->getId(), $cam->getId(), true);
+check('bouton Tester : photo envoyée, avec la source de l\'image et le verdict, sans lumières', count($send->executed) == 1 && strpos($send->executed[0]['message'], '🧪 Test — Caméra garage : ✅ image récupérée (dernière détection Frigate (car, 87 %') === 0 && count($light->executed) == 0, json_encode($send->executed, JSON_UNESCAPED_UNICODE));
 $v->checkAndUpdateCmd('intrusion', 0); $v->checkAndUpdateCmd('verdict', ''); $send->executed = []; $light->executed = [];
 $v->setConfiguration('intr_frigate', 0); $v->setConfiguration('intr_follow', 1); $v->save();
 check('case décochée : plus d\'écoute', !is_object(listener::byClassAndFunction('ollamaAgent', 'onIntrusion', ['agent' => (int)$v->getId()])));

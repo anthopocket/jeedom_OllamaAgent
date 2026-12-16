@@ -115,6 +115,15 @@ try {
         ajax::success(ollamaAgent::watchGenericCmds((string)init('kind')));
     }
 
+    if (init('action') == 'intrusionTestFrigate') {
+        $eqLogic = ollamaAgent::byId(init('id'));
+        if (!is_object($eqLogic) || $eqLogic->getEqType_name() != 'ollamaAgent') {
+            throw new Exception(__('Agent introuvable (sauvegarde-le d\'abord)', __FILE__));
+        }
+        $eqLogic->testFrigateCam((int)init('cam'));
+        ajax::success();
+    }
+
     if (init('action') == 'intrusionTestDetector') {
         $eqLogic = ollamaAgent::byId(init('id'));
         if (!is_object($eqLogic) || $eqLogic->getEqType_name() != 'ollamaAgent') {

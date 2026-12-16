@@ -1170,9 +1170,21 @@ trait ollamaAgentIntrusion {
 
     /* ---------- Déroulement (worker en arrière-plan) ---------- */
 
-    public static function runIntrusion($agentId, $camEqId) {
+    public static function runIntrusion($agentId, $camEqId, $test = false) {
         $eq = self::byId((int)$agentId);
         if (!is_object($eq)) {
+            return;
+        }
+        if ($test) {
+            // bouton Tester : la caméra telle qu'elle est (case cochée ou non, alarme armée ou non)
+            $all = self::frigateCameras();
+            if (!isset($all[$camEqId])) {
+                $eq->sendText('🧪 Test : caméra Frigate introuvable (équipement supprimé ou sans SNAPSHOT LIVE).');
+                return;
+            }
+            $c = $all[$camEqId];
+            $c['base'] = $eq->frigateBase($c['base']);
+            $eq->handleDetection($c, true);
             return;
         }
         $cams = $eq->intrusionCameras();
@@ -1180,6 +1192,15 @@ trait ollamaAgentIntrusion {
             return;
         }
         $eq->handleDetection($cams[$camEqId]);
+    }
+
+    /** Bouton « Tester » de la contre-vérification Frigate : en arrière-plan, une caméra */
+    public function testFrigateCam($camEqId) {
+        $worker = dirname(__FILE__) . '/../../php/worker.php';
+        $phpBin = defined('PHP_BINARY') && !empty(PHP_BINARY) ? PHP_BINARY : 'php';
+        exec(escapeshellcmd($phpBin) . ' ' . escapeshellarg($worker) . ' intrusion ' . escapeshellarg(base64_encode('')) . ' ' . escapeshellarg(base64_encode(''))
+            . ' ' . escapeshellarg(base64_encode('')) . ' ' . escapeshellarg(base64_encode(json_encode(['agent' => $this->getId(), 'cam' => (int)$camEqId, 'test' => 1])))
+            . ' >> ' . escapeshellarg(log::getPathToLog('ollamaAgent')) . ' 2>&1 &');
     }
 
     public static function runDetector($agentId, $detId, $test = null, $kind = 'det') {
@@ -1400,13 +1421,30 @@ trait ollamaAgentIntrusion {
         }
     }
 
-    public function handleDetection($cam) {
+    public function handleDetection($cam, $test = false) {
         $camLabel = $cam['eq']->getName();
-        sleep((int)$this->getConfiguration('intr_wait', 2)); // laisse Frigate produire l'image de l'évènement
-        $ev = json_decode((string)self::frigateGet($cam['base'] . '/api/events?cameras=' . rawurlencode($cam['name']) . '&limit=1'), true);
+        if (!$test) {
+            sleep((int)$this->getConfiguration('intr_wait', 2)); // laisse Frigate produire l'image de l'évènement
+        }
+        $evRaw = self::frigateGet($cam['base'] . '/api/events?cameras=' . rawurlencode($cam['name']) . '&limit=1');
+        $ev = json_decode((string)$evRaw, true);
         $ev = is_array($ev) && isset($ev[0]) ? $ev[0] : [];
         $label = strtolower((string)($ev['label'] ?? ''));
         $score = $ev['data']['top_score'] ?? ($ev['top_score'] ?? null);
+        if ($test) {
+            // ce qui a été lu sur le serveur Frigate, dit simplement
+            $file = $this->frigateImage($cam, (string)($ev['id'] ?? ''));
+            if ($file === '') {
+                $this->sendText('🧪 Test — ' . $camLabel . ' : ❌ aucune image récupérée sur ' . $cam['base'] . ' (caméra « ' . $cam['name'] . ' »).'
+                    . ($evRaw === null ? ' Le serveur Frigate ne répond pas : vérifie « Serveur Frigate » dans l\'agent.' : ''));
+                return;
+            }
+            $src = !empty($ev['id']) ? 'dernière détection Frigate (' . ($label ?: '?') . ($score !== null ? ', ' . round($score * 100) . ' %' : '')
+                . (!empty($ev['start_time']) ? ', ' . date('d/m H:i', (int)$ev['start_time']) : '') . ')' : 'image en direct (aucune détection récente)';
+            list($verdict, $desc) = $this->analyzeImage($file, 'Caméra ' . $camLabel . '. ' . $this->camContextText($camLabel) . 'Y a-t-il une personne ? Est-ce une vraie intrusion ?', true);
+            $this->sendPhoto('🧪 Test — ' . $camLabel . ' : ✅ image récupérée (' . $src . '). Vision : ' . $verdict . ($desc !== '' ? ' — ' . $desc : ''), $file);
+            return;
+        }
         if ($label !== '' && !in_array($label, $this->intrusionObjects(), true)) {
             $this->journal('Intrusion : ' . $camLabel . ' a vu « ' . $label . ' », ignoré');
             return;

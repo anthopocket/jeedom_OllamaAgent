@@ -31,7 +31,7 @@ if ($eqLogicId === 'maintenance') {
 // Détection Frigate pendant que l'alarme est armée : analyse, alerte, suivi
 if ($eqLogicId === 'intrusion') {
     try {
-        ollamaAgent::runIntrusion($context['agent'] ?? 0, $context['cam'] ?? 0);
+        ollamaAgent::runIntrusion($context['agent'] ?? 0, $context['cam'] ?? 0, !empty($context['test']));
     } catch (Throwable $e) {
         log::add('ollamaAgent', 'error', '[Worker] Intrusion : ' . $e->getMessage() . ' (' . $e->getFile() . ':' . $e->getLine() . ')');
     }

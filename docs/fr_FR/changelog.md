@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.71.2
+
+- Contre-vérification Frigate : bouton 🧪 sur chaque caméra choisie. Il récupère l'image sur le serveur Frigate (dernière détection, sinon image en direct), la fait analyser par Vision et t'envoie la photo avec la source et le verdict. Alarme armée ou non, sans lumières ni suivi. Si rien n'est récupéré, le message dit quelle adresse ne répond pas.
+
 ## 2.71.1
 
 - Contre-vérification Frigate : tu choisis les caméras avec le bouton « Caméra Frigate » sous la case (avant : toutes les caméras, sans les voir). Sans caméra choisie, rien n'est contre-vérifié.

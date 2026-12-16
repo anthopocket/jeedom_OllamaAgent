@@ -102,7 +102,11 @@ function oaFrigCamsRender(raw) {
     }
     var div = oaQ('#div_intrFrigCams');
     if (div) {
-        div.innerHTML = list.length ? oaCamChips(list, 'frig') : '<span style="opacity:.7">{{Aucune caméra choisie : rien n\'est contre-vérifié}}</span>';
+        div.innerHTML = list.length ? list.map(function(c, i) {
+            return '<span class="label label-info" style="display:inline-block;margin:2px 4px 2px 0;font-size:12px">' + oaEsc(c.n)
+                + ' <a class="oaFrigTest" data-cam="' + oaEsc(c.id) + '" style="color:inherit;cursor:pointer" title="{{Tester : récupère l\'image sur le serveur Frigate, l\'analyse et t\'envoie le résultat}}"><i class="fas fa-vial"></i></a>'
+                + ' <a class="oaCamDel" data-target="frig" data-i="' + i + '" style="color:inherit;cursor:pointer" title="{{Retirer}}">×</a></span>';
+        }).join('') : '<span style="opacity:.7">{{Aucune caméra choisie : rien n\'est contre-vérifié}}</span>';
     }
 }
 
@@ -1461,6 +1465,15 @@ if (!window.__ollamaAgentEvents) {
 
     document.addEventListener('click', function(e) {
         var cam = e.target && e.target.closest ? e.target.closest('.oaCamAdd, .oaCamDel') : null;
+        var ft = e.target && e.target.closest ? e.target.closest('.oaFrigTest') : null;
+        if (ft) {
+            oaAjax({action: 'intrusionTestFrigate', id: oaAgentId(), cam: ft.getAttribute('data-cam')}, function(r, res) {
+                if (res && res.state === 'ok') {
+                    oaAlert('{{Test lancé : image récupérée sur Frigate, analyse, puis message WhatsApp avec la photo.}}', 'success');
+                }
+            });
+            return;
+        }
         if (cam && cam.getAttribute('data-target') === 'frig') {
             // caméras dont les détections Frigate sont contre-vérifiées
             var fl = oaCamList(oaVal(oaQ('.eqLogicAttr[data-l2key="intr_cams_sel"]')));
