@@ -170,6 +170,8 @@ check('parti depuis 1 min : rien encore', $a->watchTick($base + 60) === []);
 $m = $a->watchTick($base + 60 + 601);
 check('parti depuis 10 min : un message avec ce qui est ouvert (inversé pris en compte)', $m === ['🚪 Tu es parti, encore ouvert : Fenêtre Chambre.'], json_encode($m, JSON_UNESCAPED_UNICODE));
 check('une seule fois par départ', $a->watchTick($base + 2000) === []);
+$a->setConfiguration('sv_list', json_encode([['on' => 1, 'type' => 'depart', 'nom' => 'Départ', 'cmd' => '!' . $tag($w1) . ' ; !' . $tag($w2), 'duree' => 10]])); $a->save();
+check('veille modifiée pendant l\'absence (sens d\'un capteur) : pas de nouveau message', $a->watchTick($base + 2050) === []);
 $pres->value = 1; $a->watchTick($base + 2100); $pres->value = 0; config::remove('sv_absent_' . $a->getId(), 'ollamaAgent');
 $a->watchTick($base + 2200);
 check('nouveau départ : de nouveau', count($a->watchTick($base + 2200 + 601)) == 1);

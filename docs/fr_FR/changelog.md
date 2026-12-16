@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.69.1
+
+- « Ouvert à mon départ » / « Ouvert le soir » : vraiment un seul message par départ (ou par soir). Modifier la veille pendant l'absence (cocher « Inversé », ajouter un capteur) relançait le message.
+
 ## 2.69.0
 
 - Veilles de portes et fenêtres (départ, soir, chauffage, ouvert trop longtemps) : une ligne par capteur, avec sa propre case « Inversé ».

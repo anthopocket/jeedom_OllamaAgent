@@ -445,7 +445,7 @@ trait ollamaAgentWatch {
                 continue;
             }
             if ($type == 'depart' || $type == 'soir') {
-                $msg = $this->watchListTick($w, $def, $state, $now);
+                $msg = $this->watchListTick($w, $def, $state, $now, $i);
                 if ($msg !== null) {
                     $sent[] = $msg;
                 }
@@ -584,8 +584,9 @@ trait ollamaAgentWatch {
      * « Ouvert à mon départ » (une fois par départ, après la durée) et « Ouvert le soir » (une fois par soir, à l'heure dite) :
      * un seul message avec la liste, et seulement s'il reste quelque chose d'ouvert.
      */
-    private function watchListTick($w, $def, &$state, $now) {
-        $sk = $w['type'] . ':' . md5((string)$w['cmds']);
+    private function watchListTick($w, $def, &$state, $now, $i = 0) {
+        // clé par place dans la liste, pas par capteurs : modifier la veille (cocher « Inversé », ajouter un capteur) ne relance pas le message
+        $sk = $w['type'] . ':' . $i;
         $st = $state[$sk] ?? [];
         $due = false;
         if ($w['type'] == 'depart') {
