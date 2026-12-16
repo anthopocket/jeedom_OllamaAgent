@@ -39,6 +39,26 @@ check('serveur Frigate réglé dans l\'agent, http ajouté', $v->frigateBase('ht
 $v->setConfiguration('intr_frigate_url', '');
 $c = $cams[$cam->getId()];
 
+echo "Contre-vérification des détections Frigate\n";
+$v->setConfiguration('intr_frigate', 1); $v->setConfiguration('intr_follow', 0); $v->save();
+$fc = $v->intrusionCameras();
+check('case cochée : caméras Frigate écoutées', isset($fc[$cam->getId()]) && is_object(listener::byClassAndFunction('ollamaAgent', 'onIntrusion', ['agent' => (int)$v->getId()])));
+file_put_contents($vf, 'RAS;person'); $send->executed = []; $light->executed = [];
+$v->handleDetection($fc[$cam->getId()]);
+check('Vision dit RAS : pas de notification', $send->executed === []);
+file_put_contents($vf, 'DOUTE;person');
+$v->handleDetection($fc[$cam->getId()]);
+check('Vision doute (même après le zoom) : pas de notification', $send->executed === [] && strpos(file_get_contents(getenv('MOCK_LOG')), '/api/events/1765.abc/snapshot.jpg?crop=1') !== false);
+file_put_contents($vf, 'INTRUSION;person');
+$v->handleDetection($fc[$cam->getId()]);
+check('Vision confirme : photo « 🚨 INTRUSION » et lumières', count($send->executed) == 1 && strpos($send->executed[0]['message'], '🚨 INTRUSION — Caméra garage') === 0 && is_file($send->executed[0]['files'][0] ?? '') && count($light->executed) >= 1, json_encode($send->executed, JSON_UNESCAPED_UNICODE));
+file_put_contents($vf, 'RAS;car'); $send->executed = [];
+$v->handleDetection($fc[$cam->getId()]);
+check('une voiture : ignorée (personnes seulement)', $send->executed === []);
+$v->checkAndUpdateCmd('intrusion', 0); $v->checkAndUpdateCmd('verdict', ''); $send->executed = []; $light->executed = [];
+$v->setConfiguration('intr_frigate', 0); $v->setConfiguration('intr_follow', 1); $v->save();
+check('case décochée : plus d\'écoute', !is_object(listener::byClassAndFunction('ollamaAgent', 'onIntrusion', ['agent' => (int)$v->getId()])));
+
 echo "Détecteur associé à une caméra\n";
 $keep = $send->executed;
 $zone = cmd::fake('risco', 'Centrale', 'Z3 Ouvert', 'info', 'binary');

@@ -25,8 +25,8 @@ trait ollamaAgentIntrusion {
     }
 
     public function intrusionObjects() {
-        $o = array_filter(array_map('trim', explode(',', strtolower((string)$this->getConfiguration('intr_objects', 'person,car')))));
-        return empty($o) ? ['person', 'car'] : array_values($o);
+        $o = array_filter(array_map('trim', explode(',', strtolower((string)$this->getConfiguration('intr_objects', 'person')))));
+        return empty($o) ? ['person'] : array_values($o);
     }
 
     /**
@@ -88,18 +88,18 @@ trait ollamaAgentIntrusion {
      * Agents d'avant ce réglage : toutes, sauf celles décochées.
      */
     public function intrusionCameras() {
-        return []; // v2.26 : plus d'analyse sur les détections Frigate, seulement radar → photo → analyse
-        $sel = (string)$this->getConfiguration('intr_cams_sel', '');
-        if ($sel !== '') {
-            $ids = self::camIds(json_decode($sel, true));
-            return array_filter(self::frigateCameras(), function ($c) use ($ids) {
-                return in_array((string)$c['eq']->getId(), $ids, true) && $c['eq']->getIsEnable();
-            });
+        // « Contre-vérifier les détections Frigate » : toutes les caméras Frigate actives (personne vue → analyse Vision)
+        if ($this->getConfiguration('intr_frigate', 0) != 1) {
+            return [];
         }
-        $off = array_filter(array_map('trim', explode(',', (string)$this->getConfiguration('intr_cams_off', ''))));
-        return array_filter(self::frigateCameras(), function ($c) use ($off) {
-            return !in_array((string)$c['eq']->getId(), $off, true) && $c['eq']->getIsEnable();
-        });
+        $out = [];
+        foreach (self::frigateCameras() as $id => $c) {
+            if ($c['eq']->getIsEnable() && is_object($c['all'])) {
+                $c['base'] = $this->frigateBase($c['base']);
+                $out[$id] = $c;
+            }
+        }
+        return $out;
     }
 
     /**
@@ -1419,12 +1419,19 @@ trait ollamaAgentIntrusion {
         $question = 'Alarme armée, maison vide. Caméra ' . $camLabel . ' : Frigate a détecté ' . ($fr[$label] ?? ($label ?: 'quelque chose'))
             . ($score !== null ? ' (' . round($score * 100) . ' %)' : '') . ', encadré sur l\'image. ' . $this->camContextText($camLabel) . 'Est-ce une vraie intrusion ?';
         list($verdict, $desc) = $this->analyzeImage($file, $question);
-        $this->journal('Intrusion : ' . $camLabel . ' → ' . $verdict . ' : ' . $desc);
-        if ($verdict == 'RAS') {
-            return; // fausse alerte : journal seulement
+        if ($verdict == 'DOUTE' && ($ev['id'] ?? '') !== '') {
+            // contre-vérification : deuxième regard sur la personne recadrée par Frigate
+            $crop = self::frigateGet($cam['base'] . '/api/events/' . rawurlencode((string)$ev['id']) . '/snapshot.jpg?crop=1&h=480');
+            if ($crop !== null && strlen($crop) > 1000) {
+                list($verdict, $desc) = $this->secondLook(self::saveImage($cam['name'] . '_zoom', $crop), $camLabel, $desc);
+            }
         }
-        $head = $verdict == 'INTRUSION' ? '🚨 INTRUSION' : ($verdict == 'DOUTE' ? '⚠️ Doute' : '⚠️ Analyse impossible');
-        $this->sendPhoto($head . ' — ' . $camLabel . ' à ' . date('H:i') . ($desc !== '' ? ' : ' . $desc : ''), $file);
+        $this->journal('Intrusion : ' . $camLabel . ' (détection Frigate) → ' . $verdict . ' : ' . $desc);
+        if ($verdict == 'RAS' || $verdict == 'DOUTE') {
+            return; // pas confirmé par Vision : journal seulement, pas de notification
+        }
+        $head = $verdict == 'INTRUSION' ? '🚨 INTRUSION' : '⚠️ Personne vue par Frigate, Vision n\'a pas pu vérifier';
+        $this->sendPhoto($head . ' — ' . $camLabel . ' à ' . date('H:i') . ($desc !== '' && $verdict == 'INTRUSION' ? ' : ' . $desc : ''), $file);
         if ($verdict == 'INTRUSION') {
             $this->deter($camLabel, true); // détection Frigate : lumières et annonce
             if ($this->getConfiguration('intr_follow', 1) == 1) {

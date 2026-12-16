@@ -820,6 +820,11 @@ $eqLogics = eqLogic::byType($plugin->getId());
                                 </div>
                             </div>
                             <div class="form-group">
+                                <div class="col-sm-offset-3 col-sm-9">
+                                    <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="intr_frigate" /> {{Contre-vérifier les détections Frigate : quand l'alarme est armée et qu'une caméra voit une personne, Vision regarde l'image et ne te prévient que si c'est confirmé}}</label>
+                                </div>
+                            </div>
+                            <div class="form-group">
                                 <label class="col-sm-3 control-label">{{Alarme armée si}}
                                     <sup><i class="fas fa-question-circle tooltips" title="{{Commandes info qui valent 1 quand l'alarme est armée (ex. P1 Armé, P2 Armé, P1 Armé partiel, P2 Armé partiel). Une seule à 1 suffit. Lecture seulement : Majord'IA n'agit jamais sur l'alarme.}}"></i></sup>
                                 </label>

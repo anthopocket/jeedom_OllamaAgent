@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.71.0
+
+- Agent Vision, nouvelle case « Contre-vérifier les détections Frigate » : quand l'alarme est armée et qu'une caméra Frigate voit une personne, Vision analyse l'image de l'évènement (puis la personne recadrée en cas de doute). Tu n'es prévenu (photo « 🚨 INTRUSION », lumières, annonce, suivi) que si Vision confirme. Fausse alerte ou doute : journal seulement. Si Vision ne peut pas analyser, tu es prévenu quand même.
+- Objets analysés par défaut : les personnes seulement (plus les voitures).
+
 ## 2.70.1
 
 - Messages « hors ligne » plus simples à lire : regroupés par pièce, une ligne par pièce, sans noms techniques (« 1 module sans nom », pas de famille zigbee/IP). Un capteur de porte ou fenêtre muet est cité « (ne répond plus) ».
