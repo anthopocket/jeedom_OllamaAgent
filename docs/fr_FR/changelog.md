@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.72.4
+
+- Tous les agents : réponse à la question posée seulement, en une ou deux phrases ; les détails, explications et propositions seulement si tu les demandes. Agent Repas : « c'est quoi ce soir ? » → le nom du plat, la recette ou les courses seulement sur demande. Les demandes programmées ne changent pas.
+
 ## 2.72.3
 
 - Conversations : chaque message précédent porte son heure (« [16:03] »). L'IA ne « corrige » plus une réponse juste à son heure parce que l'heure a avancé (ex. « préchauffage dans 5 min » dit à 16h03, puis « je me corrige, c'était 16h08 » à 16h21).

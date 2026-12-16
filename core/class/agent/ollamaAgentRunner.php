@@ -199,6 +199,12 @@ trait ollamaAgentRunner {
             $contextParts[] = $systemPrompt;
         }
         $contextParts[] = self::dateContext();
+        if (($context['source'] ?? '') !== 'schedule') {
+            // répondre à la question, rien de plus : les détails seulement s'ils sont demandés
+            $contextParts[] = "Réponds seulement à la question posée, en une ou deux phrases. N'ajoute pas ce qui n'est pas demandé (détails, explications, conseils, propositions). "
+                . "Les détails seulement si on te les demande (« comment », « pourquoi », « détaille », « la recette »)."
+                . ($this->agentType() == 'repas' ? " Repas : « c'est quoi ce soir ? » → le nom du plat seulement ; la recette, les quantités ou la liste de courses seulement si on les demande." : '');
+        }
         if (($context['source'] ?? '') === 'schedule') {
             $contextParts[] = "Demande programmée : fais ce qui est prévu. S'il n'y a rien d'utile ou de nouveau à dire, réponds exactement « RIEN » : aucun message ne sera envoyé.";
         }
