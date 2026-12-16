@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.71.3
+
+- Contre-vérification Frigate : l'agent demande à Frigate la détection de **personne des 2 dernières minutes** sur la caméra (avant : la dernière détection, qui pouvait être une voiture ou une vieille image). Aucune personne récente : rien n'est analysé.
+
 ## 2.71.2
 
 - Contre-vérification Frigate : bouton 🧪 sur chaque caméra choisie. Il récupère l'image sur le serveur Frigate (dernière détection, sinon image en direct), la fait analyser par Vision et t'envoie la photo avec la source et le verdict. Alarme armée ou non, sans lumières ni suivi. Si rien n'est récupéré, le message dit quelle adresse ne répond pas.

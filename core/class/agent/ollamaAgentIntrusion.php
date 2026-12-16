@@ -1426,7 +1426,9 @@ trait ollamaAgentIntrusion {
         if (!$test) {
             sleep((int)$this->getConfiguration('intr_wait', 2)); // laisse Frigate produire l'image de l'évènement
         }
-        $evRaw = self::frigateGet($cam['base'] . '/api/events?cameras=' . rawurlencode($cam['name']) . '&limit=1');
+        // l'évènement qui vient de déclencher : une personne (objets choisis), de moins de 2 min ; le test prend le dernier, quel qu'il soit
+        $evRaw = self::frigateGet($cam['base'] . '/api/events?cameras=' . rawurlencode($cam['name']) . '&limit=1'
+            . ($test ? '' : '&labels=' . rawurlencode(implode(',', $this->intrusionObjects())) . '&after=' . (time() - 120)));
         $ev = json_decode((string)$evRaw, true);
         $ev = is_array($ev) && isset($ev[0]) ? $ev[0] : [];
         $label = strtolower((string)($ev['label'] ?? ''));
@@ -1443,6 +1445,10 @@ trait ollamaAgentIntrusion {
                 . (!empty($ev['start_time']) ? ', ' . date('d/m H:i', (int)$ev['start_time']) : '') . ')' : 'image en direct (aucune détection récente)';
             list($verdict, $desc) = $this->analyzeImage($file, 'Caméra ' . $camLabel . '. ' . $this->camContextText($camLabel) . 'Y a-t-il une personne ? Est-ce une vraie intrusion ?', true);
             $this->sendPhoto('🧪 Test — ' . $camLabel . ' : ✅ image récupérée (' . $src . '). Vision : ' . $verdict . ($desc !== '' ? ' — ' . $desc : ''), $file);
+            return;
+        }
+        if ($evRaw !== null && empty($ev)) {
+            $this->journal('Intrusion : ' . $camLabel . ', aucune personne dans les détections Frigate des 2 dernières minutes, ignoré');
             return;
         }
         if ($label !== '' && !in_array($label, $this->intrusionObjects(), true)) {

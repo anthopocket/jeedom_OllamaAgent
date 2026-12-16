@@ -48,6 +48,7 @@ check('caméra choisie : écoutée', isset($fc[$cam->getId()]) && is_object(list
 file_put_contents($vf, 'RAS;person'); $send->executed = []; $light->executed = [];
 $v->handleDetection($fc[$cam->getId()]);
 check('Vision dit RAS : pas de notification', $send->executed === []);
+check('Frigate interrogé sur les personnes des 2 dernières minutes', (bool)preg_match('#/api/events\?cameras=GARAGE&limit=1&labels=person&after=\d+#', file_get_contents(getenv('MOCK_LOG'))));
 file_put_contents($vf, 'DOUTE;person');
 $v->handleDetection($fc[$cam->getId()]);
 check('Vision doute (même après le zoom) : pas de notification', $send->executed === [] && strpos(file_get_contents(getenv('MOCK_LOG')), '/api/events/1765.abc/snapshot.jpg?crop=1') !== false);
