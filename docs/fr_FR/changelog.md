@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.67.1
+
+- Mode test : seulement les actions et les infos. Plus de 🧪 pour les conseils (qui partaient en double), les questions, les règles proposées ni l'apprentissage de la nuit.
+
 ## 2.67.0
 
 - « Lance le chauffage à 22h30 », « éteins le chauffage dans 20 min » : programmé, plus fait tout de suite. Réponse « ⏰ Chauffage allumé à 22h30. » (avec « demain » si l'heure est déjà passée), puis « 👍 Chauffage allumé. » à l'heure dite.
