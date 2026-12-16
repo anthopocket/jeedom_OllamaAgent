@@ -22,7 +22,7 @@ trait ollamaAgentWatch {
         'depart' => ['Ouvert à mon départ', 'liste', '', 10, '🚪 Tu es parti, encore ouvert : {liste}.', 0],
         'soir' => ['Ouvert le soir', 'liste', '23:00', 0, '🌙 Encore ouvert : {liste}.', 0],
         'chauffe' => ['Ouvert pendant que le chauffage tourne', 'on', '', 10, '🪟 {nom} ouvert depuis {duree}, chauffage en marche.', 0],
-        'horsligne' => ['Équipement hors ligne', 'sante', 'ip,zigbee,zwave,bluetooth', 60, '📵 Hors ligne : {liste}.', 0],
+        'horsligne' => ['Équipement hors ligne', 'sante', 'ip,zigbee,zwave,bluetooth', 60, "📵 Ne répond plus :\n{liste}", 0],
     ];
 
     /** Types où la case « Inversé » compte (capteurs qui valent 1 quand c'est fermé, ex. contacts zigbee) */
@@ -626,9 +626,7 @@ trait ollamaAgentWatch {
         }
         $state[$sk] = $st;
         $clean = function ($l) {
-            return implode(', ', array_map(function ($x) {
-                return trim(str_replace('][', ' › ', $x), '[]');
-            }, $l));
+            return self::watchPretty($l);
         };
         if (!empty($new)) {
             $tpl = trim((string)($w['message'] ?? '')) !== '' ? (string)$w['message'] : self::WATCH_TYPES['horsligne'][4];
@@ -638,11 +636,38 @@ trait ollamaAgentWatch {
             $out[] = $msg;
         }
         if (!empty($back) && !empty($w['retour'])) {
-            $msg = '✅ De retour : ' . $clean($back) . '.';
+            $msg = "✅ De nouveau en ligne :\n" . $clean($back);
             $this->watchSend($msg, false);
             $out[] = $msg;
         }
         return $out;
+    }
+
+    /**
+     * Liste lisible par tout le monde : regroupée par pièce, une ligne par pièce, sans les noms techniques
+     * (« 0x0c43… » devient « 1 module sans nom »). $names : noms Jeedom « [Pièce][Équipement] ».
+     */
+    public static function watchPretty($names) {
+        $rooms = [];
+        $unnamed = 0;
+        foreach ($names as $n) {
+            $p = explode('][', trim((string)$n, '[]'));
+            $eq = trim((string)end($p));
+            $room = count($p) > 1 ? trim((string)$p[count($p) - 2]) : '';
+            if (preg_match('/^0x[0-9a-f]{6,}$/i', $eq)) {
+                $unnamed++;
+                continue;
+            }
+            $rooms[in_array(mb_strtolower($room), ['', 'aucun', 'none'], true) ? '' : $room][] = $eq;
+        }
+        $lines = [];
+        foreach ($rooms as $room => $eqs) {
+            $lines[] = '• ' . ($room !== '' ? $room . ' : ' : '') . implode(', ', $eqs);
+        }
+        if ($unnamed) {
+            $lines[] = '• ' . $unnamed . ' module' . ($unnamed > 1 ? 's' : '') . ' sans nom';
+        }
+        return implode("\n", $lines);
     }
 
     /** Une veille « Équipement hors ligne » active : le contrôle de santé est rafraîchi toutes les 30 min */
@@ -685,7 +710,7 @@ trait ollamaAgentWatch {
         $off = self::watchOfflineIds();
         foreach ($this->watchCmds($w) as $c) {
             if (isset($off[(int)$c->getEqLogic()->getId()])) {
-                $open[] = self::watchShort($c) . ' (capteur muet)'; // sa valeur n'est plus sûre
+                $open[] = self::watchShort($c) . ' (ne répond plus)'; // sa valeur n'est plus sûre
                 continue;
             }
             $v = ollamaAgentRules::truthy($c->execCmd());
@@ -844,12 +869,10 @@ trait ollamaAgentWatch {
             if (!is_array(json_decode((string)cache::byKey('ollamaAgent::health')->getValue(''), true))) {
                 self::refreshHealth();
             }
-            $l = [];
-            foreach (self::watchOfflineIds() as $id => $e) {
-                $l[] = trim(str_replace('][', ' › ', $e['name']), '[]') . ' (' . $e['cat'] . ')';
-            }
-            $msg = '🧪 Dernier contrôle de santé : ' . (empty($l) ? 'rien hors ligne.' : count($l) . ' hors ligne (toutes familles, avant exclusions) : ' . implode(', ', $l) . '.')
-                . ' Message au plus une fois par jour et par équipement.';
+            $l = array_column(self::watchOfflineIds(), 'name');
+            $msg = empty($l) ? '🧪 Tout répond, rien à signaler.'
+                : '🧪 En ce moment, ' . count($l) . ' appareil' . (count($l) > 1 ? 's ne répondent' : ' ne répond') . " pas :\n" . self::watchPretty($l)
+                    . "\n(tu n'auras qu'un message par appareil et par jour)";
             $this->watchSend($msg, false);
             return $msg;
         }

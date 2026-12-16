@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.70.1
+
+- Messages « hors ligne » plus simples à lire : regroupés par pièce, une ligne par pièce, sans noms techniques (« 1 module sans nom », pas de famille zigbee/IP). Un capteur de porte ou fenêtre muet est cité « (ne répond plus) ».
+
 ## 2.70.0
 
 - Agent Surveillance, nouvelle veille « Équipement hors ligne » (IP, zigbee, Z-Wave, Bluetooth) : d'après le contrôle de santé, rafraîchi toutes les 30 min tant que la veille existe. Hors ligne depuis la durée choisie (60 min par défaut) : un seul message pour tous ceux qui viennent de tomber, **au plus un par équipement et par jour**, puis « ✅ De retour » s'il y avait eu un message. Exclusions par nom (ex. Ping mesh).
