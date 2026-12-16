@@ -1,8 +1,22 @@
 # Changelog
 
-## 2.72.4
+## 2.72.7
 
 - Tous les agents : réponse à la question posée seulement, en une ou deux phrases ; les détails, explications et propositions seulement si tu les demandes. Agent Repas : « c'est quoi ce soir ? » → le nom du plat, la recette ou les courses seulement sur demande. Les demandes programmées ne changent pas.
+
+## 2.72.6
+
+- Relais : marche aussi quand l'agent appelé est de type « Général » (ton Majordome n'était pas reconnu, il gardait toutes les questions).
+- Log Claude : le début du jeton n'est plus écrit dans le log, seulement sa longueur.
+
+## 2.72.5
+
+- Relais du Majordome : les mots du sujet (« repas », « recette », « batterie »…) choisissent l'agent avant l'IA, qui ne tranche plus qu'en cas de doute. Le log dit à qui le Majordome a passé la question, ou pourquoi il l'a gardée.
+
+## 2.72.4
+
+- Retour proche : ne passe plus à 1 à l'heure habituelle de retour (fini « 🚗 Tu rentres bientôt » alors que tu es encore au travail). Il vient seulement de la zone Approche, d'un « je rentre à 22h30 » ou de la date de retour des vacances. Le chauffage pour ton retour continue avec l'heure de préchauffage.
+- Messagerie : le Majordome passe la question à l'agent du sujet (repas, énergie, vision, agenda, surveillance) au lieu d'y répondre lui-même. S'il n'y a aucun agent du sujet, il répond.
 
 ## 2.72.3
 

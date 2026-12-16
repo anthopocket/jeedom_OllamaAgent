@@ -83,7 +83,7 @@ foreach (['en_has_heat' => 1, 'en_heat_run' => tag($prun), 'en_heat_stop' => tag
 $e->save();
 $pres->value = 0;
 $wd = $e->isWorkday();
-check('Normal : retour habituel dans 30 min → relance', !$wd || $e->returnSoon() === true);
+check('Normal : retour habituel dans 30 min, pas d\'approche → pas de « retour proche » (préchauffage seulement)', $e->returnSoon() === false);
 ollamaAgent::homeSet('absent', null, 'toi', 'nuit dehors');
 check('nuit dehors : pas de relance à l\'heure habituelle', $e->returnSoon() === false && $e->expectedReturn() === null);
 ollamaAgent::homeSet('vacances', time() + 3 * 86400, 'toi', '');

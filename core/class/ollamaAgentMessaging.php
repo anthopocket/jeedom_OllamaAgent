@@ -523,6 +523,31 @@ class ollamaAgentMessaging {
         return $default;
     }
 
+    /** Agent spécialisé (actif, autre que le Majordome) à qui le Majordome passe la question ; null s'il la garde */
+    public static function delegate($text, $majordome) {
+        $spec = [];
+        foreach (eqLogic::byType('ollamaAgent', true) as $eq) {
+            if ($eq->getId() != $majordome->getId() && !in_array($eq->agentType(), ['majordome', 'general'], true)) {
+                $spec[(string)$eq->getId()] = $eq;
+            }
+        }
+        if (empty($spec)) {
+            return null;
+        }
+        // mots du sujet d'abord (« repas », « recette », « batterie »…), sinon l'IA tranche ; « aucun » → le Majordome répond
+        $agent = self::routeByKeywords($text, $spec);
+        $how = 'mots-clés';
+        if ($agent === null) {
+            $agent = self::routeByModel($text, $spec, null);
+            $how = 'IA';
+        }
+        $agent = ($agent !== null && isset($spec[(string)$agent->getId()])) ? $agent : null;
+        log::add('ollamaAgent', 'info', '[Messagerie] Majordome : ' . ($agent !== null ? 'relaie à ' . $agent->getName() . ' (' . $how . ')' : 'garde la question (aucun agent du sujet parmi ' . implode(', ', array_map(function ($e) {
+            return $e->getName() . ' [' . $e->agentType() . ']';
+        }, $spec)) . ')'));
+        return $agent;
+    }
+
     /* ---------- Traitement d'un message (dans le worker, en arrière-plan) ---------- */
 
     public static function handleIncoming($text, $ctx) {
@@ -632,6 +657,14 @@ class ollamaAgentMessaging {
                     }, $agents)) . '. Pour une question sur toute la maison, crée un agent Majordome ou choisis un « agent par défaut » dans la configuration.', $sender, '');
                     return;
                 }
+            }
+        }
+        // Majordome (ou agent général) : si la question revient à un agent spécialisé (repas, énergie, vision…), il lui passe la main
+        if (in_array($agent->agentType(), ['majordome', 'general'], true)) {
+            $spec = self::delegate($text, $agent);
+            if ($spec !== null) {
+                $agent = $spec;
+                $how .= ', relayé par le Majordome';
             }
         }
         log::add('ollamaAgent', 'info', '[Messagerie] → ' . $agent->getName() . ' (' . $how . ')');

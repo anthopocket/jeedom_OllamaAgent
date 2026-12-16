@@ -111,8 +111,9 @@ check('absent : chauffage en absence (17)', end($heat->executed)['slider'] == 17
 config::$c = array_filter(config::$c, function ($k) { return strpos($k, 'en_act_') === false; }, ARRAY_FILTER_USE_KEY);
 $a->setConfiguration('en_return_time', date('H:i', time() + 30 * 60));
 $a->setConfiguration('en_workday', tag($presence) . ' ; =0'); // force « jour de travail » pour le test
+$a->setConfiguration('en_approach', tag($presence) . ' ; =0'); // retour proche : seulement la zone Approche (2.72.4)
 $a->energyTick();
-check('retour dans moins d\'1 h : chauffage remonté (20)', end($heat->executed)['slider'] == 20, json_encode(end($heat->executed)));
+check('approche du retour : chauffage remonté (20)', end($heat->executed)['slider'] == 20, json_encode(end($heat->executed)));
 
 echo "Machines hOn\n";
 $m = new eqLogic(); $m->setEqType_name('hon')->setName('Lave-linge')->setIsEnable(1); $m->save();
