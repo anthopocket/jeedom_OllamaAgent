@@ -534,8 +534,18 @@ class ollamaAgentMessaging {
         if (empty($spec)) {
             return null;
         }
-        $agent = self::routeByModel($text, $spec, null); // « aucun » → null : le Majordome répond
-        return ($agent !== null && isset($spec[(string)$agent->getId()])) ? $agent : null;
+        // mots du sujet d'abord (« repas », « recette », « batterie »…), sinon l'IA tranche ; « aucun » → le Majordome répond
+        $agent = self::routeByKeywords($text, $spec);
+        $how = 'mots-clés';
+        if ($agent === null) {
+            $agent = self::routeByModel($text, $spec, null);
+            $how = 'IA';
+        }
+        $agent = ($agent !== null && isset($spec[(string)$agent->getId()])) ? $agent : null;
+        log::add('ollamaAgent', 'info', '[Messagerie] Majordome : ' . ($agent !== null ? 'relaie à ' . $agent->getName() . ' (' . $how . ')' : 'garde la question (aucun agent du sujet parmi ' . implode(', ', array_map(function ($e) {
+            return $e->getName() . ' [' . $e->agentType() . ']';
+        }, $spec)) . ')'));
+        return $agent;
     }
 
     /* ---------- Traitement d'un message (dans le worker, en arrière-plan) ---------- */

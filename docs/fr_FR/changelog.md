@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.72.5
+
+- Relais du Majordome : les mots du sujet (« repas », « recette », « batterie »…) choisissent l'agent avant l'IA, qui ne tranche plus qu'en cas de doute. Le log dit à qui le Majordome a passé la question, ou pourquoi il l'a gardée.
+
 ## 2.72.4
 
 - Retour proche : ne passe plus à 1 à l'heure habituelle de retour (fini « 🚗 Tu rentres bientôt » alors que tu es encore au travail). Il vient seulement de la zone Approche, d'un « je rentre à 22h30 » ou de la date de retour des vacances. Le chauffage pour ton retour continue avec l'heure de préchauffage.
