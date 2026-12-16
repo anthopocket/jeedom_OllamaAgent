@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.72.2
+
+- Commande à choix avec un état (mode du MultiPlus) : si l'appareil est déjà dans le mode voulu, rien n'est envoyé et aucun message ne part (avant : au premier passage, « On » était renvoyé alors qu'il l'était déjà).
+
 ## 2.72.1
 
 - Commandes à choix avec un état (ex. mode du MultiPlus) : l'agent vérifie que le mode est bien passé. Sinon il renvoie la commande au plus toutes les 10 min (« 🔁 MultiPlus toujours en « On » au lieu de « Charger only » : je renvoie la commande », un message au 1er et au 3e essai), puis « ✅ … bien passé » quand c'est bon.

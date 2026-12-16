@@ -417,6 +417,8 @@ echo "Mode de l'onduleur : vérifié, renvoyé toutes les 10 min s'il n'est pas 
 $modeInfo = mk($mode->eq, 'Mode', 'info', 'string', 'mode'); $modeInfo->value = 'On';
 $mode->link = $modeInfo->getId(); $mode->executed = [];
 fresh(['en_has_heat' => 0, 'en_has_wh' => 0, 'en_has_batmode' => 1, 'en_bat_mode' => tag($mode)]);
+$soc->value = 60; tick(); later();
+check('premier passage, déjà en « On » : rien envoyé, pas de message', $mode->executed === [] && count(preg_grep('/🔋/u', msgs())) == 0);
 $soc->value = 20; tick(); later(); msgs();
 check('20 % : « Charger only » envoyé', $lastMode() === 'Charger only');
 $n = count($mode->executed);

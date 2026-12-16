@@ -923,6 +923,15 @@ trait ollamaAgentEnergyRules {
             config::save($sentAt, time(), 'ollamaAgent');
             return true;
         }
+        $info = $cmd->getSubType() == 'select' ? self::linkedInfo($cmd) : null;
+        if (is_object($info) && mb_strtolower(trim((string)$info->execCmd())) === mb_strtolower(trim((string)$val))) {
+            // déjà dans ce mode (premier passage, ou changé à la main) : rien à envoyer, pas de message
+            if (!$dry) {
+                self::cfgSave($mem, (string)$val);
+            }
+            $lines[] = $cmd->getHumanName() . ' déjà à ' . $val;
+            return false;
+        }
         if ($dry) {
             $lines[] = 'Mettrait ' . $cmd->getHumanName() . ' à ' . $val;
             return false;
