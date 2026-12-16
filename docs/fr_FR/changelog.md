@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.68.0
+
+- Agent Surveillance, nouvelles veilles de sûreté (lecture seule : l'agent prévient, il n'arme rien et n'ouvre rien) :
+  - « Ouvert à mon départ » : un message après X min d'absence avec ce qui est resté ouvert, une fois par départ, rien si tout est fermé ;
+  - « Ouvert le soir » : à l'heure choisie (23:00 par défaut), la liste de ce qui est ouvert, une fois par soir ;
+  - « Ouvert pendant que le chauffage tourne » : porte ou fenêtre ouverte depuis X min alors que la PAC de l'agent Énergie tourne ;
+  - « Alerte (incendie, panne de la centrale…) » : message immédiat et annoncé, répété toutes les 10 min.
+- Case « Inversé (1 = fermé) » sur les veilles de portes, fenêtres, fuites et alertes (contacts zigbee qui valent 1 quand c'est fermé).
+- Plusieurs capteurs dans une même veille : le bouton liste les ajoute à la suite, et le message nomme celui qui est concerné (« Fenêtre (Chambre Papa) »).
+- Bouton « Tester » des portes et fenêtres : dit ce qui est ouvert maintenant, pour vérifier la case « Inversé ».
+
 ## 2.67.2
 
 - « Consigne à ton retour » est maintenant dans la carte Chauffage, sous « Température de la maison ». Elle était cachée dans les réglages avancés.

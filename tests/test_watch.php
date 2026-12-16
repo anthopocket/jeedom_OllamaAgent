@@ -157,5 +157,62 @@ echo "Test\n";
 $send->executed = [];
 $r = $a->watchTest(ollamaAgent::watchFromRow(['type' => 'haute', 'cmd' => $tag($freezer), 'seuil' => '']));
 check('bouton Tester : message envoyé', count($send->executed) == 1 && strpos($r, '🧪') === 0);
+echo "Sûreté : portes et fenêtres (case « Inversé »)\n";
+$w1 = cmd::fake('z2m', 'Fenêtre Salon', 'contact', 'info', 'binary'); $w1->value = 1; // zigbee : 1 = fermé
+$w2 = cmd::fake('z2m', 'Fenêtre Chambre', 'contact', 'info', 'binary'); $w2->value = 0; // ouverte
+$both = $tag($w1) . ' ; ' . $tag($w2);
+$base = time();
+$a->setConfiguration('sv_list', json_encode([['on' => 1, 'type' => 'depart', 'nom' => 'Départ', 'cmd' => $both, 'inv' => 1, 'duree' => 10]])); $a->save();
+$send->executed = []; $pres->value = 1;
+check('à la maison : rien', $a->watchTick($base) === []);
+$pres->value = 0; config::remove('sv_absent_' . $a->getId(), 'ollamaAgent');
+check('parti depuis 1 min : rien encore', $a->watchTick($base + 60) === []);
+$m = $a->watchTick($base + 60 + 601);
+check('parti depuis 10 min : un message avec ce qui est ouvert (inversé pris en compte)', $m === ['🚪 Tu es parti, encore ouvert : Fenêtre Chambre.'], json_encode($m, JSON_UNESCAPED_UNICODE));
+check('une seule fois par départ', $a->watchTick($base + 2000) === []);
+$pres->value = 1; $a->watchTick($base + 2100); $pres->value = 0; config::remove('sv_absent_' . $a->getId(), 'ollamaAgent');
+$a->watchTick($base + 2200);
+check('nouveau départ : de nouveau', count($a->watchTick($base + 2200 + 601)) == 1);
+$w2->value = 1; $pres->value = 1; $a->watchTick($base + 3000); $pres->value = 0; config::remove('sv_absent_' . $a->getId(), 'ollamaAgent');
+$a->watchTick($base + 3100);
+check('tout fermé au départ : aucun message', $a->watchTick($base + 3100 + 601) === []);
+$pres->value = 1; $w2->value = 0;
+$a->setConfiguration('sv_list', json_encode([['on' => 1, 'type' => 'soir', 'nom' => 'Soir', 'cmd' => $both, 'inv' => 1, 'seuil' => '23:00']])); $a->save();
+check('soir, avant 23h : rien', $a->watchTick(strtotime('today 22:59')) === []);
+$m = $a->watchTick(strtotime('today 23:01'));
+check('soir, 23h : « 🌙 Encore ouvert : Fenêtre Chambre. »', $m === ['🌙 Encore ouvert : Fenêtre Chambre.'], json_encode($m, JSON_UNESCAPED_UNICODE));
+check('une fois par soir', $a->watchTick(strtotime('today 23:30')) === []);
+$a->setConfiguration('sv_list', json_encode([['on' => 1, 'type' => 'soir', 'nom' => 'Soir', 'cmd' => $both, 'inv' => 0, 'seuil' => '23:00']])); $a->save();
+config::save('sv_state_' . $a->getId(), '{}', 'ollamaAgent');
+$m = $a->watchTick(strtotime('today 23:01'));
+check('sans « Inversé » : c\'est l\'autre fenêtre qui est vue ouverte', $m === ['🌙 Encore ouvert : Fenêtre Salon.'], json_encode($m, JSON_UNESCAPED_UNICODE));
+$r = $a->watchTest(['type' => 'soir', 'cmd' => $both, 'inv' => 1]);
+check('bouton Tester : dit ce qui est ouvert maintenant', strpos($r, 'ouvert : Fenêtre Chambre.') !== false, $r);
+
+echo "Sûreté : fenêtre ouverte et chauffage en marche\n";
+$hst = cmd::fake('z2m', 'PAC', 'Etat', 'info', 'binary'); $hst->value = 0;
+$hon = cmd::fake('z2m', 'PAC', 'On', 'action', 'other'); $hon->link = $hst->getId();
+$en = new ollamaAgent(); $en->setEqType_name('ollamaAgent')->setName('Énergie')->setIsEnable(1);
+foreach (['agent_type' => 'energie', 'en_has_heat' => 1, 'en_heat_run' => $tag($hon)] as $k => $v) { $en->setConfiguration($k, $v); }
+$en->save();
+$a->setConfiguration('sv_list', json_encode([['on' => 1, 'type' => 'chauffe', 'nom' => 'Fenêtres', 'cmd' => $both, 'inv' => 1, 'duree' => 10]])); $a->save();
+config::save('sv_state_' . $a->getId(), '{}', 'ollamaAgent');
+check('chauffage arrêté : rien', $a->watchTick($base) === [] && $a->watchTick($base + 700) === []);
+$hst->value = 1;
+$a->watchTick($base + 800);
+$m = $a->watchTick($base + 800 + 601);
+check('chauffage en marche + fenêtre ouverte 10 min : message avec la bonne fenêtre', count($m) == 1 && strpos($m[0], '🪟 Fenêtre Chambre ouvert depuis') === 0, json_encode($m, JSON_UNESCAPED_UNICODE));
+check('pas de répétition', $a->watchTick($base + 3000) === []);
+$en->setIsEnable(0); $en->save();
+
+echo "Sûreté : alerte (incendie, panne)\n";
+$fire = cmd::fake('risco', 'Centrale Risco', 'Z1 Alarme', 'info', 'binary'); $fire->value = 0;
+$a->setConfiguration('sv_list', json_encode([['on' => 1, 'type' => 'alerte', 'nom' => 'Incendie RDC', 'cmd' => $tag($fire)]])); $a->save();
+config::save('sv_state_' . $a->getId(), '{}', 'ollamaAgent');
+check('pas d\'alerte : rien', $a->watchTick($base) === []);
+$fire->value = 1;
+check('alerte : « 🚨 Incendie RDC ! » tout de suite', $a->watchTick($base + 60) === ['🚨 Incendie RDC !']);
+$a->setConfiguration('sv_list', ''); $a->save();
+
 echo "\n$ok réussi(s), $ko échec(s)\n";
 exit($ko ? 1 : 0);

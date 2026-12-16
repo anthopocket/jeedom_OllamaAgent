@@ -18,7 +18,14 @@ trait ollamaAgentWatch {
         'fin' => ['Fin de cycle hOn (lave-linge, sèche-linge)', 'fin', '', 0, '✅ {machine} : cycle terminé{programme}.', 0],
         'equation' => ['Équation Jeedom', 'eq', '', 0, '🔔 {nom}', 0],
         'demon' => ['Démon de plugin arrêté', 'demon', '', 0, '⚠️ Démon {nom} arrêté.', 0],
+        'alerte' => ['Alerte (incendie, panne de la centrale…)', 'on', '', 0, '🚨 {nom} !', 1],
+        'depart' => ['Ouvert à mon départ', 'liste', '', 10, '🚪 Tu es parti, encore ouvert : {liste}.', 0],
+        'soir' => ['Ouvert le soir', 'liste', '23:00', 0, '🌙 Encore ouvert : {liste}.', 0],
+        'chauffe' => ['Ouvert pendant que le chauffage tourne', 'on', '', 10, '🪟 {nom} ouvert depuis {duree}, chauffage en marche.', 0],
     ];
+
+    /** Types où la case « Inversé » compte (capteurs qui valent 1 quand c'est fermé, ex. contacts zigbee) */
+    const WATCH_INVERTIBLE = ['eau', 'ouvert', 'alerte', 'depart', 'soir', 'chauffe'];
 
     /** Réglages du moteur par type : [répéter (min), annonce, retour à la normale, quand, seuil réglable, durée réglable] */
     const WATCH_DEFAULTS = [
@@ -33,6 +40,10 @@ trait ollamaAgentWatch {
         'fin' => [0, 0, 0, 'toujours', 0, 0],
         'equation' => [0, 0, 0, 'toujours', 0, 1],
         'demon' => [0, 0, 1, 'toujours', 0, 0], // contrôle toutes les heures : un message par arrêt, et un quand il repart
+        'alerte' => [10, 1, 1, 'toujours', 0, 1],
+        'depart' => [0, 0, 0, 'toujours', 0, 1], // un seul message par départ, seulement s'il reste quelque chose d'ouvert
+        'soir' => [0, 0, 0, 'toujours', 1, 0], // seuil = heure (23:00), un message par soir s'il reste quelque chose d'ouvert
+        'chauffe' => [0, 0, 0, 'toujours', 0, 1],
     ];
 
     /** Une veille complète à partir d'une ligne saisie (type, nom, commande(s), seuil, durée) : le reste vient du moteur */
@@ -48,7 +59,7 @@ trait ollamaAgentWatch {
             'seuil' => $d[4] && $seuil !== '' ? $seuil : $t[2],
             'duree' => $d[5] && is_numeric($duree) ? max(0, (int)$duree) : $t[3],
             'repeter' => $d[0], 'annonce' => $d[1], 'retour' => $d[2], 'seulement' => $d[3],
-            'message' => trim((string)($r['message'] ?? ''))];
+            'message' => trim((string)($r['message'] ?? '')), 'inv' => in_array($type, self::WATCH_INVERTIBLE, true) && !empty($r['inv']) ? 1 : 0];
     }
 
     private static $_daemonsKo = null;
@@ -388,11 +399,21 @@ trait ollamaAgentWatch {
                 }
                 continue;
             }
+            if ($type == 'depart' || $type == 'soir') {
+                $msg = $this->watchListTick($w, $def, $state, $now);
+                if ($msg !== null) {
+                    $sent[] = $msg;
+                }
+                continue;
+            }
             $targets = in_array($type, ['alarme', 'equation'], true) ? [null] : $this->watchCmds($w);
             foreach ($targets as $c) {
                 $sk = $type == 'equation' ? 'equation:' . md5((string)$w['cmds']) : $type . ':' . ($c ? $c->getId() : 'alarme') . ':' . $seuil;
                 $st = $state[$sk] ?? ['since' => 0, 'sent' => 0, 'high' => 0];
                 $val = $c ? $c->execCmd() : '';
+                if (!empty($w['inv'])) {
+                    $val = ollamaAgentRules::truthy($val) ? 0 : 1; // capteur qui vaut 1 quand c'est fermé
+                }
                 $eqErr = '';
                 if ($type == 'equation') {
                     list($eqTrue, $val, $eqErr) = self::watchEvaluate($w['cmds']);
@@ -448,8 +469,10 @@ trait ollamaAgentWatch {
                         $st['high'] = 1;
                     }
                     $true = !empty($st['high']) && $ended;
-                } elseif ($type == 'ouvert') {
+                } elseif ($type == 'ouvert' || $type == 'alerte') {
                     $true = ollamaAgentRules::truthy($val);
+                } elseif ($type == 'chauffe') {
+                    $true = ollamaAgentRules::truthy($val) && self::heatRunning();
                 } else {
                     $true = self::watchCompare($val, $op, $seuil);
                 }
@@ -493,9 +516,66 @@ trait ollamaAgentWatch {
         return $sent;
     }
 
+    /** Nom court d'un capteur dans une liste : « Fenêtre (Chambre Papa) » */
+    private static function watchShort($c) {
+        $eq = $c->getEqLogic();
+        $obj = is_object($eq) && method_exists($eq, 'getObject') ? $eq->getObject() : null;
+        return $eq->getName() . (is_object($obj) ? ' (' . $obj->getName() . ')' : '');
+    }
+
+    /** Ce qui est ouvert dans une veille (case « Inversé » prise en compte) */
+    private function watchOpenNames($w) {
+        $open = [];
+        foreach ($this->watchCmds($w) as $c) {
+            $v = ollamaAgentRules::truthy($c->execCmd());
+            if (!empty($w['inv']) ? !$v : $v) {
+                $open[] = self::watchShort($c);
+            }
+        }
+        return $open;
+    }
+
+    /**
+     * « Ouvert à mon départ » (une fois par départ, après la durée) et « Ouvert le soir » (une fois par soir, à l'heure dite) :
+     * un seul message avec la liste, et seulement s'il reste quelque chose d'ouvert.
+     */
+    private function watchListTick($w, $def, &$state, $now) {
+        $sk = $w['type'] . ':' . md5((string)$w['cmds']);
+        $st = $state[$sk] ?? [];
+        $due = false;
+        if ($w['type'] == 'depart') {
+            $present = $this->watchPresent();
+            if ($present !== false) {
+                unset($state[$sk]); // de retour (ou présence inconnue) : prêt pour le prochain départ
+                return null;
+            }
+            $due = empty($st['done']) && $this->watchAbsentFor($now) >= max(0, (int)$w['duree']) * 60;
+        } else {
+            $at = preg_match('/^(\d{1,2})[:h]?(\d{2})?$/', trim((string)$w['seuil']), $m) ? sprintf('%02d%02d', (int)$m[1], (int)($m[2] ?? 0)) : '2300';
+            $due = date('Hi', $now) >= $at && ($st['day'] ?? '') !== date('Y-m-d', $now);
+        }
+        if (!$due) {
+            return null;
+        }
+        $state[$sk] = $w['type'] == 'depart' ? ['done' => 1] : ['day' => date('Y-m-d', $now)];
+        $open = $this->watchOpenNames($w);
+        if (empty($open)) {
+            return null; // tout est fermé : rien à dire
+        }
+        $tpl = trim((string)($w['message'] ?? '')) !== '' ? (string)$w['message'] : $def[4];
+        $msg = strtr($tpl, ['{liste}' => implode(', ', $open), '{nom}' => (string)$w['nom']]);
+        $this->watchSend($msg, false);
+        $this->journal('Veille « ' . $w['nom'] . ' » : ' . $msg);
+        return $msg;
+    }
+
     /** Nom dans le message : le nom donné à la veille, sinon « équipement commande » */
     private static function watchName($w, $c) {
         $t = self::WATCH_TYPES[$w['type']][0] ?? '';
+        $many = count(array_filter(preg_split('/[\r\n;,]+/', (string)($w['cmds'] ?? '')), 'trim')) > 1;
+        if (in_array($w['type'], ['chauffe', 'alerte', 'ouvert'], true) && ($many || ($w['nom'] ?? '') === '' || $w['nom'] === $t)) {
+            return self::watchShort($c); // plusieurs capteurs dans la veille : celui qui est concerné, « Fenêtre (Chambre Papa) »
+        }
         return ($w['nom'] ?? '') !== '' && $w['nom'] !== $t ? $w['nom'] : $c->getEqLogic()->getName() . ' ' . $c->getName();
     }
 
@@ -595,6 +675,18 @@ trait ollamaAgentWatch {
                 . ($present === null ? 'présence INCONNUE (règle « Tu es là si » vide ou commande introuvable)' : ($present ? 'tu es là' : 'tu es absent'))
                 . ', alarme ' . ($armed === null ? 'INCONNUE (règle « Alarme armée si »)' : ($armed ? 'armée' : 'pas armée'))
                 . ($present === false && $armed === false ? ' → alerte quand l\'absence aura duré ' . (int)($w['duree'] ?? $def[3]) . ' min.' : ($present === null || $armed === null ? ' → la veille ne peut pas fonctionner.' : ' → pas d\'alerte.'));
+            $this->watchSend($msg, false);
+            return $msg;
+        }
+        if (in_array($type, ['depart', 'soir', 'chauffe', 'ouvert'], true)) {
+            // test des portes et fenêtres : ce qui est ouvert maintenant (pour vérifier la case « Inversé »)
+            $w = self::watchFromRow($w);
+            if (empty($this->watchCmds($w))) {
+                return 'Choisis au moins une commande.';
+            }
+            $open = $this->watchOpenNames($w);
+            $msg = '🧪 En ce moment, ' . (empty($open) ? 'tout est fermé.' : 'ouvert : ' . implode(', ', $open) . '.')
+                . ' Si c\'est à l\'envers, coche ou décoche « Inversé ».';
             $this->watchSend($msg, false);
             return $msg;
         }

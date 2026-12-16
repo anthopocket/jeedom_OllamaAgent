@@ -496,6 +496,19 @@ trait ollamaAgentHomeMode {
         return null;
     }
 
+    /** Le chauffage piloté par l'agent Énergie tourne en ce moment (lecture seule) */
+    public static function heatRunning() {
+        foreach (eqLogic::byType('ollamaAgent', true) as $e) {
+            if ($e->agentType() != 'energie' || !$e->getConfiguration('en_has_heat', 0)) {
+                continue;
+            }
+            $cmd = cmd::byId(trim((string)$e->getConfiguration('en_heat_run', ''), '#'));
+            $t = is_object($cmd) ? self::targetState($cmd) : null;
+            return $t !== null && (ollamaAgentRules::truthy($t[0]->execCmd()) ? 1 : 0) === $t[1];
+        }
+        return false;
+    }
+
     /** Un agent Énergie actif pilote le chauffage (carte cochée) */
     public static function heatPiloted() {
         foreach (eqLogic::byType('ollamaAgent', true) as $e) {

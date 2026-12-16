@@ -173,13 +173,17 @@ function oaDetSave(kind) {
 
 /* ---------- Veilles de l'agent Surveillance : sv_list = [{on, type, nom, cmd, seuil, duree}] ---------- */
 var OA_SV_TYPES = {
-    eau: {l: '{{Fuite d\'eau}}', seuil: '', duree: '', cmd: '{{Détecteur d\'eau (vaut 1 en cas de fuite)}}'},
+    eau: {l: '{{Fuite d\'eau}}', seuil: '', duree: '', cmd: '{{Détecteur d\'eau (vaut 1 en cas de fuite)}}', inv: 1},
+    alerte: {l: '{{Alerte (incendie, panne de la centrale…)}}', seuil: '', duree: '0', cmd: '{{Commande info qui vaut 1 en cas d\'alerte (ex. Risco › Z1 Alarme, Trouble alimentation)}}', inv: 1},
+    depart: {l: '{{Ouvert à mon départ}}', seuil: '', duree: '10', cmd: '{{Portes et fenêtres, plusieurs à la suite (bouton liste pour en ajouter)}}', inv: 1, multi: 1},
+    soir: {l: '{{Ouvert le soir}}', seuil: '23:00', duree: '', cmd: '{{Portes et fenêtres, plusieurs à la suite (bouton liste pour en ajouter)}}', inv: 1, multi: 1, u: '{{heure}}'},
+    chauffe: {l: '{{Ouvert pendant que le chauffage tourne}}', seuil: '', duree: '10', cmd: '{{Portes et fenêtres, plusieurs à la suite (bouton liste pour en ajouter)}}', inv: 1, multi: 1},
     alarme: {l: '{{Absent, alarme pas armée}}', seuil: '', duree: '15', cmd: ''},
     frigo: {l: '{{Réfrigérateur trop chaud}}', seuil: '8', duree: '30', cmd: '{{Sonde de température du réfrigérateur}}', u: '°C'},
     haute: {l: '{{Congélateur trop chaud}}', seuil: '-12', duree: '30', cmd: '{{Sonde de température du congélateur}}', u: '°C'},
     sup: {l: '{{Valeur trop haute}}', seuil: '?', duree: '15', cmd: '{{Commande info}}'},
     inf: {l: '{{Valeur trop basse}}', seuil: '?', duree: '15', cmd: '{{Commande info}}'},
-    ouvert: {l: '{{Ouvert / allumé trop longtemps}}', seuil: '', duree: '30', cmd: '{{Porte, fenêtre, lumière (vaut 1 quand ouvert / allumé)}}'},
+    ouvert: {l: '{{Ouvert / allumé trop longtemps}}', seuil: '', duree: '30', cmd: '{{Porte, fenêtre, lumière (vaut 1 quand ouvert / allumé)}}', inv: 1, multi: 1},
     muette: {l: '{{Sonde sans nouvelle}}', seuil: '', duree: '120', cmd: '{{Sonde ou capteur}}'},
     fin: {l: '{{Fin de cycle hOn}}', seuil: '', duree: '', cmd: '{{Commande « Mode machine » du plugin hOn}}'},
     demon: {l: '{{Démon de plugin arrêté}}', seuil: '', duree: '', cmd: '{{Plugins à ignorer, séparés par des virgules (ex. mcpia, enerSol) ; vide = tous}}', nopick: 1},
@@ -243,6 +247,7 @@ function oaSvRender(list) {
             + '<div class="input-group input-group-sm oaSvCmdBox" style="margin-top:4px"><input class="form-control oaSvCmd"/><span class="input-group-btn"><a class="btn btn-default oaSvPick"><i class="fas fa-list-alt"></i></a></span></div>'
             + '<div style="margin-top:4px;display:flex;gap:10px;flex-wrap:wrap">'
             + '<span class="oaSvSeuilBox">{{Seuil}} <input class="form-control input-sm oaSvSeuil" style="display:inline-block;width:80px"/> <span class="oaSvUnit"></span></span>'
+            + '<label class="checkbox-inline oaSvInvBox" style="margin:0" title="{{À cocher si le capteur vaut 1 quand c\'est fermé (contacts zigbee) ou 0 en cas d\'alerte}}"><input type="checkbox" class="oaSvInv"/> {{Inversé (1 = fermé)}}</label>'
             + '<span class="oaSvDureeBox">{{pendant}} <input type="number" min="0" class="form-control input-sm oaSvDuree" style="display:inline-block;width:80px"/> {{min}} <span class="oaSvDureeHelp" style="opacity:.7">{{(0 = dès qu\'elle devient vraie)}}</span></span></div>'
             + '<input class="form-control input-sm oaSvMsg" style="margin-top:4px" placeholder="{{Message (ex. ✅ Lave-linge terminé) ; {valeur} = résultat de l\'équation}}"/>';
         row.querySelector('.oaSvNom').value = w.nom || '';
@@ -250,6 +255,7 @@ function oaSvRender(list) {
         row.querySelector('.oaSvSeuil').value = w.seuil !== undefined ? w.seuil : '';
         row.querySelector('.oaSvDuree').value = w.duree !== undefined ? w.duree : '';
         row.querySelector('.oaSvMsg').value = w.message || '';
+        row.querySelector('.oaSvInv').checked = !!w.inv;
         oaSvApply(row);
         div.appendChild(row);
     });
@@ -268,12 +274,13 @@ function oaSvApply(row) {
     row.querySelector('.oaSvDuree').placeholder = t.duree;
     row.querySelector('.oaSvMsg').style.display = t.eq ? '' : 'none';
     row.querySelector('.oaSvDureeHelp').style.display = t.eq ? '' : 'none';
+    row.querySelector('.oaSvInvBox').style.display = t.inv ? '' : 'none';
 }
 
 function oaSvRow(row) {
     return {on: row.querySelector('.oaSvOn').checked ? 1 : 0, type: row.querySelector('.oaSvType').value, nom: row.querySelector('.oaSvNom').value.trim(),
         cmd: row.querySelector('.oaSvCmd').value.trim(), seuil: row.querySelector('.oaSvSeuil').value.trim(), duree: row.querySelector('.oaSvDuree').value.trim(),
-        message: row.querySelector('.oaSvMsg').value.trim()};
+        message: row.querySelector('.oaSvMsg').value.trim(), inv: row.querySelector('.oaSvInv').checked ? 1 : 0};
 }
 
 function oaSvSave() {
@@ -373,6 +380,8 @@ if (!window.__ollamaAgentSvEvents) {
                     // équation : la commande est insérée là où est le curseur
                     var p = inp.selectionStart !== null && inp.selectionStart !== undefined ? inp.selectionStart : inp.value.length;
                     inp.value = inp.value.slice(0, p) + r.human + inp.value.slice(p);
+                } else if ((OA_SV_TYPES[row.querySelector('.oaSvType').value] || {}).multi && inp.value.trim() !== '') {
+                    inp.value = inp.value.trim().replace(/;\s*$/, '') + ' ; ' + r.human; // plusieurs capteurs dans la même veille
                 } else {
                     inp.value = r.human;
                 }
