@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.72.4
+
+- Retour proche : ne passe plus à 1 à l'heure habituelle de retour (fini « 🚗 Tu rentres bientôt » alors que tu es encore au travail). Il vient seulement de la zone Approche, d'un « je rentre à 22h30 » ou de la date de retour des vacances. Le chauffage pour ton retour continue avec l'heure de préchauffage.
+- Messagerie : le Majordome passe la question à l'agent du sujet (repas, énergie, vision, agenda, surveillance) au lieu d'y répondre lui-même. S'il n'y a aucun agent du sujet, il répond.
+
 ## 2.72.3
 
 - Conversations : chaque message précédent porte son heure (« [16:03] »). L'IA ne « corrige » plus une réponse juste à son heure parce que l'heure a avancé (ex. « préchauffage dans 5 min » dit à 16h03, puis « je me corrige, c'était 16h08 » à 16h21).
