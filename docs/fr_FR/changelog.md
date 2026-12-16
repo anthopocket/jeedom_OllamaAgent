@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.72.0
+
+- Agent Énergie, nouvelle carte « Protection de la batterie (mode de l'onduleur) » : batterie à 20 % ou moins (2 min de suite), l'onduleur passe en « Charger only » (il ne décharge plus la batterie, elle se recharge) ; remontée à 40 %, il revient en « On ». Entre les deux, rien ne change. Seuils et modes réglables, notification courte à chaque changement.
+
 ## 2.71.4
 
 - Contre-vérification Frigate : seulement une notification « 👤 Personne vue par Caméra garage à 14:30 : … » avec la photo, quand Vision confirme qu'il y a bien une personne. Plus de lumières, d'annonce ni de suivi, et la commande « Intrusion » de l'agent n'est pas touchée (aucun scénario déclenché). Vision vérifie seulement qu'il s'agit bien d'une personne (Frigate se trompe parfois : ombre, animal, reflet).

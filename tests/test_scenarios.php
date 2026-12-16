@@ -391,5 +391,27 @@ $r = ollamaAgent::heatAnswer('eteins le chauffage dans 20 min');
 check('« éteins le chauffage dans 20 min »', $r === '⏰ Chauffage éteint à ' . date('H\hi', time() + 1200) . '.', (string)$r);
 config::remove('en_heat_at', 'ollamaAgent');
 
+echo "Protection de la batterie (mode de l'onduleur)\n";
+$mode = mk(eqn('victron', 'MultiPlus'), 'Choisir Mode', 'action', 'select', 'mode_set');
+$lastMode = function () use ($mode) { return $mode->executed ? end($mode->executed)['select'] : null; };
+fresh(['en_has_heat' => 0, 'en_has_wh' => 0, 'en_has_batmode' => 1, 'en_bat_mode' => tag($mode)]);
+$soc->value = 60; tick(); later();
+$n0 = count($mode->executed);
+$soc->value = 30; tick(); later();
+check('entre 20 et 40 % : rien ne change', count($mode->executed) == $n0 && $lastMode() !== 'Charger only');
+$soc->value = 20; tick();
+check('20 % depuis 1 min : on attend (2 min)', $lastMode() !== 'Charger only');
+later();
+check('20 % depuis 2 min : « Charger only »', $lastMode() === 'Charger only', json_encode($mode->executed));
+check('message « 🔋 Batterie à 20 % »', count(preg_grep('/🔋 Batterie à 20 %/u', msgs())) == 1);
+$n = count($mode->executed);
+$soc->value = 25; tick(); later(); $soc->value = 39; tick(); later();
+check('remonte à 39 % : reste en « Charger only »', count($mode->executed) == $n);
+$soc->value = 40; tick(); later();
+check('40 % : remis en « On »', $lastMode() === 'On', json_encode($mode->executed));
+$n = count($mode->executed); tick(); later();
+check('pas de renvoi', count($mode->executed) == $n);
+$soc->value = 60;
+
 echo "\n$ok réussi(s), $ko échec(s)\n";
 exit($ko ? 1 : 0);

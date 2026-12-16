@@ -345,6 +345,36 @@ $eqLogics = eqLogic::byType($plugin->getId());
                             </div>
                         </div>
                         <div class="panel panel-default typeOnly" data-types="energie" style="margin-bottom:10px">
+                            <div class="panel-heading"><label style="margin:0;cursor:pointer"><input type="checkbox" class="eqLogicAttr oaHasCb" data-l1key="configuration" data-l2key="en_has_batmode" /> <i class="fas fa-car-battery"></i> {{Protection de la batterie (mode de l'onduleur)}}</label></div>
+                            <div class="panel-body oaHas" data-has="en_has_batmode">
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Mode de l'onduleur}}
+                                <sup><i class="fas fa-question-circle tooltips" title="{{Commande à choix, ex. Victron MultiPlus-II › Choisir Mode. La charge (SoC) est celle des réglages de l'agent.}}"></i></sup>
+                            </label>
+                            <div class="col-sm-6">
+                                <div class="input-group">
+                                    <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_bat_mode" placeholder="" />
+                                    <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_bat_mode" data-type="action" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Batterie vide}}
+                                <sup><i class="fas fa-question-circle tooltips" title="{{À cette charge ou en dessous (2 min de suite), l'onduleur passe dans ce mode : il ne décharge plus la batterie.}}"></i></sup>
+                            </label>
+                            <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{à}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_bat_low" placeholder="20" /><span class="input-group-addon">%</span></div></div>
+                            <div class="col-sm-3"><div class="input-group"><span class="input-group-addon">{{mode}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_bat_low_mode" placeholder="Charger only" /></div></div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Batterie remontée}}
+                                <sup><i class="fas fa-question-circle tooltips" title="{{À partir de cette charge (2 min de suite), l'onduleur revient dans ce mode. Entre les deux, rien ne change.}}"></i></sup>
+                            </label>
+                            <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{à}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_bat_high" placeholder="40" /><span class="input-group-addon">%</span></div></div>
+                            <div class="col-sm-3"><div class="input-group"><span class="input-group-addon">{{mode}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_bat_high_mode" placeholder="On" /></div></div>
+                        </div>
+                            </div>
+                        </div>
+                        <div class="panel panel-default typeOnly" data-types="energie" style="margin-bottom:10px">
                             <div class="panel-heading"><label style="margin:0;cursor:pointer"><input type="checkbox" class="eqLogicAttr oaHasCb" data-l1key="configuration" data-l2key="en_has_ev" /> <i class="fas fa-car"></i> {{Voiture (borne OCPP)}}</label></div>
                             <div class="panel-body oaHas" data-has="en_has_ev">
                         <div class="form-group">

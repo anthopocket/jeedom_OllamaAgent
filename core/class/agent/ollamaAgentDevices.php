@@ -118,6 +118,28 @@ trait ollamaAgentDevices {
             }
         }
 
+        // 🔋 Protection de la batterie : chargeur seul quand elle est vide, onduleur remis en marche quand elle est remontée
+        if ($has('en_has_batmode')) {
+            $bm = $this->devRef('en_bat_mode');
+            if ($bm === null) {
+                $missing[] = 'Batterie : choisis la commande « Mode » de l\'onduleur';
+            } elseif (trim((string)$this->getConfiguration('en_soc', '')) === '') {
+                $missing[] = 'Batterie : choisis la commande de charge (SoC) dans les réglages';
+            } else {
+                $lo = (int)$this->enNum('en_bat_low', 20);
+                $hi = max($lo + 5, (int)$this->enNum('en_bat_high', 40));
+                $vLo = trim((string)$this->getConfiguration('en_bat_low_mode', '')) ?: 'Charger only';
+                $vHi = trim((string)$this->getConfiguration('en_bat_high_mode', '')) ?: 'On';
+                $q = function ($v) {
+                    return '"' . str_replace('"', '', $v) . '"';
+                };
+                $add('Batterie', 'Batterie à ' . $lo . ' % ou moins : onduleur en « ' . $vLo . ' » (il ne décharge plus la batterie, elle se recharge).',
+                    'soc <= ' . $lo, $bm . ' = ' . $q($vLo), '', ['duree' => 2, 'court' => '🔋 Batterie à ' . $lo . ' % : onduleur en « ' . $vLo . ' »']);
+                $add('Batterie', 'Batterie remontée à ' . $hi . ' % : onduleur remis en « ' . $vHi . ' ».',
+                    'soc >= ' . $hi, $bm . ' = ' . $q($vHi), '', ['duree' => 2, 'court' => '🔋 Batterie à ' . $hi . ' % : onduleur remis en « ' . $vHi . ' »']);
+            }
+        }
+
         // 🚗 Voiture
         if ($has('en_has_ev')) {
             $start = $this->devRef('en_ev_start');
