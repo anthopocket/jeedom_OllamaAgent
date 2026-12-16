@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.72.3
+
+- Conversations : chaque message précédent porte son heure (« [16:03] »). L'IA ne « corrige » plus une réponse juste à son heure parce que l'heure a avancé (ex. « préchauffage dans 5 min » dit à 16h03, puis « je me corrige, c'était 16h08 » à 16h21).
+- Agent Énergie : l'IA connaît la consigne de retour (variable « consigne », celle de la PAC si tu l'as choisie).
+
 ## 2.72.2
 
 - Commande à choix avec un état (mode du MultiPlus) : si l'appareil est déjà dans le mode voulu, rien n'est envoyé et aucun message ne part (avant : au premier passage, « On » était renvoyé alors qu'il l'était déjà).

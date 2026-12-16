@@ -259,13 +259,19 @@ trait ollamaAgentRunner {
         }
 
         $messages = [['role' => 'system', 'content' => ollamaAgentData::maskSecrets(implode("\n", $contextParts))]];
+        $hist = [];
         if ($this->memoryEnabled()) {
-            foreach ($this->getHistory() as $ex) {
-                $messages[] = ['role' => 'user', 'content' => (string)$ex['user']];
+            $hist = $this->getHistory();
+            foreach ($hist as $ex) {
+                // l'heure de chaque échange : « dans 5 min » dit à 16h03 était juste, ce n'est pas à corriger à 16h21
+                $messages[] = ['role' => 'user', 'content' => '[' . date('H:i', (int)$ex['ts']) . '] ' . (string)$ex['user']];
                 $messages[] = ['role' => 'assistant', 'content' => (string)$ex['assistant']];
             }
+            if (!empty($hist)) {
+                $messages[0]['content'] .= "\nLes messages précédents portent leur heure entre crochets. Tes réponses passées étaient justes à leur heure : ne les corrige pas parce que l'heure a avancé (ex. « dans 5 min » dit à 16:03 = 16:08).";
+            }
         }
-        $userMessage = ['role' => 'user', 'content' => $prompt];
+        $userMessage = ['role' => 'user', 'content' => (!empty($hist) ? '[' . date('H:i') . '] ' : '') . $prompt];
         $imageFile = '';
         if (trim((string)$imagePath) === '' && $this->agentType() == 'vision') {
             $imagePath = $this->getConfiguration('image_source', '');

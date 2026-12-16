@@ -85,6 +85,7 @@ trait ollamaAgentEnergyLearn {
         $text = $this->enRead('en_th_ext');
         $m = $this->thermalModel();
         $v = [
+            'consigne' => [$this->thermalTarget(), 'consigne de température à ton retour (celle de la PAC si elle est choisie)', '°C'],
             'kwh_par_degre' => [$m['kwh_degre'] ?? 0, 'kWh de chauffage pour gagner 1 °C (appris ou saisi)', 'kWh'],
             'perte_heure' => [0, '°C perdus par heure sans chauffage, maintenant', '°C'],
             'temp_retour' => [0, 'température prévue à ton retour sans chauffage', '°C'],
