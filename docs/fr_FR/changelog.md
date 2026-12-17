@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.73.1
+
+- Agent Repas : « enregistre-la », « sauvegarde les recettes », « ajoute-la au carnet » sont vérifiés. Si l'IA répond sans avoir rien créé dans le carnet du plugin repas, elle est relancée une fois pour créer la ou les recettes. Si ça ne marche toujours pas, elle le dit franchement (« ❌ Je n'ai pas réussi à enregistrer… ») au lieu de prétendre que c'est fait.
+
 ## 2.73.0
 
 - Veille « Équipement hors ligne » : un contrôle par jour (à 9 h, d'après le contrôle de santé de la nuit), et seulement les vraies coupures : plus de 12 h sans aucune communication. Un module 230 V qui se tait quelques heures n'est plus signalé. Chaque équipement n'est signalé qu'une fois par coupure ; plus de message « de nouveau en ligne ». Le contrôle toutes les 30 min est supprimé.

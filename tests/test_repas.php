@@ -74,5 +74,11 @@ check('Claude : le bloc « absence_repas » retire le repas', $clean === 'Bon vo
 check('« merci », « ok super », « 👍 » : pas une demande', ollamaAgentMessaging::isThanks('Merci') && ollamaAgentMessaging::isThanks('ok super !') && ollamaAgentMessaging::isThanks('👍') && ollamaAgentMessaging::isThanks('@majordome merci'));
 check('une vraie demande n\'est pas un merci', !ollamaAgentMessaging::isThanks('merci de lancer la machine') && !ollamaAgentMessaging::isThanks('ok lance la machine'));
 
+echo "« Enregistre la recette » reconnu\n";
+check('« enregistre-la »', ollamaAgent::asksToSaveRecipe('@repas enregistre-la'));
+check('« sauvegarde les 2 recettes »', ollamaAgent::asksToSaveRecipe('sauvegarde les 2 recettes'));
+check('« ajoute-la au carnet »', ollamaAgent::asksToSaveRecipe('ajoute la au carnet stp'));
+check('« c\'est quoi ce soir ? » : non', !ollamaAgent::asksToSaveRecipe('c\'est quoi ce soir ?'));
+
 echo "\n$ok réussi(s), $ko échec(s)\n";
 exit($ko ? 1 : 0);

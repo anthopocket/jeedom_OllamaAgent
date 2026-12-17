@@ -412,6 +412,7 @@ trait ollamaAgentTools {
                     case 'repas_recette':
                         return ollamaAgentRepas::recette((int)($args['id'] ?? 0), $args['moment'] ?? '');
                     case 'repas_creer_recette':
+                        $this->_recipeTried = true; // tenté (créée, ou refusée avec une raison que l'IA dira)
                         return $this->repasEnabled() ? ollamaAgentRepas::creerRecette($args) : 'Plugin repas non autorisé pour cet agent.';
                     case 'repas_gouts':
                         return ollamaAgentRepas::gouts();

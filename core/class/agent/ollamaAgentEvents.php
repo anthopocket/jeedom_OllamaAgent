@@ -9,6 +9,7 @@ trait ollamaAgentEvents {
     private $_pendingActions = [];
     private $_autonomous = false;
     private $_heatReply = null; // réponse de l'outil chauffage : elle remplace celle de l'IA
+    private $_recipeTried = false; // une recette a été envoyée au carnet pendant cette demande
 
     /* ---------- Réglages ---------- */
 
@@ -232,6 +233,12 @@ trait ollamaAgentEvents {
     }
 
     /** Fin de demande : en mode proposer, la question part avec la réponse */
+    /** Le message demande d'enregistrer une recette (« enregistre-la », « sauvegarde les recettes », « ajoute-la au carnet ») */
+    public static function asksToSaveRecipe($text) {
+        $t = mb_strtolower((string)$text);
+        return (bool)preg_match('/\b(enregistr\w*|sauvegard\w*)\b|\b(ajoute|mets?|garde)\b.{0,30}\b(carnet|plugin|recettes?)\b/u', $t);
+    }
+
     /** Actions refusées ou ratées, dites simplement */
     public static function failedActions($done) {
         $out = [];

@@ -323,6 +323,8 @@ trait ollamaAgentRunner {
         $retriedWithoutTools = false;
         $actions = [];
         $this->_heatReply = null;
+        $this->_recipeTried = false;
+        $recipeRetried = false;
         $interruptible = $this->interruptible();
         $interruptions = 0;
 
@@ -456,6 +458,21 @@ trait ollamaAgentRunner {
             }
             if ($this->_heatReply !== null) {
                 $reply = $this->_heatReply; // chauffage : la réponse du plugin, courte et juste, pas le texte de l'IA
+            }
+            // « enregistre la recette » : l'IA dit souvent « c'est enregistré » sans rien faire. On vérifie, on relance une fois,
+            // puis on dit la vérité
+            if ($this->agentType() == 'repas' && $this->repasEnabled() && self::asksToSaveRecipe($prompt) && !$this->_recipeTried) {
+                if (!$recipeRetried && $turn < $maxTurns - 1) {
+                    $recipeRetried = true;
+                    log::add('ollamaAgent', 'info', '[Agent ' . $this->getName() . '] « Enregistre » demandé mais aucune recette créée : relance');
+                    $messages[] = ['role' => 'assistant', 'content' => (string)($assistantMsg['content'] ?? '')];
+                    $messages[] = ['role' => 'user', 'content' => "Tu n'as rien enregistré : aucune recette n'a été créée dans le carnet. "
+                        . ($useClaude ? 'Écris maintenant l\'action {"faire":"recette",…} (dans un bloc ```actions) pour chaque recette dont on parle'
+                            : 'Appelle maintenant l\'outil repas_creer_recette pour chaque recette dont on parle')
+                        . ", avec ses ingrédients et ses étapes, puis dis seulement en une phrase ce qui a été enregistré."];
+                    continue;
+                }
+                $reply = "❌ Je n'ai pas réussi à enregistrer la recette dans le carnet. Redis-moi laquelle (son nom), je réessaie.";
             }
             if ($reply === '') {
                 $reply = "Aucune réponse reçue d'Ollama.";
