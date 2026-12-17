@@ -414,11 +414,7 @@ class ollamaAgent extends eqLogic {
                 }
             }
             // contrôle de santé (pings, ports, tous les équipements) : une fois par jour, à partir de 3 h
-            $h = json_decode((string)cache::byKey('ollamaAgent::health')->getValue(''), true);
-            if ($hasHealth && self::watchNeedsHealth() && (!is_array($h) || empty($h['date']) || time() - strtotime($h['date']) >= 1800)) {
-                // veille « Équipement hors ligne » : contrôle toutes les 30 min
-                self::refreshHealth();
-            } elseif ($hasHealth && (int)date('G') >= 3 && config::byKey('health_daily', 'ollamaAgent', '') !== date('Y-m-d')) {
+            if ($hasHealth && (int)date('G') >= 3 && config::byKey('health_daily', 'ollamaAgent', '') !== date('Y-m-d')) {
                 config::save('health_daily', date('Y-m-d'), 'ollamaAgent');
                 $t = microtime(true);
                 self::refreshHealth();

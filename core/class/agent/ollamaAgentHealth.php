@@ -203,7 +203,7 @@ trait ollamaAgentHealth {
             } elseif ($timeoutMin > 0 && $lastTs == 0 && in_array($cat, ['zigbee', 'zwave', 'bluetooth'])) {
                 $reason = 'aucune communication enregistrée';
             }
-            $entry = ['id' => $eq->getId(), 'name' => $name, 'type' => $eq->getEqType_name(), 'last' => self::fmtDate($lastTs), 'reason' => $reason, 'ip' => $ip];
+            $entry = ['id' => $eq->getId(), 'name' => $name, 'type' => $eq->getEqType_name(), 'last' => self::fmtDate($lastTs), 'ts' => $lastTs, 'reason' => $reason, 'ip' => $ip];
             if ($cat == 'ip' && $pingIp) {
                 $toPing['e' . $eq->getId()] = $ip;
                 $ipEntries['e' . $eq->getId()] = $entry;

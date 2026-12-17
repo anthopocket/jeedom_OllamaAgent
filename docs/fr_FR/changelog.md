@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.73.0
+
+- Veille « Équipement hors ligne » : un contrôle par jour (à 9 h, d'après le contrôle de santé de la nuit), et seulement les vraies coupures : plus de 12 h sans aucune communication. Un module 230 V qui se tait quelques heures n'est plus signalé. Chaque équipement n'est signalé qu'une fois par coupure ; plus de message « de nouveau en ligne ». Le contrôle toutes les 30 min est supprimé.
+
 ## 2.72.10
 
 - Contre-vérification Frigate : Vision répond à une seule question, « y a-t-il vraiment une personne ? », sans chercher à savoir si c'est un habitant, un ouvrier ou un intrus (elle répondait « doute » alors qu'elle voyait bien la personne). Le bouton 🧪 pose exactement la même question que pour de vrai, avec le deuxième regard sur la personne recadrée en cas de doute.

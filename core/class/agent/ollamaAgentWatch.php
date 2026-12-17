@@ -22,7 +22,7 @@ trait ollamaAgentWatch {
         'depart' => ['Ouvert à mon départ', 'liste', '', 10, '🚪 Tu es parti, encore ouvert : {liste}.', 0],
         'soir' => ['Ouvert le soir', 'liste', '23:00', 0, '🌙 Encore ouvert : {liste}.', 0],
         'chauffe' => ['Ouvert pendant que le chauffage tourne', 'on', '', 10, '🪟 {nom} ouvert depuis {duree}, chauffage en marche.', 0],
-        'horsligne' => ['Équipement hors ligne', 'sante', 'ip,zigbee,zwave,bluetooth', 60, "📵 Ne répond plus :\n{liste}", 0],
+        'horsligne' => ['Équipement hors ligne', 'sante', 'ip,zigbee,zwave,bluetooth', 720, "📵 Ne répond plus depuis plus de 12 h :\n{liste}", 0],
     ];
 
     /** Types où la case « Inversé » compte (capteurs qui valent 1 quand c'est fermé, ex. contacts zigbee) */
@@ -45,7 +45,7 @@ trait ollamaAgentWatch {
         'depart' => [0, 0, 0, 'toujours', 0, 1], // un seul message par départ, seulement s'il reste quelque chose d'ouvert
         'soir' => [0, 0, 0, 'toujours', 1, 0], // seuil = heure (23:00), un message par soir s'il reste quelque chose d'ouvert
         'chauffe' => [0, 0, 0, 'toujours', 0, 1],
-        'horsligne' => [0, 0, 1, 'toujours', 1, 1], // seuil = familles ; au plus un message par équipement et par jour
+        'horsligne' => [0, 0, 0, 'toujours', 1, 1], // seuil = familles ; un contrôle par jour (9 h), une fois par coupure
     ];
 
     /** Une veille complète à partir d'une ligne saisie (type, nom, commande(s), seuil, durée) : le reste vient du moteur */
@@ -570,15 +570,19 @@ trait ollamaAgentWatch {
     }
 
     /**
-     * « Équipement hors ligne » : d'après le contrôle de santé (rafraîchi toutes les 30 min par le cron tant que cette veille existe).
-     * Hors ligne depuis la durée choisie : un seul message pour tous ceux qui viennent de tomber ; au plus un par équipement et par jour.
-     * « Revenu » seulement pour ceux qui avaient eu un message. Familles dans le seuil (ip,zigbee,zwave,bluetooth), exclusions dans la commande.
+     * « Équipement hors ligne » : une fois par jour, à 9 h, d'après le contrôle de santé de la nuit. Seulement ce qui ne
+     * communique plus depuis la durée choisie (12 h par défaut, vraie coupure : pas un module 230 V qui se tait parce
+     * que rien ne change). Chaque équipement n'est signalé qu'une fois par coupure. Familles dans le seuil, exclusions dans la commande.
      */
     private function watchOfflineTick($w, &$state, $now, $i = 0) {
-        $fam = array_filter(preg_split('/[\s,.;\/]+/', mb_strtolower((string)$w['seuil']))); // « , » devient « . » dans le seuil (nombres)
-        $skip = array_filter(array_map('trim', preg_split('/[\r\n;,]+/', mb_strtolower((string)$w['cmds']))));
         $sk = 'horsligne:' . $i;
         $st = $state[$sk] ?? [];
+        if ((int)date('G', $now) < 9 || ($st['_day'] ?? '') === date('Y-m-d', $now)) {
+            return [];
+        }
+        $fam = array_filter(preg_split('/[\s,.;\/]+/', mb_strtolower((string)$w['seuil']))); // « , » devient « . » dans le seuil (nombres)
+        $skip = array_filter(array_map('trim', preg_split('/[\r\n;,]+/', mb_strtolower((string)$w['cmds']))));
+        $min = max(720, (int)$w['duree']) * 60; // jamais moins de 12 h : une vraie coupure
         $down = [];
         foreach (self::watchOfflineIds() as $id => $e) {
             if (!empty($fam) && !in_array($e['cat'], $fam, true)) {
@@ -590,57 +594,28 @@ trait ollamaAgentWatch {
                     continue 2;
                 }
             }
-            $down[$id] = $e['name'];
+            $down[$id] = $e;
         }
-        $out = [];
         $new = [];
-        $back = [];
-        foreach ($down as $id => $name) {
-            $e = $st[$id] ?? ['since' => $now, 'day' => '', 'told' => 0];
-            if (!empty($e['up']) || empty($e['since'])) {
-                $e = ['since' => $now, 'day' => $e['day'] ?? '', 'told' => 0]; // retombé : le délai repart de zéro
+        $keep = ['_day' => date('Y-m-d', $now)];
+        foreach ($down as $id => $e) {
+            $since = (int)($e['ts'] ?? 0) > 0 ? (int)$e['ts'] : (int)($st[$id]['since'] ?? $now); // dernière communication, sinon vu hors ligne depuis
+            $told = !empty($st[$id]['told']);
+            if (!$told && $now - $since >= $min) {
+                $new[] = $e['name'];
+                $told = true;
             }
-            if ($now - (int)$e['since'] >= max(0, (int)$w['duree']) * 60 && empty($e['told']) && $e['day'] !== date('Y-m-d', $now)) {
-                $new[] = $name;
-                $e['told'] = 1;
-                $e['day'] = date('Y-m-d', $now);
-            }
-            $st[$id] = $e;
+            $keep[$id] = ['since' => $since, 'told' => $told ? 1 : 0];
         }
-        foreach ($st as $id => $e) {
-            if (!isset($down[$id])) {
-                if (!empty($e['told'])) {
-                    $back[] = $e['name'] ?? (string)$id;
-                }
-                if ($e['day'] === date('Y-m-d', $now)) {
-                    $st[$id] = ['since' => 0, 'day' => $e['day'], 'told' => 0, 'up' => 1]; // revenu : on garde le jour, pas d'autre message aujourd'hui
-                } else {
-                    unset($st[$id]);
-                }
-            }
+        $state[$sk] = $keep; // revenu en ligne : oublié, il pourra être signalé à la prochaine coupure
+        if (empty($new)) {
+            return [];
         }
-        foreach ($st as $id => $e) {
-            if (isset($down[$id])) {
-                $st[$id]['name'] = $down[$id];
-            }
-        }
-        $state[$sk] = $st;
-        $clean = function ($l) {
-            return self::watchPretty($l);
-        };
-        if (!empty($new)) {
-            $tpl = trim((string)($w['message'] ?? '')) !== '' ? (string)$w['message'] : self::WATCH_TYPES['horsligne'][4];
-            $msg = strtr($tpl, ['{liste}' => $clean($new), '{nom}' => (string)$w['nom']]);
-            $this->watchSend($msg, false);
-            $this->journal('Veille « ' . $w['nom'] . ' » : ' . $msg);
-            $out[] = $msg;
-        }
-        if (!empty($back) && !empty($w['retour'])) {
-            $msg = "✅ De nouveau en ligne :\n" . $clean($back);
-            $this->watchSend($msg, false);
-            $out[] = $msg;
-        }
-        return $out;
+        $tpl = trim((string)($w['message'] ?? '')) !== '' ? (string)$w['message'] : self::WATCH_TYPES['horsligne'][4];
+        $msg = strtr($tpl, ['{liste}' => self::watchPretty($new), '{nom}' => (string)$w['nom']]);
+        $this->watchSend($msg, false);
+        $this->journal('Veille « ' . $w['nom'] . ' » : ' . $msg);
+        return [$msg];
     }
 
     /**
@@ -698,7 +673,7 @@ trait ollamaAgentWatch {
         $out = [];
         foreach ((array)($h['categories'] ?? []) as $cat => $c) {
             foreach ((array)($c['hs'] ?? []) as $e) {
-                $out[(int)$e['id']] = ['cat' => $cat, 'name' => (string)$e['name']];
+                $out[(int)$e['id']] = ['cat' => $cat, 'name' => (string)$e['name'], 'ts' => (int)($e['ts'] ?? 0)];
             }
         }
         return $out;
@@ -871,8 +846,8 @@ trait ollamaAgentWatch {
             }
             $l = array_column(self::watchOfflineIds(), 'name');
             $msg = empty($l) ? '🧪 Tout répond, rien à signaler.'
-                : '🧪 En ce moment, ' . count($l) . ' appareil' . (count($l) > 1 ? 's ne répondent' : ' ne répond') . " pas :\n" . self::watchPretty($l)
-                    . "\n(tu n'auras qu'un message par appareil et par jour)";
+                : '🧪 Au dernier contrôle, ' . count($l) . ' appareil' . (count($l) > 1 ? 's ne répondaient' : ' ne répondait') . " pas :\n" . self::watchPretty($l)
+                    . "\n(contrôle chaque jour à 9 h : seuls ceux muets depuis plus de 12 h te seront signalés, une fois par coupure)";
             $this->watchSend($msg, false);
             return $msg;
         }
