@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.73.6
+
+- Jour de travail : un congé ou un férié déclaré dans le plugin Réveil compte comme jour de repos même si un réveil est posé ce jour-là (exception à 8 h…). Avant, l'exception passait devant le congé.
+
 ## 2.73.5
 
 - Agent Énergie, jour de travail automatique : dans une zone de travail → travaillé ; sinon le week-end → repos ; en semaine, le plugin Réveil décide : congé, férié, absence ou pas de réveil ce jour-là → repos (pas de préchauffage à l'heure habituelle, machines jusqu'à l'heure du jour de repos). Ta règle « Jour de travail si », si tu en as une, reste prioritaire.

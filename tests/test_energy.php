@@ -199,6 +199,11 @@ check('dossier commence par les conseils calculés', strpos($a->adviceDossier(),
 check('aucun prix dans les conseils', strpos(implode(' ', $a->advicePlan()), '€') === false);
 
 echo "Jour de travail : zone de travail, plugin Réveil, jour de la semaine\n";
+class reveilCalendar {
+    public static $leave = false;
+    public static function isPersonalLeave($d) { return self::$leave; }
+    public static function isFerie($d) { return false; }
+}
 class reveil extends eqLogic {
     public static $day = ['time' => '06:30', 'source' => 'Semaine'];
     public function getPlanning() { return []; }
@@ -214,6 +219,9 @@ reveil::$day = ['time' => null, 'source' => 'exception'];
 check('lundi sans réveil : jour de repos', $wd->isWorkday() === false);
 reveil::$day = ['time' => '07:00', 'source' => 'ferie (Noël)'];
 check('férié : jour de repos', $wd->isWorkday() === false);
+reveil::$day = ['time' => '08:00', 'source' => 'exception']; reveilCalendar::$leave = 'Congé';
+check('congé avec un réveil posé (exception à 8 h) : jour de repos', $wd->isWorkday() === false);
+reveilCalendar::$leave = false;
 config::save('en_test_now', strtotime('2026-12-19 10:00'), 'ollamaAgent'); // un samedi
 reveil::$day = ['time' => '06:30', 'source' => 'Semaine'];
 check('samedi : jour de repos', $wd->isWorkday() === false);

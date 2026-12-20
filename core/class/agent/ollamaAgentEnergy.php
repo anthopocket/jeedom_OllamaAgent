@@ -528,6 +528,10 @@ trait ollamaAgentEnergy {
             if (!class_exists('reveil')) {
                 return null;
             }
+            // congé ou férié déclaré dans le Réveil : repos, même si un réveil est posé ce jour-là (exception à 8 h…)
+            if (class_exists('reveilCalendar') && (reveilCalendar::isPersonalLeave($date) !== false || reveilCalendar::isFerie($date) !== false)) {
+                return true;
+            }
             foreach (eqLogic::byType('reveil', true) as $eq) {
                 $d = reveil::computeDay($eq->getPlanning(), $date);
                 return empty($d['time']) || preg_match('/^(conges|ferie|absence)/', (string)($d['source'] ?? ''));
