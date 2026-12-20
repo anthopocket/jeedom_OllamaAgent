@@ -135,7 +135,35 @@ trait ollamaAgentEnergyRules {
             'alarme' => [$alarm, 'alarme armée (commandes « Alarme armée si », lecture seulement)', ''],
             'temp_maison' => [$tin === null ? 0 : (float)$tin, 'température de la maison', '°C'],
             'temp_ext' => [$text === null ? 0 : (float)$text, 'température extérieure', '°C'],
-        ] + $this->presenceVars();
+        ] + $this->windowVars() + $this->presenceVars();
+    }
+
+    /** Fenêtres de la carte Chauffage : liste choisie (« ! » = vaut 1 quand c'est fermé), sinon toutes les commandes de type Fenêtre */
+    public function windowVars() {
+        $open = [];
+        if ($this->getConfiguration('en_heat_win', 0) == 1) {
+            $refs = array_filter(array_map('trim', preg_split('/[\r\n;,]+/', (string)$this->getConfiguration('en_heat_win_cmds', ''))));
+            if (empty($refs)) {
+                foreach (self::watchGenericCmds('fenetres') as $g) {
+                    $refs[] = ($g['inv'] ? '!' : '') . $g['cmd'];
+                }
+            }
+            $off = self::watchOfflineIds();
+            foreach ($refs as $ref) {
+                $c = self::cmdFromConfig(ltrim($ref, '!'));
+                if (!is_object($c) || isset($off[(int)$c->getEqLogic()->getId()])) {
+                    continue; // capteur muet : sa valeur n'est pas sûre, il n'arrête pas le chauffage
+                }
+                $v = ollamaAgentRules::truthy($c->execCmd());
+                if ($ref[0] === '!' ? !$v : $v) {
+                    $open[] = self::watchShort($c);
+                }
+            }
+        }
+        return [
+            'fenetre_ouverte' => [count($open), 'nombre de fenêtres ouvertes (carte Chauffage)', ''],
+            'fenetres' => [empty($open) ? '' : implode(', ', $open), 'fenêtres ouvertes, en texte', ''],
+        ];
     }
 
     /** Variables d'un agent : toutes pour l'Énergie, celles de la maison pour le Majordome */
@@ -852,7 +880,7 @@ trait ollamaAgentEnergyRules {
                 }
             }
             if (!$dry && !empty($acted) && $this->testNotify()) {
-                $this->sendToUser((string)($plan['r']['court'] ?? '') !== '' ? $plan['r']['court'] : '⚡ ' . $name);
+                $this->sendToUser((string)($plan['r']['court'] ?? '') !== '' ? ollamaAgentRules::fill($plan['r']['court'], $ctx) : '⚡ ' . $name);
             }
             if (!$dry && $plan['r']['prevenir'] && !empty($acted) && !$this->testNotify()) {
                 $this->sendToUser('⚡ ' . $name . ' : ' . implode(', ', $acted));

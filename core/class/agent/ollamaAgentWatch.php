@@ -288,6 +288,7 @@ trait ollamaAgentWatch {
     /** Types génériques à proposer selon la veille : portes et fenêtres, fuites, fumée */
     const WATCH_GENERIC = [
         'ouvrants' => ['OPENING', 'OPENING_WINDOW', 'GARAGE_STATE', 'BARRIER_STATE'],
+        'fenetres' => ['OPENING_WINDOW'],
         'eau' => ['FLOOD', 'WATER_LEAK'],
         'alerte' => ['SMOKE'],
     ];

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.74.0
+
+- Carte Chauffage, nouvelle ligne « Fenêtre ouverte » : une fenêtre ouverte depuis le temps réglé (10 min par défaut) arrête la PAC, avec le message « 🪟 Fenêtre Chambre ouverte depuis 10 min : chauffage arrêté ». Quand tout est refermé, la PAC repart toute seule si les autres règles le demandent (tu es là, préchauffage…). Cette règle passe avant toutes les autres de la carte.
+  - Capteurs vides = toutes tes commandes de type générique Fenêtre (contacts zigbee inversés d'office). Sinon, choisis-les ; « ! » devant un capteur qui vaut 1 quand c'est fermé.
+  - Un capteur qui ne répond plus n'arrête pas le chauffage.
+  - La veille Surveillance « fenêtre ouverte et chauffage » fait alors doublon : tu peux la supprimer.
+- Variables pour tes règles : `fenetre_ouverte` (nombre) et `{fenetres}` (noms).
+
 ## 2.73.10
 
 - Ménage du code : 4 fonctions qui ne servaient plus nulle part retirées, ainsi qu'une valeur enregistrée par le démon que rien ne lisait. Aucun changement de comportement.

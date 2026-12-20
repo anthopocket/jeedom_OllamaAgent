@@ -438,5 +438,30 @@ tick(); later();
 check('ensuite plus rien', count($mode->executed) == $n + 1 && msgs() === []);
 $soc->value = 60; $mode->link = '';
 
+echo "Fenêtre ouverte : chauffage arrêté (durée réglable)\n";
+$weq = eqn('z2m', 'Fenêtre Chambre');
+$win = mk($weq, 'contact', 'info', 'binary', 'contact'); $win->value = 1; // contact zigbee : 1 = fermé
+fresh(['en_heat_win' => 1, 'en_heat_win_min' => 15, 'en_heat_win_cmds' => '!' . tag($win)], 0);
+tick(); msgs();
+check('fenêtre fermée : PAC en marche', pac() === 'en marche');
+$win->value = 0; tick();
+check('fenêtre ouverte depuis 1 min : la PAC continue', pac() === 'en marche');
+later();
+check('ouverte depuis 11 min (réglé à 15) : toujours en marche', pac() === 'en marche');
+later();
+check('ouverte depuis plus de 15 min : PAC arrêtée', pac() === 'arrêtée');
+$m1 = msgs();
+check('message « 🪟 Fenêtre Chambre ouverte depuis 15 min : chauffage arrêté »', count(array_filter($m1, function ($x) { return strpos($x, '🪟 Fenêtre Chambre ouverte depuis 15 min') !== false; })) === 1, json_encode($m1));
+check('pas de « ✋ » : ce n\'est pas une main', strpos(implode("\n", $m1), '✋') === false);
+tick(); tick();
+check('toujours ouverte : rien de plus', pac() === 'arrêtée' && msgs() === []);
+$win->value = 1; tick();
+check('fenêtre refermée : la PAC repart toute seule (tu es là)', pac() === 'en marche');
+$win->value = 0; tick();
+fresh(['en_heat_win' => 0, 'en_heat_win_cmds' => '!' . tag($win)], 0);
+tick(); later(); later();
+check('case décochée : fenêtre ouverte, la PAC continue', pac() === 'en marche');
+$win->value = 1;
+
 echo "\n$ok réussi(s), $ko échec(s)\n";
 exit($ko ? 1 : 0);

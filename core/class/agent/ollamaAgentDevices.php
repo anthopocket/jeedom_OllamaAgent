@@ -59,6 +59,15 @@ trait ollamaAgentDevices {
             if ($run === null) {
                 $missing[] = 'Chauffage : choisis la commande « Mettre en marche »';
             } else {
+                // fenêtre ouverte : passe avant tout le reste de la carte (la règle du dessus gagne) ; repart seule quand tout est fermé
+                if ($this->getConfiguration('en_heat_win', 0) == 1) {
+                    if ($stop === null) {
+                        $missing[] = 'Chauffage : choisis la commande « Arrêter » (pour l\'arrêt sur fenêtre ouverte)';
+                    } else {
+                        $wm = max(1, (int)$this->enNum('en_heat_win_min', 10));
+                        $add('Chauffage', 'Chauffage arrêté quand une fenêtre est ouverte depuis ' . $wm . ' min ; il repart tout seul quand tout est refermé.', 'fenetre_ouverte > 0', $stop, '', ['duree' => $wm, 'court' => '🪟 {fenetres} ouverte depuis ' . $wm . ' min : chauffage arrêté']);
+                    }
+                }
                 $why = ['tu es là', 'tu rentres bientôt'];
                 $si = 'present OU retour_proche';
                 if ($this->getConfiguration('en_heat_preheat_return', 1) == 1) {
