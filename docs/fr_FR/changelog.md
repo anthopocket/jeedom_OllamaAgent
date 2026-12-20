@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.73.10
+
+- Ménage du code : 4 fonctions qui ne servaient plus nulle part retirées, ainsi qu'une valeur enregistrée par le démon que rien ne lisait. Aucun changement de comportement.
+- Textes de la page remis d'accord avec ce que fait l'agent :
+  - « Jour de travail si » : explique que c'est automatique (zones « travail… », plugin Réveil) et que, si tu remplis cette case, ta condition passe avant tout le reste.
+  - L'avance s'appelle « avance « je rentre à… » » : elle ne sert plus au préchauffage des jours de travail, qui vient du calcul.
+  - « Zones de travail » : inutile si le nom de la zone contient « travail ».
+  - La case « Piloter les appareils (plus tard…) » s'appelle « Mes appareils » : elle affiche ou replie les cartes, l'agent pilote de toute façon chaque carte cochée.
+
 ## 2.73.9
 
 - Jour de travail : toute zone OwnTracks dont le nom contient « travail » (travail Airbus, travail Agence, travail paleficat…) compte comme lieu de travail, sans avoir à les lister. Ça marche avec la commande Zone de l'agent, ou tout seul avec les lieux OwnTracks.

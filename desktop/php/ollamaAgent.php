@@ -236,7 +236,7 @@ $eqLogics = eqLogic::byType($plugin->getId());
                         <div class="col-sm-offset-1 col-sm-10"><pre id="pre_enDossier" style="display:none;white-space:pre-wrap;max-height:400px;overflow:auto"></pre>
                             <div class="help-block">{{Le conseil ne pilote rien : il calcule, tu décides (seules tes règles pilotent). Le message s'affiche ici, dans la commande Réponse et par la commande « Envoyer la réponse » si elle est réglée.}}</div>
                         </div>
-                        <div class="form-group"><div class="col-sm-offset-1 col-sm-10"><label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr oaHasCb" data-l1key="configuration" data-l2key="en_has_pilot" /> <b>{{Piloter les appareils}}</b> {{(plus tard : l'agent agit lui-même)}}</label></div></div>
+                        <div class="form-group"><div class="col-sm-offset-1 col-sm-10"><label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr oaHasCb" data-l1key="configuration" data-l2key="en_has_pilot" /> <b>{{Mes appareils}}</b> {{(afficher les cartes ; l'agent pilote chaque carte cochée, même repliée)}}</label></div></div>
                         </div>
                         <div class="oaPilot">
                         <legend><i class="fas fa-plug"></i> {{Mes appareils}}</legend>
@@ -614,13 +614,15 @@ $eqLogics = eqLogic::byType($plugin->getId());
                             </div>
                         </div>
                         <div class="form-group">
-                            <label class="col-sm-3 control-label">{{Retour les jours de travail}}</label>
+                            <label class="col-sm-3 control-label">{{Retour les jours de travail}}
+                                <sup><i class="fas fa-question-circle tooltips" title="{{Sert au calcul du préchauffage (Heure de préchauffage). L'avance sert seulement quand tu écris « je rentre à 22h30 ».}}"></i></sup>
+                            </label>
                             <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{vers}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_return_time" placeholder="17:30" /></div></div>
-                            <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{retour_proche}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_heat_ahead" placeholder="60" /><span class="input-group-addon">min avant</span></div></div>
+                            <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{avance « je rentre à… »}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_heat_ahead" placeholder="60" /><span class="input-group-addon">min</span></div></div>
                         </div>
                         <div class="form-group">
                             <label class="col-sm-3 control-label">{{Jour de travail si}}
-                                <sup><i class="fas fa-question-circle tooltips" title="{{« commande ; condition », ex. #[Réveil][Origine]# ; =semaine. Sinon lundi-vendredi.}}"></i></sup>
+                                <sup><i class="fas fa-question-circle tooltips" title="{{Laisse vide : c'est automatique (zone OwnTracks « travail… », sinon week-end = repos, en semaine le plugin Réveil : congé, férié ou pas de réveil = repos). Rempli, cette condition passe avant tout le reste.}}"></i></sup>
                             </label>
                             <div class="col-sm-6">
                                 <div class="input-group">
@@ -641,7 +643,7 @@ $eqLogics = eqLogic::byType($plugin->getId());
                         </div>
                         <div class="form-group">
                             <label class="col-sm-3 control-label">{{Zones de travail}}</label>
-                            <div class="col-sm-4"><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_work_zones" placeholder="Airbus,Agence" /></div>
+                            <div class="col-sm-4"><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_work_zones" placeholder="{{inutile si le nom contient « travail »}}" /></div>
                         </div>
                         <div class="typeOnly" data-types="energie">
                         <div class="form-group">

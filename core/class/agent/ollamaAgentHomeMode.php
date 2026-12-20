@@ -73,22 +73,7 @@ trait ollamaAgentHomeMode {
         return $zone !== '' && in_array($zone, $zones, true);
     }
 
-    /** Heures avant le retour prévu (999 sans date de retour, ou en état Normal) */
-    public static function homeHoursToReturn($now = null) {
-        $m = self::homeMode();
-        if ($m['etat'] == 'normal' || empty($m['retour'])) {
-            return 999;
-        }
-        return max(0, round(((int)$m['retour'] - ($now ?? time())) / 3600, 1));
-    }
 
-    private static function cfgArrayOf($raw) {
-        if (is_array($raw)) {
-            return $raw;
-        }
-        $d = json_decode((string)$raw, true);
-        return is_array($d) ? $d : [];
-    }
 
     /** Repas (« AAAA-MM-JJ midi|soir ») dont l'heure tombe entre $from et $to */
     public static function homeMealsBetween($from, $to) {

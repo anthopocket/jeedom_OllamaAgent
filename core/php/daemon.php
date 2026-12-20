@@ -54,7 +54,6 @@ while ($running) {
             $rev = $mtime;
             $loadedAt = time();
             $state['val'] = [];
-            config::save('deamon_watch', count($map), 'ollamaAgent');
             log::add('ollamaAgent', 'info', '[Démon] ' . count($map) . ' commande(s) écoutée(s), passages réguliers : ' . json_encode($periods));
         }
         $events = [];

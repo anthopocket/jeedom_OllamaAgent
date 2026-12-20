@@ -7,15 +7,6 @@ trait ollamaAgentRunner {
      * Appel direct (équivalent AI Task / appel programmatique depuis un autre plugin ou scénario).
      * Supporte prompt, instruction système, modèle, image locale, format JSON structuré et options Ollama (num_ctx, think, etc.).
      */
-    /** Pour les autres plugins : moteur qui répondra pour cet agent (ex. « Claude (sonnet) » ou « Ollama ») */
-    public static function engineLabel($agentId, $prompt = '') {
-        $agent = self::byId((int)$agentId);
-        if (!is_object($agent)) {
-            return 'Ollama';
-        }
-        $eng = ollamaAgentClaude::engineFor($agent, $prompt, false);
-        return $eng['engine'] == 'claude' ? 'Claude (' . ollamaAgentClaude::model() . ')' : 'Ollama';
-    }
 
     public static function askDirect($prompt, $customSystemPrompt = '', $model = '', $imagePath = '', $options = []) {
         if (empty($model)) {

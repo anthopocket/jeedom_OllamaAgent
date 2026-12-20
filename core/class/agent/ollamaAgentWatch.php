@@ -657,20 +657,6 @@ trait ollamaAgentWatch {
         return implode("\n", $lines);
     }
 
-    /** Une veille « Équipement hors ligne » active : le contrôle de santé est rafraîchi toutes les 30 min */
-    public static function watchNeedsHealth() {
-        foreach (eqLogic::byType('ollamaAgent', true) as $eq) {
-            if ($eq->agentType() != 'surveillance') {
-                continue;
-            }
-            foreach ($eq->watchList() as $w) {
-                if ($w['type'] == 'horsligne') {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
 
     /** Nom court d'un capteur dans une liste : « Fenêtre (Chambre Papa) » */
     private static function watchShort($c) {
