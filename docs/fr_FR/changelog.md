@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.73.7
+
+- Préchauffage à l'heure habituelle de retour remis : un jour de travail, la PAC repart une heure (ton avance) avant ton heure de retour, même si tu es encore au travail. Toujours rien un jour de repos, une nuit dehors ou en congé. Plus de message « 🚗 Tu rentres bientôt » : seul « 🔥 Préchauffage lancé pour ton retour » reste.
+
 ## 2.73.6
 
 - Jour de travail : un congé ou un férié déclaré dans le plugin Réveil compte comme jour de repos même si un réveil est posé ce jour-là (exception à 8 h…). Avant, l'exception passait devant le congé.
