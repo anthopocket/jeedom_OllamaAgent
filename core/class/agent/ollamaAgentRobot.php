@@ -254,72 +254,96 @@ trait ollamaAgentRobot {
         return implode(', ', $l);
     }
 
-    /** Ordres par message, sans IA : lance, arrête, rentre à la base, passe dans la cuisine, il en est où ? */
+    /** Ordres par message, sans IA : lance, arrête, rentre à la base, passe dans la cuisine, il en est où ?
+     * Plusieurs robots : celui qu'on nomme (nom de l'agent ou de l'aspirateur), sinon tous ; une pièce sans nom de robot → on demande lequel. */
     public static function robotAnswer($text) {
-        $agent = null;
+        $agents = [];
         foreach (eqLogic::byType('ollamaAgent', true) as $e) {
             if ($e->agentType() == 'robot' && $e->robotEq() !== null) {
-                $agent = $e;
-                break;
+                $agents[] = $e;
             }
         }
-        if ($agent === null) {
+        if (empty($agents)) {
             return null;
         }
         $raw = (string)$text;
-        $named = false;
+        $at = '';
         if (preg_match('/^\s*@(\S+)\s*/u', $raw, $m)) {
-            $n = self::homeFold($m[1]);
-            $named = in_array($n, ['robot', 'aspirateur', 'aspi', 'roborock'], true) || $n === self::homeFold(preg_replace('/\s+/u', '', $agent->getName()));
+            $at = self::homeFold($m[1]);
             $raw = substr($raw, strlen($m[0]));
         }
         $s = ' ' . self::homeFold($raw) . ' ';
-        $robot = (bool)preg_match('/ (robot|aspi\w*|roborock) /', $s);
-        if (!$named && !$robot) {
+        // robot nommé : « @robot-etage », « le roborock », « l'aspirateur du haut » (un mot du nom de l'agent ou de l'aspirateur, hors mots communs)
+        $common = ['robot', 'aspirateur', 'aspi', 'agent', 'menage', 'le', 'la', 'du', 'de'];
+        $picked = [];
+        foreach ($agents as $e) {
+            $words = array_diff(array_filter(explode(' ', self::homeFold($e->getName() . ' ' . $e->robotEq()->getName()))), $common);
+            foreach ($words as $w) {
+                if (strlen($w) >= 3 && (strpos(' ' . $at . ' ', $w) !== false || strpos($s, ' ' . $w . ' ') !== false)) {
+                    $picked[$e->getId()] = $e;
+                }
+            }
+        }
+        $named = !empty($picked) || in_array($at, ['robot', 'robots', 'aspirateur', 'aspi', 'roborock'], true);
+        if (!$named && !preg_match('/ (robots?|aspi\w*|roborock) /', $s)) {
             return null;
         }
-        $eq = $agent->robotEq();
-        if (preg_match('/ (ou en est|il en est|en est ou|etat|statut|fait quoi|il fait quoi) /', $s)) {
-            return '🤖 ' . ucfirst($agent->robotNow()) . '.';
-        }
-        if (preg_match('/ (rentre|retourne|renvoie)\w* .*base | base /', $s)) {
-            $c = $eq->getCmd('action', 'dock');
-            if (is_object($c)) {
-                $c->execCmd();
-                return '👍 Il rentre à sa base.';
+        $targets = !empty($picked) ? array_values($picked) : $agents;
+        $many = count($targets) > 1;
+        $who = function ($e) use ($many) {
+            return $many ? $e->robotEq()->getName() . ' : ' : '';
+        };
+        if (preg_match('/ (ou en est|ou en sont|il en est|ils en sont|en est ou|etat|statut|fait quoi|font quoi) /', $s)) {
+            $l = [];
+            foreach ($targets as $e) {
+                $l[] = '🤖 ' . $who($e) . ucfirst($e->robotNow()) . '.';
             }
+            return implode("\n", $l);
+        }
+        $each = function ($lid, $ok, $busyCheck = false) use ($targets, $who) {
+            $l = [];
+            foreach ($targets as $e) {
+                if ($busyCheck && ($why = $e->robotBusy()) !== null) {
+                    $l[] = '✋ ' . $who($e) . 'pas maintenant, ' . $why . '.';
+                    continue;
+                }
+                $c = $e->robotEq()->getCmd('action', $lid);
+                if (is_object($c)) {
+                    $c->execCmd();
+                    $l[] = '👍 ' . ($who($e) !== '' ? $who($e) . $ok : mb_strtoupper(mb_substr($ok, 0, 1)) . mb_substr($ok, 1));
+                }
+            }
+            return empty($l) ? null : implode("\n", $l);
+        };
+        if (preg_match('/ (rentre|retourne|renvoie)\w* .*base | base /', $s)) {
+            return $each('dock', 'il rentre à sa base.');
         }
         if (preg_match('/ (arret\w*|stop\w*|coupe\w*) /', $s)) {
-            $c = $eq->getCmd('action', 'stop');
-            if (is_object($c)) {
-                $c->execCmd();
-                return '👍 Robot arrêté.';
-            }
+            return $each('stop', 'robot arrêté.');
         }
         if (preg_match('/ (?:passe\w*|nettoie\w*|aspire\w*|fais|fait|lave\w*) (?:.* )?(?:dans|en) (?:la |le |l |les )?(.+?) $/', $s, $m)) {
             $room = trim(preg_replace('/ (stp|svp|s il te plait|merci)$/', '', $m[1]));
-            $c = $eq->getCmd('action', 'clean_rooms');
+            if ($many) {
+                return '❓ Lequel ? ' . implode(' ou ', array_map(function ($e) {
+                    return $e->robotEq()->getName();
+                }, $targets)) . ' (ex. « @' . preg_replace('/\s+/u', '', mb_strtolower($targets[0]->getName())) . ' passe dans la ' . $room . ' »).';
+            }
+            $e = $targets[0];
+            $c = $e->robotEq()->getCmd('action', 'clean_rooms');
             if ($room !== '' && is_object($c)) {
-                if (($why = $agent->robotBusy()) !== null) {
+                if (($why = $e->robotBusy()) !== null) {
                     return '✋ Pas maintenant : ' . $why . '.';
                 }
                 try {
                     $c->execCmd(['message' => $room, 'title' => '']);
                     return '👍 Je l\'envoie : ' . $room . '.';
-                } catch (Throwable $e) {
+                } catch (Throwable $ex) {
                     return '❌ Pièce inconnue pour le robot : ' . $room . '.';
                 }
             }
         }
         if (preg_match('/ (lance\w*|demarre\w*|allume\w*|mets? en route|passe\w* l aspi\w*|fais le menage) /', $s)) {
-            if (($why = $agent->robotBusy()) !== null) {
-                return '✋ Pas maintenant : ' . $why . '.';
-            }
-            $c = $eq->getCmd('action', 'start');
-            if (is_object($c)) {
-                $c->execCmd();
-                return '👍 Ménage lancé.';
-            }
+            return $each('start', 'ménage lancé.', true);
         }
         return null; // autre question sur le robot : l'IA de l'agent répond (avec son état réel)
     }

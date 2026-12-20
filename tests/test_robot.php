@@ -105,5 +105,24 @@ check('message sans robot : pas pour lui', ollamaAgent::robotAnswer('lance le ch
 check('« passe dans la cuisine » sans @robot : pas pour lui', ollamaAgent::robotAnswer('passe dans la cuisine') === null);
 check('dossier de l\'IA de l\'agent Robot : état réel', strpos((function () { $r = new ReflectionMethod($this, 'injectedContext'); $r->setAccessible(true); return $r->invoke($this); })->call($a), 'ROBOT MAINTENANT') !== false);
 
+echo "Deux robots\n";
+$rb2 = eqn('roborock', 'Roborock Étage');
+$C2 = [];
+foreach (['start' => 'Demarrer', 'stop' => 'Arreter', 'dock' => 'Rentrer base', 'clean_rooms' => 'Nettoyer des pieces'] as $lid => $n) { $C2[$lid] = mk($rb2, $n, 'action', $lid == 'clean_rooms' ? 'message' : 'other', $lid); }
+foreach (['online' => 1, 'is_cleaning' => 0, 'vacuum_has_error' => 0, 'battery' => 60, 'status' => 'En charge'] as $lid => $v) { $C2[$lid] = mk($rb2, $lid, 'info', is_int($v) ? 'numeric' : 'string', $lid, $v); }
+$a2 = new ollamaAgent(); $a2->setEqType_name('ollamaAgent')->setName('Robot étage')->setIsEnable(1);
+$a2->setConfiguration('agent_type', 'robot'); $a2->setConfiguration('rb_eq', $rb2->getId()); $a2->save();
+reset_runs();
+$r = ollamaAgent::robotAnswer('lance les robots');
+check('« lance les robots » : les deux démarrent', runs()['start'] === 1 && count($C2['start']->executed) === 1, $r);
+$r = ollamaAgent::robotAnswer('robot étage rentre à la base');
+check('« robot étage rentre à la base » : seulement celui de l\'étage', count($C2['dock']->executed) === 1 && runs()['dock'] === 0, $r);
+$r = ollamaAgent::robotAnswer('robot passe dans la cuisine');
+check('pièce sans dire lequel : il demande lequel', strpos($r, 'Lequel') !== false && runs()['clean_rooms'] === 0, $r);
+$r = ollamaAgent::robotAnswer('@robotetage passe dans la chambre');
+check('« @robotetage passe dans la chambre » : celui de l\'étage', count($C2['clean_rooms']->executed) === 1, $r);
+$r = ollamaAgent::robotAnswer('robots ils en sont où ?');
+check('« où en sont les robots ? » : une ligne par robot', substr_count($r, '🤖') === 2, $r);
+
 echo "\n$ok réussi(s), $ko échec(s)\n";
 exit($ko ? 1 : 0);
