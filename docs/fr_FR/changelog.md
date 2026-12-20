@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.73.9
+
+- Jour de travail : toute zone OwnTracks dont le nom contient « travail » (travail Airbus, travail Agence, travail paleficat…) compte comme lieu de travail, sans avoir à les lister. Ça marche avec la commande Zone de l'agent, ou tout seul avec les lieux OwnTracks.
+
 ## 2.73.8
 
 - Préchauffage d'un jour de travail : seulement l'heure calculée (« Heure de préchauffage », selon la température prévue à ton retour). L'heure fixe « retour moins 1 h » remise en 2.73.7 est retirée.

@@ -225,6 +225,12 @@ reveilCalendar::$leave = false;
 config::save('en_test_now', strtotime('2026-12-19 10:00'), 'ollamaAgent'); // un samedi
 reveil::$day = ['time' => '06:30', 'source' => 'Semaine'];
 check('samedi : jour de repos', $wd->isWorkday() === false);
+$zc = new cmd(); $zc->setEqLogic_id($wd->getId())->setName('Zone test')->setType('info')->setSubType('string'); $zc->save(); $zc->value = 'travail Airbus';
+$wd->setConfiguration('en_zone', '#' . $zc->getId() . '#'); $wd->save();
+check('samedi dans la zone « travail Airbus » : jour de travail', $wd->isWorkday() === true);
+$zc->value = 'Maison';
+check('samedi à la maison : jour de repos', $wd->isWorkday() === false);
+$wd->setConfiguration('en_zone', ''); $wd->save();
 config::remove('en_test_now', 'ollamaAgent');
 $rv->setIsEnable(0); $rv->save();
 

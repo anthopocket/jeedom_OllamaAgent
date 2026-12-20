@@ -507,7 +507,10 @@ trait ollamaAgentEnergy {
         $zones = array_filter(array_map(function ($z) {
             return mb_strtolower(trim($z));
         }, explode(',', (string)$this->getConfiguration('en_work_zones', ''))));
-        if ($zone !== null && in_array(mb_strtolower((string)$zone), $zones, true)) {
+        if ($zone !== null && (in_array(mb_strtolower((string)$zone), $zones, true) || mb_stripos((string)$zone, 'travail') !== false)) {
+            return true; // zone OwnTracks dont le nom contient « travail » (travail Airbus, travail Agence…)
+        }
+        if (self::inWorkZone()) {
             return true;
         }
         $w = $this->enCondition('en_workday');
@@ -520,6 +523,24 @@ trait ollamaAgentEnergy {
         // en semaine : le plugin Réveil dit si c'est un jour de congé, férié ou sans réveil (vacances) → jour de repos
         $r = self::wakeDayOff(date('Y-m-d', $this->enNow()));
         return $r === null ? true : !$r;
+    }
+
+    /** OwnTracks : un lieu dont le nom contient « travail » est à 1 */
+    public static function inWorkZone() {
+        try {
+            if (!class_exists('owntracks')) {
+                return false;
+            }
+            foreach (eqLogic::byType('owntracks', true) as $eq) {
+                foreach ($eq->getCmd('info') as $c) {
+                    if (mb_stripos($c->getName(), 'travail') !== false && $c->getSubType() == 'binary' && (int)$c->execCmd() === 1) {
+                        return true;
+                    }
+                }
+            }
+        } catch (Throwable $e) {
+        }
+        return false;
     }
 
     /** Plugin Réveil : ce jour est-il sans travail (congé, férié, absence, pas de réveil) ? null si le plugin n'est pas là */
