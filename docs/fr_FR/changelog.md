@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.73.2
+
+- Veille « Absent, alarme pas armée » : plus de message quand tu désarmes à distance avant de rentrer. Il faut maintenant que l'alarme soit désarmée depuis la durée choisie (15 min) en plus de l'absence, et rien n'est envoyé si tu es en train de rentrer (zone Approche, « je rentre à… »).
+- Agent Énergie : un seul conseil par programme de machine. Si le programme lu « clignote » (vide une minute puis revenu), plus de deuxième message identique.
+
 ## 2.73.1
 
 - Agent Repas : « enregistre-la », « sauvegarde les recettes », « ajoute-la au carnet » sont vérifiés. Si l'IA répond sans avoir rien créé dans le carnet du plugin repas, elle est relancée une fois pour créer la ou les recettes. Si ça ne marche toujours pas, elle le dit franchement (« ❌ Je n'ai pas réussi à enregistrer… ») au lieu de prétendre que c'est fait.

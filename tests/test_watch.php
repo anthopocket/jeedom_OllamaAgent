@@ -43,6 +43,20 @@ check('alarme armée : plus de rappel', $a->watchTick($t + 1000 + 99 * 60) === [
 $pres->value = 1; $armed->value = 0; $a->watchTick($t + 3000);
 $pres->value = 0;
 check('reparti plus tard : pas de rappel immédiat (compteur remis à zéro)', $a->watchTick($t + 3100) === []);
+$pres->value = 1; $a->watchTick($t + 3150); $armed->value = 1; $pres->value = 0;
+$a->watchTick($t + 3160); $a->watchTick($t + 3160 + 4 * 3600);
+$armed->value = 0;
+check('absent depuis 4 h, alarme désarmée à distance : pas de message tout de suite', $a->watchTick($t + 3160 + 4 * 3600 + 60) === []);
+$appr = cmd::fake('virtual', 'GEO', 'Approche', 'info', 'binary'); $appr->value = 1;
+$en2 = new ollamaAgent(); $en2->setEqType_name('ollamaAgent')->setName('Énergie')->setIsEnable(1);
+foreach (['agent_type' => 'energie', 'en_presence' => $tag($pres) . ' ; =1', 'en_approach' => $tag($appr) . ' ; =1'] as $k => $v) { $en2->setConfiguration($k, $v); }
+$en2->save();
+check('… ni 15 min plus tard si tu es en train de rentrer (zone Approche)', $a->watchTick($t + 3160 + 4 * 3600 + 60 + 16 * 60) === []);
+$appr->value = 0;
+$a->watchTick($t + 3160 + 4 * 3600 + 60 + 17 * 60);
+$m = $a->watchTick($t + 3160 + 4 * 3600 + 60 + 33 * 60);
+check('désarmée depuis 15 min et pas en train de rentrer : rappel', count($m) == 1, json_encode($m, JSON_UNESCAPED_UNICODE));
+$en2->setIsEnable(0); $en2->save(); $armed->value = 0;
 $pres->value = 1; $a->watchTick($t + 3200);
 echo "Congélateur\n";
 $freezer->value = -8;

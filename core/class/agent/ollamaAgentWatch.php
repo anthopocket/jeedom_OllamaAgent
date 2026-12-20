@@ -329,6 +329,16 @@ trait ollamaAgentWatch {
     }
 
     /** Alarme armée : commandes de l'agent, sinon celles de l'agent Vision (lecture seulement) ; null = inconnue */
+    /** Tu es en train de rentrer, d'après l'agent Énergie (zone Approche, heure de retour donnée, fin d'absence) */
+    public static function watchReturning() {
+        foreach (eqLogic::byType('ollamaAgent', true) as $eq) {
+            if ($eq->agentType() == 'energie' && $eq->returnSoon()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public function watchAlarmArmed() {
         $cmds = $this->cmdList('sv_alarm');
         if (!empty($cmds)) {
@@ -488,7 +498,8 @@ trait ollamaAgentWatch {
                 $name = $c ? self::watchName($w, $c) : ($type == 'equation' ? (string)$w['nom'] : '');
                 if ($type == 'alarme') {
                     $armed = $this->watchAlarmArmed();
-                    $true = $present === false && $armed === false;
+                    // désarmée à distance parce que tu rentres (zone Approche, « je rentre à… ») : pas d'alerte
+                    $true = $present === false && $armed === false && !self::watchReturning();
                     if ($present === null || $armed === null) {
                         // réglage manquant ou commande introuvable : la veille ne peut rien voir, on le dit (1 fois par heure)
                         $wk = 'sv_warn_' . $this->getId();
@@ -544,7 +555,8 @@ trait ollamaAgentWatch {
                     $st['since'] = $now;
                 }
                 $elapsed = $type == 'muette' ? $now - (int)strtotime((string)$c->getValueDate()) : ($type == 'alarme' ? $this->watchAbsentFor($now) : $now - $st['since']);
-                $ready = $type == 'muette' || $type == 'alarme' ? $elapsed >= $dur : $now - $st['since'] >= $dur;
+                // alarme : absent depuis la durée ET désarmée depuis la durée (désarmée à distance juste avant de rentrer : pas d'alerte)
+                $ready = $type == 'muette' ? $elapsed >= $dur : ($type == 'alarme' ? $elapsed >= $dur && $now - $st['since'] >= $dur : $now - $st['since'] >= $dur);
                 if ($ready && (empty($st['sent']) || ($repeat > 0 && $now - $st['sent'] >= $repeat))) {
                     $tpl = trim((string)($w['message'] ?? '')) !== '' ? (string)$w['message'] : $def[4];
                     $prog = '';

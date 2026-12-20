@@ -357,8 +357,14 @@ trait ollamaAgentAdvice {
         }
         $machineEv = false;
         if ($cur['machine'] == 1 && ((int)($prev['machine'] ?? 0) == 0 || (string)($prev['mprog'] ?? '') !== $cur['mprog'])) {
-            $ev[] = ((int)($prev['machine'] ?? 0) == 1 ? 'le programme de la machine vient de changer : ' : 'une machine est prête à partir : ') . ($vars['machine']['v'] ?? 'machine');
-            $machineEv = true;
+            // un seul conseil par programme : si la machine « clignote » (programme lu vide une minute puis revenu), pas de deuxième message
+            $mk = 'en_adv_mprog_' . $this->getId();
+            $done = self::cfgJson($mk, '') ?: [];
+            if (($done['p'] ?? null) !== $cur['mprog'] || time() - (int)($done['t'] ?? 0) >= 6 * 3600) {
+                self::cfgSave($mk, json_encode(['p' => $cur['mprog'], 't' => time()]));
+                $ev[] = ((int)($prev['machine'] ?? 0) == 1 ? 'le programme de la machine vient de changer : ' : 'une machine est prête à partir : ') . ($vars['machine']['v'] ?? 'machine');
+                $machineEv = true;
+            }
         }
         // le retour à la maison n'appelle plus l'IA : les règles s'occupent du chauffage, sans blabla
         $jump = (int)$this->getConfiguration('en_adv_jump', 1500);
