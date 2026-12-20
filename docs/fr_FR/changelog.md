@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.75.3
+
+- Robot ménage : case « Créneaux » laissée vide = les créneaux par défaut (10:00 Routine: Balayage intensif, 13:00 vac_and_mop), même après une sauvegarde.
+
 ## 2.75.2
 
 - Robot ménage : « où est roborock ? », « où sont les robots ? », « batterie du robot ? » sont pris par l'agent Robot, avec l'état réel et sans IA. Avant, « où est » envoyait la question à l'agent Vision, qui cherchait le robot sur les caméras.

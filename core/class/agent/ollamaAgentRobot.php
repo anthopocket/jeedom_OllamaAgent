@@ -39,7 +39,10 @@ trait ollamaAgentRobot {
     /** Créneaux : une ligne « 10:00 Routine: Balayage intensif » ou « 13:00 vac_and_mop » → [['t' => 1000, 'hm' => '10:00', 'do' => '…']] */
     public function robotSlots() {
         $out = [];
-        $raw = (string)$this->getConfiguration('rb_slots', "10:00 Routine: Balayage intensif\n13:00 vac_and_mop");
+        $raw = trim((string)$this->getConfiguration('rb_slots', ''));
+        if ($raw === '') {
+            $raw = "10:00 Routine: Balayage intensif\n13:00 vac_and_mop"; // case laissée vide : les créneaux de ton ancien scénario
+        }
         foreach (preg_split('/\r?\n/', $raw) as $l) {
             if (preg_match('/^\s*(\d{1,2})[:h](\d{2})\s+(.+?)\s*$/u', $l, $m)) {
                 $out[] = ['t' => (int)$m[1] * 100 + (int)$m[2], 'hm' => sprintf('%02d:%02d', $m[1], $m[2]), 'do' => $m[3]];
