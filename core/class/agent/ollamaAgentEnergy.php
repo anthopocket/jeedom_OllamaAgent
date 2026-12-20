@@ -514,7 +514,28 @@ trait ollamaAgentEnergy {
         if ($w !== null) {
             return $w;
         }
-        return (int)date('N') <= 5;
+        if ((int)date('N', $this->enNow()) > 5) {
+            return false;
+        }
+        // en semaine : le plugin Réveil dit si c'est un jour de congé, férié ou sans réveil (vacances) → jour de repos
+        $r = self::wakeDayOff(date('Y-m-d', $this->enNow()));
+        return $r === null ? true : !$r;
+    }
+
+    /** Plugin Réveil : ce jour est-il sans travail (congé, férié, absence, pas de réveil) ? null si le plugin n'est pas là */
+    public static function wakeDayOff($date) {
+        try {
+            if (!class_exists('reveil')) {
+                return null;
+            }
+            foreach (eqLogic::byType('reveil', true) as $eq) {
+                $d = reveil::computeDay($eq->getPlanning(), $date);
+                return empty($d['time']) || preg_match('/^(conges|ferie|absence)/', (string)($d['source'] ?? ''));
+            }
+        } catch (Throwable $e) {
+            log::add('ollamaAgent', 'debug', '[Énergie] Réveil illisible : ' . $e->getMessage());
+        }
+        return null;
     }
 
     /** Heure limite de fin d'une machine aujourd'hui (timestamp) */

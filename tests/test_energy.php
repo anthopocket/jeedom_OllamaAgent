@@ -198,5 +198,27 @@ check('conseil envoyé tel quel, sans IA, WhatsApp sans titre (groupe)', $txt2 =
 check('dossier commence par les conseils calculés', strpos($a->adviceDossier(), "CONSEILS CALCULÉS PAR L'AGENT (seul le vrai surplus") !== false);
 check('aucun prix dans les conseils', strpos(implode(' ', $a->advicePlan()), '€') === false);
 
+echo "Jour de travail : zone de travail, plugin Réveil, jour de la semaine\n";
+class reveil extends eqLogic {
+    public static $day = ['time' => '06:30', 'source' => 'Semaine'];
+    public function getPlanning() { return []; }
+    public static function computeDay($p, $d) { return self::$day; }
+}
+$rv = new reveil(); $rv->setEqType_name('reveil')->setName('Réveil')->setIsEnable(1); $rv->save();
+$wd = new ollamaAgent(); $wd->setEqType_name('ollamaAgent')->setName('Énergie jours')->setIsEnable(1); $wd->setConfiguration('agent_type', 'energie'); $wd->save();
+config::save('en_test_now', strtotime('2026-12-21 10:00'), 'ollamaAgent'); // un lundi
+check('lundi, réveil de semaine : jour de travail', $wd->isWorkday() === true);
+reveil::$day = ['time' => null, 'source' => 'conges (Congés)'];
+check('lundi en congé (Réveil) : jour de repos', $wd->isWorkday() === false);
+reveil::$day = ['time' => null, 'source' => 'exception'];
+check('lundi sans réveil : jour de repos', $wd->isWorkday() === false);
+reveil::$day = ['time' => '07:00', 'source' => 'ferie (Noël)'];
+check('férié : jour de repos', $wd->isWorkday() === false);
+config::save('en_test_now', strtotime('2026-12-19 10:00'), 'ollamaAgent'); // un samedi
+reveil::$day = ['time' => '06:30', 'source' => 'Semaine'];
+check('samedi : jour de repos', $wd->isWorkday() === false);
+config::remove('en_test_now', 'ollamaAgent');
+$rv->setIsEnable(0); $rv->save();
+
 echo "\n$ok réussi(s), $ko échec(s)\n";
 exit($ko ? 1 : 0);

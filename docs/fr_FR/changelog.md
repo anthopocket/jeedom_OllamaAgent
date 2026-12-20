@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.73.5
+
+- Agent Énergie, jour de travail automatique : dans une zone de travail → travaillé ; sinon le week-end → repos ; en semaine, le plugin Réveil décide : congé, férié, absence ou pas de réveil ce jour-là → repos (pas de préchauffage à l'heure habituelle, machines jusqu'à l'heure du jour de repos). Ta règle « Jour de travail si », si tu en as une, reste prioritaire.
+
 ## 2.73.4
 
 - Agent Énergie, jours de repos (week-end, ou ta règle « jour de travail ») : plus de préchauffage calé sur l'heure de retour habituelle. Le chauffage repart en zone Approche, sur « je rentre à… » ou à ton retour. La semaine ne change pas.
