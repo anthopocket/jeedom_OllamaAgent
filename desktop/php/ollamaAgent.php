@@ -272,10 +272,10 @@ $eqLogics = eqLogic::byType($plugin->getId());
                             <div class="col-sm-8"><label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="en_heat_absent_stop" checked /> {{Arrêter en mon absence}}</label> <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="en_heat_preheat_return" checked /> {{Relancer avant mon retour (heure apprise)}}</label></div>
                         </div>
                         <div class="form-group">
-                            <label class="col-sm-3 control-label">{{Fenêtre ouverte}}
+                            <label class="col-sm-3 control-label"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="en_heat_win" /> {{Fenêtre ouverte}}
                                 <sup><i class="fas fa-question-circle tooltips" title="{{Une fenêtre ouverte depuis ce temps : chauffage arrêté, il repart tout seul quand tout est refermé. Capteurs vides = toutes tes commandes de type générique Fenêtre (contacts zigbee inversés d'office). « ! » devant un capteur qui vaut 1 quand c'est fermé.}}"></i></sup>
                             </label>
-                            <div class="col-sm-3"><div class="input-group"><span class="input-group-addon"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="en_heat_win" /> {{arrêter après}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_heat_win_min" placeholder="10" /><span class="input-group-addon">{{min}}</span></div></div>
+                            <div class="col-sm-3"><div class="input-group"><span class="input-group-addon">{{arrêter après}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_heat_win_min" placeholder="10" /><span class="input-group-addon">{{min}}</span></div></div>
                             <div class="col-sm-5">
                                 <div class="input-group">
                                     <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_heat_win_cmds" placeholder="{{vide = toutes mes fenêtres (type générique)}}" />

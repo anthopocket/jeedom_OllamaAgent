@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.74.1
+
+- Carte Chauffage, ligne « Fenêtre ouverte » : la case d'activation est maintenant devant le nom de la ligne (elle était cachée dans « arrêter après »). Décochée, les fenêtres n'arrêtent plus le chauffage.
+
 ## 2.74.0
 
 - Carte Chauffage, nouvelle ligne « Fenêtre ouverte » : une fenêtre ouverte depuis le temps réglé (10 min par défaut) arrête la PAC, avec le message « 🪟 Fenêtre Chambre ouverte depuis 10 min : chauffage arrêté ». Quand tout est refermé, la PAC repart toute seule si les autres règles le demandent (tu es là, préchauffage…). Cette règle passe avant toutes les autres de la carte.
