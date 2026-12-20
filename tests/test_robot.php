@@ -101,6 +101,8 @@ $r = ollamaAgent::robotAnswer('robot il en est où ?');
 check('« il en est où ? » : état réel', strpos($r, 'En nettoyage, 45 %, Salon, batterie 80 %') !== false, $r);
 check('« lance le robot » alors qu\'il nettoie : refusé, rien envoyé', strpos((string)ollamaAgent::robotAnswer('lance le robot'), 'déjà') !== false && runs()['start'] === 1);
 $C['is_cleaning']->value = 0;
+$r = ollamaAgent::robotAnswer('@majordome ou est roborock?');
+check('« @majordome où est roborock ? » : l\'agent Robot répond (pas Vision)', strpos((string)$r, '🤖') === 0, (string)$r);
 check('message sans robot : pas pour lui', ollamaAgent::robotAnswer('lance le chauffage') === null);
 check('« passe dans la cuisine » sans @robot : pas pour lui', ollamaAgent::robotAnswer('passe dans la cuisine') === null);
 check('dossier de l\'IA de l\'agent Robot : état réel', strpos((function () { $r = new ReflectionMethod($this, 'injectedContext'); $r->setAccessible(true); return $r->invoke($this); })->call($a), 'ROBOT MAINTENANT') !== false);

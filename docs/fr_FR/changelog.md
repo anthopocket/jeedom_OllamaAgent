@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.75.2
+
+- Robot ménage : « où est roborock ? », « où sont les robots ? », « batterie du robot ? » sont pris par l'agent Robot, avec l'état réel et sans IA. Avant, « où est » envoyait la question à l'agent Vision, qui cherchait le robot sur les caméras.
+
 ## 2.75.1
 
 - Robot ménage, plusieurs robots : un agent Robot par aspirateur, chacun avec ses créneaux et ses alertes. Par message, le robot nommé (« robot étage rentre à la base », « @robotetage passe dans la chambre ») est le seul à obéir ; sans nom, tous obéissent (« lance les robots », « où en sont les robots ? », une ligne par robot). Une pièce sans nom de robot : il demande lequel.

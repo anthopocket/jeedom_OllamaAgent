@@ -293,7 +293,7 @@ trait ollamaAgentRobot {
         $who = function ($e) use ($many) {
             return $many ? $e->robotEq()->getName() . ' : ' : '';
         };
-        if (preg_match('/ (ou en est|ou en sont|il en est|ils en sont|en est ou|etat|statut|fait quoi|font quoi) /', $s)) {
+        if (preg_match('/ (ou en est|ou en sont|il en est|ils en sont|en est ou|ou est|ou sont|ou il est|il est ou|etat|statut|fait quoi|font quoi|batterie) /', $s)) {
             $l = [];
             foreach ($targets as $e) {
                 $l[] = '🤖 ' . $who($e) . ucfirst($e->robotNow()) . '.';
