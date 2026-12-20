@@ -214,6 +214,61 @@ trait ollamaAgentDevices {
         return $out;
     }
 
+    /**
+     * État réel des appareils des cartes, lu sur leurs commandes info (pas déduit des règles) :
+     * pour que l'IA réponde « chauffage arrêté (par toi) » et non « en marche (tu es là) ».
+     */
+    public function devicesNow() {
+        $l = [];
+        $held = self::cfgJson('en_held_' . $this->getId(), '{}') ?: [];
+        $hand = function ($cmd) use ($held) {
+            return strpos((string)($held[self::claimKey($cmd)] ?? ''), 'main|') === 0 ? ' — changé par toi (à la main ou par message) : je n\'y touche pas jusqu\'à ton prochain départ ou retour' : '';
+        };
+        $onOff = function ($key, $label) use (&$l, $hand) {
+            $c = $this->enCmd($key);
+            $t = is_object($c) ? self::targetState($c) : null;
+            if ($t === null) {
+                return;
+            }
+            $on = (ollamaAgentRules::truthy($t[0]->execCmd()) ? 1 : 0) === $t[1];
+            $l[] = $label . ' : ' . ($on ? 'EN MARCHE' : 'ARRÊTÉ') . $hand($c);
+        };
+        if ($this->getConfiguration('en_has_heat', 0) == 1) {
+            $onOff('en_heat_run', 'Chauffage');
+            $w = 0;
+            $n = 0;
+            foreach ($this->cmdList('en_th_power') as $c) {
+                $w += (float)$c->execCmd();
+                $n++;
+            }
+            if ($n) {
+                $l[] = 'Puissance du chauffage : ' . round($w) . ' W';
+            }
+        }
+        if ($this->getConfiguration('en_has_wh', 0) == 1 && is_object($c = $this->enCmd('en_wh_cmd'))) {
+            $i = self::linkedInfo($c);
+            if ($i !== null) {
+                $l[] = 'Chauffe-eau : consigne ' . $i->execCmd() . ' °C' . $hand($c);
+            }
+        }
+        if ($this->getConfiguration('en_has_batmode', 0) == 1 && is_object($c = $this->enCmd('en_bat_mode'))) {
+            $i = self::linkedInfo($c);
+            if ($i !== null) {
+                $l[] = 'Onduleur : mode « ' . $i->execCmd() . ' »';
+            }
+        }
+        if ($this->getConfiguration('en_has_load', 0) == 1) {
+            $onOff('en_load_on', $this->devName('en_load_on'));
+        }
+        if ($this->getConfiguration('en_has_ev', 0) == 1 && ($v = $this->enRead('en_ev_status')) !== null) {
+            $l[] = 'Borne de la voiture : ' . $v;
+        }
+        if (($v = $this->enRead('en_load')) !== null) {
+            $l[] = 'Consommation totale de la maison : ' . round((float)$v) . ' W';
+        }
+        return implode("\n", $l);
+    }
+
     /** Toutes les règles : celles des cartes d'abord, puis tes règles libres */
     public function allRules() {
         return array_merge($this->deviceRules(), $this->energyRules());

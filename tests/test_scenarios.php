@@ -463,5 +463,17 @@ tick(); later(); later();
 check('case décochée : fenêtre ouverte, la PAC continue', pac() === 'en marche');
 $win->value = 1;
 
+echo "Ce que l'IA lit sur les appareils (état réel)\n";
+fresh([], 0);
+tick(); msgs();
+check('à la maison, PAC en marche : « Chauffage : EN MARCHE »', strpos($e->devicesNow(), 'Chauffage : EN MARCHE') !== false, $e->devicesNow());
+hand(1); tick(); msgs();
+$dn = $e->devicesNow();
+check('je l\'arrête alors que je suis là : « Chauffage : ARRÊTÉ — changé par toi »', strpos($dn, 'Chauffage : ARRÊTÉ — changé par toi') !== false, $dn);
+foreach (['injectedContext' => [], 'claudeDossier' => [false]] as $meth => $args) {
+    $txt = (function () use ($meth, $args) { $r = new ReflectionMethod($this, $meth); $r->setAccessible(true); return $r->invokeArgs($this, $args); })->call($e);
+    check('dossier de l\'IA (' . $meth . ') : état réel, avec la consigne de ne rien déduire des règles', strpos($txt, 'APPAREILS MAINTENANT') !== false && strpos($txt, 'ARRÊTÉ — changé par toi') !== false);
+}
+
 echo "\n$ok réussi(s), $ko échec(s)\n";
 exit($ko ? 1 : 0);

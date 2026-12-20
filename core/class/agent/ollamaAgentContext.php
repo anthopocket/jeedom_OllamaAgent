@@ -301,6 +301,15 @@ trait ollamaAgentContext {
             $health = self::getHealth();
             $parts[] = '--- SANTÉ JEEDOM ---' . "\n" . self::healthText($health, false);
         }
+        if ($this->agentType() == 'energie') {
+            try {
+                $now = $this->devicesNow();
+                if ($now !== '') {
+                    $parts[] = '--- APPAREILS MAINTENANT (état réel lu sur les commandes info : la seule source pour dire si un appareil marche ; ne le déduis jamais des règles ni de la présence) ---' . "\n" . $now;
+                }
+            } catch (Throwable $e) {
+            }
+        }
         return implode("\n\n", $parts);
     }
 
@@ -373,6 +382,16 @@ trait ollamaAgentContext {
                 $add('MAISON MAINTENANT', implode("\n", $l));
             } catch (Throwable $e) {
                 log::add('ollamaAgent', 'warning', '[Maison] ' . $e->getMessage());
+            }
+        }
+        if ($this->agentType() == 'energie') {
+            try {
+                $now = $this->devicesNow();
+                if ($now !== '') {
+                    $add('APPAREILS MAINTENANT (état réel lu sur les commandes info : la seule source pour dire si un appareil marche ; ne le déduis jamais des règles ni de la présence)', $now);
+                }
+            } catch (Throwable $e) {
+                log::add('ollamaAgent', 'warning', '[Appareils] ' . $e->getMessage());
             }
         }
         if ($this->hasFeature('energy')) {

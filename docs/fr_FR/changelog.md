@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.74.2
+
+- Agent Énergie, réponses de l'IA : l'IA reçoit maintenant l'état réel de chaque appareil des cartes, lu sur les commandes info. Exemple : « Chauffage : ARRÊTÉ — changé par toi… ». Elle reçoit aussi la puissance du chauffage, la consigne du chauffe-eau, le mode de l'onduleur, la borne et la consommation totale, avec la consigne de ne jamais déduire l'état d'un appareil des règles ni de ta présence. Fini « le chauffage est en marche (tu es là) » quand tu l'as arrêté.
+
 ## 2.74.1
 
 - Carte Chauffage, ligne « Fenêtre ouverte » : la case d'activation est maintenant devant le nom de la ligne (elle était cachée dans « arrêter après »). Décochée, les fenêtres n'arrêtent plus le chauffage.
