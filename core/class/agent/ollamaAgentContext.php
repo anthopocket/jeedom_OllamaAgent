@@ -301,6 +301,9 @@ trait ollamaAgentContext {
             $health = self::getHealth();
             $parts[] = '--- SANTÉ JEEDOM ---' . "\n" . self::healthText($health, false);
         }
+        if ($this->agentType() == 'robot' && ($rn = $this->robotNow()) !== '') {
+            $parts[] = '--- ROBOT MAINTENANT (état réel lu sur ses commandes info) ---' . "\n" . $rn;
+        }
         if ($this->agentType() == 'energie') {
             try {
                 $now = $this->devicesNow();
@@ -383,6 +386,9 @@ trait ollamaAgentContext {
             } catch (Throwable $e) {
                 log::add('ollamaAgent', 'warning', '[Maison] ' . $e->getMessage());
             }
+        }
+        if ($this->agentType() == 'robot' && ($rn = $this->robotNow()) !== '') {
+            $add('ROBOT MAINTENANT (état réel lu sur ses commandes info)', $rn);
         }
         if ($this->agentType() == 'energie') {
             try {

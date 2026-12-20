@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.75.0
+
+- Nouvel agent **Robot ménage** (aspirateur Roborock), pour remplacer le scénario d'aspirateur :
+  - **Créneaux** réglables, une ligne par créneau, par défaut « 10:00 Routine: Balayage intensif » et « 13:00 vac_and_mop » (aspiration + lavage, puis Démarrer). Chaque créneau est lancé une fois par jour, entre son heure et 30 min après.
+  - **Seulement si :** jour de travail (même calcul que l'agent Énergie : Réveil, congés, fériés, week-end) et passé dans une zone « travail… » aujourd'hui ; et tu n'es pas à la maison (rentré déjeuner : il attend que tu repartes). Les deux cases se décochent.
+  - Jamais s'il nettoie déjà ou s'il est en erreur. Pas de message quand il démarre.
+  - **Alertes, une fois par souci :** erreur du robot ou de la base (avec son texte), eau propre vide, eau sale pleine, sac absent, pièce d'usure sous 10 % (réglable). Rien au premier passage ni quand le souci disparaît.
+  - **Par message, sans IA :** « lance le robot », « arrête l'aspirateur », « robot rentre à la base », « @robot passe dans la cuisine », « robot il en est où ? ». Pour les autres questions, l'IA de l'agent répond avec l'état réel du robot.
+  - Pense à désactiver l'ancien scénario d'aspirateur.
+
 ## 2.74.3
 
 - Nouvel onglet « Infos pour l'IA » sur tous les agents (Énergie, Repas, Vision, Surveillance, Agenda…), et plus seulement sur Général et Majordome. Tu coches les commandes info que l'agent peut lire. À chaque question, leur valeur actuelle est donnée à l'IA (Ollama ou Claude). Chaque agent a sa propre liste. Le pilotage d'actions reste réservé au Général et au Majordome.

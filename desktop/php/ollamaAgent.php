@@ -47,7 +47,7 @@ $eqLogics = eqLogic::byType($plugin->getId());
             <li role="presentation" class="active"><a href="#eqlogictab" role="tab" data-toggle="tab"><i class="fas fa-tachometer-alt"></i> {{Agent IA}}</a></li>
             <li role="presentation" class="typeOnly" data-types="energie"><a href="#machinestab" role="tab" data-toggle="tab"><i class="fas fa-tshirt"></i> {{Machines}}</a></li>
             <li role="presentation" class="typeOnly" data-types="general,majordome,repas,agenda"><a href="#memorytab" role="tab" data-toggle="tab"><i class="fas fa-memory"></i> {{Mémoire}}</a></li>
-            <li role="presentation" class="typeOnly" data-types="general,majordome,repas,energie,agenda,surveillance,vision"><a href="#sendtab" role="tab" data-toggle="tab"><i class="fas fa-paper-plane"></i> {{Messagerie & programmation}}</a></li>
+            <li role="presentation" class="typeOnly" data-types="general,majordome,repas,energie,agenda,surveillance,vision,robot"><a href="#sendtab" role="tab" data-toggle="tab"><i class="fas fa-paper-plane"></i> {{Messagerie & programmation}}</a></li>
             <li role="presentation" class="typeOnly" data-types="general,majordome,agenda"><a href="#pluginstab" role="tab" data-toggle="tab"><i class="fas fa-puzzle-piece"></i> {{Plugins & outils}}</a></li>
             <li role="presentation" class="typeOnly" data-types="general,majordome,surveillance"><a href="#healthtab" role="tab" data-toggle="tab"><i class="fas fa-heartbeat"></i> {{Surveillance}}</a></li>
             <li role="presentation"><a href="#exposedtab" role="tab" data-toggle="tab"><i class="fas fa-check-square"></i> {{Infos pour l'IA}}</a></li>
@@ -95,6 +95,7 @@ $eqLogics = eqLogic::byType($plugin->getId());
                                     <option value="agenda">{{Agenda}}</option>
                                     <option value="surveillance">{{Surveillance de Jeedom}}</option>
                                     <option value="vision">{{Vision (levée de doute)}}</option>
+                                    <option value="robot">{{Robot ménage (aspirateur)}}</option>
                                 </select>
                             </div>
                             <div class="col-sm-5 help-block" id="div_agentTypeHelp"></div>
@@ -117,6 +118,41 @@ $eqLogics = eqLogic::byType($plugin->getId());
                             <div class="col-sm-4">
                                 <input type="text" class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="model" placeholder="qwen2.5vl:7b, qwen3:14b..." />
                             </div>
+                        </div>
+                        <div class="typeOnly" data-types="robot">
+                        <legend><i class="fas fa-broom"></i> {{Robot ménage}}</legend>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Aspirateur}}</label>
+                            <div class="col-sm-4">
+                                <select class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="rb_eq">
+                                    <option value="">{{Choisir…}}</option>
+                                    <?php foreach (['roborock', 'ecovacs'] as $rbPl) { foreach (eqLogic::byType($rbPl) as $rbEq) { echo '<option value="' . $rbEq->getId() . '">' . htmlspecialchars($rbEq->getHumanName()) . '</option>'; } } ?>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Créneaux}}
+                                <sup><i class="fas fa-question-circle tooltips" title="{{Une ligne par créneau : heure puis action. L'action est le nom d'une commande de l'aspirateur (ex. Routine: Balayage intensif) ou un type de nettoyage (ex. vac_and_mop = aspiration + lavage), suivi de Démarrer. Lancé une fois par jour, entre l'heure et 30 min après.}}"></i></sup>
+                            </label>
+                            <div class="col-sm-5">
+                                <textarea class="eqLogicAttr form-control" rows="3" data-l1key="configuration" data-l2key="rb_slots" placeholder="10:00 Routine: Balayage intensif&#10;13:00 vac_and_mop"></textarea>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Seulement si}}</label>
+                            <div class="col-sm-8">
+                                <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="rb_work" checked /> {{jour de travail et passé au travail aujourd'hui (zones « travail… »)}}</label>
+                                <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="rb_not_home" checked /> {{je ne suis pas à la maison}}</label>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Me prévenir}}</label>
+                            <div class="col-sm-8">
+                                <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="rb_alerts" checked /> {{erreur, eau propre vide, eau sale pleine, sac absent, et pièce d'usure sous}}</label>
+                                <input class="eqLogicAttr form-control input-sm" style="display:inline-block;width:60px" data-l1key="configuration" data-l2key="rb_wear" placeholder="10" /> %
+                            </div>
+                        </div>
+                        <div class="col-sm-offset-3 col-sm-8 help-block">{{Par message : « lance le robot », « robot arrête », « robot rentre à la base », « @robot passe dans la cuisine », « robot il en est où ? ». Pense à désactiver ton ancien scénario d'aspirateur.}}</div>
                         </div>
                         <div class="typeOnly alert alert-info" data-types="repas">{{Agent Repas : il lit le plugin repas (repas du jour, menu de la semaine, courses, frigo, carnet de recettes, goûts et plan) et répond. Rien à régler ici : choisis le moteur, la commande d'envoi, et utilise les boutons ou la commande Demande.}}</div>
                         <div class="typeOnly" data-types="energie,majordome">
@@ -1013,7 +1049,7 @@ Caméra interphone : rue devant le portail ; voitures et phares qui passent = no
                             <?php } ?>
                         </div>
                         <?php } ?>
-                        <div class="typeOnly" data-types="general,majordome,repas,energie,agenda,surveillance,vision">
+                        <div class="typeOnly" data-types="general,majordome,repas,energie,agenda,surveillance,vision,robot">
                         <legend><i class="fas fa-paper-plane"></i> {{Envoyer la réponse}}</legend>
                         <div class="form-group">
                             <label class="col-sm-3 control-label">{{Commande d'envoi}}
@@ -1166,7 +1202,7 @@ Caméra interphone : rue devant le portail ; voitures et phares qui passent = no
             <div role="tabpanel" class="tab-pane" id="sendtab">
                 <form class="form-horizontal">
                     <fieldset>
-                        <div class="typeOnly" data-types="general,majordome,repas,energie,agenda,surveillance,vision">
+                        <div class="typeOnly" data-types="general,majordome,repas,energie,agenda,surveillance,vision,robot">
                         <legend><i class="fab fa-whatsapp"></i> {{Messagerie}}</legend>
                         <div class="form-group">
                             <label class="col-sm-3 control-label">{{Répond sur la messagerie}}</label>

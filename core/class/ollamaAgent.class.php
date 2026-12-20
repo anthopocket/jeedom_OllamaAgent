@@ -30,6 +30,7 @@ require_once dirname(__FILE__) . '/agent/ollamaAgentSetup.php';
 require_once dirname(__FILE__) . '/agent/ollamaAgentRealtime.php';
 require_once dirname(__FILE__) . '/agent/ollamaAgentDevices.php';
 require_once dirname(__FILE__) . '/agent/ollamaAgentAdvice.php';
+require_once dirname(__FILE__) . '/agent/ollamaAgentRobot.php';
 
 class ollamaAgent extends eqLogic {
 
@@ -58,6 +59,7 @@ class ollamaAgent extends eqLogic {
     use ollamaAgentRealtime;
     use ollamaAgentDevices;
     use ollamaAgentAdvice;
+    use ollamaAgentRobot;
 
     /* ---------- Constantes ---------- */
 
@@ -94,6 +96,7 @@ class ollamaAgent extends eqLogic {
         'agenda' => ['Agenda', 'fas fa-calendar-alt'],
         'surveillance' => ['Surveillance', 'fas fa-heartbeat'],
         'vision' => ['Vision', 'fas fa-eye'],
+        'robot' => ['Robot ménage', 'fas fa-broom'],
     ];
 
     /* Outils de chaque type (general = selon les cases cochées) */
@@ -103,6 +106,7 @@ class ollamaAgent extends eqLogic {
         'agenda' => ['agenda'],
         'surveillance' => ['health'],
         'vision' => [],
+        'robot' => [],
     ];
 
     /* Boutons prêts à l'emploi par type d'agent : logicalId => [nom, question par défaut] (question modifiable dans l'agent) */
@@ -664,6 +668,11 @@ class ollamaAgent extends eqLogic {
             self::homeTick(); // état de la maison : fin des absences, questions selon la position
         } catch (Throwable $e) {
             log::add('ollamaAgent', 'warning', '[Maison] ' . $e->getMessage());
+        }
+        try {
+            self::robotTick(); // robot ménage : créneaux du jour et alertes
+        } catch (Throwable $e) {
+            log::add('ollamaAgent', 'warning', '[Robot] ' . $e->getMessage());
         }
         $now = date('H:i');
         $day = (int)date('N');

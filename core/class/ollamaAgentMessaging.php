@@ -34,6 +34,7 @@ class ollamaAgentMessaging {
             'ou est', 'ou sont', 'chien', 'chat', 'animal', 'animaux', 'cherche', 'trouve'],
         'majordome' => ['maison', 'lumiere', 'lumieres', 'lampe', 'eteindre', 'allumer', 'volet', 'volets', 'ouvrir', 'fermer', 'porte', 'fenetre', 'fenetres', 'depart', 'retour', 'pars', 'partir', 'rentre', 'rentrer',
             'routine', 'bonjour', 'bonne nuit', 'reveil', 'chez moi', 'presence', 'alarme', 'alexa', 'scenario', 'mode nuit', 'mode absent'],
+        'robot' => ['robot', 'aspirateur', 'aspi', 'roborock', 'menage', 'serpilliere', 'brosse', 'filtre'],
         'general' => ['question', 'info', 'aide'],
     ];
 
@@ -610,6 +611,12 @@ class ollamaAgentMessaging {
         $back = ollamaAgent::returnAnswer($text) ?? ollamaAgent::heatAnswer($text);
         if ($back !== null) {
             self::sendReply($back, $sender, 'Énergie');
+            return;
+        }
+        // robot ménage : « lance le robot », « robot rentre à la base », « @robot passe dans la cuisine », « il en est où ? »
+        $rb = ollamaAgent::robotAnswer($text);
+        if ($rb !== null) {
+            self::sendReply($rb, $sender, 'Robot');
             return;
         }
 
