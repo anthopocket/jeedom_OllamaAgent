@@ -154,8 +154,7 @@ class ollamaAgent extends eqLogic {
 
     /** Rendez-vous du majordome proposés à la création (modifiables ou supprimables ensuite) */
     const MAJORDOME_ROUTINES = "07:00;1-5;Résumé du matin à partir des autres agents : ce qui t'attend aujourd'hui (agenda, repas, énergie et machines). Court.\n"
-        . "08:30;6,7;Résumé du week-end à partir des autres agents : ce qui t'attend aujourd'hui (agenda, repas, énergie). Court.\n"
-        . "20:30;*;Bilan du soir à partir des autres agents : ce qui est prévu demain (agenda, repas, énergie) et ce qui reste à régler maintenant (appareil hors ligne, pile vide…). Court.";
+        . "08:30;6,7;Résumé du week-end à partir des autres agents : ce qui t'attend aujourd'hui (agenda, repas, énergie). Court.";
 
     /** Anciens rendez-vous par défaut (avant 2.49) : remplacés s'ils n'ont pas été modifiés ; la liste de courses revient à l'agent Repas */
     const MAJORDOME_ROUTINES_OLD = [

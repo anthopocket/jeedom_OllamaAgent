@@ -206,7 +206,9 @@ trait ollamaAgentRunner {
                 . ($this->agentType() == 'repas' ? " Repas : « c'est quoi ce soir ? » → le nom du plat seulement ; la recette, les quantités ou la liste de courses seulement si on les demande." : '');
         }
         if (($context['source'] ?? '') === 'schedule') {
-            $contextParts[] = "Demande programmée : fais ce qui est prévu. S'il n'y a rien d'utile ou de nouveau à dire, réponds exactement « RIEN » : aucun message ne sera envoyé.";
+            $contextParts[] = "Demande programmée : fais ce qui est prévu. Ne donne que des faits précis et utiles maintenant (une heure, un nom, une action à faire) ; "
+                . "pas de généralités (« à surveiller », « rien de spécial »), pas de cause inventée, rien que l'utilisateur sait déjà. "
+                . "S'il n'y a rien de concret à dire, réponds exactement « RIEN » : aucun message ne sera envoyé.";
         }
         if ($this->agentType() == 'majordome') {
             $contextParts[] = "\n" . $this->homeHelp();
@@ -522,8 +524,8 @@ trait ollamaAgentRunner {
             $this->checkAndUpdateCmd('verdict', $verdict);
             log::add('ollamaAgent', 'info', '[Vision] Verdict ' . $verdict . ' : ' . $v['description']);
         }
-        if (!$isError && ($context['source'] ?? '') === 'schedule' && preg_match('/^\W*RIEN\W*$/u', trim((string)$reply))) {
-            // rendez-vous programmé sans rien à dire : pas de message
+        if (!$isError && in_array($context['source'] ?? '', ['schedule', 'event'], true) && preg_match('/^\W*RIEN\W*$/u', trim((string)$reply))) {
+            // rendez-vous programmé ou réévaluation sans rien à dire : pas de message
             $this->checkAndUpdateCmd('statut', 'Prêt');
             $this->journal('Rendez-vous : rien à signaler, pas de message');
             return;

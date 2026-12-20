@@ -279,7 +279,7 @@ trait ollamaAgentAdvice {
     public static function adviceEventInstruction($event) {
         return "Tu es le conseiller énergie de la maison, tu écris un SMS. Il vient de se passer : " . $event . ". "
             . "En 1 ou 2 phrases (250 caractères maximum), dis ce qu'il vaut mieux faire maintenant, avec une heure si c'est utile, d'après la situation ci-dessous. "
-            . "Appuie-toi sur « CONSEILS CALCULÉS PAR L'AGENT » sans rien inventer. Aucun chiffre pour la nuit, pas de phrase vague ; si rien ne change, dis-le en une phrase. Commence par un emoji. Pas de numéro de règle, pas de nom de commande, pas de chiffre inventé, pas de politesse.";
+            . "Appuie-toi sur « CONSEILS CALCULÉS PAR L'AGENT » sans rien inventer. Aucun chiffre pour la nuit, pas de phrase vague. S'il n'y a rien à faire ou rien de nouveau (ex. « la batterie ne sera pas pleine, rien à faire »), réponds exactement « RIEN » : aucun message ne sera envoyé. Sinon commence par un emoji. Pas de numéro de règle, pas de nom de commande, pas de chiffre inventé, pas de politesse.";
     }
 
     /** Situation courte (sans les historiques) pour une réévaluation */

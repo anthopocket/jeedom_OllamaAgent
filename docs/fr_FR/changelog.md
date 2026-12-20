@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.73.3
+
+- Agent Énergie : les réévaluations (machine, voiture, gros appareil…) n'envoient plus rien quand il n'y a rien à faire (fini « Rien à faire, la batterie ne sera pas pleine aujourd'hui »).
+- Rendez-vous programmés (Majordome…) : seulement des faits précis et utiles (heure, nom, action) ; pas de généralités ni de causes inventées ; rien de concret → aucun message.
+- Nouveau Majordome : plus de « bilan du soir » à 20 h 30 par défaut.
+
 ## 2.73.2
 
 - Veille « Absent, alarme pas armée » : plus de message quand tu désarmes à distance avant de rentrer. Il faut maintenant que l'alarme soit désarmée depuis la durée choisie (15 min) en plus de l'absence, et rien n'est envoyé si tu es en train de rentrer (zone Approche, « je rentre à… »).
