@@ -76,6 +76,9 @@ trait ollamaAgentEnergyRules {
         if ($once !== null) {
             return $once; // « je rentre à 22h30 »
         }
+        if (!$this->isWorkday()) {
+            return null; // jour de repos : pas d'heure de retour habituelle, donc pas de préchauffage (zone Approche, « je rentre à… » ou retour)
+        }
         $t = strtotime(date('Y-m-d', $now) . ' ' . ((string)$this->getConfiguration('en_return_time', '17:30') ?: '17:30'));
         return $t === false ? null : $t;
     }

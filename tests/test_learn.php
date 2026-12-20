@@ -52,12 +52,13 @@ history::$data[$state->getId()] = array_merge([[strtotime('today') - 14 * 86400,
 $eqP = new eqLogic(); $eqP->setEqType_name('owntracks')->setName('GEO')->setIsEnable(1); $eqP->save();
 $pres = mkcmd($eqP, 'Présence', 'info', 'binary', 'presence'); $pres->value = 1;
 $room = mkcmd($eqP, 'Température Salon', 'info', 'numeric', 'tsalon'); $room->value = 19;
+$work = mkcmd($eqP, 'Travail', 'info', 'binary', 'travail'); $work->value = 1; // jour de travail forcé : le test ne dépend pas du jour de la semaine
 $ext = mkcmd($eqP, 'T ext', 'info', 'numeric', 'text'); $ext->value = 5;
 $pac = mkcmd($eqP, 'Puissance PAC', 'info', 'numeric', 'ppac');
 $tinS = array_map(function ($p) { return $p; }, $tin);
 history::$data[$room->getId()] = $tin; history::$data[$ext->getId()] = $text; history::$data[$pac->getId()] = $pw;
 $a = new ollamaAgent(); $a->setEqType_name('ollamaAgent')->setName('Énergie')->setIsEnable(1);
-foreach (['agent_type' => 'energie', 'en_presence' => tag($pres) . ' ; =1', 'en_hab_cmds' => tag($state), 'en_th_temp' => tag($room), 'en_th_ext' => tag($ext), 'en_th_power' => tag($pac), 'en_th_target' => '20', 'en_return_time' => '18:00'] as $k => $x) { $a->setConfiguration($k, $x); }
+foreach (['agent_type' => 'energie', 'en_presence' => tag($pres) . ' ; =1', 'en_hab_cmds' => tag($state), 'en_th_temp' => tag($room), 'en_th_ext' => tag($ext), 'en_th_power' => tag($pac), 'en_th_target' => '20', 'en_return_time' => '18:00', 'en_workday' => tag($work) . ' ; =1'] as $k => $x) { $a->setConfiguration($k, $x); }
 $a->save();
 // historique décalé d'un jour pour couvrir « les 14 derniers jours »
 foreach ([$room, $ext, $pac] as $c) { history::$data[$c->getId()] = array_map(function ($p) { return [$p[0] + 86400 - 3600, $p[1]]; }, history::$data[$c->getId()]); }
@@ -80,6 +81,9 @@ config::save('en_test_now', strtotime('today 09:00'), 'ollamaAgent');
 $tv = $a->thermalVars();
 check('température prévue au retour (19 °C à 9h → 13,9 °C à 18h)', abs($tv['temp_retour'][0] - 13.9) < 0.11, json_encode($tv));
 check('préchauffage : 6,1 °C à 1,4 °C/h ≈ 4h20 → vers 13h40', $tv['heure_prechauffage'][0] >= 1330 && $tv['heure_prechauffage'][0] <= 1350, json_encode([$tv['heure_prechauffage'], $tv['minutes_prechauffage']]));
+$work->value = 0; $tvR = $a->thermalVars();
+check('jour de repos : pas de préchauffage à l\'heure habituelle', (int)$tvR['heure_prechauffage'][0] === 0, json_encode($tvR['heure_prechauffage']));
+$work->value = 1;
 // préchauffage lancé : gardé même si la maison chauffe et que l'heure calculée recule (pas de marche / arrêt / marche)
 $pres->value = 0; $oldT = $room->value;
 for ($t = strtotime('today 14:00'); $t < strtotime('today 18:00'); $t += 300) { // jusqu'à l'heure du lancement

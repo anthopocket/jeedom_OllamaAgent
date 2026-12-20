@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.73.4
+
+- Agent Énergie, jours de repos (week-end, ou ta règle « jour de travail ») : plus de préchauffage calé sur l'heure de retour habituelle. Le chauffage repart en zone Approche, sur « je rentre à… » ou à ton retour. La semaine ne change pas.
+
 ## 2.73.3
 
 - Agent Énergie : les réévaluations (machine, voiture, gros appareil…) n'envoient plus rien quand il n'y a rien à faire (fini « Rien à faire, la batterie ne sera pas pleine aujourd'hui »).
