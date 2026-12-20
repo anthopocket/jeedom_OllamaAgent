@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.74.3
+
+- Nouvel onglet « Infos pour l'IA » sur tous les agents (Énergie, Repas, Vision, Surveillance, Agenda…), et plus seulement sur Général et Majordome. Tu coches les commandes info que l'agent peut lire. À chaque question, leur valeur actuelle est donnée à l'IA (Ollama ou Claude). Chaque agent a sa propre liste. Le pilotage d'actions reste réservé au Général et au Majordome.
+
 ## 2.74.2
 
 - Agent Énergie, réponses de l'IA : l'IA reçoit maintenant l'état réel de chaque appareil des cartes, lu sur les commandes info. Exemple : « Chauffage : ARRÊTÉ — changé par toi… ». Elle reçoit aussi la puissance du chauffage, la consigne du chauffe-eau, le mode de l'onduleur, la borne et la consommation totale, avec la consigne de ne jamais déduire l'état d'un appareil des règles ni de ta présence. Fini « le chauffage est en marche (tu es là) » quand tu l'as arrêté.

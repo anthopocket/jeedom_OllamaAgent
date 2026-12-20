@@ -50,7 +50,7 @@ $eqLogics = eqLogic::byType($plugin->getId());
             <li role="presentation" class="typeOnly" data-types="general,majordome,repas,energie,agenda,surveillance,vision"><a href="#sendtab" role="tab" data-toggle="tab"><i class="fas fa-paper-plane"></i> {{Messagerie & programmation}}</a></li>
             <li role="presentation" class="typeOnly" data-types="general,majordome,agenda"><a href="#pluginstab" role="tab" data-toggle="tab"><i class="fas fa-puzzle-piece"></i> {{Plugins & outils}}</a></li>
             <li role="presentation" class="typeOnly" data-types="general,majordome,surveillance"><a href="#healthtab" role="tab" data-toggle="tab"><i class="fas fa-heartbeat"></i> {{Surveillance}}</a></li>
-            <li role="presentation" class="typeOnly" data-types="general,majordome"><a href="#exposedtab" role="tab" data-toggle="tab"><i class="fas fa-check-square"></i> {{Infos & Actions exposées}}</a></li>
+            <li role="presentation"><a href="#exposedtab" role="tab" data-toggle="tab"><i class="fas fa-check-square"></i> {{Infos pour l'IA}}</a></li>
             <li role="presentation"><a href="#commandtab" role="tab" data-toggle="tab"><i class="fas fa-list"></i> {{Commandes de l'agent}}</a></li>
         </ul>
         <div class="tab-content">
@@ -1495,7 +1495,9 @@ Caméra interphone : rue devant le portail ; voitures et phares qui passent = no
                 </div>
                 <div class="alert alert-info" id="div_exposedHint" style="margin-top:10px;"></div>
 
-                <legend><i class="fas fa-eye"></i> {{Commandes Infos exposées (lecture contexte)}}</legend>
+                <legend><i class="fas fa-eye"></i> {{Commandes Infos exposées (lecture contexte)}}
+                    <sup><i class="fas fa-question-circle tooltips" title="{{Les infos cochées sont lues à chaque question posée à cet agent et données à l'IA (Ollama ou Claude), avec leur valeur actuelle. Chaque agent a sa propre liste.}}"></i></sup>
+                </legend>
                 <div style="max-height: 450px; overflow-y: auto; border: 1px solid #ddd; padding: 10px; margin-bottom: 15px;">
                     <table class="table table-condensed table-hover" id="table_exposedCmds">
                         <thead>
@@ -1511,6 +1513,7 @@ Caméra interphone : rue devant le portail ; voitures et phares qui passent = no
                     </table>
                 </div>
 
+                <div class="typeOnly" data-types="general,majordome">
                 <legend><i class="fas fa-bolt"></i> {{Commandes Actions exposées (pilotage via outils / Device control)}}</legend>
                 <div style="max-height: 260px; overflow-y: auto; border: 1px solid #ddd; padding: 10px;">
                     <table class="table table-condensed table-hover" id="table_exposedActionCmds">
@@ -1525,6 +1528,7 @@ Caméra interphone : rue devant le portail ; voitures et phares qui passent = no
                         </thead>
                         <tbody></tbody>
                     </table>
+                </div>
                 </div>
             </div>
 
