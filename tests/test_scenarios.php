@@ -205,7 +205,7 @@ check('présence qui clignote : la PAC reste en marche', pac() === 'en marche' &
 echo "Retour du travail (heure habituelle)\n";
 fresh(['en_return_time' => date('H:i', time() + 30 * 60), 'en_workday' => tag($pres) . ' ; =0'], 0);
 $pres->value = 0; $zone->value = 'Airbus'; tick(); later();
-check('jour de travail, heure habituelle dans 30 min, encore au travail : préchauffage, PAC en marche', pac() === 'en marche');
+check('jour de travail, retour dans 30 min, pas d\'heure calculée : pas d\'heure fixe, PAC arrêtée', pac() === 'arrêtée');
 check('… sans message « 🚗 Tu rentres bientôt »', strpos(implode("\n", msgs()), 'rentres bientôt') === false);
 fresh(['en_return_time' => date('H:i', time() + 30 * 60), 'en_workday' => tag($pres) . ' ; =0', 'en_approach' => tag($zone) . ' ; =Approche'], 0);
 $pres->value = 0; $zone->value = 'Approche'; tick(); later();

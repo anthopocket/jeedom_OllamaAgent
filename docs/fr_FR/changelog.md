@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.73.8
+
+- Préchauffage d'un jour de travail : seulement l'heure calculée (« Heure de préchauffage », selon la température prévue à ton retour). L'heure fixe « retour moins 1 h » remise en 2.73.7 est retirée.
+
 ## 2.73.7
 
 - Préchauffage à l'heure habituelle de retour remis : un jour de travail, la PAC repart une heure (ton avance) avant ton heure de retour, même si tu es encore au travail. Toujours rien un jour de repos, une nuit dehors ou en congé. Plus de message « 🚗 Tu rentres bientôt » : seul « 🔥 Préchauffage lancé pour ton retour » reste.

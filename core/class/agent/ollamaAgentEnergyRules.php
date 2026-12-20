@@ -83,7 +83,7 @@ trait ollamaAgentEnergyRules {
         return $t === false ? null : $t;
     }
 
-    /** Retour bientôt : zone Approche, « je rentre à 22h30 », avant la date de retour des vacances, ou jour de travail : heure habituelle moins l'avance */
+    /** Retour bientôt : zone Approche, « je rentre à 22h30 », avant la date de retour des vacances, (jour de travail : seulement le calcul heure_prechauffage) */
     public function returnSoon() {
         if ($this->enCondition('en_approach') === true) {
             return true;
@@ -103,14 +103,8 @@ trait ollamaAgentEnergyRules {
             $now = $this->enNow();
             return !$this->isPresent() && $now >= $once - $this->enNum('en_heat_ahead', 60) * 60;
         }
-        // jour de travail : préchauffage à l'heure habituelle de retour moins l'avance, même si tu es encore au travail
-        if ($this->isPresent() || !$this->isWorkday()) {
-            return false;
-        }
-        $back = strtotime(date('Y-m-d', $this->enNow()) . ' ' . ((string)$this->getConfiguration('en_return_time', '17:30') ?: '17:30'));
-        $ahead = $this->enNum('en_heat_ahead', 60) * 60;
-        $now = $this->enNow();
-        return $back !== false && $now >= $back - $ahead && $now <= $back + 3 * 3600;
+        // jour de travail : pas d'heure fixe ; le préchauffage pour ton retour vient seulement du calcul (heure_prechauffage)
+        return false;
     }
 
     /**
