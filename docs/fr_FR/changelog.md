@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.78.1
+
+- Conseil « ☁️ … si ce gros appareil peut attendre, décale-le » envoyé à tort à 17:34, alors que tu étais absent et qu'aucune machine ne tournait. Le saut de consommation venait de la PAC lancée par l'agent pour ton retour. Maintenant :
+  - pas de conseil « gros appareil » quand personne n'est à la maison ;
+  - la puissance du chauffage que l'agent pilote (« Puissance du chauffage » de la carte) est retirée avant de chercher un saut.
+
 ## 2.78.0
 
 - Nouvel agent **Piscine** :

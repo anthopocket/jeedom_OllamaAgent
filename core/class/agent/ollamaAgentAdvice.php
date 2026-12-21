@@ -328,6 +328,14 @@ trait ollamaAgentAdvice {
             'present' => (int)($vars['present']['v'] ?? 0),
             'conso' => round((float)($vars['conso']['v'] ?? 0)),
         ];
+        // les appareils que je pilote moi-même (chauffage, chauffe-eau…) ne sont pas « un gros appareil qui démarre »
+        $mine = 0;
+        foreach (['en_th_power', 'en_wh_power', 'en_load_power'] as $pk) {
+            foreach ($this->cmdList($pk) as $pc) {
+                $mine += max(0, (float)$pc->execCmd());
+            }
+        }
+        $cur['conso'] = max(0, $cur['conso'] - round($mine));
         // machine prête : on attend que le programme soit choisi pour conseiller juste (courbe et durée du bon programme)
         $cur['mprog'] = '';
         if ($cur['machine'] == 1) {
@@ -369,7 +377,8 @@ trait ollamaAgentAdvice {
         // le retour à la maison n'appelle plus l'IA : les règles s'occupent du chauffage, sans blabla
         $jump = (int)$this->getConfiguration('en_adv_jump', 1500);
         $jumpKey = 'en_adv_jump_' . $this->getId();
-        if ($jump > 0 && isset($prev['conso']) && $cur['conso'] - (float)$prev['conso'] >= $jump && $cur['voiture'] == (int)($prev['voiture'] ?? 0)
+        // personne à la maison : personne ne peut décaler quoi que ce soit, pas de conseil
+        if ($jump > 0 && $cur['present'] == 1 && isset($prev['conso']) && $cur['conso'] - (float)$prev['conso'] >= $jump && $cur['voiture'] == (int)($prev['voiture'] ?? 0)
             && time() - (int)config::byKey($jumpKey, 'ollamaAgent', 0) >= 3600) {
             config::save($jumpKey, time(), 'ollamaAgent');
             $ev[] = 'un gros appareil vient de démarrer (la maison passe de ' . round($prev['conso']) . ' à ' . $cur['conso'] . ' W)';
