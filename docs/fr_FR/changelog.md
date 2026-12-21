@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.78.4
+
+- Chauffage programmé, **plusieurs demandes** : « allume le chauffage demain à 5h » puis « éteins-le demain à 8h » gardent les deux. Chacune s'exécute à son heure puis disparaît. À la même heure, la nouvelle remplace l'ancienne. La commande « Chauffage programmé » les montre dans l'ordre : « Allumé demain à 05h00 ; Éteint demain à 08h00 ».
+- Annuler :
+  - « annule le chauffage programmé » annule directement s'il n'y en a qu'une ; s'il y en a plusieurs, il les liste et demande laquelle ;
+  - « annule le chauffage de 8h » annule seulement celle-là ;
+  - « annule tout le chauffage » les annule toutes.
+
 ## 2.78.3
 
 - Agent Énergie, nouvelle commande info **« Chauffage programmé »** : ta demande programmée est visible, par exemple « Allumé demain à 05h00 », ou « — » s'il n'y a rien. Elle est mise à jour dès que tu programmes, annules, ou quand l'heure passe. Elle est créée à la mise à jour, sans resauvegarder l'agent.

@@ -417,16 +417,46 @@ trait ollamaAgentHomeMode {
      * « allume le chauffage », « éteins la PAC » : comme le bouton, sans IA. L'agent Énergie n'y retouche plus
      * jusqu'au prochain changement (départ, retour, surplus). Retourne la réponse courte, ou null.
      */
-    /** « Allumé demain à 05h00 » ou « — » : la demande programmée, visible dans Jeedom */
+    /** Demandes programmées, triées : [['t' => …, 'on' => 0|1], …] (l'ancien format à une seule demande est repris) */
+    private static function heatProgList() {
+        $p = self::cfgJson('en_heat_at', '');
+        if (!is_array($p) || empty($p)) {
+            return [];
+        }
+        if (isset($p['t'])) {
+            $p = [$p];
+        }
+        $p = array_values(array_filter($p, function ($x) {
+            return is_array($x) && !empty($x['t']);
+        }));
+        usort($p, function ($a, $b) {
+            return (int)$a['t'] - (int)$b['t'];
+        });
+        return $p;
+    }
+
+    private static function heatProgSave($list) {
+        if (empty($list)) {
+            config::remove('en_heat_at', 'ollamaAgent');
+        } else {
+            self::cfgSave('en_heat_at', json_encode(array_values($list)));
+        }
+        self::heatProgPublish();
+    }
+
+    private static function heatProgLabel($x, $now) {
+        $t = (int)$x['t'];
+        $day = date('Y-m-d', $t) === date('Y-m-d', $now) ? 'aujourd\'hui' : (date('Y-m-d', $t) === date('Y-m-d', $now + 86400) ? 'demain' : 'le ' . date('d/m', $t));
+        return (!empty($x['on']) ? 'Allumé ' : 'Éteint ') . $day . ' à ' . date('H\hi', $t);
+    }
+
+    /** « Allumé demain à 05h00 ; Éteint demain à 08h00 » ou « — » : les demandes programmées, visibles dans Jeedom */
     public static function heatProgText($now = null) {
         $now = $now ?? time();
-        $p = self::cfgJson('en_heat_at', '');
-        if (!is_array($p) || empty($p['t'])) {
-            return '—';
-        }
-        $t = (int)$p['t'];
-        $day = date('Y-m-d', $t) === date('Y-m-d', $now) ? 'aujourd\'hui' : (date('Y-m-d', $t) === date('Y-m-d', $now + 86400) ? 'demain' : 'le ' . date('d/m', $t));
-        return (!empty($p['on']) ? 'Allumé ' : 'Éteint ') . $day . ' à ' . date('H\hi', $t);
+        $l = array_map(function ($x) use ($now) {
+            return self::heatProgLabel($x, $now);
+        }, self::heatProgList());
+        return empty($l) ? '—' : implode(' ; ', $l);
     }
 
     private static function heatProgPublish() {
@@ -439,14 +469,34 @@ trait ollamaAgentHomeMode {
 
     public static function heatAnswer($text) {
         $s = ' ' . self::homeFold(preg_replace('/^\s*@\S+\s*/u', '', (string)$text)) . ' ';
-        // « annule le chauffage programmé »
-        if (preg_match('/^ (?:tu peux |peux tu )?(annul\w*|supprim\w*|oubli\w*) (?:le |la )?(chauffage|pac)\b/', $s)) {
-            if (self::heatProgText() === '—') {
+        // « annule le chauffage programmé » : une seule → annulée ; plusieurs → je les liste et je demande laquelle
+        // « annule le chauffage de 8h » → celle-là ; « annule tout le chauffage » → toutes
+        if (preg_match('/^ (?:tu peux |peux tu )?(annul\w*|supprim\w*|oubli\w*) /', $s) && preg_match('/ (chauffage|pac) /', $s)) {
+            $list = self::heatProgList();
+            if (empty($list)) {
                 return '🤷 Aucun chauffage programmé.';
             }
-            config::remove('en_heat_at', 'ollamaAgent');
-            self::heatProgPublish();
-            return '👍 Chauffage programmé annulé.';
+            $now = time();
+            if (preg_match('/ (?:de |a )?(\d{1,2}) ?h ?(\d{2})? /', $s, $m)) {
+                $hm = sprintf('%02d%02d', $m[1], $m[2] ?? 0);
+                $keep = array_filter($list, function ($x) use ($hm) {
+                    return date('Hi', (int)$x['t']) !== $hm;
+                });
+                if (count($keep) === count($list)) {
+                    return '🤷 Rien de programmé à ' . sprintf('%02dh%02d', $m[1], $m[2] ?? 0) . '. Programmé : ' . self::heatProgText($now) . '.';
+                }
+                self::heatProgSave($keep);
+                return '👍 Annulé. ' . (empty($keep) ? 'Plus rien de programmé.' : 'Reste : ' . self::heatProgText($now) . '.');
+            }
+            if (count($list) === 1 || preg_match('/ (tout|tous|toutes) /', $s)) {
+                self::heatProgSave([]);
+                return '👍 Chauffage programmé annulé' . (count($list) > 1 ? ' (' . count($list) . ' demandes)' : '') . '.';
+            }
+            $n = 0;
+            $lines = array_map(function ($x) use ($now, &$n) {
+                return (++$n) . '. ' . self::heatProgLabel($x, $now);
+            }, $list);
+            return "❓ Lequel ?\n" . implode("\n", $lines) . "\nRéponds par exemple « annule le chauffage de " . date('G\h', (int)$list[0]['t']) . " », ou « annule tout le chauffage ».";
         }
         // fautes de frappe tolérées : « eteints », « allumes », « arret »…
         if (!preg_match('/^ (?:tu peux |peux tu |stp |svp )?(r?allum\w*|r?e?lanc\w*|demarr\w*|redemarr\w*|r?e?mets? en marche|remets?|etein\w*|eteind\w*|coup\w*|arret\w*|stop\w*) (?:le |la |du )?(chauffage|pac)\b/', $s, $m)) {
@@ -462,8 +512,12 @@ trait ollamaAgentHomeMode {
             if (!self::heatPiloted()) {
                 return null;
             }
-            self::cfgSave('en_heat_at', json_encode(['t' => $t, 'on' => $on ? 1 : 0]));
-            self::heatProgPublish();
+            // plusieurs demandes possibles ; à la même heure, la nouvelle remplace l'ancienne
+            $list = array_filter(self::heatProgList(), function ($x) use ($t) {
+                return date('Y-m-d H:i', (int)$x['t']) !== date('Y-m-d H:i', $t);
+            });
+            $list[] = ['t' => $t, 'on' => $on ? 1 : 0];
+            self::heatProgSave($list);
             $day = date('Y-m-d', $t) === date('Y-m-d', $now) ? '' : (date('Y-m-d', $t) === date('Y-m-d', $now + 86400) ? 'demain ' : 'le ' . date('d/m', $t) . ' ');
             return '⏰ Chauffage ' . ($on ? 'allumé' : 'éteint') . ' ' . $day . 'à ' . date('H\hi', $t) . '.';
         }
@@ -473,16 +527,21 @@ trait ollamaAgentHomeMode {
     /** Chaque minute : chauffage programmé par message (« lance le chauffage à 22h30 ») */
     public static function heatTick($now = null) {
         $now = $now ?? time();
-        $p = self::cfgJson('en_heat_at', '');
-        if (!is_array($p) || empty($p['t']) || $now < (int)$p['t']) {
+        $list = self::heatProgList();
+        $due = array_filter($list, function ($x) use ($now) {
+            return $now >= (int)$x['t'];
+        });
+        if (empty($due)) {
             return;
         }
-        config::remove('en_heat_at', 'ollamaAgent');
-        self::heatProgPublish();
-        if ($now - (int)$p['t'] > 3600) {
+        self::heatProgSave(array_filter($list, function ($x) use ($now) {
+            return $now < (int)$x['t'];
+        }));
+        $last = end($due); // plusieurs en retard (démon arrêté) : seule la dernière compte
+        if ($now - (int)$last['t'] > 3600) {
             return; // démon ou Jeedom arrêté longtemps : trop tard
         }
-        $r = self::heatSet(!empty($p['on']));
+        $r = self::heatSet(!empty($last['on']));
         if ($r !== null) {
             self::homeTell($r);
         }
