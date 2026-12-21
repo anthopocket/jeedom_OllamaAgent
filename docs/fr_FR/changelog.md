@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.75.4
+
+- Protection de la batterie : une charge illisible (Victron MQTT muet un instant, valeur vide) comptait pour 0 % et passait l'onduleur en « Charger only » à tort. C'est ce qui s'est passé hier à 17:59, alors que la batterie était vers 29 %. Maintenant, il faut une vraie mesure, au-dessus de 0 et au plus au seuil bas, pendant 2 min.
+
 ## 2.75.3
 
 - Robot ménage : case « Créneaux » laissée vide = les créneaux par défaut (10:00 Routine: Balayage intensif, 13:00 vac_and_mop), même après une sauvegarde.

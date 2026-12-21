@@ -129,6 +129,7 @@ trait ollamaAgentDevices {
 
         // 🔋 Protection de la batterie : chargeur seul quand elle est vide, onduleur remis en marche quand elle est remontée
         if ($has('en_has_batmode')) {
+            // « soc > 0 » : une charge illisible (MQTT Victron muet un instant) vaut 0 et ne doit pas couper l'onduleur
             $bm = $this->devRef('en_bat_mode');
             if ($bm === null) {
                 $missing[] = 'Batterie : choisis la commande « Mode » de l\'onduleur';
@@ -143,7 +144,7 @@ trait ollamaAgentDevices {
                     return '"' . str_replace('"', '', $v) . '"';
                 };
                 $add('Batterie', 'Batterie à ' . $lo . ' % ou moins : onduleur en « ' . $vLo . ' » (il ne décharge plus la batterie, elle se recharge).',
-                    'soc <= ' . $lo, $bm . ' = ' . $q($vLo), '', ['duree' => 2, 'court' => '🔋 Batterie à ' . $lo . ' % : onduleur en « ' . $vLo . ' »']);
+                    'soc > 0 ET soc <= ' . $lo, $bm . ' = ' . $q($vLo), '', ['duree' => 2, 'court' => '🔋 Batterie à ' . $lo . ' % : onduleur en « ' . $vLo . ' »']);
                 $add('Batterie', 'Batterie remontée à ' . $hi . ' % : onduleur remis en « ' . $vHi . ' ».',
                     'soc >= ' . $hi, $bm . ' = ' . $q($vHi), '', ['duree' => 2, 'court' => '🔋 Batterie à ' . $hi . ' % : onduleur remis en « ' . $vHi . ' »']);
             }

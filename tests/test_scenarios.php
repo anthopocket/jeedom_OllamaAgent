@@ -401,6 +401,8 @@ $lastMode = function () use ($mode) { return $mode->executed ? end($mode->execut
 fresh(['en_has_heat' => 0, 'en_has_wh' => 0, 'en_has_batmode' => 1, 'en_bat_mode' => tag($mode)]);
 $soc->value = 60; tick(); later();
 $n0 = count($mode->executed);
+$soc->value = ''; tick(); later(); later();
+check('charge illisible (MQTT muet, vide) : pas de « Charger only »', $lastMode() !== 'Charger only', json_encode($mode->executed));
 $soc->value = 30; tick(); later();
 check('entre 20 et 40 % : rien ne change', count($mode->executed) == $n0 && $lastMode() !== 'Charger only');
 $soc->value = 20; tick();
