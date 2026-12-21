@@ -603,8 +603,9 @@ trait ollamaAgentWatch {
         $skip = array_filter(array_map('trim', preg_split('/[\r\n;,]+/', mb_strtolower((string)$w['cmds']))));
         $min = max(720, (int)$w['duree']) * 60; // jamais moins de 12 h : une vraie coupure
         $down = [];
+        $flaky = [];
         foreach (self::watchOfflineIds() as $id => $e) {
-            if (!empty($fam) && !in_array($e['cat'], $fam, true)) {
+            if (!empty($fam) && !in_array($e['cat'], $fam, true) && empty($e['instable'])) {
                 continue;
             }
             $n = mb_strtolower($e['name']);
@@ -613,10 +614,21 @@ trait ollamaAgentWatch {
                     continue 2;
                 }
             }
+            if ($e['cat'] === 'instable') {
+                $flaky[$id] = $e; // répond en ce moment, mais coupe souvent
+                continue;
+            }
             $down[$id] = $e;
         }
         $new = [];
+        $newFlaky = [];
         $keep = ['_day' => date('Y-m-d', $now)];
+        foreach ($flaky as $id => $e) {
+            if (empty($st['i' . $id])) {
+                $newFlaky[] = $e['name'];
+            }
+            $keep['i' . $id] = 1; // signalé une fois, tant qu'il reste instable
+        }
         foreach ($down as $id => $e) {
             $since = (int)($e['ts'] ?? 0) > 0 ? (int)$e['ts'] : (int)($st[$id]['since'] ?? $now); // dernière communication, sinon vu hors ligne depuis
             $told = !empty($st[$id]['told']);
@@ -627,11 +639,18 @@ trait ollamaAgentWatch {
             $keep[$id] = ['since' => $since, 'told' => $told ? 1 : 0];
         }
         $state[$sk] = $keep; // revenu en ligne : oublié, il pourra être signalé à la prochaine coupure
-        if (empty($new)) {
+        if (empty($new) && empty($newFlaky)) {
             return [];
         }
-        $tpl = trim((string)($w['message'] ?? '')) !== '' ? (string)$w['message'] : self::WATCH_TYPES['horsligne'][4];
-        $msg = strtr($tpl, ['{liste}' => self::watchPretty($new), '{nom}' => (string)$w['nom']]);
+        $parts = [];
+        if (!empty($new)) {
+            $tpl = trim((string)($w['message'] ?? '')) !== '' ? (string)$w['message'] : self::WATCH_TYPES['horsligne'][4];
+            $parts[] = strtr($tpl, ['{liste}' => self::watchPretty($new), '{nom}' => (string)$w['nom']]);
+        }
+        if (!empty($newFlaky)) {
+            $parts[] = "〰️ Coupe souvent (3 fois ou plus en 48 h), je ne me fie plus à lui :\n" . self::watchPretty($newFlaky);
+        }
+        $msg = implode("\n\n", $parts);
         $this->watchSend($msg, false);
         $this->journal('Veille « ' . $w['nom'] . ' » : ' . $msg);
         return [$msg];
@@ -676,9 +695,28 @@ trait ollamaAgentWatch {
     public static function watchOfflineIds() {
         $h = json_decode((string)cache::byKey('ollamaAgent::health')->getValue(''), true);
         $out = [];
+        // modules radio revus toutes les 10 min : plus frais que le contrôle de 3 h (null = pas encore fait)
+        $radio = config::byKey('radio_off', 'ollamaAgent', '') === '' ? null : (self::cfgJson('radio_off', '{}') ?: []);
         foreach ((array)($h['categories'] ?? []) as $cat => $c) {
+            if ($radio !== null && in_array($cat, ['zigbee', 'zwave', 'bluetooth'], true)) {
+                continue;
+            }
             foreach ((array)($c['hs'] ?? []) as $e) {
                 $out[(int)$e['id']] = ['cat' => $cat, 'name' => (string)$e['name'], 'ts' => (int)($e['ts'] ?? 0)];
+            }
+        }
+        foreach ((array)$radio as $id => $e) {
+            $out[(int)$id] = $e;
+        }
+        // coupe souvent (3 fois ou plus en 48 h) : considéré muet même s'il répond en ce moment
+        foreach (self::radioUnstable() as $id => $n) {
+            if (!isset($out[$id])) {
+                $eq = eqLogic::byId($id);
+                if (is_object($eq)) {
+                    $out[$id] = ['cat' => 'instable', 'name' => $eq->getHumanName(), 'ts' => 0, 'instable' => $n];
+                }
+            } else {
+                $out[$id]['instable'] = $n;
             }
         }
         return $out;
@@ -690,7 +728,8 @@ trait ollamaAgentWatch {
         $off = self::watchOfflineIds();
         foreach ($this->watchCmds($w) as $c) {
             if (isset($off[(int)$c->getEqLogic()->getId()])) {
-                $open[] = self::watchShort($c) . ' (ne répond plus)'; // sa valeur n'est plus sûre
+                $o = $off[(int)$c->getEqLogic()->getId()];
+                $open[] = self::watchShort($c) . ($o['cat'] === 'instable' ? ' (capteur instable)' : ' (ne répond plus)'); // sa valeur n'est plus sûre
                 continue;
             }
             $v = ollamaAgentRules::truthy($c->execCmd());

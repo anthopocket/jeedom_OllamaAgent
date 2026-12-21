@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.77.0
+
+- Modules radio (Zigbee, Z-Wave, Bluetooth) revus toutes les 10 min, sans ping, au lieu d'une fois par jour à 3 h. Un capteur revenu n'est plus cité « (ne répond plus) » le matin avec des données de la nuit.
+- **Capteur instable :** un module qui coupe 3 fois ou plus en 48 h est considéré muet, même quand il répond, jusqu'à ce qu'il reste 48 h sans couper.
+  - Sa valeur ne sert plus aux décisions : fenêtre ouverte pour le chauffage, listes d'ouverts.
+  - Il est cité « (capteur instable) ».
+  - Le contrôle de 9 h le signale une fois : « 〰️ Coupe souvent (3 fois ou plus en 48 h) ».
+
 ## 2.76.0
 
 - Fiabilité : un capteur muet ne fait plus prendre de décision. Avant, une valeur vide comptait pour 0 ou pour « non ».

@@ -51,6 +51,11 @@ function __($t, $f = '') { return $t; }
 
 class eqLogic {
     public static $all = [];
+    public $status = [];
+    public function getStatus($k, $d = '') { return $this->status[$k] ?? $d; }
+    public function setStatus($k, $v = null) { $this->status[$k] = $v; return $this; }
+    public function getTimeout() { return 0; }
+    public function getLogicalId() { return ''; }
     protected $id; protected $name = ''; protected $eqType_name = ''; protected $isEnable = 1; protected $configuration = [];
     public $cmds = [];
     public function getId() { return $this->id; }

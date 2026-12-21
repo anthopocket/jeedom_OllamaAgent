@@ -416,6 +416,14 @@ class ollamaAgent extends eqLogic {
                     break;
                 }
             }
+            // modules radio muets ou instables : toutes les 10 min, sans ping (léger)
+            if ($hasHealth && (int)date('i') % 10 == 0) {
+                try {
+                    self::radioTick();
+                } catch (Throwable $e) {
+                    log::add('ollamaAgent', 'warning', '[Santé] ' . $e->getMessage());
+                }
+            }
             // contrôle de santé (pings, ports, tous les équipements) : une fois par jour, à partir de 3 h
             if ($hasHealth && (int)date('G') >= 3 && config::byKey('health_daily', 'ollamaAgent', '') !== date('Y-m-d')) {
                 config::save('health_daily', date('Y-m-d'), 'ollamaAgent');

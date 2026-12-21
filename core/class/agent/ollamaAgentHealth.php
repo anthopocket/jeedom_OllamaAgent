@@ -140,19 +140,103 @@ trait ollamaAgentHealth {
         return $ts > 0 ? date('d/m H:i', $ts) : 'jamais';
     }
 
-    /** Calcule l'état complet de Jeedom */
-    public static function computeHealth() {
-        $now = time();
-        $zigbee = self::typesFor('types_zigbee', self::DEFAULT_ZIGBEE_TYPES);
-        $zwave = self::typesFor('types_zwave', self::DEFAULT_ZWAVE_TYPES);
-        $bt = self::typesFor('types_bt', self::DEFAULT_BT_TYPES);
-        $defTimeout = [
+    /** Pourquoi cet équipement est muet ('' s'il répond) et sa dernière communication */
+    private static function eqSilence($eq, $cat, $defTimeout, $now) {
+        $last = $eq->getStatus('lastCommunication', '');
+        $lastTs = $last ? (int)strtotime($last) : 0;
+        $timeoutMin = (int)$eq->getTimeout();
+        if ($timeoutMin <= 0) {
+            $timeoutMin = $defTimeout[$cat] ?? 0;
+            // sur pile (contacts de fenêtre…) : ils ne parlent qu'au changement d'état ou au réveil
+            if ($timeoutMin > 0 && $eq->getStatus('battery', '') !== '') {
+                $timeoutMin = max($timeoutMin, (int)config::byKey('timeout_battery', 'ollamaAgent', 1500));
+            }
+        }
+        $reason = '';
+        if ($eq->getStatus('timeout', 0) == 1) {
+            $reason = 'délai de communication Jeedom dépassé';
+        } elseif ($timeoutMin > 0 && $lastTs > 0 && ($now - $lastTs) > $timeoutMin * 60) {
+            $reason = 'aucune communication depuis plus de ' . $timeoutMin . ' min';
+        } elseif ($timeoutMin > 0 && $lastTs == 0 && in_array($cat, ['zigbee', 'zwave', 'bluetooth'])) {
+            $reason = 'aucune communication enregistrée';
+        }
+        return [$reason, $lastTs];
+    }
+
+    private static function defTimeouts() {
+        return [
             'zigbee' => (int)config::byKey('timeout_zigbee', 'ollamaAgent', 240),
             'zwave' => (int)config::byKey('timeout_zwave', 'ollamaAgent', 240),
             'bluetooth' => (int)config::byKey('timeout_bt', 'ollamaAgent', 60),
             'ip' => 0,
             'autres' => 0,
         ];
+    }
+
+    /**
+     * Toutes les 10 min, sans ping : quels modules radio (Zigbee, Z-Wave, Bluetooth) sont muets maintenant.
+     * Garde l'heure de chaque coupure (48 h) : un module qui coupe 3 fois ou plus est « instable ».
+     */
+    public static function radioTick($now = null) {
+        $now = $now ?? time();
+        $zigbee = self::typesFor('types_zigbee', self::DEFAULT_ZIGBEE_TYPES);
+        $zwave = self::typesFor('types_zwave', self::DEFAULT_ZWAVE_TYPES);
+        $bt = self::typesFor('types_bt', self::DEFAULT_BT_TYPES);
+        $def = self::defTimeouts();
+        $ignore = array_filter(array_map('trim', explode(',', (string)config::byKey('ignore_ids', 'ollamaAgent', ''))));
+        $off = [];
+        foreach (eqLogic::all() as $eq) {
+            if (!$eq->getIsEnable() || $eq->getEqType_name() == 'ollamaAgent' || in_array((string)$eq->getId(), $ignore, true)) {
+                continue;
+            }
+            list($cat) = self::classify($eq, $zigbee, $zwave, $bt);
+            if (!in_array($cat, ['zigbee', 'zwave', 'bluetooth'], true)
+                || preg_match('/contr[oô]leur|controller|z[\s\-‐]?stick|coordinat|coordinator|\bbridge\b|passerelle/iu', $eq->getName() . ' ' . $eq->getLogicalId())) {
+                continue;
+            }
+            list($reason, $lastTs) = self::eqSilence($eq, $cat, $def, $now);
+            if ($reason !== '') {
+                $off[(int)$eq->getId()] = ['cat' => $cat, 'name' => $eq->getHumanName(), 'ts' => $lastTs];
+            }
+        }
+        $prev = self::cfgJson('radio_off', '{}') ?: [];
+        $drops = self::cfgJson('radio_drops', '{}') ?: [];
+        foreach ($off as $id => $e) {
+            if (!isset($prev[$id])) {
+                $drops[$id][] = $now; // vient de couper
+            }
+        }
+        foreach ($drops as $id => $l) {
+            $drops[$id] = array_values(array_filter($l, function ($t) use ($now) {
+                return $now - $t < 48 * 3600;
+            }));
+            if (empty($drops[$id])) {
+                unset($drops[$id]);
+            }
+        }
+        self::cfgSave('radio_off', json_encode($off, JSON_UNESCAPED_UNICODE));
+        self::cfgSave('radio_drops', json_encode($drops));
+        return $off;
+    }
+
+    /** Modules qui coupent souvent : 3 coupures ou plus en 48 h → [id => nombre] */
+    public static function radioUnstable() {
+        $out = [];
+        foreach (self::cfgJson('radio_drops', '{}') ?: [] as $id => $l) {
+            if (count($l) >= 3) {
+                $out[(int)$id] = count($l);
+            }
+        }
+        return $out;
+    }
+
+    /** Calcule l'état complet de Jeedom */
+    public static function computeHealth() {
+        $now = time();
+        $zigbee = self::typesFor('types_zigbee', self::DEFAULT_ZIGBEE_TYPES);
+        $zwave = self::typesFor('types_zwave', self::DEFAULT_ZWAVE_TYPES);
+        $bt = self::typesFor('types_bt', self::DEFAULT_BT_TYPES);
+        $defTimeout = self::defTimeouts();
         $batThreshold = (int)config::byKey('battery_threshold', 'ollamaAgent', 20);
         $pingIp = config::byKey('ping_ip', 'ollamaAgent', 1) == 1;
         $ignore = array_filter(array_map('trim', explode(',', (string)config::byKey('ignore_ids', 'ollamaAgent', ''))));
@@ -183,26 +267,8 @@ trait ollamaAgentHealth {
             if (in_array($cat, ['zigbee', 'zwave']) && preg_match('/contr[oô]leur|controller|z[\s\-‐]?stick|coordinat|coordinator|\bbridge\b|passerelle/iu', $eq->getName() . ' ' . $eq->getLogicalId())) {
                 continue;
             }
-            $last = $eq->getStatus('lastCommunication', '');
-            $lastTs = $last ? (int)strtotime($last) : 0;
-            $timeoutMin = (int)$eq->getTimeout();
-            if ($timeoutMin <= 0) {
-                $timeoutMin = $defTimeout[$cat];
-                // sur pile (contacts de fenêtre…) : ils ne parlent qu'au changement d'état ou au réveil
-                if ($timeoutMin > 0 && $eq->getStatus('battery', '') !== '') {
-                    $timeoutMin = max($timeoutMin, (int)config::byKey('timeout_battery', 'ollamaAgent', 1500));
-                }
-            }
+            list($reason, $lastTs) = self::eqSilence($eq, $cat, $defTimeout, $now);
             $h['categories'][$cat]['total']++;
-
-            $reason = '';
-            if ($eq->getStatus('timeout', 0) == 1) {
-                $reason = 'délai de communication Jeedom dépassé';
-            } elseif ($timeoutMin > 0 && $lastTs > 0 && ($now - $lastTs) > $timeoutMin * 60) {
-                $reason = 'aucune communication depuis plus de ' . $timeoutMin . ' min';
-            } elseif ($timeoutMin > 0 && $lastTs == 0 && in_array($cat, ['zigbee', 'zwave', 'bluetooth'])) {
-                $reason = 'aucune communication enregistrée';
-            }
             $entry = ['id' => $eq->getId(), 'name' => $name, 'type' => $eq->getEqType_name(), 'last' => self::fmtDate($lastTs), 'ts' => $lastTs, 'reason' => $reason, 'ip' => $ip];
             if ($cat == 'ip' && $pingIp) {
                 $toPing['e' . $eq->getId()] = $ip;

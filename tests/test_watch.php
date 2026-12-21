@@ -273,6 +273,24 @@ $a->setConfiguration('sv_list', json_encode([['on' => 1, 'type' => 'soir', 'nom'
 config::save('sv_state_' . $a->getId(), '{}', 'ollamaAgent');
 $m = $a->watchTick(strtotime('today 23:01'));
 check('capteur hors ligne : cité « (ne répond plus) »', $m === ['🌙 Encore ouvert : Fenêtre Grenier (ne répond plus).'], json_encode($m, JSON_UNESCAPED_UNICODE));
+echo "Modules qui coupent souvent (instables)\n";
+cache::set('ollamaAgent::health', '');
+$fl = $wm->getEqLogic(); $fl->setStatus('battery', 80);
+foreach (eqLogic::$all as $x) { if ($x !== $fl) { $x->setStatus('lastCommunication', date('Y-m-d H:i:s', strtotime('+10 days'))); } } // les autres répondent
+$tz = strtotime('today 10:00');
+$cut = function ($on, $t) use ($fl) { $fl->setStatus('lastCommunication', date('Y-m-d H:i:s', $on ? $t - 60 : $t - 30 * 3600)); };
+config::save('radio_drops', '{}', 'ollamaAgent'); config::save('radio_off', '{}', 'ollamaAgent');
+foreach ([0, 3, 6] as $k => $h) { $cut(false, $tz + $h * 3600); ollamaAgent::radioTick($tz + $h * 3600); $cut(true, $tz + $h * 3600 + 600); ollamaAgent::radioTick($tz + $h * 3600 + 600); if ($k == 1) { check('2 coupures : pas encore instable', !isset(ollamaAgent::radioUnstable()[$fl->getId()])); } }
+check('3 coupures en 48 h : instable', (ollamaAgent::radioUnstable()[$fl->getId()] ?? 0) === 3);
+config::save('sv_state_' . $a->getId(), '{}', 'ollamaAgent');
+$m = $a->watchTick(strtotime('today 23:01'));
+check('répond en ce moment mais instable : cité « (capteur instable) »', $m === ['🌙 Encore ouvert : Fenêtre Grenier (capteur instable).'], json_encode($m, JSON_UNESCAPED_UNICODE));
+$a->setConfiguration('sv_list', json_encode([['on' => 1, 'type' => 'horsligne', 'nom' => 'Hors ligne', 'seuil' => 'zigbee', 'duree' => 60]])); $a->save();
+config::save('sv_state_' . $a->getId(), '{}', 'ollamaAgent');
+$m = $a->watchTick(strtotime('tomorrow 09:05'));
+check('contrôle de 9 h : « 〰️ Coupe souvent… », une fois', count($m) == 1 && strpos($m[0], '〰️ Coupe souvent') !== false && strpos($m[0], 'Fenêtre Grenier') !== false, json_encode($m, JSON_UNESCAPED_UNICODE));
+$m = $a->watchTick(strtotime('tomorrow 09:05') + 86400); check('le lendemain, toujours instable : pas répété', $m === [], json_encode($m, JSON_UNESCAPED_UNICODE));
+config::remove('radio_drops', 'ollamaAgent'); config::remove('radio_off', 'ollamaAgent');
 cache::set('ollamaAgent::health', '');
 $a->setConfiguration('sv_list', ''); $a->save();
 
