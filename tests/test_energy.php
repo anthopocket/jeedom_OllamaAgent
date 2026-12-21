@@ -113,6 +113,10 @@ $a->setConfiguration('en_return_time', date('H:i', time() + 30 * 60));
 $a->setConfiguration('en_workday', tag($presence) . ' ; =0'); // force « jour de travail » pour le test
 $a->setConfiguration('en_approach', tag($presence) . ' ; =0'); // retour proche : seulement la zone Approche (2.72.4)
 $a->energyTick();
+check('zone Approche juste après le départ (on la traverse en partant) : pas de préchauffage', end($heat->executed)['slider'] == 17, json_encode(end($heat->executed)));
+$ps = config::byKey('en_pres_' . $a->getId(), 'ollamaAgent'); $ps = is_array($ps) ? $ps : json_decode($ps, true); $ps['depart'] -= 40 * 60; config::save('en_pres_' . $a->getId(), json_encode($ps), 'ollamaAgent');
+config::$c = array_filter(config::$c, function ($k) { return strpos($k, 'en_act_') === false; }, ARRAY_FILTER_USE_KEY);
+$a->energyTick();
 check('approche du retour : chauffage remonté (20)', end($heat->executed)['slider'] == 20, json_encode(end($heat->executed)));
 
 echo "Machines hOn\n";

@@ -136,7 +136,7 @@ trait ollamaAgentEnergyLearn {
         $p = $this->isPresent() ? 1 : 0;
         $key = 'en_pres_' . $this->getId();
         $st = self::cfgJson($key, '') ?: [];
-        $now = time();
+        $now = $this->enNow();
         if (!isset($st['p']) || (int)$st['p'] !== $p) {
             if (isset($st['p'])) {
                 $st[$p ? 'retour' : 'depart'] = $now;

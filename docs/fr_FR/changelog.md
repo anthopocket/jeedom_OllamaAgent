@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.75.5
+
+- Préchauffage lancé juste après ton départ (ce matin à 08:39) : en partant, tu traverses la zone Approche, et l'agent l'a prise pour un retour. Maintenant, la zone Approche ne compte comme un retour que 30 min ou plus après ton départ.
+- Le temps depuis ton départ ou ton retour suit la même horloge que le reste de l'agent.
+
 ## 2.75.4
 
 - Protection de la batterie : une charge illisible (Victron MQTT muet un instant, valeur vide) comptait pour 0 % et passait l'onduleur en « Charger only » à tort. C'est ce qui s'est passé hier à 17:59, alors que la batterie était vers 29 %. Maintenant, il faut une vraie mesure, au-dessus de 0 et au plus au seuil bas, pendant 2 min.

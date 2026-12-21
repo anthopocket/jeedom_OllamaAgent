@@ -86,7 +86,11 @@ trait ollamaAgentEnergyRules {
     /** Retour bientôt : zone Approche, « je rentre à 22h30 », avant la date de retour des vacances, (jour de travail : seulement le calcul heure_prechauffage) */
     public function returnSoon() {
         if ($this->enCondition('en_approach') === true) {
-            return true;
+            // en partant, on traverse aussi la zone Approche : elle ne compte pour un retour que 30 min après le départ
+            $st = self::cfgJson('en_pres_' . $this->getId(), '') ?: [];
+            if ($this->isPresent() || !isset($st['depart']) || $this->enNow() - (int)$st['depart'] >= 1800) {
+                return true;
+            }
         }
         $hm = self::homeMode();
         if ($hm['etat'] == 'absent') {
