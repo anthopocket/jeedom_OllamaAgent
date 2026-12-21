@@ -477,5 +477,18 @@ foreach (['injectedContext' => [], 'claudeDossier' => [false]] as $meth => $args
     check('dossier de l\'IA (' . $meth . ') : état réel, avec la consigne de ne rien déduire des règles', strpos($txt, 'APPAREILS MAINTENANT') !== false && strpos($txt, 'ARRÊTÉ — changé par toi') !== false);
 }
 
+echo "Mesures illisibles : on ne décide rien sur une valeur vide\n";
+fresh([], 0);
+tick(); msgs();
+check('à la maison : PAC en marche', pac() === 'en marche');
+$st->value = ''; $st->vdate = date('Y-m-d H:i:s', time() + 3600); tick(); later();
+$m = msgs();
+check('état de la PAC illisible (module hors ligne) : pas de « ✋ », rien envoyé', strpos(implode("\n", $m), '✋') === false, json_encode($m));
+check('l\'IA lit « état illisible », pas « ARRÊTÉ »', strpos($e->devicesNow(), 'état illisible') !== false, $e->devicesNow());
+$st->value = 0; tick(); msgs();
+$pres->value = ''; tick(); later(); later();
+check('présence illisible : la PAC n\'est pas arrêtée pour autant', pac() === 'en marche', json_encode(msgs()));
+$pres->value = 1; tick(); msgs();
+
 echo "\n$ok réussi(s), $ko échec(s)\n";
 exit($ko ? 1 : 0);

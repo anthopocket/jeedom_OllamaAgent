@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.76.0
+
+- Fiabilité : un capteur muet ne fait plus prendre de décision. Avant, une valeur vide comptait pour 0 ou pour « non ».
+  - **Règles de l'agent Énergie** (cartes et règles libres) : si une mesure de la condition est illisible (charge de la batterie, réseau, consommation, températures, ou une commande vide), la règle ne change rien à ce passage, et l'appareil reste à elle pour qu'une règle du dessous ne le reprenne pas. Ça couvre le cas de la batterie « à 20 % » et remplace la correction faite seulement pour elle en 2.75.4.
+  - **Présence illisible** (OwnTracks muet un instant) : la dernière présence connue est gardée, pas de « Tu es parti », pas d'arrêt du chauffage.
+  - **État d'un appareil illisible** (PAC hors ligne) : pas pris pour un arrêt à la main (pas de « ✋ »), et l'IA lit « état illisible » au lieu de « ARRÊTÉ ».
+  - **Alarme illisible** (centrale muette) : la veille « absent et alarme pas armée » ne prévient pas à tort.
+- IA, tous les agents : une prévision n'est pas une mesure, une décision passée garde son heure exacte (pas de « cette nuit » pour 17:59 hier), et une valeur illisible est signalée plutôt que devinée.
+
 ## 2.75.5
 
 - Préchauffage lancé juste après ton départ (ce matin à 08:39) : en partant, tu traverses la zone Approche, et l'agent l'a prise pour un retour. Maintenant, la zone Approche ne compte comme un retour que 30 min ou plus après ton départ.

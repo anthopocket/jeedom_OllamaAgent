@@ -343,16 +343,22 @@ trait ollamaAgentWatch {
     public function watchAlarmArmed() {
         $cmds = $this->cmdList('sv_alarm');
         if (!empty($cmds)) {
+            $read = false;
             foreach ($cmds as $c) {
-                if (ollamaAgentRules::truthy($c->execCmd())) {
+                $v = $c->execCmd();
+                if (ollamaAgentRules::truthy($v)) {
                     return true;
                 }
+                $read = $read || (string)$v !== '';
             }
-            return false;
+            return $read ? false : null; // toutes illisibles (centrale muette) : inconnue, pas « pas armée »
         }
         foreach (eqLogic::byType('ollamaAgent', true) as $eq) {
             if ($eq->agentType() == 'vision' && trim((string)$eq->getConfiguration('intr_armed', '')) !== '') {
-                return $eq->alarmArmed();
+                $vals = array_map(function ($c) {
+                    return (string)$c->execCmd();
+                }, $eq->cmdList('intr_armed'));
+                return (!empty($vals) && count(array_filter($vals, 'strlen')) === 0) ? null : $eq->alarmArmed();
             }
         }
         return null;

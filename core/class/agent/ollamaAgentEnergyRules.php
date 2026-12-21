@@ -8,6 +8,7 @@
 trait ollamaAgentEnergyRules {
 
     private $_enVars = null;
+    private $_enUnknown = []; // variables dont la mesure est réglée mais illisible à ce passage
     private $_approving = false;
 
     /* ---------- Variables ---------- */
@@ -127,6 +128,8 @@ trait ollamaAgentEnergyRules {
         }
         $tin = $this->enRead('en_th_temp');
         $text = $this->enRead('en_th_ext');
+        $this->enMarkUnknown('en_th_temp', ['temp_maison']);
+        $this->enMarkUnknown('en_th_ext', ['temp_ext']);
         return [
             'heure' => [(int)date('Gi', $now), 'heure actuelle (14h30 = 1430)', ''],
             'jour' => [(int)date('N', $now), 'jour de la semaine (1 = lundi … 7 = dimanche)', ''],
@@ -185,11 +188,28 @@ trait ollamaAgentEnergyRules {
         return $this->_enVars = $out;
     }
 
+    /** Mesure réglée mais illisible (vide, pas un nombre : MQTT muet, module hors ligne) : ses variables valent 0 mais sont « inconnues » */
+    private function enMarkUnknown($key, $vars) {
+        if (trim((string)$this->getConfiguration($key, '')) === '') {
+            return;
+        }
+        $v = $this->enRead($key);
+        if ($v === null || !is_numeric($v)) {
+            foreach ($vars as $n) {
+                $this->_enUnknown[$n] = $key;
+            }
+        }
+    }
+
     public function energyVars($refresh = false) {
         if ($this->_enVars !== null && !$refresh) {
             return $this->_enVars;
         }
         $now = $this->enNow();
+        $this->_enUnknown = [];
+        $this->enMarkUnknown('en_grid', ['surplus', 'achat', 'reseau']);
+        $this->enMarkUnknown('en_soc', ['soc', 'batterie_pleine']);
+        $this->enMarkUnknown('en_load', ['conso']);
         $grid = $this->enRead('en_grid');
         $grid = $grid === null ? 0 : (float)$grid;
         $soc = $this->enRead('en_soc');
@@ -580,6 +600,9 @@ trait ollamaAgentEnergyRules {
         if ($sent <= 0 || $vd <= $sent + 5) {
             return false;
         }
+        if ((string)$info->execCmd() === '') {
+            return false; // état illisible (module hors ligne) : ce n'est pas une main
+        }
         $t = self::targetState($last);
         // l'appareil est dans l'état de mon dernier ordre (par ex. une autre de mes règles l'a allumé) : ce n'est pas une main
         return $t === null || (ollamaAgentRules::truthy($t[0]->execCmd()) ? 1 : 0) !== $t[1];
@@ -678,6 +701,29 @@ trait ollamaAgentEnergyRules {
             $trace = [];
             $plan = ['nom' => $name, 'r' => $r, 'key' => $key, 'st' => $st, 'lines' => [], 'acts' => [], 'branch' => $st['b'] ?? '', 'since' => (int)($st['s'] ?? 0)];
             try {
+                // une mesure illisible dans la condition : on ne change rien (pas de décision sur une valeur 0 inventée),
+                // et l'appareil reste à cette règle pour qu'une règle du dessous ne le reprenne pas
+                $vars0 = [];
+                $cmds0 = [];
+                ollamaAgentRules::refs(ollamaAgentRules::parse($r['si']), $cmds0, $vars0);
+                $unk = array_values(array_intersect(array_unique($vars0), array_keys($this->_enUnknown)));
+                foreach (array_unique($cmds0) as $ref) {
+                    $c0 = self::cmdFromConfig('#' . trim($ref, '#') . '#');
+                    if (is_object($c0) && $c0->getType() == 'info' && (string)$c0->execCmd() === '') {
+                        $unk[] = $c0->getName();
+                    }
+                }
+                if (!empty($unk)) {
+                    $plan['lines'][] = 'Mesure illisible (' . implode(', ', $unk) . ') : je ne change rien';
+                    foreach (ollamaAgentRules::parseActions($r['alors'] . ($r['sinon'] !== '' ? ' ; ' . $r['sinon'] : '')) as $a) {
+                        if (in_array($a[0], ['set', 'run'], true) && is_object($c1 = self::cmdFromConfig($a[1]))) {
+                            $claimed[self::claimKey($c1)] = $claimed[self::claimKey($c1)] ?? $name;
+                        }
+                    }
+                    $plan['changed'] = false;
+                    $plans[] = $plan;
+                    continue;
+                }
                 $cond = ollamaAgentRules::truthy(ollamaAgentRules::evaluate(ollamaAgentRules::parse($r['si']), $ctx, $trace));
                 $since = $cond ? ((int)$st['s'] ?: time()) : 0;
                 $waiting = $cond && $r['duree'] > 0 && time() - $since < $r['duree'] * 60;

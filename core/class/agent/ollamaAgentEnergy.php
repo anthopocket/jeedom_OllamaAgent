@@ -497,6 +497,15 @@ trait ollamaAgentEnergy {
     }
 
     public function isPresent() {
+        $raw = trim((string)$this->getConfiguration('en_presence', ''));
+        if ($raw !== '') {
+            $c = self::cmdFromConfig(trim(explode(';', $raw, 2)[0]));
+            if (is_object($c) && (string)$c->execCmd() === '') {
+                // présence illisible (OwnTracks muet un instant) : on garde la dernière présence connue, pas « parti »
+                $st = self::cfgJson('en_pres_' . $this->getId(), '') ?: [];
+                return isset($st['p']) ? (bool)$st['p'] : true;
+            }
+        }
         $p = $this->enCondition('en_presence');
         return $p === null ? true : $p;
     }
