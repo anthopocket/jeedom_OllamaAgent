@@ -124,8 +124,9 @@ trait ollamaAgentTools {
             ], ['etat']);
         }
         if (in_array($this->agentType(), ['energie', 'majordome'], true) && self::heatPiloted()) {
-            $tools[] = self::tool('chauffage', 'Met le chauffage en marche ou l\'arrête, comme le bouton (l\'état est vérifié avant). La réponse de l\'outil est la réponse à donner, telle quelle. Seulement si l\'utilisateur le demande.', [
+            $tools[] = self::tool('chauffage', 'Met le chauffage en marche ou l\'arrête, comme le bouton (l\'état est vérifié avant), maintenant ou une seule fois à une heure donnée (« demain à 6h »). La réponse de l\'outil est la réponse à donner, telle quelle. Seulement si l\'utilisateur le demande. Pour une demande ponctuelle, c\'est cet outil, jamais une règle.', [
                 'etat' => ['type' => 'string', 'enum' => ['marche', 'arret'], 'description' => 'marche ou arret'],
+                'quand' => ['type' => 'string', 'description' => 'facultatif : heure, une seule fois, ex. « demain à 6h », « à 22h30 », « dans 20 min ». Vide = maintenant.'],
             ], ['etat']);
         }
         if ($this->hasFeature('energy')) {
@@ -136,7 +137,7 @@ trait ollamaAgentTools {
         }
         if (in_array($this->agentType(), ['energie', 'majordome'], true)) {
             $tools[] = self::tool('regles_energie', 'Aide pour écrire une règle d\'énergie : syntaxe, variables avec leur valeur actuelle, commandes Jeedom connues, règles actuelles. À lire avant proposer_regle.');
-            $tools[] = self::tool('proposer_regle', 'Propose UNE règle de pilotage (SI condition ALORS actions SINON actions) quand l\'utilisateur donne une consigne durable (« l\'été garde 30 % de batterie pour la nuit »). Elle est vérifiée puis proposée à l\'utilisateur, qui répond oui ou non. Lis regles_energie avant.', [
+            $tools[] = self::tool('proposer_regle', 'Propose UNE règle de pilotage (SI condition ALORS actions SINON actions) quand l\'utilisateur donne une consigne durable (« l\'été garde 30 % de batterie pour la nuit »). Une règle est permanente et revient chaque semaine : jamais pour une demande ponctuelle (« demain à 6h », « ce soir ») ; pour le chauffage, utilise l\'outil chauffage avec « quand ». Elle est vérifiée puis proposée à l\'utilisateur, qui répond oui ou non. Lis regles_energie avant.', [
                 'nom' => ['type' => 'string', 'description' => 'Titre court'],
                 'si' => ['type' => 'string', 'description' => 'Condition, ex. ete ET soc_nuit < 30'],
                 'alors' => ['type' => 'string', 'description' => 'Actions séparées par ; ex. #[Salle de bain][Chauffe-eau][Consigne]# = 55'],
@@ -368,6 +369,14 @@ trait ollamaAgentTools {
                     $gate = $this->gateAction($toolName, $args);
                     if ($gate !== null) {
                         return $gate;
+                    }
+                    if (trim((string)($args['quand'] ?? '')) !== '') {
+                        // une seule fois, plus tard : même programmation que « lance le chauffage à 22h30 » par message
+                        $r = self::heatAnswer((($args['etat'] ?? '') === 'marche' ? 'allume' : 'eteins') . ' le chauffage ' . $args['quand']);
+                        if ($r !== null) {
+                            $this->_heatReply = $r;
+                            return $r;
+                        }
                     }
                     $r = self::heatSet(($args['etat'] ?? '') === 'marche');
                     if ($r === null) {

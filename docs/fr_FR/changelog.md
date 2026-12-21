@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.78.2
+
+- « Relance le chauffage demain à 6h » créait une règle permanente, qui revenait chaque mardi entre 6 h et 7 h. Maintenant :
+  - compris sans IA (« relance », « rallume », « remets » le chauffage ou la PAC), et programmé **une seule fois**, comme « lance le chauffage à 22h30 » ;
+  - « demain à 15h » dit le matin tombe bien demain ;
+  - l'IA peut programmer le chauffage une fois (« quand ») et ne doit plus proposer de règle pour une demande ponctuelle.
+
 ## 2.78.1
 
 - Conseil « ☁️ … si ce gros appareil peut attendre, décale-le » envoyé à tort à 17:34, alors que tu étais absent et qu'aucune machine ne tournait. Le saut de consommation venait de la PAC lancée par l'agent pour ton retour. Maintenant :

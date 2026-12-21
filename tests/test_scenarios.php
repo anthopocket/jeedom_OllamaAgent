@@ -351,6 +351,11 @@ check('l\'agent la laisse arrêtée, sans « ✋ » en plus', pac() === 'arrêt�
 $pres->value = 0; tick(); later(); $pres->value = 1; tick();
 check('départ puis retour : le pilotage normal reprend', pac() === 'en marche');
 check('une autre phrase n\'allume rien', ollamaAgent::heatAnswer('le chauffage consomme combien ?') === null);
+$r = ollamaAgent::heatAnswer('relance le chauffage demain à 6h');
+check('« relance le chauffage demain à 6h » : programmé une fois, pas une règle', strpos((string)$r, '⏰ Chauffage allumé') === 0 && strpos($r, 'à 06h00') !== false, (string)$r);
+$r = ollamaAgent::heatAnswer('rallume la pac demain à 15h');
+check('« demain à 15h » : bien demain, même dit le matin', strpos((string)$r, 'demain à 15h00') !== false, (string)$r);
+config::remove('en_heat_at', 'ollamaAgent');
 
 echo "Outil « chauffage » de l'IA\n";
 fresh([], 1); tick(); msgs();

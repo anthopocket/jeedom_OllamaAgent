@@ -371,7 +371,7 @@ trait ollamaAgentHomeMode {
 
     /** Minuscules sans accents, ponctuation en espaces (garde / et :) */
     /** « dans 20 min », « dans 1h30 », « à 22h30 », « vers 19h » dans un texte replié ; une heure passée de plus de $past s = demain */
-    private static function spokenTime($s, $now, $past) {
+    public static function spokenTime($s, $now, $past) {
         if (preg_match('/ dans (\d{1,3}) ?(min|mn|minutes?) /', $s, $m)) {
             return $now + (int)$m[1] * 60;
         }
@@ -420,12 +420,15 @@ trait ollamaAgentHomeMode {
     public static function heatAnswer($text) {
         $s = ' ' . self::homeFold(preg_replace('/^\s*@\S+\s*/u', '', (string)$text)) . ' ';
         // fautes de frappe tolérées : « eteints », « allumes », « arret »…
-        if (!preg_match('/^ (?:tu peux |peux tu |stp |svp )?(r?allum\w*|lanc\w*|demarr\w*|mets? en marche|etein\w*|eteind\w*|coup\w*|arret\w*|stop\w*) (?:le |la |du )?(chauffage|pac)\b/', $s, $m)) {
+        if (!preg_match('/^ (?:tu peux |peux tu |stp |svp )?(r?allum\w*|r?e?lanc\w*|demarr\w*|redemarr\w*|r?e?mets? en marche|remets?|etein\w*|eteind\w*|coup\w*|arret\w*|stop\w*) (?:le |la |du )?(chauffage|pac)\b/', $s, $m)) {
             return null;
         }
-        $on = (bool)preg_match('/^(r?allum|lanc|demarr|mets? en marche)/', $m[1]);
+        $on = (bool)preg_match('/^(r?allum|r?e?lanc|demarr|redemarr|r?e?mets? en marche|remets?$)/', $m[1]);
         $now = time();
         $t = self::spokenTime($s, $now, 300);
+        if ($t !== null && strpos($s, ' demain ') !== false && date('Y-m-d', $t) === date('Y-m-d', $now)) {
+            $t += 86400; // « demain à 15h » dit le matin : c'est bien demain
+        }
         if ($t !== null && $t > $now + 60) { // « lance le chauffage à 22h30 » : plus tard, pas tout de suite
             if (!self::heatPiloted()) {
                 return null;
