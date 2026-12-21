@@ -417,8 +417,37 @@ trait ollamaAgentHomeMode {
      * « allume le chauffage », « éteins la PAC » : comme le bouton, sans IA. L'agent Énergie n'y retouche plus
      * jusqu'au prochain changement (départ, retour, surplus). Retourne la réponse courte, ou null.
      */
+    /** « Allumé demain à 05h00 » ou « — » : la demande programmée, visible dans Jeedom */
+    public static function heatProgText($now = null) {
+        $now = $now ?? time();
+        $p = self::cfgJson('en_heat_at', '');
+        if (!is_array($p) || empty($p['t'])) {
+            return '—';
+        }
+        $t = (int)$p['t'];
+        $day = date('Y-m-d', $t) === date('Y-m-d', $now) ? 'aujourd\'hui' : (date('Y-m-d', $t) === date('Y-m-d', $now + 86400) ? 'demain' : 'le ' . date('d/m', $t));
+        return (!empty($p['on']) ? 'Allumé ' : 'Éteint ') . $day . ' à ' . date('H\hi', $t);
+    }
+
+    private static function heatProgPublish() {
+        foreach (eqLogic::byType('ollamaAgent', true) as $e) {
+            if ($e->agentType() == 'energie' && is_object($e->getCmd('info', 'en_chauffage_prog'))) {
+                $e->checkAndUpdateCmd('en_chauffage_prog', self::heatProgText());
+            }
+        }
+    }
+
     public static function heatAnswer($text) {
         $s = ' ' . self::homeFold(preg_replace('/^\s*@\S+\s*/u', '', (string)$text)) . ' ';
+        // « annule le chauffage programmé »
+        if (preg_match('/^ (?:tu peux |peux tu )?(annul\w*|supprim\w*|oubli\w*) (?:le |la )?(chauffage|pac)\b/', $s)) {
+            if (self::heatProgText() === '—') {
+                return '🤷 Aucun chauffage programmé.';
+            }
+            config::remove('en_heat_at', 'ollamaAgent');
+            self::heatProgPublish();
+            return '👍 Chauffage programmé annulé.';
+        }
         // fautes de frappe tolérées : « eteints », « allumes », « arret »…
         if (!preg_match('/^ (?:tu peux |peux tu |stp |svp )?(r?allum\w*|r?e?lanc\w*|demarr\w*|redemarr\w*|r?e?mets? en marche|remets?|etein\w*|eteind\w*|coup\w*|arret\w*|stop\w*) (?:le |la |du )?(chauffage|pac)\b/', $s, $m)) {
             return null;
@@ -434,6 +463,7 @@ trait ollamaAgentHomeMode {
                 return null;
             }
             self::cfgSave('en_heat_at', json_encode(['t' => $t, 'on' => $on ? 1 : 0]));
+            self::heatProgPublish();
             $day = date('Y-m-d', $t) === date('Y-m-d', $now) ? '' : (date('Y-m-d', $t) === date('Y-m-d', $now + 86400) ? 'demain ' : 'le ' . date('d/m', $t) . ' ');
             return '⏰ Chauffage ' . ($on ? 'allumé' : 'éteint') . ' ' . $day . 'à ' . date('H\hi', $t) . '.';
         }
@@ -448,6 +478,7 @@ trait ollamaAgentHomeMode {
             return;
         }
         config::remove('en_heat_at', 'ollamaAgent');
+        self::heatProgPublish();
         if ($now - (int)$p['t'] > 3600) {
             return; // démon ou Jeedom arrêté longtemps : trop tard
         }

@@ -43,6 +43,7 @@ trait ollamaAgentEnergyRules {
             'perte_heure' => ['Perte de la maison', 'numeric', '°C/h', 0],
             'kwh_par_degre' => ['kWh pour gagner 1 °C', 'numeric', 'kWh', 0],
             'decision' => ['Dernière décision', 'string', '', 1],
+            'chauffage_prog' => ['Chauffage programmé', 'string', '', 1],
         ];
     }
 
@@ -273,6 +274,10 @@ trait ollamaAgentEnergyRules {
     /** Met à jour les commandes info de l'agent */
     private function energyPublish($vars) {
         foreach (self::energyInfoCmds() as $var => $d) {
+            if ($var === 'chauffage_prog') {
+                $this->checkAndUpdateCmd('en_chauffage_prog', self::heatProgText());
+                continue;
+            }
             if ($var === 'decision' || !isset($vars[$var])) {
                 continue;
             }

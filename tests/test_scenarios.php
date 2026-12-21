@@ -355,6 +355,8 @@ $r = ollamaAgent::heatAnswer('relance le chauffage demain à 6h');
 check('« relance le chauffage demain à 6h » : programmé une fois, pas une règle', strpos((string)$r, '⏰ Chauffage allumé') === 0 && strpos($r, 'à 06h00') !== false, (string)$r);
 $r = ollamaAgent::heatAnswer('rallume la pac demain à 15h');
 check('« demain à 15h » : bien demain, même dit le matin', strpos((string)$r, 'demain à 15h00') !== false, (string)$r);
+check('demande visible : « Chauffage programmé » = Allumé demain à 15h00', ollamaAgent::heatProgText() === 'Allumé demain à 15h00', ollamaAgent::heatProgText());
+check('« annule le chauffage programmé » : annulé, plus rien de visible', ollamaAgent::heatAnswer('annule le chauffage programmé') === '👍 Chauffage programmé annulé.' && ollamaAgent::heatProgText() === '—');
 config::remove('en_heat_at', 'ollamaAgent');
 
 echo "Outil « chauffage » de l'IA\n";

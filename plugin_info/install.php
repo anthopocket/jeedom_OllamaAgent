@@ -8,6 +8,15 @@ function ollamaAgent_install() {
 
 function ollamaAgent_update() {
     ollamaAgent::ensureTable();
+    // nouvelles commandes info des agents Énergie (ex. « Chauffage programmé ») sans avoir à resauvegarder l'agent
+    foreach (eqLogic::byType('ollamaAgent') as $eq) {
+        if ($eq->agentType() == 'energie') {
+            try {
+                $eq->energyEnsureCmds();
+            } catch (Throwable $e) {
+            }
+        }
+    }
     // v1.7 gardait la conversation dans le cache : on la reprend une fois en base
     foreach (eqLogic::byType('ollamaAgent') as $eq) {
         $key = 'ollamaAgent::conversation::' . $eq->getId();

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.78.3
+
+- Agent Énergie, nouvelle commande info **« Chauffage programmé »** : ta demande programmée est visible, par exemple « Allumé demain à 05h00 », ou « — » s'il n'y a rien. Elle est mise à jour dès que tu programmes, annules, ou quand l'heure passe. Elle est créée à la mise à jour, sans resauvegarder l'agent.
+- « annule le chauffage programmé » (ou « supprime », « oublie ») retire la demande.
+
 ## 2.78.2
 
 - « Relance le chauffage demain à 6h » créait une règle permanente, qui revenait chaque mardi entre 6 h et 7 h. Maintenant :
