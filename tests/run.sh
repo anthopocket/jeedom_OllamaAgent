@@ -28,6 +28,8 @@ echo "Veilles (surveillance)"
 JT_ROOT="$ROOT" php "$HERE/tests/test_watch.php" || rc=1
 echo "Repas : création de recettes"
 JT_ROOT="$ROOT" MOCK_PORT=$PORT php "$HERE/tests/test_repas.php" || rc=1
+echo "Piscine"
+JT_ROOT="$ROOT" php "$HERE/tests/test_pool.php" || rc=1
 echo "Robot ménage"
 JT_ROOT="$ROOT" php "$HERE/tests/test_robot.php" || rc=1
 echo "Courbes des machines"

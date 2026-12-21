@@ -198,7 +198,16 @@ trait ollamaAgentDevices {
         if ($has('en_has_load')) {
             $on = $this->devRef('en_load_on');
             $off = $this->devRef('en_load_off');
-            if ($on === null || $off === null) {
+            // même pompe pilotée par un agent Piscine : c'est lui le maître, la carte se tait
+            $poolOwner = null;
+            foreach (eqLogic::byType('ollamaAgent', true) as $pa) {
+                if ($pa->agentType() == 'piscine' && is_object($pc = $pa->poolCmd('pl_on')) && is_object($lc = self::cmdFromConfig((string)$this->getConfiguration('en_load_on', ''))) && $pc->getId() == $lc->getId()) {
+                    $poolOwner = $pa->getName();
+                }
+            }
+            if ($poolOwner !== null) {
+                $missing[] = 'Piscine / charge : pompe gérée par l\'agent « ' . $poolOwner . ' », carte ignorée';
+            } elseif ($on === null || $off === null) {
                 $missing[] = 'Piscine / charge : choisis Marche et Arrêt';
             } else {
                 $w = (int)$this->enNum('en_load_w', 900);

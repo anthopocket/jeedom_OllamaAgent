@@ -34,6 +34,7 @@ class ollamaAgentMessaging {
             'ou est', 'ou sont', 'chien', 'chat', 'animal', 'animaux', 'cherche', 'trouve'],
         'majordome' => ['maison', 'lumiere', 'lumieres', 'lampe', 'eteindre', 'allumer', 'volet', 'volets', 'ouvrir', 'fermer', 'porte', 'fenetre', 'fenetres', 'depart', 'retour', 'pars', 'partir', 'rentre', 'rentrer',
             'routine', 'bonjour', 'bonne nuit', 'reveil', 'chez moi', 'presence', 'alarme', 'alexa', 'scenario', 'mode nuit', 'mode absent'],
+        'piscine' => ['piscine', 'filtration', 'ph', 'chlore', 'orp', 'iopool', 'bassin'],
         'robot' => ['robot', 'aspirateur', 'aspi', 'roborock', 'menage', 'serpilliere', 'brosse', 'filtre'],
         'general' => ['question', 'info', 'aide'],
     ];

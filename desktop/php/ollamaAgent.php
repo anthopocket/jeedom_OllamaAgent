@@ -47,7 +47,7 @@ $eqLogics = eqLogic::byType($plugin->getId());
             <li role="presentation" class="active"><a href="#eqlogictab" role="tab" data-toggle="tab"><i class="fas fa-tachometer-alt"></i> {{Agent IA}}</a></li>
             <li role="presentation" class="typeOnly" data-types="energie"><a href="#machinestab" role="tab" data-toggle="tab"><i class="fas fa-tshirt"></i> {{Machines}}</a></li>
             <li role="presentation" class="typeOnly" data-types="general,majordome,repas,agenda"><a href="#memorytab" role="tab" data-toggle="tab"><i class="fas fa-memory"></i> {{Mémoire}}</a></li>
-            <li role="presentation" class="typeOnly" data-types="general,majordome,repas,energie,agenda,surveillance,vision,robot"><a href="#sendtab" role="tab" data-toggle="tab"><i class="fas fa-paper-plane"></i> {{Messagerie & programmation}}</a></li>
+            <li role="presentation" class="typeOnly" data-types="general,majordome,repas,energie,agenda,surveillance,vision,robot,piscine"><a href="#sendtab" role="tab" data-toggle="tab"><i class="fas fa-paper-plane"></i> {{Messagerie & programmation}}</a></li>
             <li role="presentation" class="typeOnly" data-types="general,majordome,agenda"><a href="#pluginstab" role="tab" data-toggle="tab"><i class="fas fa-puzzle-piece"></i> {{Plugins & outils}}</a></li>
             <li role="presentation" class="typeOnly" data-types="general,majordome,surveillance"><a href="#healthtab" role="tab" data-toggle="tab"><i class="fas fa-heartbeat"></i> {{Surveillance}}</a></li>
             <li role="presentation"><a href="#exposedtab" role="tab" data-toggle="tab"><i class="fas fa-check-square"></i> {{Infos pour l'IA}}</a></li>
@@ -96,6 +96,7 @@ $eqLogics = eqLogic::byType($plugin->getId());
                                     <option value="surveillance">{{Surveillance de Jeedom}}</option>
                                     <option value="vision">{{Vision (levée de doute)}}</option>
                                     <option value="robot">{{Robot ménage (aspirateur)}}</option>
+                                    <option value="piscine">{{Piscine (filtration, eau)}}</option>
                                 </select>
                             </div>
                             <div class="col-sm-5 help-block" id="div_agentTypeHelp"></div>
@@ -118,6 +119,61 @@ $eqLogics = eqLogic::byType($plugin->getId());
                             <div class="col-sm-4">
                                 <input type="text" class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="model" placeholder="qwen2.5vl:7b, qwen3:14b..." />
                             </div>
+                        </div>
+                        <div class="typeOnly" data-types="piscine">
+                        <legend><i class="fas fa-swimming-pool"></i> {{Piscine}}</legend>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Hivernage}}</label>
+                            <div class="col-sm-8"><label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="pl_winter" /> {{piscine hivernée : la pompe ne tourne pas, pas d'alerte (aussi automatique si la sonde est en mode WINTER)}}</label></div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Volume du bassin}}</label>
+                            <div class="col-sm-2"><div class="input-group"><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="pl_volume" placeholder="18" /><span class="input-group-addon">m³</span></div></div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Filtrer entre}}
+                                <sup><i class="fas fa-question-circle tooltips" title="{{Chaque jour, le temps recommandé par la sonde : sur le surplus solaire (agent Énergie) quand il y en a, sinon rattrapé avant l'heure de fin. Au moins 30 min de marche et 10 min d'arrêt entre deux ordres.}}"></i></sup>
+                            </label>
+                            <div class="col-sm-4"><div class="input-group"><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="pl_start" placeholder="10:00" /><span class="input-group-addon">{{et}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="pl_end" placeholder="22:00" /></div></div>
+                            <div class="col-sm-3"><div class="input-group"><span class="input-group-addon">{{surplus mini}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="pl_surplus" placeholder="600" /><span class="input-group-addon">W</span></div></div>
+                        </div>
+                        <div class="col-sm-offset-3 col-sm-8 help-block">{{Commandes trouvées toutes seules (Piscine synthèse, sonde iopool, compteur pompe piscine) : ne remplis que si tu veux en choisir d'autres.}}</div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Filtration : marche}}</label>
+                            <div class="col-sm-5"><div class="input-group">
+                                <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="pl_on" placeholder="{{auto : Piscine synthèse / On Filtration}}" />
+                                <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="pl_on" data-type="action" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
+                            </div></div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Filtration : arrêt}}</label>
+                            <div class="col-sm-5"><div class="input-group">
+                                <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="pl_off" placeholder="{{auto : Piscine synthèse / Off Filtration}}" />
+                                <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="pl_off" data-type="action" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
+                            </div></div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Filtration : état}}</label>
+                            <div class="col-sm-5"><div class="input-group">
+                                <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="pl_state" placeholder="{{auto : Piscine synthèse / Etat Filtration}}" />
+                                <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="pl_state" data-type="info" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
+                            </div></div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Temps recommandé (h)}}</label>
+                            <div class="col-sm-5"><div class="input-group">
+                                <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="pl_rec" placeholder="{{auto : sonde iopool}}" />
+                                <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="pl_rec" data-type="info" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
+                            </div></div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Puissance de la pompe}}</label>
+                            <div class="col-sm-5"><div class="input-group">
+                                <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="pl_power" placeholder="{{auto : compteur pompe piscine}}" />
+                                <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="pl_power" data-type="info" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
+                            </div></div>
+                        </div>
+                        <div class="col-sm-offset-3 col-sm-8 help-block">{{Pense à décocher la carte piscine de l'agent Énergie et la filtration automatique du plugin iopool : un seul maître pour la pompe.}}</div>
                         </div>
                         <div class="typeOnly" data-types="robot">
                         <legend><i class="fas fa-broom"></i> {{Robot ménage}}</legend>
@@ -1049,7 +1105,7 @@ Caméra interphone : rue devant le portail ; voitures et phares qui passent = no
                             <?php } ?>
                         </div>
                         <?php } ?>
-                        <div class="typeOnly" data-types="general,majordome,repas,energie,agenda,surveillance,vision,robot">
+                        <div class="typeOnly" data-types="general,majordome,repas,energie,agenda,surveillance,vision,robot,piscine">
                         <legend><i class="fas fa-paper-plane"></i> {{Envoyer la réponse}}</legend>
                         <div class="form-group">
                             <label class="col-sm-3 control-label">{{Commande d'envoi}}
@@ -1202,7 +1258,7 @@ Caméra interphone : rue devant le portail ; voitures et phares qui passent = no
             <div role="tabpanel" class="tab-pane" id="sendtab">
                 <form class="form-horizontal">
                     <fieldset>
-                        <div class="typeOnly" data-types="general,majordome,repas,energie,agenda,surveillance,vision,robot">
+                        <div class="typeOnly" data-types="general,majordome,repas,energie,agenda,surveillance,vision,robot,piscine">
                         <legend><i class="fab fa-whatsapp"></i> {{Messagerie}}</legend>
                         <div class="form-group">
                             <label class="col-sm-3 control-label">{{Répond sur la messagerie}}</label>

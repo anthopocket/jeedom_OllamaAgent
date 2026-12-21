@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.78.0
+
+- Nouvel agent **Piscine** :
+  - **Filtration du jour** = le temps recommandé par la sonde iopool. Elle attend le surplus solaire de l'agent Énergie (600 W réglables) entre 10 h et 22 h, s'arrête quand on achète du réseau, et rattrape ce qui manque avant l'heure de fin. Au moins 30 min de marche et 10 min d'arrêt entre deux ordres. Sans agent Énergie : dès 10 h.
+  - **Hivernage** (case à cocher, ou sonde en mode WINTER) : la pompe ne tourne pas, pas d'alerte.
+  - **Main :** filtration changée à la main, un « ✋ » et l'agent n'y touche plus de la journée.
+  - **Alertes, une fois par souci :** eau à corriger (sonde au rouge ou « Action requise », avec pH, ORP et température), pompe en marche mais 0 W au compteur.
+  - **Questions par message :** l'IA reçoit les vraies mesures et le volume du bassin, pour dire quel produit et quelle dose.
+  - **Commandes trouvées toutes seules** (Piscine synthèse, sonde iopool, compteur pompe piscine) ; on peut en choisir d'autres.
+  - Une valeur illisible ne fait rien décider.
+- Agent Énergie : sa carte piscine se tait si un agent Piscine pilote la même pompe (un seul maître).
+
 ## 2.77.0
 
 - Modules radio (Zigbee, Z-Wave, Bluetooth) revus toutes les 10 min, sans ping, au lieu d'une fois par jour à 3 h. Un capteur revenu n'est plus cité « (ne répond plus) » le matin avec des données de la nuit.

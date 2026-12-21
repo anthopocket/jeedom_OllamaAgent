@@ -301,6 +301,9 @@ trait ollamaAgentContext {
             $health = self::getHealth();
             $parts[] = '--- SANTÉ JEEDOM ---' . "\n" . self::healthText($health, false);
         }
+        if ($this->agentType() == 'piscine') {
+            $parts[] = '--- PISCINE MAINTENANT (valeurs réelles de la sonde et de la pompe) ---' . "\n" . $this->poolNow();
+        }
         if ($this->agentType() == 'robot' && ($rn = $this->robotNow()) !== '') {
             $parts[] = '--- ROBOT MAINTENANT (état réel lu sur ses commandes info) ---' . "\n" . $rn;
         }
@@ -386,6 +389,9 @@ trait ollamaAgentContext {
             } catch (Throwable $e) {
                 log::add('ollamaAgent', 'warning', '[Maison] ' . $e->getMessage());
             }
+        }
+        if ($this->agentType() == 'piscine') {
+            $add('PISCINE MAINTENANT (valeurs réelles de la sonde et de la pompe ; pour les doses, utilise le volume du bassin)', $this->poolNow());
         }
         if ($this->agentType() == 'robot' && ($rn = $this->robotNow()) !== '') {
             $add('ROBOT MAINTENANT (état réel lu sur ses commandes info)', $rn);
