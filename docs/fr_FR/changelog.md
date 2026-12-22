@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.78.8
+
+- Machines : la température « 20 °C (fixe) » de ton lave-linge donnait la clé « 20°C · 20 °C (fixe) », différente de celle apprise (« 20°C · 20 °C »). La température est maintenant réduite à son nombre (« 20 °C (fixe) » → 20), et « fixe » est ignoré dans la comparaison des noms.
+
 ## 2.78.7
 
 - Machines, programme reconnu quel que soit le nom sous lequel il a été appris. Le programme choisi est cherché dans les programmes déjà mesurés sous tous ses noms : programme sélectionné réglé dans l'onglet Machines, programme en cours, nom traduit, première ligne de « Infos du programme », code hOn, avec ou sans la température. S'il reste inconnu, la réponse cite les programmes déjà mesurés, pour voir tout de suite d'où vient l'écart.

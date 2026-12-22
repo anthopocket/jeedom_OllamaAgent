@@ -46,7 +46,7 @@ trait ollamaAgentCurves {
     /** « 20°C · 20 °C », « 20 °C », « 20°C » → même clé « 20 » : le nom du programme vu au choix et pendant le cycle diffère parfois */
     public static function progNorm($prog) {
         $t = preg_split('/[^a-z0-9]+/', self::homeFold((string)$prog), -1, PREG_SPLIT_NO_EMPTY);
-        return implode(' ', array_values(array_unique(array_diff($t, ['c', 'degres', 'degre']))));
+        return implode(' ', array_values(array_unique(array_diff($t, ['c', 'degres', 'degre', 'degrees', 'fixe']))));
     }
 
     /** Valeur apprise pour ce programme : nom exact, sinon même nom à l'écriture près */
@@ -116,6 +116,9 @@ trait ollamaAgentCurves {
     public function machineTemp($eq) {
         $c = $this->machineCmd($eq->getId(), 'temp') ?: ($eq->getCmd('info', 'temp') ?: $eq->getCmd('info', 'tempSel'));
         $v = is_object($c) ? trim((string)$c->execCmd()) : '';
+        if (preg_match('/^(-?\d+(?:[.,]\d+)?)\s*°?\s*c?\b/iu', $v, $m)) {
+            $v = str_replace(',', '.', $m[1]); // « 20 °C (fixe) », « 40°C » → 20, 40 : même clé qu'au moment de l'apprentissage
+        }
         return ($v === '' || (is_numeric($v) && (float)$v <= 0)) ? '' : $v;
     }
 
