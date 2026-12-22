@@ -17,7 +17,9 @@ trait ollamaAgentControl {
      * rend un tableau) : sans ça, l'état relu était perdu à chaque passage (veilles répétées chaque minute…).
      */
     public static function cfgJson($key, $default = '') {
-        $v = config::byKey($key, 'ollamaAgent', $default);
+        // lu frais en base : le démon tourne longtemps et le cache de Jeedom garderait une valeur écrite par un autre processus
+        // (« chauffage programmé » ajouté par un message, présence, état de la maison…)
+        $v = config::byKey($key, 'ollamaAgent', $default, true);
         if (is_array($v)) {
             return $v;
         }

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.78.5
+
+- « Chauffage programmé » restait à « Allumé aujourd'hui à 05h00 » après l'allumage de 5 h. Le démon, qui tourne en continu, gardait en mémoire l'ancienne valeur (cache de Jeedom) et la réaffichait chaque minute. Les états enregistrés par l'agent (programmations, présence, mode de la maison, mains…) sont maintenant relus en base à chaque fois, pour que le démon voie aussi ce qu'un message ou la tâche planifiée vient d'écrire.
+
 ## 2.78.4
 
 - Chauffage programmé, **plusieurs demandes** : « allume le chauffage demain à 5h » puis « éteins-le demain à 8h » gardent les deux. Chacune s'exécute à son heure puis disparaît. À la même heure, la nouvelle remplace l'ancienne. La commande « Chauffage programmé » les montre dans l'ordre : « Allumé demain à 05h00 ; Éteint demain à 08h00 ».
