@@ -444,10 +444,25 @@ trait ollamaAgentHomeMode {
         self::heatProgPublish();
     }
 
+    /** Heure où lancer : « allume à 6h » = chaud à 6h, la chauffe part avant selon le calcul (comme pour le retour du travail) */
+    private static function heatProgStart($x) {
+        $t = (int)$x['t'];
+        if (empty($x['on'])) {
+            return $t;
+        }
+        foreach (eqLogic::byType('ollamaAgent', true) as $e) {
+            if ($e->agentType() == 'energie' && $e->getConfiguration('en_has_heat', 0)) {
+                $min = $e->heatLeadFor($t);
+                return $min === null ? $t : $t - $min * 60;
+            }
+        }
+        return $t;
+    }
+
     private static function heatProgLabel($x, $now) {
         $t = (int)$x['t'];
         $day = date('Y-m-d', $t) === date('Y-m-d', $now) ? 'aujourd\'hui' : (date('Y-m-d', $t) === date('Y-m-d', $now + 86400) ? 'demain' : 'le ' . date('d/m', $t));
-        return (!empty($x['on']) ? 'Allumé ' : 'Éteint ') . $day . ' à ' . date('H\hi', $t);
+        return (!empty($x['on']) ? 'Chaud ' : 'Éteint ') . $day . ' à ' . date('H\hi', $t);
     }
 
     /** « Allumé demain à 05h00 ; Éteint demain à 08h00 » ou « — » : les demandes programmées, visibles dans Jeedom */
@@ -516,10 +531,15 @@ trait ollamaAgentHomeMode {
             $list = array_filter(self::heatProgList(), function ($x) use ($t) {
                 return date('Y-m-d H:i', (int)$x['t']) !== date('Y-m-d H:i', $t);
             });
-            $list[] = ['t' => $t, 'on' => $on ? 1 : 0];
+            $item = ['t' => $t, 'on' => $on ? 1 : 0];
+            $list[] = $item;
             self::heatProgSave($list);
             $day = date('Y-m-d', $t) === date('Y-m-d', $now) ? '' : (date('Y-m-d', $t) === date('Y-m-d', $now + 86400) ? 'demain ' : 'le ' . date('d/m', $t) . ' ');
-            return '⏰ Chauffage ' . ($on ? 'allumé' : 'éteint') . ' ' . $day . 'à ' . date('H\hi', $t) . '.';
+            if (!$on) {
+                return '⏰ Chauffage éteint ' . $day . 'à ' . date('H\hi', $t) . '.';
+            }
+            $start = self::heatProgStart($item);
+            return '⏰ Maison chaude ' . $day . 'à ' . date('H\hi', $t) . ($start < $t ? ' : chauffe lancée vers ' . date('H\hi', $start) . ' selon la température (recalculé en temps réel).' : '.');
         }
         return self::heatSet($on);
     }
@@ -528,15 +548,19 @@ trait ollamaAgentHomeMode {
     public static function heatTick($now = null) {
         $now = $now ?? time();
         $list = self::heatProgList();
-        $due = array_filter($list, function ($x) use ($now) {
-            return $now >= (int)$x['t'];
-        });
+        $due = [];
+        $keep = [];
+        foreach ($list as $x) {
+            if ($now >= self::heatProgStart($x)) {
+                $due[] = $x;
+            } else {
+                $keep[] = $x;
+            }
+        }
         if (empty($due)) {
             return;
         }
-        self::heatProgSave(array_filter($list, function ($x) use ($now) {
-            return $now < (int)$x['t'];
-        }));
+        self::heatProgSave($keep);
         $last = end($due); // plusieurs en retard (démon arrêté) : seule la dernière compte
         if ($now - (int)$last['t'] > 3600) {
             return; // démon ou Jeedom arrêté longtemps : trop tard

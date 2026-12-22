@@ -79,6 +79,23 @@ trait ollamaAgentEnergyLearn {
         return is_object($c) && is_numeric($c->execCmd()) ? (float)$c->execCmd() : 20.0;
     }
 
+    /**
+     * « Chauffage à 6h » : minutes de chauffe à prévoir avant $t pour être à la consigne à cette heure,
+     * calculées maintenant (température d'aujourd'hui, refroidissement jusqu'à $t). null = pas de modèle appris.
+     */
+    public function heatLeadFor($t) {
+        $tin = $this->enRead('en_th_temp');
+        $text = $this->enRead('en_th_ext');
+        $m = $this->thermalModel();
+        if ($tin === null || $text === null || $m['k'] === null || !$m['a'] || !$m['pmax']) {
+            return null;
+        }
+        $now = $this->enNow();
+        $tr = ollamaAgentLearn::coolTo((float)$tin, (float)$text, $m['k'], max(0, $t - $now) / 3600);
+        $min = ollamaAgentLearn::heatMinutes($tr, $this->thermalTarget(), (float)$text, $m['k'], $m['a'], $m['pmax']);
+        return $min === null ? 360 : min(360, (int)$min); // consigne inatteignable : 6 h au plus
+    }
+
     /** Variables de la maison pour les règles */
     public function thermalVars() {
         $tin = $this->enRead('en_th_temp');

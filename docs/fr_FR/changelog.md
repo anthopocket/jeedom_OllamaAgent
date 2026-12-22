@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.80.0
+
+- Chauffage demandé par message (« allume le chauffage demain à 6h ») : l'heure dite est l'heure où la maison doit être **chaude**, comme pour le retour du travail. La chauffe démarre avant, calculée avec le modèle thermique appris (température intérieure et extérieure, perte, puissance), **recalculée chaque minute** jusqu'au démarrage :
+  - réponse : « ⏰ Maison chaude demain à 06h00 : chauffe lancée vers 04h40 selon la température » ;
+  - déjà chaud : rien avant l'heure dite ; consigne inatteignable : 6 h d'avance au plus ;
+  - sans modèle appris : lancé à l'heure dite, comme avant ;
+  - « éteins le chauffage à 22h » reste à l'heure exacte.
+- « Chauffage programmé » affiche « Chaud demain à 06h00 ».
+
 ## 2.79.4
 
 - Pilotage des équipements plus simple : **cocher des commandes dans « Actions exposées »** (onglet Infos pour l'IA) suffit à autoriser l'agent à les lancer. La case « Contrôle des équipements », cachée dans les réglages IA avancés, n'est plus nécessaire. On la voyait mal, et un agent avec des commandes cochées répondait quand même « pas le droit ».
