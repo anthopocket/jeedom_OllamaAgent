@@ -76,6 +76,8 @@ foreach ([
     ["qu'est-ce qu'on mange ce midi ?", 'repas'], ['fais moi la liste de courses', 'repas'], ['je peux lancer les machines ?', 'energie'], ['la batterie est à combien', 'energie'],
     ['le chauffe-eau chauffe ?', 'energie'], ['fais une analyse d\'image', 'vision'], ['qui est devant le portail', 'vision'], ['envoie une photo de la caméra', 'vision'],
     ['ajoute rugby samedi à l\'agenda', 'agenda'], ['quels équipements sont hors ligne', 'surveillance'], ['les piles des capteurs', 'surveillance'], ['éteins les lumières du salon', 'majordome'],
+    ['allume l\'éclairage de la cuisine', 'majordome'], ['ouvre les volets de l\'étage', 'majordome'], ['ferme le store', 'majordome'], ['éteins la prise du salon', 'majordome'],
+    ['allume les spots', 'majordome'],
 ] as $c) {
     check('« ' . $c[0] . ' » → ' . $c[1], $who($c[0]) === $c[1], (string)$who($c[0]));
 }

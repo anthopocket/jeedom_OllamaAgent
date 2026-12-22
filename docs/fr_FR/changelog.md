@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.79.2
+
+- Messagerie : le Majordome reconnaît l'éclairage et les volets même sans être nommé. Nouveaux mots : éclairage, spots, led, ampoule, plafonnier, applique, prise, store, et les verbes conjugués (allume, éteins, ouvre, ferme, monte, descend). « allume l'éclairage de la cuisine » va directement au Majordome au lieu d'être deviné par l'IA.
+
 ## 2.79.1
 
 - Messagerie : « @majordome ouvre les volets de l'étage » partait à l'agent Surveillance. Le Majordome relayait la question à un agent spécialisé même quand on l'appelait par son nom, et l'IA de routage se trompait :
