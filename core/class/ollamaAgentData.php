@@ -134,6 +134,65 @@ class ollamaAgentData {
         return $t;
     }
 
+    /**
+     * L'action est-elle inutile, l'équipement étant déjà dans l'état voulu ? Lit l'info liée à l'action
+     * (« Valeur » de la commande dans Jeedom). Renvoie la phrase « déjà … » ou null (on lance l'action).
+     * Sans info liée, ou état illisible, on ne sait pas : on lance.
+     */
+    public static function alreadyDone($cmd, $options = []) {
+        $link = trim(str_replace('#', '', (string)$cmd->getValue()));
+        if (!ctype_digit($link) && $cmd->getSubType() == 'other' && is_object($eq = $cmd->getEqLogic())) {
+            // « Ouvrir » / « Haut » sans info liée : celle du curseur de position du même volet
+            foreach ($eq->getCmd('action') as $c) {
+                $l = trim(str_replace('#', '', (string)$c->getValue()));
+                if ($c->getSubType() == 'slider' && ctype_digit($l)) {
+                    $link = $l;
+                    break;
+                }
+            }
+        }
+        if (!ctype_digit($link)) {
+            return null;
+        }
+        $info = cmd::byId($link);
+        if (!is_object($info) || $info->getType() != 'info') {
+            return null;
+        }
+        $v = $info->execCmd();
+        if ($v === null || $v === '' || !is_numeric($v)) {
+            return null;
+        }
+        $v = (float)$v;
+        $state = $info->getName() . ' = ' . ($v == (int)$v ? (int)$v : $v) . ($info->getUnite() !== '' ? ' ' . $info->getUnite() : '');
+        if ($cmd->getSubType() == 'slider') {
+            return (isset($options['slider']) && is_numeric($options['slider']) && abs((float)$options['slider'] - $v) < 1) ? 'déjà à ' . $state : null;
+        }
+        if ($cmd->getSubType() != 'other') {
+            return null;
+        }
+        $gt = strtoupper((string)$cmd->getGeneric_type());
+        $n = ' ' . str_replace('_', ' ', ollamaAgent::slug($cmd->getName())) . ' ';
+        $bin = $info->getSubType() == 'binary';
+        // allumer / éteindre : état binaire, ou intensité (0 = éteint)
+        if (preg_match('/_ON$/', $gt) || (!preg_match('/(UP|DOWN|OPEN|CLOSE|OFF)/', $gt) && preg_match('/ (on|allumer|allume|marche) /', $n))) {
+            return $v > 0 ? 'déjà allumé (' . $state . ')' : null;
+        }
+        if (preg_match('/_OFF$/', $gt) || (!preg_match('/(UP|DOWN|OPEN|CLOSE|_ON)/', $gt) && preg_match('/ (off|eteindre|eteint|arret) /', $n))) {
+            return $v == 0 ? 'déjà éteint (' . $state . ')' : null;
+        }
+        // ouvrir / fermer un volet : position en % (100 = ouvert, 0 = fermé)
+        if ($bin) {
+            return null; // état ouvert/fermé binaire : sens variable selon les modules, on ne devine pas
+        }
+        if (preg_match('/(UP|OPEN)$/', $gt) || preg_match('/ (ouvrir|ouvre|haut|monter|monte|up|open) /', $n)) {
+            return $v >= 99 ? 'déjà ouvert (' . $state . ')' : null;
+        }
+        if (preg_match('/(DOWN|CLOSE)$/', $gt) || preg_match('/ (fermer|ferme|bas|descendre|descend|down|close) /', $n)) {
+            return $v <= 1 ? 'déjà fermé (' . $state . ')' : null;
+        }
+        return null;
+    }
+
     public static function unusableReason($cmd) {
         if (!is_object($cmd)) {
             return 'commande introuvable';

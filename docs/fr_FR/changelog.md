@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.79.3
+
+- Actions demandées à l'IA : l'état est vérifié avant de lancer. Si l'équipement est déjà comme demandé, la commande n'est pas envoyée et l'IA le dit (« la lampe du salon est déjà allumée »). Ça vaut pour les réponses de Claude comme d'Ollama.
+  - **allumer / éteindre** : lu dans l'info liée à la commande (état ou intensité, 0 = éteint) ;
+  - **ouvrir / fermer un volet** : position 100 % = déjà ouvert, 0 % = déjà fermé. Pour « Ouvrir », « Haut », « Bas » sans info liée, c'est la position du curseur du même volet qui sert ;
+  - **curseur** : déjà à la valeur demandée = rien envoyé ;
+  - état illisible ou sans info liée : la commande est lancée comme avant.
+
 ## 2.79.2
 
 - Messagerie : le Majordome reconnaît l'éclairage et les volets même sans être nommé. Nouveaux mots : éclairage, spots, led, ampoule, plafonnier, applique, prise, store, et les verbes conjugués (allume, éteins, ouvre, ferme, monte, descend). « allume l'éclairage de la cuisine » va directement au Majordome au lieu d'être deviné par l'IA.

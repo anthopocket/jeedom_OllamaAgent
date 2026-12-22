@@ -478,6 +478,11 @@ trait ollamaAgentTools {
                 return "Valeur {$options['slider']} hors limites pour #{$cmdId}# (de {$mn} à {$mx}).";
             }
         }
+        $done = ollamaAgentData::alreadyDone($cmd, $options);
+        if ($done !== null) {
+            log::add('ollamaAgent', 'info', "[ToolCall] #{$cmdId}# ({$cmd->getHumanName()}) pas lancée : " . $done);
+            return "Commande #{$cmdId}# pas lancée : {$cmd->getHumanName()} est " . $done . '. Rien à faire, dis-le simplement.';
+        }
         log::add('ollamaAgent', 'info', "[ToolCall] Exécution commande action #{$cmdId}# ({$cmd->getName()}) avec options=" . json_encode($options));
         $gate = $this->gateAction($toolName, $options);
         if ($gate !== null) {

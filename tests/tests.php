@@ -98,6 +98,29 @@ $ms = ollamaAgentData::maskSecrets('url http://x/core/api/jeeApi.php?apikey=AAA1
 check('apikey=, key=, sk-…, Bearer, ghp_, clé du core, key:, token= masqués', strpos($ms, 'AAA111') === false && strpos($ms, 'k0123') === false && strpos($ms, 'oat01') === false && strpos($ms, 'abcdefghijkl') === false && strpos($ms, 'ghp_') === false && strpos($ms, 'JeedomCoreKey') === false && strpos($ms, 's3cr3t') === false && strpos($ms, 'token=abc') === false, $ms);
 check('le texte normal reste lisible', ollamaAgentData::maskSecrets('La batterie est à 25 %, passage du facteur à 10h') === 'La batterie est à 25 %, passage du facteur à 10h');
 
+echo "Action inutile : l'état est vérifié avant\n";
+$st = cmd::fake('z2m', 'Lampe salon', 'Etat', 'info', 'binary'); $st->value = 1;
+$on = cmd::fake('z2m', 'Lampe salon', 'On', 'action', 'other', 'LIGHT_ON'); $on->link = (string)$st->id;
+$off = cmd::fake('z2m', 'Lampe salon', 'Off', 'action', 'other', 'LIGHT_OFF'); $off->link = (string)$st->id;
+check('lampe allumée : « On » inutile', strpos((string)ollamaAgentData::alreadyDone($on), 'déjà allumé') === 0, (string)ollamaAgentData::alreadyDone($on));
+check('lampe allumée : « Off » lancé', ollamaAgentData::alreadyDone($off) === null);
+$pos = cmd::fake('z2m', 'Volet Papa', 'Etat position', 'info', 'numeric'); $pos->value = 100;
+$up = cmd::fake('z2m', 'Volet Papa', 'Ouvrir', 'action', 'other'); $up->link = '#' . $pos->id . '#';
+$dn = cmd::fake('z2m', 'Volet Papa', 'Fermer', 'action', 'other'); $dn->link = (string)$pos->id;
+$sl = cmd::fake('z2m', 'Volet Papa', 'Position', 'action', 'slider'); $sl->link = (string)$pos->id;
+check('volet à 100 % : « Ouvrir » inutile', strpos((string)ollamaAgentData::alreadyDone($up), 'déjà ouvert') === 0);
+check('volet à 100 % : « Fermer » lancé', ollamaAgentData::alreadyDone($dn) === null);
+check('volet à 100 % : position 50 lancée, 100 inutile', ollamaAgentData::alreadyDone($sl, ['slider' => 50]) === null && ollamaAgentData::alreadyDone($sl, ['slider' => 100]) !== null);
+$pos->value = '';
+check('état illisible : on lance', ollamaAgentData::alreadyDone($up) === null);
+$vo = new eqLogic(); $vo->setEqType_name('zwavejs')->setName('Volet ouest')->setIsEnable(1); $vo->save();
+$mk = function ($lid, $name, $type, $sub) use ($vo) { $c = new cmd(); $c->eq = $vo; $c->logicalId = $lid; $c->name = $name; $c->type = $type; $c->subType = $sub; return $c->save(); };
+$vp = $mk('pos', 'Position', 'info', 'numeric'); $vp->value = 0; $vs = $mk('set', 'Positionnement', 'action', 'slider'); $vs->link = (string)$vp->id;
+$vb = $mk('bas', 'Bas', 'action', 'other'); $vh = $mk('haut', 'Haut', 'action', 'other');
+check('« Bas » sans info liée : position du curseur, volet fermé → inutile', strpos((string)ollamaAgentData::alreadyDone($vb), 'déjà fermé') === 0 && ollamaAgentData::alreadyDone($vh) === null);
+$nolink = cmd::fake('z2m', 'Prise', 'On', 'action', 'other', 'ENERGY_ON');
+check('sans info liée : on lance', ollamaAgentData::alreadyDone($nolink) === null);
+
 echo "Majordome\n";
 $m = agent('majordome');
 check('rythme de base posé à la création (matin, week-end ; plus de bilan du soir ; courses à l\'agent Repas)', count($m->parseSchedules()) == 2, json_encode($m->parseSchedules()));
