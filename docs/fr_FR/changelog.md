@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.78.6
+
+- Machines : un programme déjà mesuré était annoncé « je ne connais pas encore ce programme ». Machine « Prêt », le nom du programme (prCodeTranslated) est vide chez hOn : l'agent ne voyait que la température (« 20 °C »), alors que le programme avait été appris sous son nom pendant le cycle (« 20°C · 20 °C »). Maintenant :
+  - le nom est pris dans « Infos du programme » quand le nom traduit est vide ;
+  - un même programme écrit un peu autrement (espaces, °C répétés) est reconnu ;
+  - sans programme sélectionné, l'ancienne fiche du programme et la température seule ne comptent plus comme un choix.
+
 ## 2.78.5
 
 - « Chauffage programmé » restait à « Allumé aujourd'hui à 05h00 » après l'allumage de 5 h. Le démon, qui tourne en continu, gardait en mémoire l'ancienne valeur (cache de Jeedom) et la réaffichait chaque minute. Les états enregistrés par l'agent (programmations, présence, mode de la maison, mains…) sont maintenant relus en base à chaque fois, pour que le démon voie aussi ce qu'un message ou la tâche planifiée vient d'écrire.

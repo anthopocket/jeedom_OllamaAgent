@@ -624,7 +624,8 @@ trait ollamaAgentEnergy {
     private function machineNeed($eq) {
         $prog = $this->machineProgSel($eq);
         $learn = self::cfgJson('en_learn_' . $eq->getId(), '{}') ?: [];
-        $kwh = isset($learn[$prog]) ? (float)$learn[$prog] : $this->enNum('en_mach_kwh_' . $eq->getId(), 1.0);
+        $lk = self::progLookup($learn, $prog);
+        $kwh = $lk !== null ? (float)$lk : $this->enNum('en_mach_kwh_' . $eq->getId(), 1.0);
         $hours = max(0.5, $this->enNum('en_mach_hours_' . $eq->getId(), 2));
         $prof = $this->curveProfile($eq->getId(), $prog);
         if (is_array($prof) && (int)$prof['min'] > 0) {
@@ -731,7 +732,7 @@ trait ollamaAgentEnergy {
         $v['machine_reportee'][0] = ($this->machineState($eq->getId())['status'] ?? '') === 'tomorrow' ? 1 : 0;
         $v['machine_pic'][0] = is_array($prof) ? (int)$prof['peak'] : 0;
         $learned = self::cfgJson('en_learn_' . $eq->getId(), '{}') ?: [];
-        $v['machine_connu'][0] = (is_array($prof) || ($prog !== '' && isset($learned[$prog]))) ? 1 : 0;
+        $v['machine_connu'][0] = (is_array($prof) || self::progLookup($learned, $prog) !== null) ? 1 : 0;
         $v['machine_duree'][0] = (int)round($hours * 60);
         $v['machine_programme'][0] = $prog !== '' ? 1 : 0;
         return $v;

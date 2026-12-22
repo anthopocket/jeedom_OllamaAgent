@@ -143,6 +143,19 @@ check('« oui » : lancée quand même', count($start->executed) == 1);
 $remote->value = 0; $a->energyTick();
 check('machine plus en contrôle distant : état remis à zéro', ollamaAgent::cfgJson('en_mach_' . $a->getId() . '_' . $m->getId()) === []);
 
+echo "Programme reconnu au choix comme pendant le cycle\n";
+$progC->value = ''; // machine « Prêt » : le nom traduit est vide
+$infoC = $mk($m, 'selectedProgramInfo', 'info', "20°C\nTempérature : 20 °C\nTemps de lavage : 10 min");
+$tempC = $mk($m, 'temp', 'info', 20);
+$selC = $mk($m, 'selectedProgram', 'info', 'hqd_20_degrees');
+check('nom pris dans « Infos du programme » : « 20°C · 20 °C »', $a->machineProgSel($m) === '20°C · 20 °C', $a->machineProgSel($m));
+config::save('en_curves_' . $m->getId(), json_encode(['20°C · 20 °C' => ['kwh' => 0.3, 'min' => 15, 'peak' => 1900, 'curve' => []]]), 'ollamaAgent');
+check('programme mesuré : reconnu', $a->curveProfile($m->getId(), $a->machineProgSel($m)) !== null);
+check('même programme écrit autrement (« 20 °C ») : reconnu aussi', $a->curveProfile($m->getId(), '20 °C') !== null && $a->curveProfile($m->getId(), 'Coton · 20 °C') === null);
+$selC->value = '';
+check('rien de sélectionné : les infos d\'un ancien choix ne comptent pas', $a->machineProgSel($m) === '');
+config::remove('en_curves_' . $m->getId(), 'ollamaAgent'); $infoC->value = ''; $tempC->value = ''; $progC->value = 'Coton 40';
+
 echo "Prévision pour l'IA\n";
 $txt = $a->energyText();
 check('texte de prévision lisible', strpos($txt, 'Batterie pleine vers') !== false && strpos($txt, 'NE PAS l\'annoncer') !== false && strpos($txt, 'cette nuit') === false);

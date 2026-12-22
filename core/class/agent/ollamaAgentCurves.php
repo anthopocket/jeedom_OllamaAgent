@@ -28,8 +28,42 @@ trait ollamaAgentCurves {
 
     /** Nom du programme sélectionné (réglé, sinon lu dans hOn) */
     private function machineProgSelName($eq) {
-        $c = $this->machineCmd($eq->getId(), 'prog_sel') ?: ($eq->getCmd('info', 'prCodeTranslated') ?: $eq->getCmd('info', 'selectedProgram'));
-        return is_object($c) ? trim((string)$c->execCmd()) : '';
+        // la première valeur non vide : machine « Prêt », le nom traduit est vide mais « Infos du programme » commence par le nom affiché
+        $cands = [$this->machineCmd($eq->getId(), 'prog_sel'), $eq->getCmd('info', 'prCodeTranslated')];
+        $sel = $eq->getCmd('info', 'selectedProgram');
+        if (!is_object($sel) || trim((string)$sel->execCmd()) !== '') { // rien de sélectionné : les infos d'un ancien choix ne comptent pas
+            $cands[] = $eq->getCmd('info', 'selectedProgramInfo');
+            $cands[] = $sel;
+        }
+        foreach ($cands as $c) {
+            if (is_object($c) && ($v = trim(strtok((string)$c->execCmd(), "\n"))) !== '') {
+                return $v;
+            }
+        }
+        return '';
+    }
+
+    /** « 20°C · 20 °C », « 20 °C », « 20°C » → même clé « 20 » : le nom du programme vu au choix et pendant le cycle diffère parfois */
+    public static function progNorm($prog) {
+        $t = preg_split('/[^a-z0-9]+/', self::homeFold((string)$prog), -1, PREG_SPLIT_NO_EMPTY);
+        return implode(' ', array_values(array_unique(array_diff($t, ['c', 'degres', 'degre']))));
+    }
+
+    /** Valeur apprise pour ce programme : nom exact, sinon même nom à l'écriture près */
+    public static function progLookup($all, $prog) {
+        if (!is_array($all) || (string)$prog === '') {
+            return null;
+        }
+        if (isset($all[$prog])) {
+            return $all[$prog];
+        }
+        $n = self::progNorm($prog);
+        foreach ($all as $k => $v) {
+            if ($n !== '' && self::progNorm($k) === $n) {
+                return $v;
+            }
+        }
+        return null;
     }
 
     /** Programme sélectionné avec sa température (« Coton · 40 °C ») : clé des kWh, durées et courbes apprises */
@@ -55,8 +89,8 @@ trait ollamaAgentCurves {
     public static function progWithTemp($prog, $temp) {
         $prog = trim((string)$prog);
         $temp = trim((string)$temp);
-        if ($temp === '') {
-            return $prog;
+        if ($temp === '' || $prog === '') {
+            return $prog; // pas de nom de programme : rien de choisi, la température seule ne fait pas un programme
         }
         return trim($prog . ' · ' . (is_numeric($temp) ? round((float)$temp) . ' °C' : $temp));
     }
@@ -261,7 +295,7 @@ trait ollamaAgentCurves {
     public function curveProfile($eqId, $prog) {
         $all = self::cfgJson('en_curves_' . $eqId, '{}') ?: [];
         $p = $prog !== '' ? $prog : 'sans programme';
-        return $all[$p] ?? null;
+        return self::progLookup($all, $p);
     }
 
     /** Courbe de la machine prête, pour l'IA : énergie heure par heure (Wh) */
