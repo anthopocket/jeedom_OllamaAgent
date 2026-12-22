@@ -152,6 +152,11 @@ check('nom pris dans « Infos du programme » : « 20°C · 20 °C »', $a->mach
 config::save('en_curves_' . $m->getId(), json_encode(['20°C · 20 °C' => ['kwh' => 0.3, 'min' => 15, 'peak' => 1900, 'curve' => []]]), 'ollamaAgent');
 check('programme mesuré : reconnu', $a->curveProfile($m->getId(), $a->machineProgSel($m)) !== null);
 check('même programme écrit autrement (« 20 °C ») : reconnu aussi', $a->curveProfile($m->getId(), '20 °C') !== null && $a->curveProfile($m->getId(), 'Coton · 20 °C') === null);
+config::save('en_curves_' . $m->getId(), json_encode(['20°C' => ['kwh' => 0.3, 'min' => 15, 'peak' => 1900, 'curve' => []]]), 'ollamaAgent');
+$progC->value = ''; $a->setConfiguration('en_mach_prog_sel_' . $m->getId(), '#' . $selC->getId() . '#');
+check('appris sous « 20°C », choisi par son code « hqd_20_degrees » : retrouvé sous son nom appris', $a->machineProgSel($m) === '20°C', $a->machineProgSel($m));
+check('liste des programmes mesurés, pour le dire', $a->machineKnownProgs($m) === ['20°C']);
+$a->setConfiguration('en_mach_prog_sel_' . $m->getId(), '');
 $selC->value = '';
 check('rien de sélectionné : les infos d\'un ancien choix ne comptent pas', $a->machineProgSel($m) === '');
 config::remove('en_curves_' . $m->getId(), 'ollamaAgent'); $infoC->value = ''; $tempC->value = ''; $progC->value = 'Coton 40';

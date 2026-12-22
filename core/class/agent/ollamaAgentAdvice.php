@@ -141,7 +141,8 @@ trait ollamaAgentAdvice {
         $m = $this->machineVars();
         if ($m['machine_prete'][0] && !empty($m['machine_programme'][0])) { // pas de programme choisi : pas de conseil machine
             if (!$m['machine_connu'][0]) {
-                $d[] = "\nMACHINE PRÊTE : " . $m['machine'][0] . ' — PROGRAMME JAMAIS MESURÉ (kWh et durée = valeurs par défaut) : ne propose pas d\'heure, dis que tu ne connais pas encore ce programme et que tu le laisses choisir';
+                $d[] = "\nMACHINE PRÊTE : " . $m['machine'][0] . ' — PROGRAMME JAMAIS MESURÉ (kWh et durée = valeurs par défaut) : ne propose pas d\'heure, dis que tu ne connais pas encore ce programme et que tu le laisses choisir'
+                    . (is_object($this->_enMachine) && !empty($kp = $this->machineKnownProgs($this->_enMachine)) ? ' (programmes déjà mesurés : ' . implode(', ', $kp) . ' — cite-les)' : '');
             } else {
                 $d[] = "\nMACHINE PRÊTE : " . $m['machine'][0] . ', ' . $m['machine_kwh'][0] . ' kWh, à finir avant ' . ollamaAgentLearn::hhmm(intdiv($m['machine_limite'][0], 100) * 60 + $m['machine_limite'][0] % 100)
                     . ($m['machine_creneau'][0] ? ', créneau solaire suffisant à partir de ' . ollamaAgentLearn::hhmm(intdiv($m['machine_creneau'][0], 100) * 60 + $m['machine_creneau'][0] % 100) : ', pas assez de soleil (environ ' . $m['machine_achat'][0] . ' kWh au réseau)');
@@ -302,7 +303,8 @@ trait ollamaAgentAdvice {
         $m = $this->machineVars();
         if ($m['machine_prete'][0] && !empty($m['machine_programme'][0])) { // pas de programme choisi : pas de conseil machine
             if (!$m['machine_connu'][0]) {
-                $d[] = 'Machine prête : ' . $m['machine'][0] . ' — PROGRAMME JAMAIS MESURÉ (kWh et durée = valeurs par défaut) : ne propose pas d\'heure, dis que tu ne connais pas encore ce programme et que tu le laisses choisir';
+                $d[] = 'Machine prête : ' . $m['machine'][0] . ' — PROGRAMME JAMAIS MESURÉ (kWh et durée = valeurs par défaut) : ne propose pas d\'heure, dis que tu ne connais pas encore ce programme et que tu le laisses choisir'
+                    . (is_object($this->_enMachine) && !empty($kp = $this->machineKnownProgs($this->_enMachine)) ? ' (programmes déjà mesurés : ' . implode(', ', $kp) . ' — cite-les)' : '');
             } else {
                 $d[] = 'Machine prête : ' . $m['machine'][0] . ', ' . $m['machine_kwh'][0] . ' kWh, départ au plus tard ' . ollamaAgentLearn::hhmm(intdiv($m['machine_limite'][0], 100) * 60 + $m['machine_limite'][0] % 100)
                     . ($m['machine_pic'][0] ? ', dure ' . $m['machine_duree'][0] . ' min avec un pic à ' . $m['machine_pic'][0] . ' W' . $this->machineShapeText() : '')

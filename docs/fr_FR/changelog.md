@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.78.7
+
+- Machines, programme reconnu quel que soit le nom sous lequel il a été appris. Le programme choisi est cherché dans les programmes déjà mesurés sous tous ses noms : programme sélectionné réglé dans l'onglet Machines, programme en cours, nom traduit, première ligne de « Infos du programme », code hOn, avec ou sans la température. S'il reste inconnu, la réponse cite les programmes déjà mesurés, pour voir tout de suite d'où vient l'écart.
+
 ## 2.78.6
 
 - Machines : un programme déjà mesuré était annoncé « je ne connais pas encore ce programme ». Machine « Prêt », le nom du programme (prCodeTranslated) est vide chez hOn : l'agent ne voyait que la température (« 20 °C »), alors que le programme avait été appris sous son nom pendant le cycle (« 20°C · 20 °C »). Maintenant :

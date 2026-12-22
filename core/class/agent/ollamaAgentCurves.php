@@ -68,7 +68,41 @@ trait ollamaAgentCurves {
 
     /** Programme sélectionné avec sa température (« Coton · 40 °C ») : clé des kWh, durées et courbes apprises */
     public function machineProgSel($eq) {
-        return self::progWithTemp($this->machineProgSelName($eq), $this->machineTemp($eq));
+        $def = self::progWithTemp($this->machineProgSelName($eq), $this->machineTemp($eq));
+        if ($def === '') {
+            return ''; // rien de sélectionné
+        }
+        // le programme a pu être appris sous un autre nom (nom affiché, code, programme en cours, avec ou sans température) :
+        // on prend le nom sous lequel il est connu, pour retrouver ses kWh, sa durée et sa courbe
+        $known = (self::cfgJson('en_curves_' . $eq->getId(), '{}') ?: []) + (self::cfgJson('en_learn_' . $eq->getId(), '{}') ?: []);
+        if (empty($known) || self::progLookup($known, $def) !== null) {
+            return $def;
+        }
+        $names = [];
+        foreach ([$this->machineCmd($eq->getId(), 'prog_sel'), $this->machineCmd($eq->getId(), 'prog_run'), $eq->getCmd('info', 'prCodeTranslated'),
+                  $eq->getCmd('info', 'selectedProgramInfo'), $eq->getCmd('info', 'selectedProgram')] as $c) {
+            if (is_object($c) && ($v = trim(strtok((string)$c->execCmd(), "\n"))) !== '') {
+                $names[] = $v;
+            }
+        }
+        $temp = $this->machineTemp($eq);
+        foreach (array_unique($names) as $n) {
+            foreach ([self::progWithTemp($n, $temp), $n] as $k) {
+                if (self::progLookup($known, $k) !== null) {
+                    foreach (array_keys($known) as $kk) {
+                        if ($kk === $k || self::progNorm($kk) === self::progNorm($k)) {
+                            return (string)$kk;
+                        }
+                    }
+                }
+            }
+        }
+        return $def;
+    }
+
+    /** Noms des programmes déjà mesurés de cette machine */
+    public function machineKnownProgs($eq) {
+        return array_keys((self::cfgJson('en_curves_' . $eq->getId(), '{}') ?: []) + (self::cfgJson('en_learn_' . $eq->getId(), '{}') ?: []));
     }
 
     /** Programme en cours (réglé, sinon le programme sélectionné), avec la température de lavage : « Coton · 40 °C » */
