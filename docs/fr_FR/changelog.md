@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.78.9
+
+- Machines : machine « Prêt », hOn met « Température » à 0, mais « Réglage température » garde la valeur choisie (20 °C). L'agent prend maintenant la première température utile des deux.
+
 ## 2.78.8
 
 - Machines : la température « 20 °C (fixe) » de ton lave-linge donnait la clé « 20°C · 20 °C (fixe) », différente de celle apprise (« 20°C · 20 °C »). La température est maintenant réduite à son nombre (« 20 °C (fixe) » → 20), et « fixe » est ignoré dans la comparaison des noms.

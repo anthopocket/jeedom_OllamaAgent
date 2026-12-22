@@ -114,8 +114,15 @@ trait ollamaAgentCurves {
 
     /** Température de lavage réglée (commande de l'onglet Machines, sinon lue dans hOn) ; '' si inconnue */
     public function machineTemp($eq) {
-        $c = $this->machineCmd($eq->getId(), 'temp') ?: ($eq->getCmd('info', 'temp') ?: $eq->getCmd('info', 'tempSel'));
-        $v = is_object($c) ? trim((string)$c->execCmd()) : '';
+        // première valeur utile : machine « Prêt », hOn met « Température » à 0 mais « Réglage température » garde 20
+        $v = '';
+        foreach ([$this->machineCmd($eq->getId(), 'temp'), $eq->getCmd('info', 'temp'), $eq->getCmd('info', 'tempSel')] as $c) {
+            $x = is_object($c) ? trim((string)$c->execCmd()) : '';
+            if ($x !== '' && !(is_numeric($x) && (float)$x <= 0)) {
+                $v = $x;
+                break;
+            }
+        }
         if (preg_match('/^(-?\d+(?:[.,]\d+)?)\s*°?\s*c?\b/iu', $v, $m)) {
             $v = str_replace(',', '.', $m[1]); // « 20 °C (fixe) », « 40°C » → 20, 40 : même clé qu'au moment de l'apprentissage
         }
