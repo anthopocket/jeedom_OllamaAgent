@@ -526,7 +526,7 @@ class ollamaAgentMessaging {
     }
 
     /** Agent spécialisé (actif, autre que le Majordome) à qui le Majordome passe la question ; null s'il la garde */
-    public static function delegate($text, $majordome) {
+    public static function delegate($text, $majordome, $useModel = true) {
         $spec = [];
         foreach (eqLogic::byType('ollamaAgent', true) as $eq) {
             if ($eq->getId() != $majordome->getId() && !in_array($eq->agentType(), ['majordome', 'general'], true)) {
@@ -539,7 +539,7 @@ class ollamaAgentMessaging {
         // mots du sujet d'abord (« repas », « recette », « batterie »…), sinon l'IA tranche ; « aucun » → le Majordome répond
         $agent = self::routeByKeywords($text, $spec);
         $how = 'mots-clés';
-        if ($agent === null) {
+        if ($agent === null && $useModel) {
             $agent = self::routeByModel($text, $spec, null);
             $how = 'IA';
         }
@@ -668,8 +668,10 @@ class ollamaAgentMessaging {
             }
         }
         // Majordome (ou agent général) : si la question revient à un agent spécialisé (repas, énergie, vision…), il lui passe la main
-        if (in_array($agent->agentType(), ['majordome', 'general'], true)) {
-            $spec = self::delegate($text, $agent);
+        // « @majordome … » : c'est lui qui répond, il ne relaie pas. Choisi par ses mots-clés (« ouvre les volets ») :
+        // il ne relaie que si les mots d'un autre agent sont là, sans demander à l'IA
+        if (in_array($agent->agentType(), ['majordome', 'general'], true) && $how !== 'choisi par le message') {
+            $spec = self::delegate($text, $agent, $how !== 'mots-clés');
             if ($spec !== null) {
                 $agent = $spec;
                 $how .= ', relayé par le Majordome';

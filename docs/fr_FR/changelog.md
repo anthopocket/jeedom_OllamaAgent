@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.79.1
+
+- Messagerie : « @majordome ouvre les volets de l'étage » partait à l'agent Surveillance. Le Majordome relayait la question à un agent spécialisé même quand on l'appelait par son nom, et l'IA de routage se trompait :
+  - **appelé par son nom** (« @majordome … »), le Majordome répond lui-même, sans relayer ;
+  - **choisi par ses mots** (« ouvre les volets », « allume la lumière »), il ne relaie que si les mots d'un autre agent sont dans le message (« repas », « batterie »…), sans demander à l'IA.
+
 ## 2.79.0
 
 - Machines hOn, programmes nommés comme le plugin hOn les nomme, au choix comme pendant le cycle :
