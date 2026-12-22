@@ -121,6 +121,12 @@ check('« Bas » sans info liée : position du curseur, volet fermé → inutile
 $nolink = cmd::fake('z2m', 'Prise', 'On', 'action', 'other', 'ENERGY_ON');
 check('sans info liée : on lance', ollamaAgentData::alreadyDone($nolink) === null);
 
+echo "Commandes cochées = pilotage autorisé\n";
+$lp = cmd::fake('z2m', 'Lampe test', 'On', 'action', 'other', 'LIGHT_ON');
+check('actions cochées sans la vieille case : pilotage autorisé', agent('majordome', ['exposed_action_list' => (string)$lp->id])->canControl());
+check('rien de coché : pas de pilotage', !agent('majordome', ['exposed_action_list' => ''])->canControl());
+check('rien de coché : message clair', strpos(implode(' ', ollamaAgent::failedActions(['Commande #5# non autorisée.'], true)), 'aucune commande à piloter') === 0);
+
 echo "Majordome\n";
 $m = agent('majordome');
 check('rythme de base posé à la création (matin, week-end ; plus de bilan du soir ; courses à l\'agent Repas)', count($m->parseSchedules()) == 2, json_encode($m->parseSchedules()));

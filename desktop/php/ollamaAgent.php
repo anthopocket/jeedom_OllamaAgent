@@ -1139,7 +1139,7 @@ Caméra interphone : rue devant le portail ; voitures et phares qui passent = no
                         <div class="form-group">
                             <label class="col-sm-3 control-label">{{Contrôle des équipements (Tools)}}</label>
                             <div class="col-sm-6">
-                                <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="device_control" /> {{Autoriser l'agent à exécuter les commandes actions cochées (équivalent Device control)}}</label>
+                                <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="device_control" /> {{Plus nécessaire : cocher des commandes dans « Actions exposées » (onglet Infos pour l'IA) suffit à les autoriser}}</label>
                             </div>
                         </div>
                         <div class="form-group">

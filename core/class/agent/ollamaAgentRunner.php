@@ -139,6 +139,11 @@ trait ollamaAgentRunner {
         }
     }
 
+    /** Cocher des commandes actions suffit à autoriser l'agent à les lancer (l'ancienne case « Contrôle des équipements » n'est plus nécessaire) */
+    public function canControl() {
+        return $this->getConfiguration('device_control', 0) == 1 || !empty($this->exposedActionIds());
+    }
+
     public function processOllamaRequest($prompt, $imagePath = '', $memoryPrompt = null, $context = []) {
         $flag = null;
         if ($this->isPriority()) {
@@ -171,7 +176,7 @@ trait ollamaAgentRunner {
             $model = 'qwen2.5vl:7b';
         }
         $systemPrompt = $this->getConfiguration('system_prompt', '');
-        $deviceControl = $this->getConfiguration('device_control', 0);
+        $deviceControl = $this->canControl() ? 1 : 0;
         $jsonFormat = $this->getConfiguration('json_format', 0);
         $disableThink = $this->getConfiguration('disable_think', 0);
         $numCtx = (int)$this->getConfiguration('num_ctx', 0);
@@ -444,7 +449,7 @@ trait ollamaAgentRunner {
             if ($useClaude && $reply !== '') {
                 list($reply, $done) = $this->runClaudeActions($reply, $selectedActionIds);
                 $actions = array_merge($actions, $done);
-                $failed = self::failedActions($done);
+                $failed = self::failedActions($done, empty($selectedActionIds));
                 if (!empty($failed)) {
                     // la réponse a été écrite avant de faire les actions : si une action a échoué, elle dirait l'inverse de ce qui s'est passé
                     $reply = '❌ Pas fait : ' . implode(' ; ', $failed);

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.79.4
+
+- Pilotage des équipements plus simple : **cocher des commandes dans « Actions exposées »** (onglet Infos pour l'IA) suffit à autoriser l'agent à les lancer. La case « Contrôle des équipements », cachée dans les réglages IA avancés, n'est plus nécessaire. On la voyait mal, et un agent avec des commandes cochées répondait quand même « pas le droit ».
+- Si rien n'est coché, la réponse le dit : « aucune commande à piloter n'est cochée pour moi ».
+- Les interdits restent : sûreté (alarme, portes, garage) jamais pilotée.
+
 ## 2.79.3
 
 - Actions demandées à l'IA : l'état est vérifié avant de lancer. Si l'équipement est déjà comme demandé, la commande n'est pas envoyée et l'IA le dit (« la lampe du salon est déjà allumée »). Ça vaut pour les réponses de Claude comme d'Ollama.

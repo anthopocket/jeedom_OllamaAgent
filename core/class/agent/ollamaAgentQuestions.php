@@ -96,7 +96,7 @@ trait ollamaAgentQuestions {
 
     /** Exécute des actions validées (toujours revérifiées : liste cochée, sûreté) */
     public function runApprovedActions($actions) {
-        $allowed = $this->getConfiguration('device_control', 0) == 1 ? $this->exposedActionIds() : [];
+        $allowed = $this->canControl() ? $this->exposedActionIds() : [];
         $this->_actionMode = 'agir';
         $this->_autonomous = false;
         $this->_approving = true;

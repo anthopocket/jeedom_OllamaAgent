@@ -240,10 +240,12 @@ trait ollamaAgentEvents {
     }
 
     /** Actions refusées ou ratées, dites simplement */
-    public static function failedActions($done) {
+    public static function failedActions($done, $noneChecked = false) {
         $out = [];
         foreach ((array)$done as $d) {
-            if (preg_match('/non autoris/iu', $d)) {
+            if (preg_match('/non autoris/iu', $d) && $noneChecked) {
+                $out[] = 'aucune commande à piloter n\'est cochée pour moi (onglet « Infos pour l\'IA », « Actions exposées »)';
+            } elseif (preg_match('/non autoris/iu', $d)) {
                 $out[] = 'je n\'ai pas le droit de piloter cet appareil (il n\'est pas dans les « Commandes autorisées » de l\'agent)';
             } elseif (preg_match('/refus|non exécut|illisible|introuvable|erreur|impossible/iu', $d)) {
                 $out[] = $d;
