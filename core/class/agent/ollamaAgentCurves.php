@@ -26,21 +26,57 @@ trait ollamaAgentCurves {
         return is_object($c) ? $c : null;
     }
 
-    /** Nom du programme sélectionné (réglé, sinon lu dans hOn) */
-    private function machineProgSelName($eq) {
-        // la première valeur non vide : machine « Prêt », le nom traduit est vide mais « Infos du programme » commence par le nom affiché
-        $cands = [$this->machineCmd($eq->getId(), 'prog_sel'), $eq->getCmd('info', 'prCodeTranslated')];
-        $sel = $eq->getCmd('info', 'selectedProgram');
-        if (!is_object($sel) || trim((string)$sel->execCmd()) !== '') { // rien de sélectionné : les infos d'un ancien choix ne comptent pas
-            $cands[] = $eq->getCmd('info', 'selectedProgramInfo');
-            $cands[] = $sel;
+    /**
+     * Libellé d'un programme hOn à partir de son code (« hqd_20_degrees » → « 20°C », « iot_delicate » → « Délicat (hOn) »),
+     * le même que le plugin hOn met dans « Nom du programme » pendant le cycle : c'est sous ce nom que la courbe est apprise.
+     */
+    private static function honLabel($v, $eq = null) {
+        $v = trim((string)$v);
+        if (!preg_match('/^(hqd_|iot_)[a-z0-9_]+$/', $v)) {
+            return $v;
         }
-        foreach ($cands as $c) {
-            if (is_object($c) && ($v = trim(strtok((string)$c->execCmd(), "\n"))) !== '') {
-                return $v;
+        if (class_exists('hon') && method_exists('hon', 'getProgramLabel')) {
+            return (string)hon::getProgramLabel($v);
+        }
+        $info = is_object($eq) ? $eq->getCmd('info', 'selectedProgramInfo') : null; // sa 1re ligne est ce même libellé
+        if (is_object($info) && ($l = trim(strtok((string)$info->execCmd(), "\n"))) !== '') {
+            return $l;
+        }
+        return ucfirst(str_replace('_', ' ', preg_replace('/^(hqd_|iot_wash_|iot_dry_|iot_)/', '', $v)));
+    }
+
+    private static function cmdText($c) {
+        return is_object($c) ? trim((string)$c->execCmd()) : '';
+    }
+
+    /** Programme choisi sur la machine prête : réglé dans l'onglet Machines, sinon « Programme sélectionné » de hOn, en libellé */
+    private function machineProgSelName($eq) {
+        foreach ([$this->machineCmd($eq->getId(), 'prog_sel'), $eq->getCmd('info', 'selectedProgram'), $eq->getCmd('info', 'prCodeTranslated')] as $c) {
+            if (($v = self::cmdText($c)) !== '') {
+                return self::honLabel($v, $eq);
             }
         }
         return '';
+    }
+
+    /** Programme choisi, avec sa température : « 20°C · 20 °C », la même clé que pendant le cycle */
+    public function machineProgSel($eq) {
+        return self::progWithTemp($this->machineProgSelName($eq), $this->machineTemp($eq));
+    }
+
+    /** Noms des programmes déjà mesurés de cette machine */
+    public function machineKnownProgs($eq) {
+        return array_keys((self::cfgJson('en_curves_' . $eq->getId(), '{}') ?: []) + (self::cfgJson('en_learn_' . $eq->getId(), '{}') ?: []));
+    }
+
+    /** Programme en cours (réglé, sinon « Nom du programme » de hOn, sinon le programme choisi), avec sa température */
+    public function machineProgRun($eq) {
+        foreach ([$this->machineCmd($eq->getId(), 'prog_run'), $eq->getCmd('info', 'prCodeTranslated')] as $c) {
+            if (($v = self::cmdText($c)) !== '') {
+                return self::progWithTemp(self::honLabel($v, $eq), $this->machineTemp($eq));
+            }
+        }
+        return self::progWithTemp($this->machineProgSelName($eq), $this->machineTemp($eq));
     }
 
     /** « 20°C · 20 °C », « 20 °C », « 20°C » → même clé « 20 » : le nom du programme vu au choix et pendant le cycle diffère parfois */
@@ -66,57 +102,16 @@ trait ollamaAgentCurves {
         return null;
     }
 
-    /** Programme sélectionné avec sa température (« Coton · 40 °C ») : clé des kWh, durées et courbes apprises */
-    public function machineProgSel($eq) {
-        $def = self::progWithTemp($this->machineProgSelName($eq), $this->machineTemp($eq));
-        if ($def === '') {
-            return ''; // rien de sélectionné
-        }
-        // le programme a pu être appris sous un autre nom (nom affiché, code, programme en cours, avec ou sans température) :
-        // on prend le nom sous lequel il est connu, pour retrouver ses kWh, sa durée et sa courbe
-        $known = (self::cfgJson('en_curves_' . $eq->getId(), '{}') ?: []) + (self::cfgJson('en_learn_' . $eq->getId(), '{}') ?: []);
-        if (empty($known) || self::progLookup($known, $def) !== null) {
-            return $def;
-        }
-        $names = [];
-        foreach ([$this->machineCmd($eq->getId(), 'prog_sel'), $this->machineCmd($eq->getId(), 'prog_run'), $eq->getCmd('info', 'prCodeTranslated'),
-                  $eq->getCmd('info', 'selectedProgramInfo'), $eq->getCmd('info', 'selectedProgram')] as $c) {
-            if (is_object($c) && ($v = trim(strtok((string)$c->execCmd(), "\n"))) !== '') {
-                $names[] = $v;
-            }
-        }
-        $temp = $this->machineTemp($eq);
-        foreach (array_unique($names) as $n) {
-            foreach ([self::progWithTemp($n, $temp), $n] as $k) {
-                if (self::progLookup($known, $k) !== null) {
-                    foreach (array_keys($known) as $kk) {
-                        if ($kk === $k || self::progNorm($kk) === self::progNorm($k)) {
-                            return (string)$kk;
-                        }
-                    }
-                }
-            }
-        }
-        return $def;
-    }
 
-    /** Noms des programmes déjà mesurés de cette machine */
-    public function machineKnownProgs($eq) {
-        return array_keys((self::cfgJson('en_curves_' . $eq->getId(), '{}') ?: []) + (self::cfgJson('en_learn_' . $eq->getId(), '{}') ?: []));
-    }
 
-    /** Programme en cours (réglé, sinon le programme sélectionné), avec la température de lavage : « Coton · 40 °C » */
-    public function machineProgRun($eq) {
-        $c = $this->machineCmd($eq->getId(), 'prog_run');
-        $v = is_object($c) ? trim((string)$c->execCmd()) : '';
-        return self::progWithTemp($v !== '' ? $v : $this->machineProgSelName($eq), $this->machineTemp($eq));
-    }
 
     /** Température de lavage réglée (commande de l'onglet Machines, sinon lue dans hOn) ; '' si inconnue */
     public function machineTemp($eq) {
         // première valeur utile : machine « Prêt », hOn met « Température » à 0 mais « Réglage température » garde 20
         $v = '';
-        foreach ([$this->machineCmd($eq->getId(), 'temp'), $eq->getCmd('info', 'temp'), $eq->getCmd('info', 'tempSel')] as $c) {
+        // hOn : « Température » (temp) pendant le cycle, « Réglage température » (desired_temp) au choix ; sèche-linge : tempLevel
+        foreach ([$this->machineCmd($eq->getId(), 'temp'), $eq->getCmd('info', 'temp'), $eq->getCmd('info', 'desired_temp'),
+                  $eq->getCmd('info', 'tempLevel'), $eq->getCmd('info', 'desired_tempLevel'), $eq->getCmd('info', 'tempSel')] as $c) {
             $x = is_object($c) ? trim((string)$c->execCmd()) : '';
             if ($x !== '' && !(is_numeric($x) && (float)$x <= 0)) {
                 $v = $x;

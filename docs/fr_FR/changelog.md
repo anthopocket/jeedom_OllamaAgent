@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.79.0
+
+- Machines hOn, programmes nommés comme le plugin hOn les nomme, au choix comme pendant le cycle :
+  - **au choix** (machine « Prêt »), le code de « Programme sélectionné » (« hqd_20_degrees », « iot_delicate ») est traduit par le plugin hOn en son libellé (« 20°C », « Délicat (hOn) »). C'est exactement le « Nom du programme » publié pendant le cycle, sous lequel la courbe est apprise ;
+  - **la température** est prise dans « Réglage température » (desired_temp) au choix, puisque hOn met « Température » à 0 tant que la machine est arrêtée, et dans « Température » pendant le cycle ; tempLevel pour le sèche-linge ;
+  - le code saisi dans l'onglet Machines est traduit pareil ;
+  - les essais des versions 2.78.6 à 2.78.9 sont remplacés par cette règle unique.
+
 ## 2.78.9
 
 - Machines : machine « Prêt », hOn met « Température » à 0, mais « Réglage température » garde la valeur choisie (20 °C). L'agent prend maintenant la première température utile des deux.

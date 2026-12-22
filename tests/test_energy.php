@@ -143,29 +143,27 @@ check('« oui » : lancée quand même', count($start->executed) == 1);
 $remote->value = 0; $a->energyTick();
 check('machine plus en contrôle distant : état remis à zéro', ollamaAgent::cfgJson('en_mach_' . $a->getId() . '_' . $m->getId()) === []);
 
-echo "Programme reconnu au choix comme pendant le cycle\n";
-$progC->value = ''; // machine « Prêt » : le nom traduit est vide
-$infoC = $mk($m, 'selectedProgramInfo', 'info', "20°C\nTempérature : 20 °C\nTemps de lavage : 10 min");
-$tempC = $mk($m, 'temp', 'info', 20);
+echo "Programmes hOn : même nom au choix et pendant le cycle\n";
+if (!class_exists('hon')) { eval('class hon { public static function getProgramLabel($p) { $l = ["20_degrees" => "20°C", "delicate" => "Délicat", "sport" => "Sport"]; $iot = strpos($p, "iot_") === 0; $k = preg_replace("/^(hqd_|iot_wash_|iot_dry_|iot_)/", "", $p); return ($l[$k] ?? ucfirst(str_replace("_", " ", $k))) . ($iot ? " (hOn)" : ""); } }'); }
+// machine « Prêt » comme hOn la publie : nom traduit vide, Température à 0, Réglage température à 20, Programme sélectionné = code
+$progC->value = '';
 $selC = $mk($m, 'selectedProgram', 'info', 'hqd_20_degrees');
-check('nom pris dans « Infos du programme » : « 20°C · 20 °C »', $a->machineProgSel($m) === '20°C · 20 °C', $a->machineProgSel($m));
-config::save('en_curves_' . $m->getId(), json_encode(['20°C · 20 °C' => ['kwh' => 0.3, 'min' => 15, 'peak' => 1900, 'curve' => []]]), 'ollamaAgent');
-check('programme mesuré : reconnu', $a->curveProfile($m->getId(), $a->machineProgSel($m)) !== null);
-$tempC->value = 0; $tempS = $mk($m, 'tempSel', 'info', 20);
-check('« Température » à 0 machine prête, « Réglage température » à 20 : 20 °C retenu', $a->machineProgSel($m) === '20°C · 20 °C', $a->machineProgSel($m));
-$tempS->value = '';
-$tempC->value = '20 °C (fixe)';
-check('température « 20 °C (fixe) » (comme sur ta machine) : même clé « 20°C · 20 °C »', $a->machineProgSel($m) === '20°C · 20 °C', $a->machineProgSel($m));
-$tempC->value = 20;
-check('même programme écrit autrement (« 20 °C ») : reconnu aussi', $a->curveProfile($m->getId(), '20 °C') !== null && $a->curveProfile($m->getId(), 'Coton · 20 °C') === null);
-config::save('en_curves_' . $m->getId(), json_encode(['20°C' => ['kwh' => 0.3, 'min' => 15, 'peak' => 1900, 'curve' => []]]), 'ollamaAgent');
-$progC->value = ''; $a->setConfiguration('en_mach_prog_sel_' . $m->getId(), '#' . $selC->getId() . '#');
-check('appris sous « 20°C », choisi par son code « hqd_20_degrees » : retrouvé sous son nom appris', $a->machineProgSel($m) === '20°C', $a->machineProgSel($m));
-check('liste des programmes mesurés, pour le dire', $a->machineKnownProgs($m) === ['20°C']);
-$a->setConfiguration('en_mach_prog_sel_' . $m->getId(), '');
-$selC->value = '';
-check('rien de sélectionné : les infos d\'un ancien choix ne comptent pas', $a->machineProgSel($m) === '');
-config::remove('en_curves_' . $m->getId(), 'ollamaAgent'); $infoC->value = ''; $tempC->value = ''; $progC->value = 'Coton 40';
+$tempC = $mk($m, 'temp', 'info', 0);
+$desT = $mk($m, 'desired_temp', 'info', 20);
+check('au choix : « hqd_20_degrees » + Réglage température 20 → « 20°C · 20 °C »', $a->machineProgSel($m) === '20°C · 20 °C', $a->machineProgSel($m));
+config::save('en_curves_' . $m->getId(), json_encode(['20°C · 20 °C' => ['kwh' => 0.16, 'min' => 56, 'peak' => 2054, 'curve' => []]]), 'ollamaAgent');
+check('… reconnu comme le programme mesuré', $a->curveProfile($m->getId(), $a->machineProgSel($m)) !== null);
+// pendant le cycle : hOn met le libellé dans « Nom du programme » et la vraie température
+$progC->value = '20°C'; $tempC->value = 20;
+check('pendant le cycle : même clé « 20°C · 20 °C »', $a->machineProgRun($m) === '20°C · 20 °C', $a->machineProgRun($m));
+$selC->value = 'iot_delicate'; $progC->value = '';
+check('programme téléchargé hOn : « Délicat (hOn) · 20 °C », comme appris', $a->machineProgSel($m) === 'Délicat (hOn) · 20 °C', $a->machineProgSel($m));
+$tempC->value = '20 °C (fixe)'; $desT->value = '';
+check('température « 20 °C (fixe) » ramenée à 20', $a->machineProgSel($m) === 'Délicat (hOn) · 20 °C', $a->machineProgSel($m));
+check('même programme écrit autrement : reconnu', $a->curveProfile($m->getId(), '20 °C') !== null && $a->curveProfile($m->getId(), 'Sport · 20 °C') === null);
+$selC->value = ''; $tempC->value = 0; $desT->value = 20;
+check('rien de sélectionné : pas de programme (la température seule ne compte pas)', $a->machineProgSel($m) === '', $a->machineProgSel($m));
+config::remove('en_curves_' . $m->getId(), 'ollamaAgent'); $desT->value = ''; $progC->value = 'Coton 40';
 
 echo "Prévision pour l'IA\n";
 $txt = $a->energyText();
