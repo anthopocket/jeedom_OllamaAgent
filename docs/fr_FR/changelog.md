@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.80.1
+
+- Robot ménage par message : le type de nettoyage demandé est réglé avant de lancer (« Type nettoyage » du plugin Roborock). Avant, « lance uniquement l'aspiration » démarrait avec le dernier mode, ici aspiration + lavage :
+  - « aspiration », « aspire », « balaie » → **aspiration seule** ;
+  - « lavage », « lave », « serpillière » → **lavage seul** ;
+  - les deux dans la phrase → **aspiration et lavage** ;
+  - rien de précisé (« lance le robot », « lance l'aspirateur ») → mode laissé tel quel ;
+  - marche aussi pour une pièce : « @robot aspire dans la cuisine » ;
+  - la réponse dit le mode : « 👍 Ménage lancé : aspiration seule. »
+
 ## 2.80.0
 
 - Chauffage demandé par message (« allume le chauffage demain à 6h ») : l'heure dite est l'heure où la maison doit être **chaude**, comme pour le retour du travail. La chauffe démarre avant, calculée avec le modèle thermique appris (température intérieure et extérieure, perte, puissance), **recalculée chaque minute** jusqu'au démarrage :

@@ -303,12 +303,26 @@ trait ollamaAgentRobot {
             }
             return implode("\n", $l);
         }
-        $each = function ($lid, $ok, $busyCheck = false) use ($targets, $who) {
+        // aspiration seule, lavage seul, ou les deux : réglé avant de lancer (« Type nettoyage » du plugin)
+        $vac = (bool)preg_match('/ (aspiration|aspire|aspirer|aspires|aspirez|balay\w*|poussiere) /', $s); // « aspirateur » = le robot, pas un mode
+        $mop = (bool)preg_match('/ (lav\w*|serpill\w*|mop\w*) /', $s);
+        $type = $vac && $mop ? 'vac_and_mop' : ($vac ? 'vacuum' : ($mop ? 'mop' : ''));
+        $typeTxt = ['vac_and_mop' => 'aspiration et lavage', 'vacuum' => 'aspiration seule', 'mop' => 'lavage seul'][$type] ?? '';
+        $setType = function ($e) use ($type) {
+            $c = $type !== '' ? $e->robotEq()->getCmd('action', 'set_clean_type') : null;
+            if (is_object($c)) {
+                $c->execCmd(['select' => $type]);
+            }
+        };
+        $each = function ($lid, $ok, $busyCheck = false) use ($targets, $who, $setType) {
             $l = [];
             foreach ($targets as $e) {
                 if ($busyCheck && ($why = $e->robotBusy()) !== null) {
                     $l[] = '✋ ' . $who($e) . 'pas maintenant, ' . $why . '.';
                     continue;
+                }
+                if ($lid === 'start') {
+                    $setType($e);
                 }
                 $c = $e->robotEq()->getCmd('action', $lid);
                 if (is_object($c)) {
@@ -338,15 +352,19 @@ trait ollamaAgentRobot {
                     return '✋ Pas maintenant : ' . $why . '.';
                 }
                 try {
+                    $setType($e);
                     $c->execCmd(['message' => $room, 'title' => '']);
-                    return '👍 Je l\'envoie : ' . $room . '.';
+                    return '👍 Je l\'envoie : ' . $room . ($typeTxt !== '' ? ', ' . $typeTxt : '') . '.';
                 } catch (Throwable $ex) {
                     return '❌ Pièce inconnue pour le robot : ' . $room . '.';
                 }
             }
         }
-        if (preg_match('/ (lance\w*|demarre\w*|allume\w*|mets? en route|passe\w* l aspi\w*|fais le menage) /', $s)) {
-            return $each('start', 'ménage lancé.', true);
+        if (preg_match('/ (lance\w*|demarre\w*|allume\w*|mets? en route|passe\w* l aspi\w*|fais le menage|aspire\w*|lave\w*) /', $s)) {
+            return $each('start', $typeTxt !== '' ? 'ménage lancé : ' . $typeTxt . '.' : 'ménage lancé.', true);
+        }
+        if ($type !== '' && !preg_match('/\?|combien|quand|pourquoi|comment/', $s . (string)$text)) {
+            return $each('start', 'ménage lancé : ' . $typeTxt . '.', true); // « robot aspiration et lavage »
         }
         return null; // autre question sur le robot : l'IA de l'agent répond (avec son état réel)
     }
