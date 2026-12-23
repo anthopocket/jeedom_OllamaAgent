@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.80.5
+
+- Majordome = le patron : on ne parle qu'à lui, les autres agents travaillent pour lui.
+  - Il ne renvoie plus jamais vers un autre agent (« écris à @Énergie ») : il répond lui-même, ou le fait avec ses outils (chauffage, actions…), ou dit en une phrase qu'il ne peut pas.
+  - « @majordome … » : quand la question est clairement d'un autre agent (mots « batterie », « repas », « caméra »…), il la lui passe sans rien te demander ; sinon il répond. Toujours sans demander à l'IA de deviner l'agent (c'est elle qui envoyait les volets à Surveillance).
+
 ## 2.80.4
 
 - « Que l'on soit à la consigne à 22h30 », « je veux qu'il fasse chaud pour 6h » : compris sans IA comme « maison chaude à cette heure », avec le démarrage calculé en temps réel (comme « allume le chauffage à 22h30 »). Avant, la phrase partait au Majordome qui répondait de tête.

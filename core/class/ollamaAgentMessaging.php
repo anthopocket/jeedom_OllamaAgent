@@ -669,10 +669,10 @@ class ollamaAgentMessaging {
             }
         }
         // Majordome (ou agent général) : si la question revient à un agent spécialisé (repas, énergie, vision…), il lui passe la main
-        // « @majordome … » : c'est lui qui répond, il ne relaie pas. Choisi par ses mots-clés (« ouvre les volets ») :
-        // il ne relaie que si les mots d'un autre agent sont là, sans demander à l'IA
-        if (in_array($agent->agentType(), ['majordome', 'general'], true) && $how !== 'choisi par le message') {
-            $spec = self::delegate($text, $agent, $how !== 'mots-clés');
+        // C'est le patron : on ne parle qu'à lui, il passe le travail à l'agent du sujet sans le dire. Appelé par son nom (« @majordome … »)
+        // ou par ses mots (« ouvre les volets ») : il ne relaie que sur les mots d'un autre agent, sans demander à l'IA (qui se trompait)
+        if (in_array($agent->agentType(), ['majordome', 'general'], true)) {
+            $spec = self::delegate($text, $agent, !in_array($how, ['mots-clés', 'choisi par le message'], true));
             if ($spec !== null) {
                 $agent = $spec;
                 $how .= ', relayé par le Majordome';
