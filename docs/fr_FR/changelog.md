@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.80.4
+
+- « Que l'on soit à la consigne à 22h30 », « je veux qu'il fasse chaud pour 6h » : compris sans IA comme « maison chaude à cette heure », avec le démarrage calculé en temps réel (comme « allume le chauffage à 22h30 »). Avant, la phrase partait au Majordome qui répondait de tête.
+- Majordome : il reçoit l'**état réel** des appareils de l'agent Énergie (« Chauffage : ARRÊTÉ — changé par toi… », puissance, chauffe-eau…). Avant, il le devinait d'après le journal de l'agent Énergie et pouvait dire « en marche » alors que tu l'avais arrêté.
+
 ## 2.80.3
 
 - Code passé à l'analyseur PHPStan (niveau 5, avec les classes du core Jeedom) : pas d'erreur bloquante trouvée. Nettoyage de ce qu'il a relevé :

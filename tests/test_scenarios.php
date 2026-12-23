@@ -434,6 +434,15 @@ $tin->value = 21;
 $at2 = time() + 3 * 3600;
 check('déjà chaud : lancé à l\'heure dite, pas avant', $e->heatLeadFor($at2) < 60);
 config::remove('en_heat_at', 'ollamaAgent');
+$at3 = time() + 4 * 3600;
+$r = ollamaAgent::heatAnswer('Que l\'on soit a la consigne a ' . date('G\hi', $at3));
+check('« que l\'on soit à la consigne à 22h30 » : maison chaude à cette heure, sans IA', strpos((string)$r, '⏰ Maison chaude') === 0 && (function () { $v = config::byKey('en_heat_at', 'ollamaAgent', '[]'); $v = is_array($v) ? $v : (json_decode((string)$v, true) ?: []); return count($v) === 1; })(), (string)$r);
+config::remove('en_heat_at', 'ollamaAgent');
+$r = ollamaAgent::heatAnswer('je veux qu\'il fasse chaud pour ' . date('G\h', $at3));
+check('« qu\'il fasse chaud pour 6h » : idem', strpos((string)$r, '⏰ Maison chaude') === 0, (string)$r);
+check('Majordome : état réel du chauffage lu chez l\'agent Énergie', strpos(ollamaAgent::energyDevicesNow(), 'Chauffage : ') !== false, ollamaAgent::energyDevicesNow());
+check('question « quelle consigne à 22h ? » : pas une demande', ollamaAgent::heatAnswer('quelle consigne a 22h ?') === null);
+config::remove('en_heat_at', 'ollamaAgent');
 
 echo "Protection de la batterie (mode de l'onduleur)\n";
 $mode = mk(eqn('victron', 'MultiPlus'), 'Choisir Mode', 'action', 'select', 'mode_set');

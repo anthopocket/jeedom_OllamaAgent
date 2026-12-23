@@ -307,9 +307,9 @@ trait ollamaAgentContext {
         if ($this->agentType() == 'robot' && ($rn = $this->robotNow()) !== '') {
             $parts[] = '--- ROBOT MAINTENANT (état réel lu sur ses commandes info) ---' . "\n" . $rn;
         }
-        if ($this->agentType() == 'energie') {
+        if (in_array($this->agentType(), ['energie', 'majordome', 'general'], true)) {
             try {
-                $now = $this->devicesNow();
+                $now = $this->agentType() == 'energie' ? $this->devicesNow() : self::energyDevicesNow();
                 if ($now !== '') {
                     $parts[] = '--- APPAREILS MAINTENANT (état réel lu sur les commandes info : la seule source pour dire si un appareil marche ; ne le déduis jamais des règles ni de la présence) ---' . "\n" . $now;
                 }
@@ -396,9 +396,9 @@ trait ollamaAgentContext {
         if ($this->agentType() == 'robot' && ($rn = $this->robotNow()) !== '') {
             $add('ROBOT MAINTENANT (état réel lu sur ses commandes info)', $rn);
         }
-        if ($this->agentType() == 'energie') {
+        if (in_array($this->agentType(), ['energie', 'majordome', 'general'], true)) {
             try {
-                $now = $this->devicesNow();
+                $now = $this->agentType() == 'energie' ? $this->devicesNow() : self::energyDevicesNow();
                 if ($now !== '') {
                     $add('APPAREILS MAINTENANT (état réel lu sur les commandes info : la seule source pour dire si un appareil marche ; ne le déduis jamais des règles ni de la présence)', $now);
                 }
@@ -431,5 +431,16 @@ trait ollamaAgentContext {
             return is_object($cmd) ? $cmd : null;
         }
         return null;
+    }
+
+    /** Majordome : l'état réel des appareils pilotés par l'agent Énergie (chauffage, chauffe-eau…), pas déduit de son journal */
+    public static function energyDevicesNow() {
+        $l = [];
+        foreach (eqLogic::byType('ollamaAgent', true) as $e) {
+            if ($e->agentType() == 'energie' && ($n = $e->devicesNow()) !== '') {
+                $l[] = $n;
+            }
+        }
+        return implode("\n", $l);
     }
 }

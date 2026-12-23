@@ -513,11 +513,14 @@ trait ollamaAgentHomeMode {
             }, $list);
             return "❓ Lequel ?\n" . implode("\n", $lines) . "\nRéponds par exemple « annule le chauffage de " . date('G\h', (int)$list[0]['t']) . " », ou « annule tout le chauffage ».";
         }
+        // « que l'on soit à la consigne à 22h30 », « je veux qu'il fasse chaud à 6h », « chaud pour 18h » : maison chaude à cette heure
+        $warm = (bool)preg_match('/ (consigne|chaud|au chaud|temperature) (?:a |pour |vers |des )(?:\d{1,2} ?h|midi|minuit)/', $s)
+            && !preg_match('/\?|^ (quand|est ce|combien|pourquoi|quelle?) /', $s . (string)$text);
         // fautes de frappe tolérées : « eteints », « allumes », « arret »…
-        if (!preg_match('/^ (?:tu peux |peux tu |stp |svp )?(r?allum\w*|r?e?lanc\w*|demarr\w*|redemarr\w*|r?e?mets? en marche|remets?|etein\w*|eteind\w*|coup\w*|arret\w*|stop\w*) (?:le |la |du )?(chauffage|pac)\b/', $s, $m)) {
+        if (!$warm && !preg_match('/^ (?:tu peux |peux tu |stp |svp )?(r?allum\w*|r?e?lanc\w*|demarr\w*|redemarr\w*|r?e?mets? en marche|remets?|etein\w*|eteind\w*|coup\w*|arret\w*|stop\w*) (?:le |la |du )?(chauffage|pac)\b/', $s, $m)) {
             return null;
         }
-        $on = (bool)preg_match('/^(r?allum|r?e?lanc|demarr|redemarr|r?e?mets? en marche|remets?$)/', $m[1]);
+        $on = $warm || (bool)preg_match('/^(r?allum|r?e?lanc|demarr|redemarr|r?e?mets? en marche|remets?$)/', $m[1]);
         $now = time();
         $t = self::spokenTime($s, $now, 300);
         if ($t !== null && strpos($s, ' demain ') !== false && date('Y-m-d', $t) === date('Y-m-d', $now)) {
