@@ -8,6 +8,7 @@ trait ollamaAgentEvents {
     private $_actionMode = 'agir';
     private $_pendingActions = [];
     private $_autonomous = false;
+    private $_askOnly = false; // le message est une question : on répond, on n'agit pas
     private $_heatReply = null; // réponse de l'outil chauffage : elle remplace celle de l'IA
     private $_recipeTried = false; // une recette a été envoyée au carnet pendant cette demande
 
@@ -195,6 +196,10 @@ trait ollamaAgentEvents {
             return null;
         }
         $desc = $this->describeAction($toolName, $args);
+        if ($this->_askOnly) {
+            $this->journal('Refusé (c\'était une question, pas une demande) : ' . $desc);
+            return 'Pas fait : l\'utilisateur pose une question, il ne demande pas d\'agir. Réponds à sa question avec les données, sans rien lancer.';
+        }
         if ($this->_actionMode === 'proposer' || $this->_actionMode === 'observer') {
             $this->_pendingActions[] = ['tool' => $toolName, 'args' => $args, 'desc' => $desc];
             $this->journal(($this->_actionMode === 'proposer' ? 'Proposé : ' : 'Aurait fait : ') . $desc);
@@ -284,5 +289,16 @@ trait ollamaAgentEvents {
     /** Mode test de l'agent Énergie : me prévenir de chaque action et de chaque info */
     public function testNotify() {
         return $this->agentType() == 'energie' && $this->getConfiguration('en_test_notify', 0) == 1;
+    }
+
+    /** « à quelle heure la maison sera chaude ? » = question ; « tu peux allumer le chauffage ? » = demande */
+    public static function isQuestion($text) {
+        $s = ' ' . self::homeFold(preg_replace('/^\s*@\S+\s*/u', '', (string)$text)) . ' ';
+        if (preg_match('/^ (tu peux|peux tu|pourrais tu|tu pourrais|tu veux bien|veux tu|est ce que tu peux|est ce que tu pourrais|tu me) /', $s)) {
+            return false;
+        }
+        return (bool)preg_match('/^ (quand|quel\w*|a quel\w*|vers quel\w*|combien|pourquoi|comment|ou |est ce|c est quoi|qu est ce|qui |dans combien) /', $s)
+            || (substr(rtrim((string)$text), -1) === '?'
+                && !preg_match('/^ (r?allum\w*|etein\w*|ouvr\w*|ferm\w*|lance\w*|mets?|arret\w*|mont\w*|descend\w*|activ\w*|desactiv\w*|coup\w*|demarr\w*|relanc\w*|programm\w*|baiss\w*|augment\w*) /', $s));
     }
 }

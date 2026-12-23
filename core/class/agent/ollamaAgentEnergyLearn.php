@@ -96,6 +96,37 @@ trait ollamaAgentEnergyLearn {
         return $min === null ? 360 : min(360, (int)$min); // consigne inatteignable : 6 h au plus
     }
 
+    /** « À quelle heure la maison sera chaude ? » : réponse calculée (température, consigne, état réel du chauffage, programmation) */
+    public function heatWhenText() {
+        $tin = $this->enRead('en_th_temp');
+        $target = $this->thermalTarget();
+        if ($tin === null) {
+            return '🤷 Température intérieure illisible : je ne peux pas le calculer.';
+        }
+        $deg = function ($v) {
+            return str_replace('.', ',', (string)round((float)$v, 1)) . ' °C';
+        };
+        $here = $deg($tin) . ' pour une consigne de ' . $deg($target);
+        if ((float)$tin >= $target - 0.2) {
+            return '🌡️ Déjà chaud : ' . $here . '.';
+        }
+        $c = $this->enCmd('en_heat_run');
+        $t = is_object($c) ? self::targetState($c) : null;
+        $on = $t !== null && (string)$t[0]->execCmd() !== '' && (ollamaAgentRules::truthy($t[0]->execCmd()) ? 1 : 0) === $t[1];
+        $m = $this->thermalModel();
+        $text = $this->enRead('en_th_ext');
+        $min = ($text !== null && $m['k'] !== null && $m['a'] && $m['pmax'])
+            ? ollamaAgentLearn::heatMinutes((float)$tin, $target, (float)$text, $m['k'], $m['a'], $m['pmax']) : null;
+        $eta = $min === null ? '' : date('H\hi', $this->enNow() + (int)$min * 60);
+        if ($on) {
+            return '🔥 Chauffage en marche, ' . $here . ($eta !== '' ? ' : chaud vers ' . $eta . '.' : '. Pas encore assez appris pour donner l\'heure.');
+        }
+        $prog = self::heatProgText($this->enNow());
+        return '❄️ Chauffage arrêté, ' . $here . '.'
+            . ($prog !== '' && $prog !== '—' ? ' Programmé : ' . $prog . '.' : '')
+            . ($eta !== '' ? ' Allumé maintenant, ce serait chaud vers ' . $eta . '.' : '');
+    }
+
     /** Variables de la maison pour les règles */
     public function thermalVars() {
         $tin = $this->enRead('en_th_temp');

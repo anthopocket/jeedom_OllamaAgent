@@ -145,6 +145,7 @@ trait ollamaAgentRunner {
     }
 
     public function processOllamaRequest($prompt, $imagePath = '', $memoryPrompt = null, $context = []) {
+        $this->_askOnly = in_array($context['source'] ?? '', ['', 'message', 'demande'], true) && self::isQuestion($prompt);
         $flag = null;
         if ($this->isPriority()) {
             // posé AVANT d'attendre le verrou : les autres agents s'arrêtent tout de suite

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.80.6
+
+- **Une question ne déclenche plus jamais une action.** « À quelle heure la maison sera chaude ? » avait allumé le chauffage. Quand le message est une question (« quand », « à quelle heure », « combien », « est-ce que »…, ou finit par « ? »), le plugin refuse toute action de l'IA (chauffage, commandes) et lui demande de répondre. « Tu peux allumer le chauffage ? » et « allume le chauffage ? » restent des demandes.
+- « À quelle heure la maison sera chaude ? », « quand est-ce qu'on sera à la consigne ? » : réponse calculée sans IA, à partir de la température, de la consigne, de l'état réel du chauffage et de ce qui est programmé :
+  - « 🔥 Chauffage en marche, 18,6 °C pour une consigne de 19 °C : chaud vers 19h40. »
+  - « ❄️ Chauffage arrêté, 18,6 °C pour une consigne de 19 °C. Programmé : Chaud à 22h30. Allumé maintenant, ce serait chaud vers 19h40. »
+  - « 🌡️ Déjà chaud. »
+
 ## 2.80.5
 
 - Majordome = le patron : on ne parle qu'à lui, les autres agents travaillent pour lui.

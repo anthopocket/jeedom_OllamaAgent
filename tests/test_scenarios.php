@@ -440,6 +440,12 @@ check('« que l\'on soit à la consigne à 22h30 » : maison chaude à cette heu
 config::remove('en_heat_at', 'ollamaAgent');
 $r = ollamaAgent::heatAnswer('je veux qu\'il fasse chaud pour ' . date('G\h', $at3));
 check('« qu\'il fasse chaud pour 6h » : idem', strpos((string)$r, '⏰ Maison chaude') === 0, (string)$r);
+config::remove('en_heat_at', 'ollamaAgent');
+$tin->value = 18.6; $n0 = count($son->executed ?? []) + count($soff->executed);
+$r = ollamaAgent::heatAnswer('@majordome a quel heure la maison sera chaude?');
+check('« à quelle heure la maison sera chaude ? » : heure calculée, rien allumé', strpos((string)$r, 'chaud vers') !== false && count($son->executed ?? []) + count($soff->executed) === $n0, (string)$r);
+check('question détectée', ollamaAgent::isQuestion('a quel heure la maison sera chaude?') && ollamaAgent::isQuestion('@majordome quand est-ce que le robot passe'));
+check('demande polie ou impérative avec « ? » : pas une question', !ollamaAgent::isQuestion('tu peux allumer le chauffage ?') && !ollamaAgent::isQuestion('allume le chauffage ?') && !ollamaAgent::isQuestion('ferme les volets'));
 check('Majordome : état réel du chauffage lu chez l\'agent Énergie', strpos(ollamaAgent::energyDevicesNow(), 'Chauffage : ') !== false, ollamaAgent::energyDevicesNow());
 check('question « quelle consigne à 22h ? » : pas une demande', ollamaAgent::heatAnswer('quelle consigne a 22h ?') === null);
 config::remove('en_heat_at', 'ollamaAgent');
