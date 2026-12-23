@@ -551,6 +551,112 @@ class ollamaAgentMessaging {
         return $agent;
     }
 
+    /* ---------- Compréhension : le message rangé dans une fiche avant d'agir, question si pas clair, réponses retenues ---------- */
+
+    const LEARN_KEY = 'msg_learned';
+
+    private static function learnFold($t) {
+        $t = mb_strtolower(trim(preg_replace('/^\s*@\S+\s*/u', '', (string)$t)));
+        $t = strtr($t, ['à' => 'a', 'â' => 'a', 'é' => 'e', 'è' => 'e', 'ê' => 'e', 'ë' => 'e', 'î' => 'i', 'ï' => 'i', 'ô' => 'o', 'ù' => 'u', 'û' => 'u', 'ç' => 'c', '’' => "'"]);
+        return trim(preg_replace('/[^a-z0-9]+/', ' ', $t));
+    }
+
+    /** Phrases apprises : ce que tu voulais dire, retenu après une question de précision */
+    public static function learned() {
+        $l = ollamaAgent::configArray(self::LEARN_KEY);
+        return is_array($l) ? $l : [];
+    }
+
+    public static function learnSave($orig, $meant) {
+        $l = self::learned();
+        unset($l[self::learnFold($orig)]);
+        $l[self::learnFold($orig)] = trim((string)$meant);
+        $l = array_slice($l, -100, 100, true);
+        config::save(self::LEARN_KEY, json_encode($l, JSON_UNESCAPED_UNICODE), 'ollamaAgent');
+    }
+
+    /**
+     * Le message rangé dans une fiche par l'IA : type (question, action, info, discussion), phrase reformulée claire,
+     * et, si on ne peut pas savoir ce que tu veux, la question à te poser. null = pas d'IA dispo (on continue comme avant).
+     */
+    public static function understand($text, $agents) {
+        $default = self::defaultAgent($agents);
+        $model = trim((string)config::byKey('msg_router_model', 'ollamaAgent', ''));
+        if ($model === '') {
+            $model = $default->modelName();
+        }
+        $ex = [];
+        foreach (array_slice(self::learned(), -20, 20, true) as $k => $v) {
+            $ex[] = '« ' . $k . ' » → « ' . $v . ' »';
+        }
+        $sys = "Tu reçois un message envoyé à la domotique de la maison. Range-le dans une fiche JSON, sans répondre au message.\n"
+            . "- type : question (il demande une information : quand, combien, est-ce que, quel état…), action (il demande de faire quelque chose, maintenant ou à une heure), info (il te dit quelque chose : je rentre à 18h, je ne mange pas là), discussion (le reste : recette, conseil, bavardage).\n"
+            . "- reformule : la même demande en une phrase courte et claire en français, sans rien ajouter ni retirer : mêmes appareils, pièces, heures, quantités. Une action à l'impératif (« allume le chauffage à 22h30 », « ferme les volets de l'étage », « lance le robot en aspiration seule »). Une question se termine par « ? ». Être à la consigne / au chaud à une heure = « allume le chauffage à HHhMM ».\n"
+            . "- clair : false SEULEMENT si on ne peut pas savoir ce qu'il veut (appareil ou action impossible à deviner). Une demande précise est claire même si elle est mal écrite.\n"
+            . "- question : si clair = false, une seule question courte pour préciser (avec 2 ou 3 choix si possible) ; sinon vide.\n"
+            . "Appareils et sujets de la maison : chauffage (PAC), chauffe-eau, batterie et onduleur, voiture, volets, lumières, prises, robot ménage, piscine, machines à laver, repas et courses, caméras, alarme, agenda."
+            . (empty($ex) ? '' : "\nCe que l'utilisateur a déjà précisé (à suivre) :\n" . implode("\n", $ex));
+        $payload = [
+            'model' => $model,
+            'stream' => false,
+            'think' => false,
+            'format' => ['type' => 'object', 'properties' => [
+                'type' => ['type' => 'string', 'enum' => ['question', 'action', 'info', 'discussion']],
+                'reformule' => ['type' => 'string'],
+                'clair' => ['type' => 'boolean'],
+                'question' => ['type' => 'string'],
+            ], 'required' => ['type', 'reformule', 'clair', 'question']],
+            'options' => ['temperature' => 0],
+            'messages' => [['role' => 'system', 'content' => $sys], ['role' => 'user', 'content' => preg_replace('/^\s*@\S+\s*/u', '', $text)]],
+        ];
+        $keep = $default->keepAliveDuring();
+        if ($keep !== null) {
+            $payload['keep_alive'] = $keep;
+        }
+        $res = ['ok' => false];
+        for ($try = 0; $try < 5; $try++) {
+            $res = ollamaAgent::chatOllama($payload, 60, true);
+            if (!empty($res['interrupted'])) {
+                ollamaAgent::waitPriority();
+                continue;
+            }
+            break;
+        }
+        $d = !empty($res['ok']) ? json_decode(trim((string)($res['data']['message']['content'] ?? '')), true) : null;
+        if (!is_array($d) || trim((string)($d['reformule'] ?? '')) === '') {
+            log::add('ollamaAgent', 'info', '[Compréhension] pas de fiche (IA indisponible ou réponse illisible) : message pris tel quel');
+            return null;
+        }
+        $d['clair'] = !isset($d['clair']) || $d['clair'] === true || $d['clair'] === 'true';
+        log::add('ollamaAgent', 'info', '[Compréhension] « ' . mb_substr($text, 0, 100) . ' » → ' . $d['type'] . ' : « ' . $d['reformule'] . ' »' . ($d['clair'] ? '' : ' (pas clair : ' . $d['question'] . ')'));
+        return $d;
+    }
+
+    /** Réponses sans IA (chauffage, retour, robot) sur la phrase comprise ; true si c'est réglé */
+    private static function quickAnswer($text, $sender) {
+        $back = ollamaAgent::returnAnswer($text) ?? ollamaAgent::heatAnswer($text);
+        if ($back !== null) {
+            self::sendReply($back, $sender, 'Énergie');
+            return true;
+        }
+        $rb = ollamaAgent::robotAnswer($text);
+        if ($rb !== null) {
+            self::sendReply($rb, $sender, 'Robot');
+            return true;
+        }
+        return false;
+    }
+
+    /** Question de précision en attente pour cet expéditeur (15 min) */
+    private static function clarifyKey($sender) {
+        return 'msg_clarify_' . (self::digits($sender) ?: md5((string)$sender));
+    }
+
+    private static function clarifyPending($sender) {
+        $p = ollamaAgent::configArray(self::clarifyKey($sender));
+        return (is_array($p) && time() - (int)($p['ts'] ?? 0) <= 900) ? $p : null;
+    }
+
     /* ---------- Traitement d'un message (dans le worker, en arrière-plan) ---------- */
 
     public static function handleIncoming($text, $ctx) {
@@ -622,7 +728,28 @@ class ollamaAgentMessaging {
             return;
         }
 
+        // réponse à ma question de précision (« lesquels ? » → « ceux de l'étage ») : je retiens ce que tu voulais dire
+        $clarified = false;
+        if (($p = self::clarifyPending($sender)) !== null && !preg_match('/^\s*[@\/]/u', $text)) {
+            config::remove(self::clarifyKey($sender), 'ollamaAgent');
+            $d = self::understand($p['text'] . ' (précision : ' . $text . ')', $agents);
+            if ($d !== null && $d['clair']) {
+                self::learnSave($p['text'], $d['reformule']);
+                $text = $p['prefix'] . $d['reformule'];
+                $clarified = true;
+            } else {
+                $text = $p['prefix'] . $p['text'] . ' (' . $text . ')';
+            }
+            $handled = self::quickAnswer($text, $sender);
+            if ($handled) {
+                return;
+            }
+        }
+
         list($called, $text) = self::isCalled($text, $sender, $agents);
+        if (!$called && $clarified) {
+            $called = true;
+        }
         if (!$called) {
             log::add('ollamaAgent', 'debug', '[Messagerie] Message ignoré : pas d\'appel (« @agent … » ou « ' . implode(' » / « ', self::triggerWords()) . ' … »)');
             return;
@@ -630,6 +757,42 @@ class ollamaAgentMessaging {
         if (self::isThanks($text)) {
             log::add('ollamaAgent', 'debug', '[Messagerie] Remerciement, pas de réponse : ' . $text);
             return; // « merci », « ok », « 👍 » : rien à demander à un agent
+        }
+        if (preg_match('#^\s*/appris\b(.*)$#iu', $text, $m)) {
+            if (preg_match('/efface|oublie|vide/iu', $m[1])) {
+                config::remove(self::LEARN_KEY, 'ollamaAgent');
+                self::sendReply('👍 J\'ai oublié les phrases apprises.', $sender, '');
+                return;
+            }
+            $l = self::learned();
+            $out = [];
+            foreach ($l as $k => $v) {
+                $out[] = '• « ' . $k . ' » → ' . $v;
+            }
+            self::sendReply(empty($out) ? 'Rien d\'appris pour l\'instant.' : "Ce que j'ai appris :\n" . implode("\n", $out) . "\n« /appris efface » pour tout oublier.", $sender, '');
+            return;
+        }
+        // compris d'abord : phrase déjà précisée → ce que tu voulais dire ; sinon fiche (question / action / info) et question si pas clair
+        if (!$clarified && !preg_match('#^\s*/#u', $text) && self::followUp($text, $agents, self::lastRoute($sender)) === null) {
+            preg_match('/^\s*@\S+\s*/u', $text, $pm);
+            $prefix = $pm[0] ?? '';
+            $learnedAs = self::learned()[self::learnFold($text)] ?? null;
+            if ($learnedAs !== null) {
+                log::add('ollamaAgent', 'info', '[Compréhension] déjà précisé : « ' . $text . ' » → « ' . $learnedAs . ' »');
+                $text = $prefix . $learnedAs;
+            } elseif (mb_strlen(self::learnFold($text)) >= 12 && ($d = self::understand($text, $agents)) !== null) {
+                if (!$d['clair'] && trim((string)$d['question']) !== '') {
+                    config::save(self::clarifyKey($sender), json_encode(['text' => trim(mb_substr($text, mb_strlen($prefix))), 'prefix' => $prefix, 'ts' => time()], JSON_UNESCAPED_UNICODE), 'ollamaAgent');
+                    self::sendReply('❓ ' . trim($d['question']), $sender, '');
+                    return;
+                }
+                if ($d['type'] !== 'discussion') {
+                    $text = $prefix . $d['reformule'];
+                }
+            }
+            if (self::quickAnswer($text, $sender)) {
+                return;
+            }
         }
 
         $route = self::routeByPrefix($text, $agents);

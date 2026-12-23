@@ -32,10 +32,27 @@ class H(http.server.BaseHTTPRequestHandler):
         open(LOG, 'a').write('POST ' + self.path + ' images=' + str(sum(len(m.get('images', [])) for m in body.get('messages', []))) + '\n')
         if self.path == '/api/chat':
             last = (body.get('messages') or [{}])[-1].get('content', '')
+            sysmsg = (body.get('messages') or [{}])[0].get('content', '')
+            if sysmsg.startswith('Tu reçois un message envoyé à la domotique'):
+                low = last.lower()
+                if 'précision' in low:
+                    f = {'type': 'action', 'reformule': "ferme les volets de l'étage", 'clair': True, 'question': ''}
+                elif 'volets' in low and not any(w in low for w in ('étage', 'etage', 'rdc', 'tous')):
+                    f = {'type': 'action', 'reformule': 'ferme les volets', 'clair': False, 'question': 'Lesquels : étage, rez-de-chaussée ou tous ?'}
+                elif 'consigne' in low:
+                    f = {'type': 'action', 'reformule': 'allume le chauffage à 22h30', 'clair': True, 'question': ''}
+                elif 'chaude' in low:
+                    f = {'type': 'question', 'reformule': 'à quelle heure la maison sera chaude ?', 'clair': True, 'question': ''}
+                else:
+                    f = {'type': 'discussion', 'reformule': last, 'clair': True, 'question': ''}
+                return self.send(200, json.dumps({'message': {'role': 'assistant', 'content': json.dumps(f, ensure_ascii=False)}, 'done': True}).encode())
             if last.startswith('Consigne :'):
                 rule = {'nom': 'Été : batterie pour la nuit', 'si': 'ete ET soc_nuit < 30', 'alors': '#[Test][Chauffe-eau][Consigne]# = 50', 'sinon': '', 'duree': 0, 'explication': 'Baisse le chauffe-eau si la batterie risque de manquer la nuit.'}
                 return self.send(200, json.dumps({'message': {'role': 'assistant', 'content': json.dumps(rule)}, 'done': True}).encode())
-            v = open(VERDICT_FILE).read().split(';')[0].strip()
+            try:
+                v = open(VERDICT_FILE).read().split(';')[0].strip()
+            except OSError:
+                v = 'OK'
             text = {'INTRUSION': 'INTRUSION : un homme en capuche force la porte du garage.', 'RAS': 'RAS : un chat passe.', 'DOUTE': 'DOUTE : silhouette floue près du portail.', 'OUI': 'OUI — couché sur le canapé.', 'NON': 'NON', 'UTILE': 'SUR — le chien est couché sur le canapé.', 'PEUT': 'PEUT-ETRE — forme floue près de la porte.', 'NONZ': 'NON — un siège rose posé sur une étagère.', 'OUIZ': 'OUI — un visage d\'homme derrière l\'échelle.', 'RIEN': 'RIEN — pièce vide.'}.get(v, v)
             lines = [json.dumps({'message': {'role': 'assistant', 'content': text}, 'done': False}), json.dumps({'message': {'role': 'assistant', 'content': ''}, 'done': True})]
             return self.send(200, ('\n'.join(lines) + '\n').encode(), 'application/x-ndjson')

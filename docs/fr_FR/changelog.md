@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.81.0
+
+- **Compréhension des messages** : avant de répondre ou d'agir, le message est rangé dans une fiche par l'IA (modèle du tri des messages, sinon celui de l'agent par défaut), au format imposé :
+  - **type** : question, action, info ou discussion ;
+  - **phrase reformulée**, claire : « que l'on soit à la consigne à 22h30 » → « allume le chauffage à 22h30 » ; « à quelle heure la maison sera chaude ? » reste une question, donc aucune action possible ;
+  - la phrase reformulée passe d'abord par les réponses sans IA (chauffage, retour, robot), puis par l'agent comme avant.
+- **Question si ce n'est pas clair** : « ferme les volets » → « ❓ Lesquels : étage, rez-de-chaussée ou tous ? ». Ta réponse (sans mot d'appel, dans les 15 min) complète la demande.
+- **Réponses retenues** : ce que tu as précisé est mémorisé. La même phrase, la fois suivante, est comprise directement, sans question ; les précisions servent aussi d'exemples pour les phrases voisines (100 au plus).
+  - « /appris » : liste ce qui a été appris ; « /appris efface » : tout oublier.
+- Les messages courts (« oui », « et samedi ? ») et les suites de conversation ne passent pas par la fiche. IA indisponible : message pris tel quel.
+
 ## 2.80.6
 
 - **Une question ne déclenche plus jamais une action.** « À quelle heure la maison sera chaude ? » avait allumé le chauffage. Quand le message est une question (« quand », « à quelle heure », « combien », « est-ce que »…, ou finit par « ? »), le plugin refuse toute action de l'IA (chauffage, commandes) et lui demande de répondre. « Tu peux allumer le chauffage ? » et « allume le chauffage ? » restent des demandes.

@@ -37,6 +37,8 @@ JT_ROOT="$ROOT" php "$HERE/tests/test_curves.php" || rc=1
 echo "Démon"
 timeout --preserve-status -s TERM 3 php "$ROOT/plugins/ollamaAgent/core/php/daemon.php" > "$ROOT/daemon.out" 2>&1; drc=$?
 if [ $drc -eq 0 ] && ! grep -qi "fatal\|warning\|error" "$ROOT/daemon.out"; then echo "  ok   démarre, tourne, s'arrête proprement sur SIGTERM"; else echo "  ÉCHEC démon (code $drc)"; cat "$ROOT/daemon.out"; rc=1; fi
+echo "Compréhension des messages (faux Ollama)"
+JT_ROOT="$ROOT" MOCK_PORT=$PORT php "$HERE/tests/test_understand.php" || rc=1
 echo "Intrusion (faux Frigate + faux Ollama)"
 JT_ROOT="$ROOT" MOCK_PORT=$PORT VERDICT_FILE="$ROOT/verdict" ARMED_FILE="$ROOT/armed" MOCK_LOG="$ROOT/mock.log" php "$HERE/tests/test_intrusion.php" || rc=1
 kill $MOCK 2>/dev/null
