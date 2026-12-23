@@ -23,6 +23,7 @@ $datetime = microtime(true);
 $state = ['dirty' => [], 'last' => [], 'val' => [], 'skipped' => 0];
 $map = [];
 $delays = [];
+$prio = [];
 $periods = [];
 $agents = [];
 $rev = null;

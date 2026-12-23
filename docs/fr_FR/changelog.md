@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.80.3
+
+- Code passé à l'analyseur PHPStan (niveau 5, avec les classes du core Jeedom) : pas d'erreur bloquante trouvée. Nettoyage de ce qu'il a relevé :
+  - démon : variable des commandes prioritaires initialisée avant la première boucle ;
+  - mode test Énergie : code mort sur l'heure de préchauffage (jamais atteint) retiré ;
+  - commentaires orphelins retirés.
+
 ## 2.80.2
 
 - Temps réel : un changement d'**état** (présence, zone OwnTracks, porte, fenêtre, alarme : commandes binaires ou texte) relance l'agent **tout de suite**, 5 s au plus après le passage précédent. Avant, il attendait le délai entre deux passages (60 s par défaut), réglé pour les mesures qui bougent sans arrêt : « Tu es parti » arrivait 20 à 60 s après le changement de zone.

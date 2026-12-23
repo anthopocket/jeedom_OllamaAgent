@@ -286,7 +286,7 @@ trait ollamaAgentEnergyRules {
                 $val = $val ? sprintf('%dh%02d', intdiv($val, 100), $val % 100) : ($var === 'pleine_a' ? 'pas aujourd\'hui' : '—');
             }
             if ($val !== null) {
-                // mode test : chaque changement d'une info d'état (présent, retour proche, batterie pleine, jour de travail, préchauffage…)
+                // mode test : chaque changement d'une info d'état (présent, retour proche, batterie pleine, jour de travail)
                 if ($this->testNotify() && isset(self::TEST_INFO[$var])) {
                     $c = $this->getCmd('info', 'en_' . $var);
                     $old = is_object($c) ? (string)$c->execCmd() : '';
@@ -294,12 +294,7 @@ trait ollamaAgentEnergyRules {
                     if (is_object($c) && $old !== '' && $old !== $new) {
                         $t = self::TEST_INFO[$var];
                         $msg = $d[1] === 'binary' ? ($t[(int)$new ? 1 : 0] ?? '') : str_replace('%s', $new, $t[1]);
-                        // préchauffage : l'heure glisse d'une minute à l'autre ; on ne prévient qu'à l'apparition ou pour un écart de 15 min
-                        $hm = function ($x) {
-                            return preg_match('/^(\d{1,2})h(\d{2})$/', $x, $m) ? (int)$m[1] * 60 + (int)$m[2] : null;
-                        };
-                        $small = $var === 'heure_prechauffage' && $hm($old) !== null && $hm($new) !== null && abs($hm($old) - $hm($new)) < 15;
-                        if ($msg !== '' && !$small && !($var === 'heure_prechauffage' && $new === '—')) {
+                        if ($msg !== '') {
                             $this->sendToUser($msg);
                         }
                     }
@@ -581,11 +576,6 @@ trait ollamaAgentEnergyRules {
         return null;
     }
 
-    /** [info d'état, valeur voulue] si on sait dans quel état la commande met l'appareil */
-    /**
-     * L'état de l'appareil a bougé après notre dernière commande (il l'avait donc reçue, puis quelqu'un l'a changé) ?
-     * Sans changement depuis notre envoi : commande perdue, on la renvoie.
-     */
     /** L'état de l'appareil a changé après le dernier ordre de l'agent sur cet appareil (On ou Off), sans être celui qu'il avait demandé */
     private function changedSinceSent($cmd, $info) {
         $vd = method_exists($info, 'getValueDate') ? strtotime((string)$info->getValueDate()) : false;
