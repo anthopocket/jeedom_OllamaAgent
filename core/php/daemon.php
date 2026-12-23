@@ -39,6 +39,7 @@ while ($running) {
         $mtime = @filemtime(ollamaAgent::realtimeRevFile()) ?: 0;
         if ($mtime !== $rev || time() - $loadedAt >= 1800) {
             $map = ollamaAgent::realtimeMap();
+            $prio = ollamaAgent::realtimePriority($map);
             $delays = [];
             $periods = [];
             $agents = [];
@@ -74,7 +75,7 @@ while ($running) {
             config::save('deamon_beat', time(), 'ollamaAgent');
             $beatAt = time();
         }
-        foreach (ollamaAgent::realtimeDispatch($events, $map, $state, time(), $delays, $periods, $agents) as $id) {
+        foreach (ollamaAgent::realtimeDispatch($events, $map, $state, time(), $delays, $periods, $agents, $prio) as $id) {
             $eq = ollamaAgent::byId($id);
             if (!is_object($eq) || !$eq->getIsEnable()) {
                 continue;

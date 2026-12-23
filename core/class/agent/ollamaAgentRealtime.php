@@ -82,6 +82,18 @@ trait ollamaAgentRealtime {
         return $map;
     }
 
+    /** Commandes « d'état » (binaire ou texte : présence, zone, porte, alarme) : passage sans attendre le délai des mesures */
+    public static function realtimePriority($map) {
+        $p = [];
+        foreach (array_keys($map) as $id) {
+            $c = cmd::byId($id);
+            if (is_object($c) && $c->getSubType() != 'numeric') {
+                $p[(int)$id] = 1;
+            }
+        }
+        return $p;
+    }
+
     /**
      * Passage régulier sans changement, en secondes : 60 s si une règle dépend de l'heure ou d'une durée
      * (« heure entre… », « depuis N min ») ou pour les veilles de l'agent Surveillance (durées), 300 s sinon
@@ -128,7 +140,7 @@ trait ollamaAgentRealtime {
      * $delays = [agentId => secondes minimum entre deux passages]
      * $period : passage régulier même sans changement, pour $agents ; un nombre, ou [agentId => secondes] (0 = jamais)
      */
-    public static function realtimeDispatch($events, $map, &$state, $now, $delays = [], $period = 0, $agents = []) {
+    public static function realtimeDispatch($events, $map, &$state, $now, $delays = [], $period = 0, $agents = [], $prio = []) {
         foreach ($agents as $agent) {
             $p = is_array($period) ? (int)($period[$agent] ?? 0) : (int)$period;
             if ($p > 0 && $now - ($state['last'][$agent] ?? 0) >= $p) {
@@ -154,15 +166,19 @@ trait ollamaAgentRealtime {
             }
             foreach ($map[$id] as $agent) {
                 $state['dirty'][$agent] = 1;
+                if (isset($prio[$id])) {
+                    $state['urgent'][$agent] = 1;
+                }
             }
         }
         $due = [];
         foreach (array_keys($state['dirty'] ?? []) as $agent) {
-            $delay = $delays[$agent] ?? 60;
+            // présence, zone, porte… : tout de suite (5 s entre deux passages) ; puissances : le délai réglé
+            $delay = !empty($state['urgent'][$agent]) ? 5 : ($delays[$agent] ?? 60);
             if ($now - ($state['last'][$agent] ?? 0) >= $delay) {
                 $due[] = $agent;
                 $state['last'][$agent] = $now;
-                unset($state['dirty'][$agent]);
+                unset($state['dirty'][$agent], $state['urgent'][$agent]);
             }
         }
         return $due;

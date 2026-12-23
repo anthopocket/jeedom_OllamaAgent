@@ -214,6 +214,13 @@ $due = ollamaAgent::realtimeDispatch([["name" => "cmd::update", "option" => ["cm
 check('nouveau changement 5 s après : attend (pas de rafale)', !in_array($e->getId(), $due));
 $due = ollamaAgent::realtimeDispatch([], $map, $stt, 1021, [$e->getId() => 20, $m->getId() => 20]);
 check('… puis réévalué dès que les 20 s sont passées', in_array($e->getId(), $due));
+$prio = ollamaAgent::realtimePriority($map);
+check('présence (binaire) prioritaire, température (numérique) non', isset($prio[$pres->getId()]) && !isset($prio[$tc->getId()]));
+$stP = ['dirty' => [], 'last' => [$e->getId() => 1000]];
+$due = ollamaAgent::realtimeDispatch([['name' => 'cmd::update', 'option' => ['cmd_id' => $tc->getId(), 'value' => 30]]], $map, $stP, 1010, [$e->getId() => 60], 0, [], $prio);
+check('mesure 10 s après un passage : attend le délai de 60 s', !in_array($e->getId(), $due));
+$due = ollamaAgent::realtimeDispatch([['name' => 'cmd::update', 'option' => ['cmd_id' => $pres->getId(), 'value' => 1]]], $map, $stP, 1012, [$e->getId() => 60], 0, [], $prio);
+check('départ / arrivée 12 s après un passage : réévalué tout de suite', in_array($e->getId(), $due));
 $stEmpty = ['dirty' => [], 'last' => []];
 $due = ollamaAgent::realtimeDispatch([['name' => 'cmd::update', 'option' => ['cmd_id' => 999999]]], $map, $stEmpty, 2000);
 check('commande non écoutée : rien', empty($due));

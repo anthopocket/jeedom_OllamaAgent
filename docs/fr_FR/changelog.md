@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.80.2
+
+- Temps réel : un changement d'**état** (présence, zone OwnTracks, porte, fenêtre, alarme : commandes binaires ou texte) relance l'agent **tout de suite**, 5 s au plus après le passage précédent. Avant, il attendait le délai entre deux passages (60 s par défaut), réglé pour les mesures qui bougent sans arrêt : « Tu es parti » arrivait 20 à 60 s après le changement de zone.
+- Les mesures (puissances, températures) gardent le délai réglé.
+- Démon à redémarrer.
+
 ## 2.80.1
 
 - Robot ménage par message : le type de nettoyage demandé est réglé avant de lancer (« Type nettoyage » du plugin Roborock). Avant, « lance uniquement l'aspiration » démarrait avec le dernier mode, ici aspiration + lavage :
