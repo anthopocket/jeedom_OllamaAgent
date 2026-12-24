@@ -94,29 +94,6 @@ $om = new jeeObject(); $om->name = 'Maison'; $oe = new jeeObject(); $oe->name = 
 $vp = cmd::fake('z2m', 'Volet roulant', 'Fermer', 'action', 'other'); $vp->getEqLogic()->object = $oc;
 check('« Maison › Étage › Chambre Papa »', ollamaAgent::eqPlace($vp->getEqLogic()) === 'Maison › Étage › Chambre Papa', ollamaAgent::eqPlace($vp->getEqLogic()));
 
-echo "Commandes données à l'IA par famille (types génériques)\n";
-$fl = cmd::fake('z2m', 'Lampe salon fam', 'state on', 'action', 'other', 'LIGHT_ON');
-$fls = cmd::fake('z2m', 'Lampe salon fam', 'state', 'info', 'binary', 'LIGHT_STATE');
-$fp = cmd::fake('z2m', 'Prise lave-linge fam', 'state on', 'action', 'other', 'ENERGY_ON');
-$fr = cmd::fake('z2m', 'Arrêt PAC fam', 'state on', 'action', 'other', 'ENERGY_ON');
-$fv = cmd::fake('z2m', 'Volet fam', 'Ouvrir', 'action', 'other', 'FLAP_UP');
-foreach ([$fl, $fls, $fp, $fr, $fv] as $x) { $x->getEqLogic()->setIsEnable(1); }
-$en2 = agent('energie', ['en_heat_run' => '#' . $fr->getId() . '#']);
-$mjf = agent('majordome', ['expose_families' => ['light' => 1, 'energy' => 1], 'expose_except' => '#' . $fp->getId() . '#']);
-$acts = $mjf->exposedActionIds();
-check('Lumières cochées : l\'action et l\'état de la lampe sont donnés', in_array((string)$fl->getId(), $acts, true) && in_array((string)$fls->getId(), $mjf->exposedInfoIds(), true));
-check('Volets pas cochés : pas de volet', !in_array((string)$fv->getId(), $acts, true));
-check('« Sauf » : la prise du lave-linge retirée', !in_array((string)$fp->getId(), $acts, true));
-check('piloté par l\'agent Énergie (Arrêt PAC) : retiré d\'office', !in_array((string)$fr->getId(), $acts, true));
-$mjf->setConfiguration('exposed_action_list', (string)$fr->getId()); $mjf->save();
-check('… mais coché à la main : donné quand même', in_array((string)$fr->getId(), $mjf->exposedActionIds(), true));
-$fpw = cmd::fake('mymodbus', 'Compteur PAC fam', 'Puissance', 'info', 'numeric', 'POWER'); $fpw->getEqLogic()->setIsEnable(1);
-$frs = cmd::fake('z2m', 'Arrêt PAC fam', 'state', 'info', 'binary', 'ENERGY_STATE'); $frs->eq = $fr->getEqLogic(); $frs->getEqLogic()->setIsEnable(1);
-$enf = agent('energie', ['expose_families' => ['power' => 1, 'energy' => 1]]);
-check('Énergie, « Puissances » : les compteurs sont lus', in_array((string)$fpw->getId(), $enf->exposedInfoIds(), true));
-check('appareil piloté par un autre agent : lisible, mais pas pilotable', in_array((string)$frs->getId(), $mjf->exposedInfoIds(), true) && !in_array((string)$fr->getId(), agent('majordome', ['expose_families' => ['energy' => 1]])->exposedActionIds(), true));
-check('familles seules suffisent pour piloter', agent('majordome', ['expose_families' => ['light' => 1]])->canControl());
-
 echo "Types génériques des commandes des agents\n";
 $ag = agent('energie'); $ag->postSave();
 $gen = []; foreach ($ag->getCmd() as $c) { $gen[$c->getLogicalId()] = $c->getGeneric_type(); }

@@ -289,100 +289,11 @@ class ollamaAgent extends eqLogic {
     }
 
     public function exposedInfoIds() {
-        return array_values(array_unique(array_merge($this->exposedIds('exposed_list', 'exposed_cmds'), $this->familyCmdIds('info'))));
+        return $this->exposedIds('exposed_list', 'exposed_cmds');
     }
 
     public function exposedActionIds() {
-        return array_values(array_unique(array_merge($this->exposedIds('exposed_action_list', 'exposed_action_cmds'), $this->familyCmdIds('action'))));
-    }
-
-    /** Familles cochables dans « Infos pour l'IA » : tous les équipements typés ainsi (types génériques), actions et états */
-    const EXPOSE_FAMILIES = [
-        'light' => ['LIGHT_ON', 'LIGHT_OFF', 'LIGHT_TOGGLE', 'LIGHT_SLIDER', 'LIGHT_STATE', 'LIGHT_BRIGHTNESS'],
-        'flap' => ['FLAP_UP', 'FLAP_DOWN', 'FLAP_STOP', 'FLAP_SLIDER', 'FLAP_STATE'],
-        'energy' => ['ENERGY_ON', 'ENERGY_OFF', 'ENERGY_STATE'],
-        // lecture seulement (mesures)
-        'power' => ['POWER', 'CONSUMPTION'],
-        'temperature' => ['TEMPERATURE', 'HUMIDITY'],
-        'opening' => ['OPENING', 'OPENING_WINDOW', 'GARAGE_STATE', 'BARRIER_STATE'],
-        'presence' => ['PRESENCE'],
-        'battery' => ['BATTERY'],
-    ];
-
-    /**
-     * Commandes apportées par les familles cochées, sauf : les équipements de la liste « sauf », ceux pilotés par un autre agent
-     * (Énergie, Piscine, Robot : chauffage, chauffe-eau, pompe…), et la sûreté (refusée de toute façon). Une commande cochée à la main
-     * passe toujours (elle est ajoutée à part, dans exposedInfoIds / exposedActionIds).
-     */
-    public function familyCmdIds($type) {
-        $fams = $this->getConfiguration('expose_families', []);
-        if (!is_array($fams)) {
-            return [];
-        }
-        $except = self::exceptEqIds((string)$this->getConfiguration('expose_except', ''));
-        $piloted = self::pilotedEqIds((int)$this->getId());
-        $ids = [];
-        foreach (self::EXPOSE_FAMILIES as $fam => $generics) {
-            if (empty($fams[$fam])) {
-                continue;
-            }
-            foreach ($generics as $g) {
-                foreach ((array)cmd::byGenericType($g) as $c) {
-                    if (!is_object($c) || $c->getType() != $type) {
-                        continue;
-                    }
-                    $eq = $c->getEqLogic();
-                    // un appareil piloté par un autre agent reste lisible (mesures) ; seules ses actions sont retirées
-                    $skip = isset($except[(int)$eq->getId()]) || ($type == 'action' && isset($piloted[(int)$eq->getId()]));
-                    if (!is_object($eq) || !$eq->getIsEnable() || $skip || ollamaAgentData::safetyReason($c) !== null) {
-                        continue;
-                    }
-                    $ids[] = (string)$c->getId();
-                }
-            }
-        }
-        return $ids;
-    }
-
-    /** « Sauf ces équipements » : commandes ou équipements choisis (#123#, #[Pièce][Équipement][Commande]#) → leurs équipements */
-    private static function exceptEqIds($raw) {
-        $out = [];
-        if (preg_match_all('/#(\d+)#|#(\[[^#]+\])#/u', $raw, $mm, PREG_SET_ORDER)) {
-            foreach ($mm as $m) {
-                $c = $m[1] !== '' ? cmd::byId((int)$m[1]) : (method_exists('cmd', 'byString') ? @cmd::byString('#' . $m[2] . '#') : null);
-                if (is_object($c) && is_object($c->getEqLogic())) {
-                    $out[(int)$c->getEqLogic()->getId()] = 1;
-                }
-            }
-        }
-        return $out;
-    }
-
-    /** Équipements pilotés par les agents Énergie, Piscine et Robot (commandes de leur configuration), sauf l'agent $self */
-    public static function pilotedEqIds($self = 0) {
-        static $cache = [];
-        if (isset($cache[$self])) {
-            return $cache[$self];
-        }
-        $out = [];
-        foreach (eqLogic::byType('ollamaAgent', true) as $a) {
-            if ((int)$a->getId() === $self || !in_array($a->agentType(), ['energie', 'piscine', 'robot'], true)) {
-                continue;
-            }
-            $conf = json_encode($a->getConfiguration());
-            if (preg_match_all('/#(\d+)#/', (string)$conf, $mm)) {
-                foreach (array_unique($mm[1]) as $id) {
-                    $c = cmd::byId((int)$id);
-                    if (is_object($c) && is_object($c->getEqLogic())) {
-                        $out[(int)$c->getEqLogic()->getId()] = 1;
-                    }
-                }
-            }
-            if ($a->agentType() == 'robot' && method_exists($a, 'robotEq') && is_object($r = $a->robotEq())) {
-                $out[(int)$r->getId()] = 1;
-            }
-        }
-        return $cache[$self] = $out;
+        return $this->exposedIds('exposed_action_list', 'exposed_action_cmds');
     }
 
     /* Démon temps réel : écoute les changements de Jeedom pour les règles (voir ollamaAgentRealtime) */

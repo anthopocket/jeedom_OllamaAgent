@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.89.3
+
+- « Infos pour l'IA » : **familles retirées** (Lumières, Volets, Prises, Mesures, « Sauf ces équipements »), retour au choix commande par commande comme avant la 2.89.0. Les réglages de familles déjà enregistrés sont ignorés.
+- Gardé : types génériques posés sur les commandes des agents (2.89.1) et état lu par les types génériques pour le contrôle avant / après (2.88.6).
+
 ## 2.89.2
 
 - « Infos pour l'IA » : familles de **mesures** (lecture seulement), pour tous les agents : **Puissances et consommations** (`POWER`, `CONSUMPTION`), **Températures et humidité**, **Portes et fenêtres**, **Présence**, **Batteries des modules**. Pour l'agent Énergie : « Puissances et consommations » remplace les compteurs cochés un par un.
