@@ -193,6 +193,148 @@ class ollamaAgentData {
         return null;
     }
 
+    /** Info d'état liée à la commande (« Valeur » dans Jeedom), sinon celle du curseur du même équipement */
+    private static function linkedState($cmd) {
+        $link = trim(str_replace('#', '', (string)$cmd->getValue()));
+        $eq = $cmd->getEqLogic();
+        if (!ctype_digit($link) && is_object($eq)) {
+            foreach ($eq->getCmd('action') as $c) {
+                $l = trim(str_replace('#', '', (string)$c->getValue()));
+                if ($c->getSubType() == 'slider' && ctype_digit($l)) {
+                    $link = $l;
+                    break;
+                }
+            }
+        }
+        $info = ctype_digit($link) ? cmd::byId($link) : null;
+        return (is_object($info) && $info->getType() == 'info') ? $info : null;
+    }
+
+    /**
+     * Ce que la commande doit donner, pour vérifier le retour d'état : ['info' => cmd d'état, 'want' => open|close|on|off|nombre, 'kind' => volet|appareil].
+     * null si on ne sait pas lire le retour d'état (pas d'info liée).
+     */
+    public static function actionExpect($cmd, $options = []) {
+        $info = self::linkedState($cmd);
+        if ($info === null) {
+            return null;
+        }
+        $eq = $cmd->getEqLogic();
+        $gt = strtoupper((string)$cmd->getGeneric_type());
+        $n = ' ' . str_replace('_', ' ', ollamaAgent::slug($cmd->getName())) . ' ';
+        $bin = $info->getSubType() == 'binary';
+        $isCover = !$bin && (strpos($gt, 'FLAP') === 0 || preg_match('/volet|store|rideau|shutter|cover|blind/i', is_object($eq) ? $eq->getName() : ''));
+        if ($cmd->getSubType() == 'slider') {
+            return (!$bin && isset($options['slider']) && is_numeric($options['slider'])) ? ['info' => $info, 'want' => (float)$options['slider'], 'kind' => $isCover ? 'volet' : 'appareil'] : null;
+        }
+        if ($cmd->getSubType() != 'other') {
+            return null;
+        }
+        if ($isCover) {
+            if (preg_match('/(UP|OPEN)$/', $gt) || preg_match('/ (ouvrir|ouvre|haut|monter|monte|up|open) /', $n)) {
+                return ['info' => $info, 'want' => 'open', 'kind' => 'volet'];
+            }
+            if (preg_match('/(DOWN|CLOSE)$/', $gt) || preg_match('/ (fermer|ferme|bas|descendre|descend|down|close) /', $n)) {
+                return ['info' => $info, 'want' => 'close', 'kind' => 'volet'];
+            }
+            return null;
+        }
+        if (preg_match('/_ON$/', $gt) || (!preg_match('/(UP|DOWN|OPEN|CLOSE|OFF)/', $gt) && preg_match('/ (on|allumer|allume|marche) /', $n))) {
+            return ['info' => $info, 'want' => 'on', 'kind' => 'appareil'];
+        }
+        if (preg_match('/_OFF$/', $gt) || (!preg_match('/(UP|DOWN|OPEN|CLOSE|_ON)/', $gt) && preg_match('/ (off|eteindre|eteint|arret) /', $n))) {
+            return ['info' => $info, 'want' => 'off', 'kind' => 'appareil'];
+        }
+        return null;
+    }
+
+    /** Ancien nom (volets seulement) */
+    public static function coverExpect($cmd, $options = []) {
+        $x = self::actionExpect($cmd, $options);
+        return ($x !== null && $x['kind'] === 'volet') ? $x : null;
+    }
+
+    private static function stateGood($c, $v) {
+        if (!is_numeric($v)) {
+            return false;
+        }
+        $v = (float)$v;
+        $w = $c['want'];
+        if ($w === 'open') {
+            return $v >= 95;
+        }
+        if ($w === 'close') {
+            return $v <= 5;
+        }
+        if ($w === 'on') {
+            return $v > 0;
+        }
+        if ($w === 'off') {
+            return $v == 0;
+        }
+        return abs($v - (float)$w) <= 5;
+    }
+
+    /**
+     * Attend le retour d'état des commandes lancées : fini dès que tout est bon, ou quand plus rien n'a bougé depuis $idle s
+     * (un volet qui roule change de position : on attend qu'il arrive). Les valeurs sont lues dans le cache Jeedom, mis à jour
+     * par les plugins dès que l'équipement répond : réactif sans charger le système. Renvoie le compte rendu.
+     */
+    public static function waitStates($checks, $idle = 60, $poll = 2, $max = 180) {
+        $start = time();
+        $lastChange = $start;
+        $prev = [];
+        while (true) {
+            $allGood = true;
+            foreach ($checks as $k => $c) {
+                $v = $c['info']->execCmd();
+                if (!array_key_exists($k, $prev) || (string)$prev[$k] !== (string)$v) {
+                    if (array_key_exists($k, $prev)) {
+                        $lastChange = time();
+                    }
+                    $prev[$k] = $v;
+                }
+                if (!self::stateGood($c, $v)) {
+                    $allGood = false;
+                }
+            }
+            if ($allGood || time() - $lastChange >= $idle || time() - $start >= $max) {
+                break;
+            }
+            sleep($poll);
+        }
+        return self::coverReport($checks, time() - $start);
+    }
+
+    /** Compte rendu du retour d'état : « ✅ … » ou « ⚠️ Volet Papa pas fermé (40 %) » */
+    public static function coverReport($checks, $secs = null) {
+        $ok = [];
+        $bad = [];
+        $words = ['open' => ['ouvert', 'pas ouvert'], 'close' => ['fermé', 'pas fermé'], 'on' => ['allumé', 'pas allumé'], 'off' => ['éteint', 'pas éteint']];
+        foreach ($checks as $c) {
+            $v = $c['info']->execCmd();
+            if (!is_numeric($v)) {
+                $bad[] = $c['name'] . ' : état illisible';
+                continue;
+            }
+            if (self::stateGood($c, $v)) {
+                $ok[] = $c;
+                continue;
+            }
+            $w = $c['want'];
+            $bad[] = $c['name'] . ' ' . (isset($words[$w]) ? $words[$w][1] : 'pas à ' . round((float)$w) . ' %')
+                . ($c['kind'] === 'volet' || !isset($words[$w]) ? ' (' . round((float)$v) . ' %)' : '');
+        }
+        $after = $secs !== null ? ' (vérifié en ' . $secs . ' s)' : '';
+        if (empty($bad)) {
+            $what = array_unique(array_map(function ($c) use ($words) {
+                return ($c['kind'] === 'volet' ? 'Volets ' : '') . (isset($words[$c['want']]) ? $words[$c['want']][0] . 's' : 'en position');
+            }, $checks));
+            return '✅ ' . ucfirst(implode(' / ', $what)) . ' : ' . (count($ok) > 1 ? 'les ' . count($ok) . ' sont bons' : $ok[0]['name'] . ' OK') . $after . '.';
+        }
+        return '⚠️ Pas de retour d\'état attendu : ' . implode(' ; ', $bad) . (empty($ok) ? '' : ' (les autres sont bons)') . $after . '.';
+    }
+
     public static function unusableReason($cmd) {
         if (!is_object($cmd)) {
             return 'commande introuvable';

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.88.0
+
+- **Retour d'état vérifié après chaque action demandée** (volets, lumières, prises, curseurs), dans les 2 sens (ouvrir / fermer, allumer / éteindre, position) :
+  - lu dans l'info d'état liée à la commande (ou le curseur du même volet), toutes les 2 s, dans le cache Jeedom mis à jour par les plugins dès que l'équipement répond ;
+  - plusieurs appareils : on attend que **tous** soient bons → « ✅ Volets fermés : les 4 sont bons (vérifié en 23 s). » ;
+  - abandon si l'état d'un appareil **n'a pas bougé depuis 1 min** (un volet qui roule change de position : on attend qu'il arrive ; 3 min au plus) → « ⚠️ Pas de retour d'état attendu : Chambre Papa Volet roulant pas fermé (40 %) (les autres sont bons). » ;
+  - sans info d'état liée : pas de contrôle (rien à lire).
+
 ## 2.87.5
 
 - Claude : un bloc d'actions avec **plusieurs commandes d'un coup** (`{"faire":"commande","ids":[…]}`) est compris : chaque commande est lancée. Avant, il devenait « commande #0 non autorisée » et rien n'était fait (vu sur « ferme les volets de l'étage »). La consigne donnée à Claude montre aussi un objet par commande.

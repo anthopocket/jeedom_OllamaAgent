@@ -490,6 +490,11 @@ trait ollamaAgentTools {
             return $gate;
         }
         $cmd->execCmd($options);
+        if (($exp = ollamaAgentData::actionExpect($cmd, $options)) !== null) {
+            $eq = $cmd->getEqLogic();
+            $obj = is_object($eq) && method_exists($eq, 'getObject') && is_object($eq->getObject()) ? $eq->getObject()->getName() . ' ' : '';
+            $this->_coverChecks[] = $exp + ['name' => trim($obj . (is_object($eq) ? $eq->getName() : ''))]; // contrôlé 1 min après
+        }
         return "Commande #{$cmdId}# exécutée avec succès.";
     }
 

@@ -145,6 +145,7 @@ trait ollamaAgentRunner {
     }
 
     public function processOllamaRequest($prompt, $imagePath = '', $memoryPrompt = null, $context = []) {
+        $this->_coverChecks = [];
         $this->_askOnly = in_array($context['source'] ?? '', ['', 'message', 'demande'], true) && self::isQuestion($prompt);
         $flag = null;
         if ($this->isPriority()) {
@@ -540,6 +541,15 @@ trait ollamaAgentRunner {
         if ($viaMessaging) {
             $msgText = $isError ? 'Désolé, je n\'ai pas pu répondre. ' . preg_replace('/^Erreur Ollama\s*:\s*/u', '', $reply) : $reply;
             ollamaAgentMessaging::sendReply($msgText, (string)$context['reply_to'], $this->getName());
+            if (!empty($this->_coverChecks)) {
+                // retour d'état : on attend que tout soit bon (ouvert, fermé, allumé, éteint, à la position), dans les 2 sens ;
+                // abandon si l'état d'un appareil n'a pas bougé depuis 1 min
+                $checks = $this->_coverChecks;
+                $this->_coverChecks = [];
+                $rep = ollamaAgentData::waitStates($checks, (int)config::byKey('state_check_idle', 'ollamaAgent', 60));
+                log::add('ollamaAgent', 'info', '[Retour d\'état] ' . $rep);
+                ollamaAgentMessaging::sendReply($rep, (string)$context['reply_to'], $this->getName());
+            }
         }
         if (!empty($context['no_notify'])) {
             return; // l'appelant (intrusion) envoie lui-même

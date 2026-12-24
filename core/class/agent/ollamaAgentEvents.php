@@ -8,6 +8,7 @@ trait ollamaAgentEvents {
     private $_actionMode = 'agir';
     private $_pendingActions = [];
     private $_autonomous = false;
+    private $_coverChecks = []; // volets commandés pendant la demande : contrôlés 1 min après
     private $_askOnly = false; // le message est une question : on répond, on n'agit pas
     private $_heatReply = null; // réponse de l'outil chauffage : elle remplace celle de l'IA
     private $_recipeTried = false; // une recette a été envoyée au carnet pendant cette demande
