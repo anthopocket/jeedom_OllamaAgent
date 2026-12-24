@@ -142,12 +142,27 @@ check('« @robotetage passe dans la chambre » : celui de l\'étage', count($C2[
 $r = ollamaAgent::robotAnswer('robots ils en sont où ?');
 check('« où en sont les robots ? » : une ligne par robot', substr_count($r, '🤖') === 2, $r);
 
-echo "Façons de dire courantes : comprises par l'agent Robot\n";
+echo "Façons de dire courantes : comprises par l'agent Robot (et la bonne commande)\n";
+foreach (['pause' => 'Pause', 'resume' => 'Reprendre', 'locate' => 'Localiser', 'spot_clean' => 'Nettoyage ponctuel', 'sync' => 'Synchroniser', 'refresh_map' => 'Rafraichir carte',
+          'start_dust_collection' => 'Vider le bac', 'stop_dust_collection' => 'Arreter vidage bac', 'child_lock_on' => 'Verr. enfant On', 'child_lock_off' => 'Verr. enfant Off',
+          'led_on' => 'LED On', 'led_off' => 'LED Off', 'dnd_on' => 'NDD On', 'dnd_off' => 'NDD Off', 'reset_filter' => 'Reset filtre', 'reset_main_brush' => 'Reset brosse princ.',
+          'reset_side_brush' => 'Reset brosse lat.', 'routine_2' => 'Routine: En profondeur', 'routine_3' => 'Routine: En profondeur+'] as $lid => $n) { if (!isset($C[$lid])) { $C[$lid] = mk($rb, $n, 'action', 'other', $lid); } }
+foreach (['set_fan_speed' => 'select', 'set_mop_intensity' => 'select', 'set_mop_mode' => 'select', 'set_volume' => 'slider'] as $lid => $sub) { $C[$lid] = mk($rb, $lid, 'action', $sub, $lid); }
+foreach (['volume' => 50, 'last_clean_duration' => 42, 'last_clean_area' => 61, 'last_clean_finish_reason' => 'Terminé'] as $lid => $v) { $C[$lid] = mk($rb, $lid, 'info', 'numeric', $lid, $v); }
+$C['last_clean_end']->value = '2026-12-24 10:42';
+$seen = [];
 foreach (ollamaAgentMessaging::phrases() as $p) {
     if ($p[2] !== 'robot') { continue; }
+    if (isset($seen[$p[0]]) && $seen[$p[0]] !== $p[1]) { check('« ' . $p[0] . ' » en double avec un autre sens', false, $seen[$p[0]] . ' / ' . $p[1]); }
+    $seen[$p[0]] = $p[1];
     reset_runs();
     $r = ollamaAgent::robotAnswer($p[1]);
-    check('« ' . $p[0] . ' » → « ' . $p[1] . ' »', $r !== null, 'pas compris');
+    $want = $p[3] ?? '';
+    if ($want === '' ) { $good = $r !== null; }
+    elseif ($want === 'info') { $good = $r !== null && count($C['start']->executed) + count($C['stop']->executed) === 0; }
+    elseif ($want === 'routine') { $good = $r !== null && (count($C['routine_1']->executed) + count($C['routine_2']->executed) + count($C['routine_3']->executed)) === 1; }
+    else { $good = $r !== null && count($C[$want]->executed) === 1; }
+    check('« ' . $p[0] . ' » → « ' . $p[1] . ' »' . ($want !== '' ? ' → ' . $want : ''), $good, (string)$r);
 }
 echo "\n$ok réussi(s), $ko échec(s)\n";
 exit($ko ? 1 : 0);

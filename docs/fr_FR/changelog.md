@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.85.0
+
+- **Robot : 203 phrases de plus, une par commande du Roborock**, toutes comprises sans IA (452 façons de dire au total). Nouvelles commandes par message :
+  - **puissance d'aspiration** : « robot mode turbo », « aspiration silencieuse », « aspiration à fond » (Maximum+), « mode auto »… ;
+  - **lavage** : quantité d'eau (« plus d'eau », « peu d'eau », « sans eau », « lavage à fond ») et mode (« lavage en profondeur », « lavage rapide », « standard ») ;
+  - **routines de l'appli** : « robot routine en profondeur », « balayage intensif » ;
+  - **localiser** (« robot où es-tu », « fais du bruit »), **nettoyage ponctuel** (« nettoie ici »), **volume** (« volume à 50 », « coupe le son », « parle plus fort »), **verrou enfant**, **voyants**, **Ne pas déranger**, **synchroniser**, **rafraîchir la carte**, **arrêter le vidage** ;
+  - **pièces changées** : « j'ai changé le filtre » remet le compteur à zéro ;
+  - réponses lues sur le robot : **usure des pièces** (« les brosses sont usées ? »), **base** (« le réservoir est vide ? »), **dernier ménage** (heure, durée, m², fin).
+- Tests : chaque phrase est vérifiée avec la commande qu'elle doit envoyer.
+
 ## 2.84.0
 
 - **249 façons de dire courantes** (200 de plus), rangées dans `core/config/phrases.php`, facile à compléter : chauffage (« j'ai froid », « on crève de chaud », « coupe le chauffage à minuit », « chaud demain matin à 6h30 »…), retour (« j'arrive dans 20 minutes », « je rentre manger à midi »…), vacances (« je pars en congé », « les vacances sont finies »…), robot, volets et lumières (« ferme en haut », « ouvre la chambre d'Armand », « coupe la télé », « lumière douce au salon »…), énergie (« on tire sur EDF », « on tiendra la nuit sur batterie »…), repas, piscine, Jeedom, caméras.
