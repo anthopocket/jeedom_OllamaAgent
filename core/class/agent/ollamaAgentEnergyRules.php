@@ -275,7 +275,7 @@ trait ollamaAgentEnergyRules {
     private function energyPublish($vars) {
         foreach (self::energyInfoCmds() as $var => $d) {
             if ($var === 'chauffage_prog') {
-                $this->checkAndUpdateCmd('en_chauffage_prog', self::heatProgText());
+                $this->checkAndUpdateCmd('en_chauffage_prog', self::heatProgDisplay());
                 continue;
             }
             if ($var === 'decision' || !isset($vars[$var])) {

@@ -145,6 +145,7 @@ trait ollamaAgentHomeMode {
         ];
         self::homeSave($m);
         self::cfgSave('home_ask', '');
+        self::heatProgPublish(); // « Chauffage programmé » montre le retour de vacances
         $txt = '🏠 État de la maison : ' . self::$_HOME_STATES[$etat] . ($rt ? ', retour ' . date('d/m à H:i', $rt) : ($etat == 'vacances' ? ' (dis-moi la date de retour)' : ''))
             . '. ' . ($etat == 'absent' ? 'Retour en Normal dès que tu es vu au travail ou que tu rentres.' : 'Retour en Normal quand tu rentres.')
             . (!empty($did) ? ' Repas retirés : ' . implode(', ', $did) . '.' : '');
@@ -502,10 +503,25 @@ trait ollamaAgentHomeMode {
         return empty($l) ? '—' : implode(' ; ', $l);
     }
 
-    private static function heatProgPublish() {
+    /** Affiché dans « Chauffage programmé » : tes demandes, et le retour de vacances (chaud à l'heure du retour) */
+    public static function heatProgDisplay($now = null) {
+        $now = $now ?? time();
+        $txt = self::heatProgText($now);
+        $hm = self::homeMode();
+        if ($hm['etat'] == 'vacances') {
+            $jours = ['', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
+            $vac = !empty($hm['retour'])
+                ? '🏖️ Retour de vacances : chaud ' . $jours[(int)date('N', (int)$hm['retour'])] . ' ' . date('d/m à H\hi', (int)$hm['retour'])
+                : '🏖️ Vacances : pas de chauffage (date de retour inconnue)';
+            $txt = $txt === '—' ? $vac : $txt . ' ; ' . $vac;
+        }
+        return $txt;
+    }
+
+    public static function heatProgPublish() {
         foreach (eqLogic::byType('ollamaAgent', true) as $e) {
             if ($e->agentType() == 'energie' && is_object($e->getCmd('info', 'en_chauffage_prog'))) {
-                $e->checkAndUpdateCmd('en_chauffage_prog', self::heatProgText());
+                $e->checkAndUpdateCmd('en_chauffage_prog', self::heatProgDisplay());
             }
         }
     }

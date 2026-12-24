@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.87.3
+
+- « Chauffage programmé » montre aussi le **retour de vacances** : « 🏖️ Retour de vacances : chaud dimanche 27/12 à 19h00 » (la chauffe part avant, calculée comme d'habitude). Sans date de retour : « 🏖️ Vacances : pas de chauffage (date de retour inconnue) ». Mis à jour dès que l'état de la maison change.
+
 ## 2.87.2
 
 - Compréhension : une reformulation **hors sujet** est écartée. Vu dans le log : « je pars en vacances » reformulé par l'IA en « Ferme les volets de l'étage ? » (d'où la réponse à côté du Majordome). La phrase reformulée doit partager au moins un mot qui compte, une heure ou un nombre avec ton message (« consigne », « chaud » et « chauffage » comptent comme le même sujet) ; sinon ton message est gardé tel quel.

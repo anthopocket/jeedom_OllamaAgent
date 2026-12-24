@@ -171,6 +171,7 @@ $r = ollamaAgent::homeAnswer('@majordome je pars en vacances', $t + 500);
 check('sans date : Vacances tout de suite + « Tu rentres quand ? »', ollamaAgent::homeMode()['etat'] == 'vacances' && strpos((string)$r, '❓ Tu rentres quand') !== false && strpos((string)$r, 'dis-moi') === false, (string)$r);
 $r = ollamaAgent::homeAnswer('le 2 janvier 18h', $t + 600);
 check('« le 2 janvier 18h » : retour noté, sans IA', ollamaAgent::homeMode()['etat'] == 'vacances' && date('d/m H:i', ollamaAgent::homeMode()['retour']) === '02/01 18:00', (string)$r);
+check('« Chauffage programmé » montre le retour de vacances', strpos(ollamaAgent::heatProgDisplay($t + 600), '🏖️ Retour de vacances : chaud') === 0 && strpos(ollamaAgent::heatProgDisplay($t + 600), '02/01 à 18h00') !== false, ollamaAgent::heatProgDisplay($t + 600));
 ollamaAgent::homeSet('normal', null, 'toi', '', $t + 700);
 $r = ollamaAgent::homeAnswer('on part en vacances jusqu\'au 5 janvier', $t + 800);
 check('avec la date : retour noté directement', ollamaAgent::homeMode()['etat'] == 'vacances' && date('d/m', ollamaAgent::homeMode()['retour']) === '05/01', (string)$r);
