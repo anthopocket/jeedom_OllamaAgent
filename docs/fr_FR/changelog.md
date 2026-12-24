@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.89.1
+
+- Types génériques sur les commandes de **tous les agents** (posés à la mise à jour et à chaque sauvegarde, seulement si la commande n'en a pas) :
+  - Énergie : **Surplus disponible** et **Achat réseau** = Puissance (`POWER`), **Présent** = Présence (`PRESENCE`) ; prévisions (batterie pleine vers, point bas, production prévue…), décision, chauffage programmé = Générique ;
+  - tous : Réponse, Statut, État de la maison, Retour prévu… = Générique (info) ; Demande, Nouvelle conversation, Bilan… = Générique (action) ; Rafraîchir santé = Rafraîchir ;
+  - aucune n'est typée lumière, prise ou volet : les familles « Infos pour l'IA » et les applis ne les prennent pas pour des appareils.
+
 ## 2.89.0
 
 - **Infos pour l'IA par famille** (tous les agents), avec les types génériques : coche **Lumières**, **Volets**, **Prises** et toutes les commandes typées ainsi sont données à l'agent (actions pour piloter, états pour lire et contrôler avant / après). Un nouvel appareil bien typé est pris tout seul.

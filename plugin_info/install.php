@@ -16,6 +16,10 @@ function ollamaAgent_update() {
             } catch (Throwable $e) {
             }
         }
+        try {
+            $eq->applyCmdGenerics(); // types génériques des commandes de l'agent (2.89.1)
+        } catch (Throwable $e) {
+        }
     }
     // v1.7 gardait la conversation dans le cache : on la reprend une fois en base
     foreach (eqLogic::byType('ollamaAgent') as $eq) {

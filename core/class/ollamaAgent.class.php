@@ -523,6 +523,35 @@ class ollamaAgent extends eqLogic {
         }
     }
 
+    /**
+     * Types génériques des commandes des agents : rien n'y ressemble à une lumière, une prise ou un volet (pour que les applis et
+     * les familles « Infos pour l'IA » ne les prennent pas pour des appareils). Puissances en W = POWER, présence = PRESENCE,
+     * rafraîchir = REFRESH ; tout le reste (prévisions, réponses, états) = Générique.
+     */
+    public static function agentCmdGeneric($cmd) {
+        $lid = (string)$cmd->getLogicalId();
+        if ($cmd->getType() == 'action') {
+            return strpos($lid, 'rafraichir') === 0 ? 'REFRESH' : 'GENERIC_ACTION';
+        }
+        if ($lid === 'en_present') {
+            return 'PRESENCE';
+        }
+        if (in_array($lid, ['en_surplus', 'en_achat'], true) && $cmd->getSubType() == 'numeric') {
+            return 'POWER';
+        }
+        return 'GENERIC_INFO';
+    }
+
+    /** Pose les types génériques sur les commandes de l'agent qui n'en ont pas (un type choisi à la main est gardé) */
+    public function applyCmdGenerics() {
+        foreach ($this->getCmd() as $c) {
+            if ((string)$c->getGeneric_type() === '') {
+                $c->setGeneric_type(self::agentCmdGeneric($c));
+                $c->save();
+            }
+        }
+    }
+
     private function ensureCmd($logicalId, $name, $type, $subType, $visible = 1) {
         $cmd = $this->getCmd(null, $logicalId);
         if (!is_object($cmd)) {
@@ -731,6 +760,7 @@ class ollamaAgent extends eqLogic {
         } catch (Throwable $e) {
             log::add('ollamaAgent', 'warning', '[Événements] ' . $e->getMessage());
         }
+        $this->applyCmdGenerics();
     }
 
     /** Suppression de l'agent : sa conversation et ses notes partent avec lui */

@@ -94,6 +94,7 @@ class cmd {
     public function getSubType() { return $this->subType; }
     public function setSubType($v) { $this->subType = $v; return $this; }
     public function getGeneric_type() { return $this->generic; }
+    public function setGeneric_type($v) { $this->generic = $v; return $this; }
     public function getValue() { return $this->link; }
     public function getConfiguration($k = '', $d = '') { return $this->configuration[$k] ?? $d; }
     public function setConfiguration($k, $v) { $this->configuration[$k] = $v; return $this; }

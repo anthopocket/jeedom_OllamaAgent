@@ -112,6 +112,13 @@ $mjf->setConfiguration('exposed_action_list', (string)$fr->getId()); $mjf->save(
 check('… mais coché à la main : donné quand même', in_array((string)$fr->getId(), $mjf->exposedActionIds(), true));
 check('familles seules suffisent pour piloter', agent('majordome', ['expose_families' => ['light' => 1]])->canControl());
 
+echo "Types génériques des commandes des agents\n";
+$ag = agent('energie'); $ag->postSave();
+$gen = []; foreach ($ag->getCmd() as $c) { $gen[$c->getLogicalId()] = $c->getGeneric_type(); }
+check('Surplus disponible = POWER, Présent = PRESENCE, Demande = action générique, Réponse = info générique',
+    ($gen['en_surplus'] ?? '') === 'POWER' && ($gen['en_present'] ?? '') === 'PRESENCE' && ($gen['demande'] ?? '') === 'GENERIC_ACTION' && ($gen['reponse'] ?? '') === 'GENERIC_INFO', json_encode($gen));
+check('aucune commande d\'agent typée lumière / prise / volet', count(array_filter($gen, function ($g) { return preg_match('/^(LIGHT|ENERGY|FLAP)_/', (string)$g); })) === 0 && !in_array('', $gen, true));
+
 echo "Tri des messages par mots-clés\n";
 $ags = ['1' => agent('repas'), '2' => agent('energie'), '3' => agent('vision'), '4' => agent('agenda'), '5' => agent('surveillance'), '6' => agent('majordome')];
 $who = function ($t) use ($ags) { $a = ollamaAgentMessaging::routeByKeywords($t, $ags); return $a ? $a->agentType() : null; };
