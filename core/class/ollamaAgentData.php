@@ -224,18 +224,29 @@ class ollamaAgentData {
         $n = ' ' . str_replace('_', ' ', ollamaAgent::slug($cmd->getName())) . ' ';
         $bin = $info->getSubType() == 'binary';
         $isCover = !$bin && (strpos($gt, 'FLAP') === 0 || preg_match('/volet|store|rideau|shutter|cover|blind/i', is_object($eq) ? $eq->getName() : ''));
+        // volet dont le module estime la position au temps de course (opening_time / closing_time) : il annonce la position visée
+        // tout de suite ; on attend au moins ce temps avant de dire que c'est bon
+        $travel = 0;
+        if ($isCover && is_object($eq)) {
+            foreach (['opening_time', 'closing_time'] as $lid) {
+                $tc = $eq->getCmd('info', $lid);
+                if (is_object($tc) && is_numeric($tc->execCmd())) {
+                    $travel = max($travel, (int)ceil((float)$tc->execCmd()));
+                }
+            }
+        }
         if ($cmd->getSubType() == 'slider') {
-            return (!$bin && isset($options['slider']) && is_numeric($options['slider'])) ? ['info' => $info, 'want' => (float)$options['slider'], 'kind' => $isCover ? 'volet' : 'appareil'] : null;
+            return (!$bin && isset($options['slider']) && is_numeric($options['slider'])) ? ['info' => $info, 'want' => (float)$options['slider'], 'kind' => $isCover ? 'volet' : 'appareil', 'min' => min($travel, 120)] : null;
         }
         if ($cmd->getSubType() != 'other') {
             return null;
         }
         if ($isCover) {
             if (preg_match('/(UP|OPEN)$/', $gt) || preg_match('/ (ouvrir|ouvre|haut|monter|monte|up|open) /', $n)) {
-                return ['info' => $info, 'want' => 'open', 'kind' => 'volet'];
+                return ['info' => $info, 'want' => 'open', 'kind' => 'volet', 'min' => min($travel, 120)];
             }
             if (preg_match('/(DOWN|CLOSE)$/', $gt) || preg_match('/ (fermer|ferme|bas|descendre|descend|down|close) /', $n)) {
-                return ['info' => $info, 'want' => 'close', 'kind' => 'volet'];
+                return ['info' => $info, 'want' => 'close', 'kind' => 'volet', 'min' => min($travel, 120)];
             }
             return null;
         }
@@ -291,14 +302,18 @@ class ollamaAgentData {
         }
         $push = class_exists('event') && method_exists('event', 'changes');
         $since = microtime(true);
+        $minWait = 0;
+        foreach ($checks as $c) {
+            $minWait = max($minWait, (int)($c['min'] ?? 0));
+        }
         while (true) {
-            $allGood = true;
+            $allGood = microtime(true) - $start >= $minWait; // temps de course du volet le plus lent, s'il est connu
             foreach ($checks as $k => $c) {
                 if (!self::stateGood($c, $val[$k])) {
                     $allGood = false;
                 }
             }
-            $left = min($idle - (microtime(true) - $lastChange), $max - (microtime(true) - $start));
+            $left = min(max($idle - (microtime(true) - $lastChange), $minWait - (microtime(true) - $start)), $max - (microtime(true) - $start));
             if ($allGood || $left <= 0) {
                 break;
             }

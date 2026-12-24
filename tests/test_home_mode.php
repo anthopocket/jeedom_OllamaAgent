@@ -231,6 +231,14 @@ $ls->value = 0;
 $t0 = microtime(true);
 $rep = ollamaAgentData::waitStates([$xl + ['name' => 'Salon Lampe']], 2, 1);
 check('état qui ne bouge pas : abandon après le délai, « ⚠️ … pas allumé »', strpos($rep, '⚠️') === 0 && strpos($rep, 'Salon Lampe pas allumé') !== false && microtime(true) - $t0 >= 1, $rep);
+$pv = cmd::fake('z2m', 'Volet roulant', 'Etat position', 'info', 'numeric'); $pv->value = 100;
+$sv = cmd::fake('z2m', 'Volet roulant', 'Position', 'action', 'slider'); $sv->link = (string)$pv->getId(); $sv->eq = $pv->getEqLogic(); $pv->getEqLogic()->cmds['set'] = $sv;
+$ot = cmd::fake('z2m', 'Volet roulant', 'opening_time', 'info', 'numeric'); $ot->value = 2; $ot->logicalId = 'opening_time'; $ot->eq = $pv->getEqLogic(); $pv->getEqLogic()->cmds['opening_time'] = $ot;
+$xv = ollamaAgentData::actionExpect($sv, ['slider' => 50]);
+$pv->value = 50; // le module annonce la position visée tout de suite
+$t0 = microtime(true);
+$rep = ollamaAgentData::waitStates([$xv + ['name' => 'SdB Volet']], 60, 1);
+check('position annoncée tout de suite : on attend quand même le temps de course (2 s)', $xv['min'] === 2 && strpos($rep, '✅') === 0 && microtime(true) - $t0 >= 2, $rep . ' min=' . ($xv['min'] ?? '?'));
 ollamaAgent::homeSet('normal');
 echo "Ménage de la 2.55\n";
 $e->setConfiguration('en_grid', json_encode(['rows' => ['absent' => ['ce' => 1]]]));

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.88.2
+
+- Retour d'état des volets : certains modules (temps de course réglé, « opening_time / closing_time ») annoncent la position visée **dès l'ordre**, avant d'avoir bougé (« ✅ … vérifié en 1 s » vu dans le log). Pour ces volets, on attend au moins leur temps de course avant de dire que c'est bon (2 min au plus).
+
 ## 2.88.1
 
 - Retour d'état : plus de lecture toutes les 2 s. L'attente passe par la **file d'événements de Jeedom** (le même push que le démon : `event::changes`) : réveil dès qu'une valeur d'état change, rien entre deux. Mêmes règles : tous bons → réponse aussitôt ; plus de changement depuis 1 min → compte rendu de ce qui manque.
