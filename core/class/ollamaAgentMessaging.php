@@ -738,6 +738,28 @@ class ollamaAgentMessaging {
         return [$agent, 'Réponse à ta question « ' . $p['q'] . ' » : ' . trim($text) . ' (c\'est retenu dans tes notes). Fais maintenant ce qui était demandé.'];
     }
 
+    /**
+     * La phrase reformulée parle-t-elle de la même chose ? (l'IA a déjà transformé « je pars en vacances » en « ferme les volets de l'étage »)
+     * Il faut au moins un mot qui compte, une heure ou un nombre en commun ; « consigne / chaud » et « chauffage » comptent comme le même sujet.
+     */
+    public static function sameSubject($orig, $new) {
+        $syn = ['consigne' => 'chauffage', 'chaud' => 'chauffage', 'chaude' => 'chauffage', 'froid' => 'chauffage', 'pac' => 'chauffage', 'chauffe' => 'chauffage',
+            'aspi' => 'robot', 'aspirateur' => 'robot', 'roborock' => 'robot', 'menage' => 'robot', 'lumieres' => 'lumiere', 'lampe' => 'lumiere', 'volets' => 'volet', 'fenetres' => 'fenetre'];
+        $stop = ['est', 'sont', 'avec', 'pour', 'dans', 'quel', 'quelle', 'quels', 'quelles', 'cette', 'tout', 'tous', 'toutes', 'maintenant', 'merci', 'peux', 'veux', 'faire', 'fais', 'moi', 'nous'];
+        $words = function ($t) use ($syn, $stop) {
+            $out = [];
+            foreach (explode(' ', self::learnFold($t)) as $w) {
+                if (preg_match('/\d/', $w) || (strlen($w) >= 3 && !in_array($w, $stop, true))) {
+                    $out[$syn[$w] ?? $w] = 1;
+                }
+            }
+            return $out;
+        };
+        $a = $words($orig);
+        $b = $words($new);
+        return !empty(array_intersect_key($a, $b));
+    }
+
     /** Question de précision en attente pour cet expéditeur (15 min) */
     private static function clarifyKey($sender) {
         return 'msg_clarify_' . (self::digits($sender) ?: md5((string)$sender));
@@ -887,8 +909,10 @@ class ollamaAgentMessaging {
                     self::sendReply('❓ ' . trim($d['question']), $sender, '');
                     return;
                 }
-                if ($d['type'] !== 'discussion') {
+                if (in_array($d['type'], ['action', 'question'], true) && self::sameSubject($text, $d['reformule'])) {
                     $text = $prefix . $d['reformule'];
+                } elseif ($d['type'] !== 'discussion') {
+                    log::add('ollamaAgent', 'info', '[Compréhension] reformulation écartée (hors sujet), message gardé tel quel');
                 }
             }
             if (self::quickAnswer($text, $sender)) {

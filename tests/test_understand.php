@@ -15,6 +15,8 @@ check('« à quelle heure la maison sera chaude ? » → question (donc aucune a
 $d = ollamaAgentMessaging::understand('ferme les volets', $agents);
 check('« ferme les volets » → pas clair, question de précision', is_array($d) && !$d['clair'] && strpos($d['question'], 'Lesquels') === 0);
 
+check('reformulation hors sujet écartée (« je pars en vacances » → « ferme les volets de l\'étage ? »)', !ollamaAgentMessaging::sameSubject('@majordome je pars en vacances', 'Ferme les volets de l\'étage ?'));
+check('reformulation fidèle gardée (« à la consigne à 22h30 » → « allume le chauffage à 22h30 »)', ollamaAgentMessaging::sameSubject('Que l\'on soit a la consigne a 22h30', 'allume le chauffage à 22h30') && ollamaAgentMessaging::sameSubject('a quel heure la maison sera chaude?', 'à quelle heure la maison sera chaude ?'));
 ollamaAgentMessaging::learnSave('ferme les volets', 'ferme les volets de l\'étage');
 check('réponse retenue (phrase repliée sans accents ni ponctuation)', (ollamaAgentMessaging::learned()['ferme les volets'] ?? '') === 'ferme les volets de l\'étage');
 ollamaAgentMessaging::learnSave('Ferme les volets !', 'ferme tous les volets');

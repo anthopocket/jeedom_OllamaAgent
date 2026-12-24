@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.87.2
+
+- Compréhension : une reformulation **hors sujet** est écartée. Vu dans le log : « je pars en vacances » reformulé par l'IA en « Ferme les volets de l'étage ? » (d'où la réponse à côté du Majordome). La phrase reformulée doit partager au moins un mot qui compte, une heure ou un nombre avec ton message (« consigne », « chaud » et « chauffage » comptent comme le même sujet) ; sinon ton message est gardé tel quel.
+- Seules les questions et les actions sont reformulées ; les infos et la discussion restent telles quelles.
+
 ## 2.87.1
 
 - Compréhension plus rapide : la fiche (un appel IA, 31 s dans le log quand le modèle était déchargé) n'est faite **que si le sujet n'est pas déjà clair**. Une question dont les mots désignent un agent spécialisé (« quels sont les repas aujourd'hui ? » → Repas) part directement à lui. La fiche reste pour ce qui va au Majordome (volets, lumières…) et pour les phrases sans mot-clé.
