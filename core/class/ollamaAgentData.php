@@ -243,8 +243,6 @@ class ollamaAgentData {
         $n = ' ' . str_replace('_', ' ', ollamaAgent::slug($cmd->getName())) . ' ';
         $bin = $info->getSubType() == 'binary';
         $isCover = !$bin && (strpos($gt, 'FLAP') === 0 || preg_match('/volet|store|rideau|shutter|cover|blind/i', is_object($eq) ? $eq->getName() : ''));
-        // volet dont le module estime la position au temps de course (opening_time / closing_time) : il annonce la position visée
-        // tout de suite ; on attend au moins ce temps avant de dire que c'est bon
         // volet : on attend 3 s avant de regarder l'état (envoyé à 50 %, il remonte d'abord à 100 avant de descendre : rebond)
         $settle = $isCover ? 3 : 0;
         if ($cmd->getSubType() == 'slider') {

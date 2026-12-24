@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.88.9
+
+- Ménage : plus aucune mention des réglages de temps de course des volets (opening_time / closing_time) dans le code. Le plugin ne les a jamais modifiés (seulement lus en 2.88.2-2.88.3, retiré depuis la 2.88.4).
+
 ## 2.88.8
 
 - Majordome : avant de passer la main, ses propres mots comptent aussi. « @majordome allume la lumière de la cuisine » reste chez lui (« allume » + « lumière » contre « cuisine ») au lieu de partir à l'agent Repas. « @majordome » lui-même ne compte pas comme un mot du sujet.
