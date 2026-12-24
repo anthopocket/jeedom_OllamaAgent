@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.82.1
+
+- « Je pars en vacances » (« on part en vacances », « je suis en vacances »…) : compris sans IA. La maison passe en **Vacances** tout de suite, puis « ❓ Tu rentres quand ? ». La réponse (« le 2 janvier 18h », « dimanche soir ») note le retour, sans IA.
+  - avec la date dans la phrase (« jusqu'au 5 janvier ») : retour noté directement ;
+  - « je rentre de vacances » : retour en Normal ;
+  - une question (« quand est-ce que je pars en vacances ? ») ne change rien.
+- Avant, la phrase partait à l'IA du Majordome, qui répondait à côté.
+
 ## 2.82.0
 
 - Équipements qui ne répondent plus : décidé d'après **ce que le réseau radio dit lui-même**, plus d'après le silence vu par Jeedom (un routeur qui n'a rien à dire n'est pas en panne) :

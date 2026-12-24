@@ -166,6 +166,17 @@ check('« oui » sans date : demande la date', strpos(ollamaAgent::homeAnswer('o
 $r = ollamaAgent::homeAnswer('jeudi 18h', $t + 360);
 check('« jeudi 18h » : Vacances jusqu\'à jeudi 18 h', ollamaAgent::homeMode()['etat'] == 'vacances' && date('N H:i', ollamaAgent::homeMode()['retour']) === '4 18:00', $r);
 ollamaAgent::homeSet('normal', null, 'toi', '', $t + 400);
+echo "« Je pars en vacances » dit par message\n";
+$r = ollamaAgent::homeAnswer('@majordome je pars en vacances', $t + 500);
+check('sans date : Vacances tout de suite + « Tu rentres quand ? »', ollamaAgent::homeMode()['etat'] == 'vacances' && strpos((string)$r, '❓ Tu rentres quand') !== false && strpos((string)$r, 'dis-moi') === false, (string)$r);
+$r = ollamaAgent::homeAnswer('le 2 janvier 18h', $t + 600);
+check('« le 2 janvier 18h » : retour noté, sans IA', ollamaAgent::homeMode()['etat'] == 'vacances' && date('d/m H:i', ollamaAgent::homeMode()['retour']) === '02/01 18:00', (string)$r);
+ollamaAgent::homeSet('normal', null, 'toi', '', $t + 700);
+$r = ollamaAgent::homeAnswer('on part en vacances jusqu\'au 5 janvier', $t + 800);
+check('avec la date : retour noté directement', ollamaAgent::homeMode()['etat'] == 'vacances' && date('d/m', ollamaAgent::homeMode()['retour']) === '05/01', (string)$r);
+$r = ollamaAgent::homeAnswer('je rentre de vacances', $t + 900);
+check('« je rentre de vacances » : Normal', ollamaAgent::homeMode()['etat'] == 'normal', (string)$r);
+check('question « je suis en vacances quand ? » : pas une déclaration', ollamaAgent::homeAnswer('quand est ce que je pars en vacances ?', $t + 950) === null && ollamaAgent::homeMode()['etat'] == 'normal');
 $toul->value = 1;
 $ev = strtotime('tomorrow 20:00'); $charl->value = 1; $send->executed = [];
 ollamaAgent::homeTick($ev);

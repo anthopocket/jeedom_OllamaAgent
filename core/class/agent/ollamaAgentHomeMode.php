@@ -283,6 +283,11 @@ trait ollamaAgentHomeMode {
      */
     public static function homeAnswer($text, $now = null) {
         $now = $now ?? time();
+        // « je pars en vacances (jusqu'au 2 janvier) », « je rentre de vacances » : dit par toi, sans IA
+        $said = self::homeSaid($text, $now);
+        if ($said !== null) {
+            return $said;
+        }
         $ask = self::cfgJson('home_ask', '') ?: null;
         if (!is_array($ask) || $now - (int)($ask['ts'] ?? 0) > 3 * 3600) {
             return null;
@@ -311,6 +316,29 @@ trait ollamaAgentHomeMode {
             return self::homeSet('vacances', $rt, 'toi', 'zone quittée', $now);
         }
         return self::homeSet('absent', $rest !== '' ? (self::frenchDate($rest, $now) ?? null) : null, 'toi', 'nuit dehors', $now);
+    }
+
+    private static function homeSaid($text, $now) {
+        $f = ' ' . self::homeFold(preg_replace('/^\s*@\S+\s*/u', '', (string)$text)) . ' ';
+        if (strpos($f, '?') !== false || preg_match('/^ (quand|est ce|suis je|on est|c est) /', $f)) {
+            return null;
+        }
+        if (preg_match('/ (je rentre|on rentre|retour|rentre|rentres|de retour|fini|fin) (de |des |les )?vacances /', $f)) {
+            self::cfgSave('home_ask', '');
+            return self::homeSet('normal', null, 'toi', 'retour de vacances', $now);
+        }
+        if (!preg_match('/ (je pars|on part|je suis|on est|nous sommes|je serai|on sera|depart|parti|partis|je m en vais|on s en va) en vacances /', $f)) {
+            return null;
+        }
+        $rt = preg_match('/ (jusqu (?:au|a|a la|en)?|retour|je rentre|on rentre|je reviens|on revient|rentre|reviens) (.+)$/', $f, $m) ? self::frenchDate($m[2], $now) : null;
+        if ($rt !== null && $rt > $now) {
+            self::cfgSave('home_ask', '');
+            return self::homeSet('vacances', $rt, 'toi', 'dit par message', $now);
+        }
+        // pas de date : vacances tout de suite, et la question du retour (la réponse « le 2 janvier 18h » est comprise sans IA)
+        $txt = str_replace(' (dis-moi la date de retour)', '', self::homeSet('vacances', null, 'toi', 'dit par message', $now));
+        self::cfgSave('home_ask', json_encode(['etat' => 'vacances', 'attend_date' => 1, 'ts' => $now]));
+        return $txt . "\n❓ Tu rentres quand ? (ex. « le 2 janvier 18h », « dimanche soir »)";
     }
 
     /** Date en français → timestamp : « jeudi 18h », « demain soir », « le 22 à 14h », « 22/12 », « 2026-12-22 14:00 » ; null sinon */
