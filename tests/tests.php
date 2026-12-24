@@ -110,6 +110,11 @@ check('« Sauf » : la prise du lave-linge retirée', !in_array((string)$fp->get
 check('piloté par l\'agent Énergie (Arrêt PAC) : retiré d\'office', !in_array((string)$fr->getId(), $acts, true));
 $mjf->setConfiguration('exposed_action_list', (string)$fr->getId()); $mjf->save();
 check('… mais coché à la main : donné quand même', in_array((string)$fr->getId(), $mjf->exposedActionIds(), true));
+$fpw = cmd::fake('mymodbus', 'Compteur PAC fam', 'Puissance', 'info', 'numeric', 'POWER'); $fpw->getEqLogic()->setIsEnable(1);
+$frs = cmd::fake('z2m', 'Arrêt PAC fam', 'state', 'info', 'binary', 'ENERGY_STATE'); $frs->eq = $fr->getEqLogic(); $frs->getEqLogic()->setIsEnable(1);
+$enf = agent('energie', ['expose_families' => ['power' => 1, 'energy' => 1]]);
+check('Énergie, « Puissances » : les compteurs sont lus', in_array((string)$fpw->getId(), $enf->exposedInfoIds(), true));
+check('appareil piloté par un autre agent : lisible, mais pas pilotable', in_array((string)$frs->getId(), $mjf->exposedInfoIds(), true) && !in_array((string)$fr->getId(), agent('majordome', ['expose_families' => ['energy' => 1]])->exposedActionIds(), true));
 check('familles seules suffisent pour piloter', agent('majordome', ['expose_families' => ['light' => 1]])->canControl());
 
 echo "Types génériques des commandes des agents\n";

@@ -301,6 +301,12 @@ class ollamaAgent extends eqLogic {
         'light' => ['LIGHT_ON', 'LIGHT_OFF', 'LIGHT_TOGGLE', 'LIGHT_SLIDER', 'LIGHT_STATE', 'LIGHT_BRIGHTNESS'],
         'flap' => ['FLAP_UP', 'FLAP_DOWN', 'FLAP_STOP', 'FLAP_SLIDER', 'FLAP_STATE'],
         'energy' => ['ENERGY_ON', 'ENERGY_OFF', 'ENERGY_STATE'],
+        // lecture seulement (mesures)
+        'power' => ['POWER', 'CONSUMPTION'],
+        'temperature' => ['TEMPERATURE', 'HUMIDITY'],
+        'opening' => ['OPENING', 'OPENING_WINDOW', 'GARAGE_STATE', 'BARRIER_STATE'],
+        'presence' => ['PRESENCE'],
+        'battery' => ['BATTERY'],
     ];
 
     /**
@@ -313,7 +319,8 @@ class ollamaAgent extends eqLogic {
         if (!is_array($fams)) {
             return [];
         }
-        $skipEq = self::exceptEqIds((string)$this->getConfiguration('expose_except', '')) + self::pilotedEqIds((int)$this->getId());
+        $except = self::exceptEqIds((string)$this->getConfiguration('expose_except', ''));
+        $piloted = self::pilotedEqIds((int)$this->getId());
         $ids = [];
         foreach (self::EXPOSE_FAMILIES as $fam => $generics) {
             if (empty($fams[$fam])) {
@@ -325,7 +332,9 @@ class ollamaAgent extends eqLogic {
                         continue;
                     }
                     $eq = $c->getEqLogic();
-                    if (!is_object($eq) || !$eq->getIsEnable() || isset($skipEq[(int)$eq->getId()]) || ollamaAgentData::safetyReason($c) !== null) {
+                    // un appareil piloté par un autre agent reste lisible (mesures) ; seules ses actions sont retirées
+                    $skip = isset($except[(int)$eq->getId()]) || ($type == 'action' && isset($piloted[(int)$eq->getId()]));
+                    if (!is_object($eq) || !$eq->getIsEnable() || $skip || ollamaAgentData::safetyReason($c) !== null) {
                         continue;
                     }
                     $ids[] = (string)$c->getId();

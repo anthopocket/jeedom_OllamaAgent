@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.89.2
+
+- « Infos pour l'IA » : familles de **mesures** (lecture seulement), pour tous les agents : **Puissances et consommations** (`POWER`, `CONSUMPTION`), **Températures et humidité**, **Portes et fenêtres**, **Présence**, **Batteries des modules**. Pour l'agent Énergie : « Puissances et consommations » remplace les compteurs cochés un par un.
+- Un appareil piloté par un autre agent reste **lisible** par les familles ; seules ses actions sont retirées d'office.
+
 ## 2.89.1
 
 - Types génériques sur les commandes de **tous les agents** (posés à la mise à jour et à chaque sauvegarde, seulement si la commande n'en a pas) :

@@ -1569,6 +1569,18 @@ Caméra interphone : rue devant le portail ; voitures et phares qui passent = no
                         </div>
                     </div>
                     <div class="form-group">
+                        <label class="col-sm-3 control-label">{{Mesures (lecture)}}
+                            <sup><i class="fas fa-question-circle tooltips" title="{{Lecture seulement : l'agent voit ces valeurs pour répondre (puissance = POWER et CONSUMPTION, température = TEMPERATURE et HUMIDITY, ouvertures = portes et fenêtres, présence, batteries). Plus il y en a, plus la demande est longue : coche ce qui sert à l'agent.}}"></i></sup>
+                        </label>
+                        <div class="col-sm-7">
+                            <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="expose_families" data-l3key="power" /> {{Puissances et consommations}}</label>
+                            <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="expose_families" data-l3key="temperature" /> {{Températures et humidité}}</label>
+                            <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="expose_families" data-l3key="opening" /> {{Portes et fenêtres}}</label>
+                            <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="expose_families" data-l3key="presence" /> {{Présence}}</label>
+                            <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="expose_families" data-l3key="battery" /> {{Batteries des modules}}</label>
+                        </div>
+                    </div>
+                    <div class="form-group">
                         <label class="col-sm-3 control-label">{{Sauf ces équipements}}
                             <sup><i class="fas fa-question-circle tooltips" title="{{Choisis une commande de l'équipement à retirer des familles (ex. la prise du lave-linge, pour ne pas couper une machine). Tout l'équipement est retiré.}}"></i></sup>
                         </label>
