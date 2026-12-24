@@ -492,8 +492,11 @@ trait ollamaAgentTools {
         $cmd->execCmd($options);
         if (($exp = ollamaAgentData::actionExpect($cmd, $options)) !== null) {
             $eq = $cmd->getEqLogic();
-            $obj = is_object($eq) && method_exists($eq, 'getObject') && is_object($eq->getObject()) ? $eq->getObject()->getName() . ' ' : '';
-            $this->_coverChecks[] = $exp + ['name' => trim($obj . (is_object($eq) ? $eq->getName() : ''))]; // contrôlé 1 min après
+            $room = is_object($eq) && method_exists($eq, 'getObject') && is_object($eq->getObject()) ? $eq->getObject()->getName() : '';
+            $eqn = is_object($eq) ? $eq->getName() : '';
+            // nom court : la pièce (« Chambre Papa »), avec l'équipement s'il dit plus que « Volet roulant » / « Éclairage » (« Salon Volet roulant est »)
+            $plain = preg_match('/^(volet( roulant)?|store|eclairage|éclairage|lumiere|lumière|lampe|prise)$/iu', trim($eqn));
+            $this->_coverChecks[] = $exp + ['name' => $room === '' ? $eqn : ($plain ? $room : $room . ' ' . $eqn)];
         }
         return "Commande #{$cmdId}# exécutée avec succès.";
     }

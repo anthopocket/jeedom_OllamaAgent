@@ -140,22 +140,8 @@ class ollamaAgentData {
      * Sans info liée, ou état illisible, on ne sait pas : on lance.
      */
     public static function alreadyDone($cmd, $options = []) {
-        $link = trim(str_replace('#', '', (string)$cmd->getValue()));
-        if (!ctype_digit($link) && $cmd->getSubType() == 'other' && is_object($eq = $cmd->getEqLogic())) {
-            // « Ouvrir » / « Haut » sans info liée : celle du curseur de position du même volet
-            foreach ($eq->getCmd('action') as $c) {
-                $l = trim(str_replace('#', '', (string)$c->getValue()));
-                if ($c->getSubType() == 'slider' && ctype_digit($l)) {
-                    $link = $l;
-                    break;
-                }
-            }
-        }
-        if (!ctype_digit($link)) {
-            return null;
-        }
-        $info = cmd::byId($link);
-        if (!is_object($info) || $info->getType() != 'info') {
+        $info = self::linkedState($cmd); // info liée, sinon curseur du volet, sinon sa position en %
+        if ($info === null) {
             return null;
         }
         $v = $info->execCmd();
@@ -207,7 +193,16 @@ class ollamaAgentData {
             }
         }
         $info = ctype_digit($link) ? cmd::byId($link) : null;
-        return (is_object($info) && $info->getType() == 'info') ? $info : null;
+        $info = (is_object($info) && $info->getType() == 'info') ? $info : null;
+        // volet : « Ouvrir / Fermer » sont souvent liés à « Etat » (OPEN / CLOSE, texte) ; il faut la position en %
+        if (is_object($eq) && ($info === null || $info->getSubType() == 'string')) {
+            foreach ($eq->getCmd('info') as $c) {
+                if ($c->getSubType() == 'numeric' && (strtoupper((string)$c->getGeneric_type()) === 'FLAP_STATE' || $c->getLogicalId() === 'position')) {
+                    return $c;
+                }
+            }
+        }
+        return $info;
     }
 
     /**
@@ -343,33 +338,27 @@ class ollamaAgentData {
         return self::coverReport($checks, (int)round(microtime(true) - $start), $val);
     }
 
-    /** Compte rendu du retour d'état : « ✅ … » ou « ⚠️ Volet Papa pas fermé (40 %) » */
+    /** Compte rendu du retour d'état, court : « ✅ Volets ouverts : Salle de bain, Chambre Papa. » / « ⚠️ Chambre Papa : pas fermé (40 %). » */
     public static function coverReport($checks, $secs = null, $vals = null) {
         $ok = [];
         $bad = [];
         $words = ['open' => ['ouvert', 'pas ouvert'], 'close' => ['fermé', 'pas fermé'], 'on' => ['allumé', 'pas allumé'], 'off' => ['éteint', 'pas éteint']];
         foreach ($checks as $k => $c) {
             $v = is_array($vals) && array_key_exists($k, $vals) && is_numeric($vals[$k]) ? $vals[$k] : $c['info']->execCmd();
-            if (!is_numeric($v)) {
-                $bad[] = $c['name'] . ' : état illisible';
-                continue;
-            }
-            if (self::stateGood($c, $v)) {
-                $ok[] = $c;
+            if (is_numeric($v) && self::stateGood($c, $v)) {
+                $ok[] = $c['name'];
                 continue;
             }
             $w = $c['want'];
-            $bad[] = $c['name'] . ' ' . (isset($words[$w]) ? $words[$w][1] : 'pas à ' . round((float)$w) . ' %')
-                . ($c['kind'] === 'volet' || !isset($words[$w]) ? ' (' . round((float)$v) . ' %)' : '');
+            $bad[] = $c['name'] . ' : ' . (!is_numeric($v) ? 'pas de retour d\'état' : (isset($words[$w]) ? $words[$w][1] : 'pas à ' . round((float)$w) . ' %')
+                . ($c['kind'] === 'volet' && $w !== (float)$v ? ' (' . round((float)$v) . ' %)' : ''));
         }
-        $after = $secs !== null ? ' (vérifié en ' . $secs . ' s)' : '';
+        $first = $checks[0];
+        $label = ($first['kind'] === 'volet' ? 'Volets ' : '') . (isset($words[$first['want']]) ? $words[$first['want']][0] . 's' : 'en position');
         if (empty($bad)) {
-            $what = array_unique(array_map(function ($c) use ($words) {
-                return ($c['kind'] === 'volet' ? 'Volets ' : '') . (isset($words[$c['want']]) ? $words[$c['want']][0] . 's' : 'en position');
-            }, $checks));
-            return '✅ ' . ucfirst(implode(' / ', $what)) . ' : ' . (count($ok) > 1 ? 'les ' . count($ok) . ' sont bons' : $ok[0]['name'] . ' OK') . $after . '.';
+            return '✅ ' . ucfirst($label) . ' : ' . implode(', ', $ok) . '.';
         }
-        return '⚠️ Pas de retour d\'état attendu : ' . implode(' ; ', $bad) . (empty($ok) ? '' : ' (les autres sont bons)') . $after . '.';
+        return '⚠️ ' . implode(' ; ', $bad) . '.' . (empty($ok) ? '' : ' OK : ' . implode(', ', $ok) . '.');
     }
 
     public static function unusableReason($cmd) {

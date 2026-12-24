@@ -209,7 +209,7 @@ check('les 2 volets commandés sont à contrôler', count($checks) === 2 && $che
 $pa->value = 0; $pb->value = 0;
 check('fermés au bout d\'1 min : « ✅ Volets fermés : les 2 sont bons »', strpos(ollamaAgentData::coverReport($checks), '✅ Volets fermés') === 0, ollamaAgentData::coverReport($checks));
 $pb->value = 40;
-check('un bloqué à 40 % : « ⚠️ … pas fermé (40 %) »', strpos(ollamaAgentData::coverReport($checks), '⚠️ Pas de retour') === 0 && strpos(ollamaAgentData::coverReport($checks), 'pas fermé (40 %)') !== false, ollamaAgentData::coverReport($checks));
+check('un bloqué à 40 % : « ⚠️ … pas fermé (40 %) »', strpos(ollamaAgentData::coverReport($checks), '⚠️') === 0 && strpos(ollamaAgentData::coverReport($checks), 'pas fermé (40 %)') !== false, ollamaAgentData::coverReport($checks));
 $oa = cmd::fake('z2m', 'Volet roulant', 'Ouvrir', 'action', 'other'); $oa->link = (string)$pa->getId();
 $ex = ollamaAgentData::coverExpect($oa); $pa->value = 98;
 check('ouverture contrôlée aussi', $ex['want'] === 'open' && strpos(ollamaAgentData::coverReport([$ex + ['name' => 'Cuisine Volet']]), '✅ Volets ouverts') === 0);
@@ -230,7 +230,7 @@ check('poussé par Jeedom : la lampe passe à 1 → « ✅ » aussitôt', strpos
 $ls->value = 0;
 $t0 = microtime(true);
 $rep = ollamaAgentData::waitStates([$xl + ['name' => 'Salon Lampe']], 2, 1);
-check('état qui ne bouge pas : abandon après le délai, « ⚠️ … pas allumé »', strpos($rep, '⚠️') === 0 && strpos($rep, 'Salon Lampe pas allumé') !== false && microtime(true) - $t0 >= 1, $rep);
+check('état qui ne bouge pas : abandon après le délai, « ⚠️ … pas allumé »', strpos($rep, '⚠️') === 0 && strpos($rep, 'Salon Lampe : pas allumé') !== false && microtime(true) - $t0 >= 1, $rep);
 $pv = cmd::fake('z2m', 'Volet roulant', 'Etat position', 'info', 'numeric'); $pv->value = 100;
 $sv = cmd::fake('z2m', 'Volet roulant', 'Position', 'action', 'slider'); $sv->link = (string)$pv->getId(); $sv->eq = $pv->getEqLogic(); $pv->getEqLogic()->cmds['set'] = $sv;
 $ot = cmd::fake('z2m', 'Volet roulant', 'opening_time', 'info', 'numeric'); $ot->value = 2; $ot->logicalId = 'opening_time'; $ot->eq = $pv->getEqLogic(); $pv->getEqLogic()->cmds['opening_time'] = $ot;
@@ -239,6 +239,14 @@ $pv->value = 50; // le module annonce la position visée tout de suite
 $t0 = microtime(true);
 $rep = ollamaAgentData::waitStates([$xv + ['name' => 'SdB Volet']], 60, 1);
 check('volet : 3 s d\'attente avant de regarder l\'état (rebond), pas le temps de course', $xv['min'] === 3 && strpos($rep, '✅') === 0 && microtime(true) - $t0 >= 3, $rep . ' min=' . ($xv['min'] ?? '?'));
+$ve = new eqLogic(); $ve->setEqType_name('z2m')->setName('Volet roulant')->setIsEnable(1); $ve->save();
+$mkv = function ($lid, $name, $type, $sub, $gt = '') use ($ve) { $c = new cmd(); $c->eq = $ve; $c->logicalId = $lid; $c->name = $name; $c->type = $type; $c->subType = $sub; $c->generic = $gt; return $c->save(); };
+$vst = $mkv('state', 'Etat', 'info', 'string'); $vst->value = 'OPEN';
+$vpo = $mkv('position', 'Etat position', 'info', 'numeric', 'FLAP_STATE'); $vpo->value = 100;
+$vop = $mkv('open', 'Ouvrir', 'action', 'other', 'FLAP_UP'); $vop->link = (string)$vst->getId();
+check('« Ouvrir » lié à « Etat » (OPEN, texte) : la position en % sert, volet déjà ouvert → pas relancé', strpos((string)ollamaAgentData::alreadyDone($vop), 'déjà ouvert') === 0, (string)ollamaAgentData::alreadyDone($vop));
+$vpo->value = 30; $xo = ollamaAgentData::actionExpect($vop);
+check('… et le retour d\'état lit la position (plus « état illisible »)', $xo !== null && $xo['info']->getId() === $vpo->getId());
 ollamaAgent::homeSet('normal');
 echo "Ménage de la 2.55\n";
 $e->setConfiguration('en_grid', json_encode(['rows' => ['absent' => ['ce' => 1]]]));

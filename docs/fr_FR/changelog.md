@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.88.5
+
+- Volets : « Ouvrir / Fermer » sont liés chez Zigbee2MQTT à « Etat » (OPEN / CLOSE, du texte) : le plugin prend maintenant la **position en %** du volet (« Etat position »). Corrige :
+  - **« état illisible »** au retour d'état ;
+  - **le contrôle avant la commande** : un volet déjà ouvert n'est plus relancé (« ouvre les volets qui ne sont pas ouverts » les relançait tous).
+- Message de retour d'état plus court, avec les pièces : « ✅ Volets ouverts : Salle de bain, Chambre Ami - Salle de jeux, Chambre Papa, Chambre Armand. » / « ⚠️ Chambre Papa : pas fermé (40 %). OK : … ».
+- Consigne à l'IA : jamais de numéro de commande dans les réponses, la pièce et l'appareil.
+
 ## 2.88.4
 
 - Retour d'état des volets : seulement **3 s d'attente** avant de regarder la position (rebond quand on demande 50 %), plus le temps de course du module.
