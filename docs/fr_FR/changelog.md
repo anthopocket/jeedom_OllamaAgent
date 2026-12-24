@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.88.3
+
+- Retour d'état des volets :
+  - **« état illisible » corrigé** : quand l'événement de Jeedom n'apporte pas une valeur numérique, la position est relue sur la commande (et le compte rendu aussi) ;
+  - **3 s d'attente au moins** pour un volet : envoyé à 50 %, il remonte d'abord à 100 avant de descendre (rebond de l'état). Avec le temps de course du module s'il est plus long.
+
 ## 2.88.2
 
 - Retour d'état des volets : certains modules (temps de course réglé, « opening_time / closing_time ») annoncent la position visée **dès l'ordre**, avant d'avoir bougé (« ✅ … vérifié en 1 s » vu dans le log). Pour ces volets, on attend au moins leur temps de course avant de dire que c'est bon (2 min au plus).

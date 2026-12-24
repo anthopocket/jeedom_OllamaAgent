@@ -221,7 +221,7 @@ $xl = ollamaAgentData::actionExpect($lon);
 check('lampe : retour d\'état attendu « allumé »', $xl !== null && $xl['want'] === 'on' && $xl['kind'] === 'appareil');
 $ls->value = 1; $pa->value = 0;
 $t0 = microtime(true);
-$rep = ollamaAgentData::waitStates([$xl + ['name' => 'Salon Lampe'], $checks[0]], 60, 1);
+$rep = ollamaAgentData::waitStates([$xl + ['name' => 'Salon Lampe']], 60, 1);
 check('tout bon : réponse tout de suite, sans attendre la minute', strpos($rep, '✅') === 0 && microtime(true) - $t0 < 2, $rep);
 $ls->value = 0; event::$queue = [['name' => 'cmd::update', 'option' => ['cmd_id' => $ls->getId(), 'value' => 1]]];
 $t0 = microtime(true);
@@ -238,7 +238,7 @@ $xv = ollamaAgentData::actionExpect($sv, ['slider' => 50]);
 $pv->value = 50; // le module annonce la position visée tout de suite
 $t0 = microtime(true);
 $rep = ollamaAgentData::waitStates([$xv + ['name' => 'SdB Volet']], 60, 1);
-check('position annoncée tout de suite : on attend quand même le temps de course (2 s)', $xv['min'] === 2 && strpos($rep, '✅') === 0 && microtime(true) - $t0 >= 2, $rep . ' min=' . ($xv['min'] ?? '?'));
+check('position annoncée tout de suite : on attend quand même le temps de course (3 s au moins)', $xv['min'] === 3 && strpos($rep, '✅') === 0 && microtime(true) - $t0 >= 3, $rep . ' min=' . ($xv['min'] ?? '?'));
 ollamaAgent::homeSet('normal');
 echo "Ménage de la 2.55\n";
 $e->setConfiguration('en_grid', json_encode(['rows' => ['absent' => ['ce' => 1]]]));

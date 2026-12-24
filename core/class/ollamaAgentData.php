@@ -226,6 +226,7 @@ class ollamaAgentData {
         $isCover = !$bin && (strpos($gt, 'FLAP') === 0 || preg_match('/volet|store|rideau|shutter|cover|blind/i', is_object($eq) ? $eq->getName() : ''));
         // volet dont le module estime la position au temps de course (opening_time / closing_time) : il annonce la position visée
         // tout de suite ; on attend au moins ce temps avant de dire que c'est bon
+        // + 3 s au moins pour un volet : envoyé à 50 %, il remonte d'abord à 100 avant de descendre (rebond de l'état)
         $travel = 0;
         if ($isCover && is_object($eq)) {
             foreach (['opening_time', 'closing_time'] as $lid) {
@@ -236,17 +237,17 @@ class ollamaAgentData {
             }
         }
         if ($cmd->getSubType() == 'slider') {
-            return (!$bin && isset($options['slider']) && is_numeric($options['slider'])) ? ['info' => $info, 'want' => (float)$options['slider'], 'kind' => $isCover ? 'volet' : 'appareil', 'min' => min($travel, 120)] : null;
+            return (!$bin && isset($options['slider']) && is_numeric($options['slider'])) ? ['info' => $info, 'want' => (float)$options['slider'], 'kind' => $isCover ? 'volet' : 'appareil', 'min' => max(3, min($travel, 120))] : null;
         }
         if ($cmd->getSubType() != 'other') {
             return null;
         }
         if ($isCover) {
             if (preg_match('/(UP|OPEN)$/', $gt) || preg_match('/ (ouvrir|ouvre|haut|monter|monte|up|open) /', $n)) {
-                return ['info' => $info, 'want' => 'open', 'kind' => 'volet', 'min' => min($travel, 120)];
+                return ['info' => $info, 'want' => 'open', 'kind' => 'volet', 'min' => max(3, min($travel, 120))];
             }
             if (preg_match('/(DOWN|CLOSE)$/', $gt) || preg_match('/ (fermer|ferme|bas|descendre|descend|down|close) /', $n)) {
-                return ['info' => $info, 'want' => 'close', 'kind' => 'volet', 'min' => min($travel, 120)];
+                return ['info' => $info, 'want' => 'close', 'kind' => 'volet', 'min' => max(3, min($travel, 120))];
             }
             return null;
         }
@@ -324,8 +325,13 @@ class ollamaAgentData {
                     $id = (int)($ev['option']['cmd_id'] ?? 0);
                     if (($ev['name'] ?? '') === 'cmd::update' && isset($byInfo[$id])) {
                         foreach ($byInfo[$id] as $k) {
-                            if ((string)$val[$k] !== (string)($ev['option']['value'] ?? '')) {
-                                $val[$k] = $ev['option']['value'] ?? null;
+                            // valeur de l'événement, sinon relue sur la commande (le contenu de l'événement varie selon les versions de Jeedom)
+                            $v = $ev['option']['value'] ?? null;
+                            if (!is_numeric($v)) {
+                                $v = $checks[$k]['info']->execCmd();
+                            }
+                            if ((string)$val[$k] !== (string)$v) {
+                                $val[$k] = $v;
                                 $lastChange = microtime(true);
                             }
                         }
@@ -351,7 +357,7 @@ class ollamaAgentData {
         $bad = [];
         $words = ['open' => ['ouvert', 'pas ouvert'], 'close' => ['fermé', 'pas fermé'], 'on' => ['allumé', 'pas allumé'], 'off' => ['éteint', 'pas éteint']];
         foreach ($checks as $k => $c) {
-            $v = is_array($vals) && array_key_exists($k, $vals) ? $vals[$k] : $c['info']->execCmd();
+            $v = is_array($vals) && array_key_exists($k, $vals) && is_numeric($vals[$k]) ? $vals[$k] : $c['info']->execCmd();
             if (!is_numeric($v)) {
                 $bad[] = $c['name'] . ' : état illisible';
                 continue;
