@@ -451,7 +451,7 @@ check('question « quelle consigne à 22h ? » : pas une demande', ollamaAgent::
 config::remove('en_heat_at', 'ollamaAgent');
 
 echo "Façons de dire courantes : chauffage, retour, vacances compris sans IA\n";
-foreach (ollamaAgentMessaging::PHRASES as $p) {
+foreach (ollamaAgentMessaging::phrases() as $p) {
     if (!in_array($p[2], ['heat', 'return', 'home'], true)) { continue; }
     $r = $p[2] === 'heat' ? ollamaAgent::heatAnswer($p[1]) : ($p[2] === 'return' ? ollamaAgent::returnAnswer($p[1]) : ollamaAgent::homeAnswer($p[1]));
     check('« ' . $p[0] . ' » → « ' . $p[1] . ' »', $r !== null, 'pas compris');

@@ -13,7 +13,7 @@ function at($when) { config::save('en_test_now', strtotime($when), 'ollamaAgent'
 // aspirateur
 $rb = eqn('roborock', 'Aspirateur Roborock');
 $C = [];
-foreach (['start' => 'Demarrer', 'stop' => 'Arreter', 'dock' => 'Rentrer base', 'set_clean_type' => 'Type nettoyage', 'clean_rooms' => 'Nettoyer des pieces', 'routine_1' => 'Routine: Balayage intensif'] as $lid => $n) {
+foreach (['start' => 'Demarrer', 'pause' => 'Pause', 'resume' => 'Reprendre', 'start_dust_collection' => 'Vider le bac', 'stop' => 'Arreter', 'dock' => 'Rentrer base', 'set_clean_type' => 'Type nettoyage', 'clean_rooms' => 'Nettoyer des pieces', 'routine_1' => 'Routine: Balayage intensif'] as $lid => $n) {
     $C[$lid] = mk($rb, $n, 'action', $lid == 'set_clean_type' ? 'select' : ($lid == 'clean_rooms' ? 'message' : 'other'), $lid);
 }
 foreach (['online' => 1, 'is_cleaning' => 0, 'vacuum_has_error' => 0, 'vacuum_error_label' => '', 'dock_has_error' => 0, 'dock_error_label' => '', 'battery' => 100, 'cleaning_progress' => 0,
@@ -143,7 +143,7 @@ $r = ollamaAgent::robotAnswer('robots ils en sont où ?');
 check('« où en sont les robots ? » : une ligne par robot', substr_count($r, '🤖') === 2, $r);
 
 echo "Façons de dire courantes : comprises par l'agent Robot\n";
-foreach (ollamaAgentMessaging::PHRASES as $p) {
+foreach (ollamaAgentMessaging::phrases() as $p) {
     if ($p[2] !== 'robot') { continue; }
     reset_runs();
     $r = ollamaAgent::robotAnswer($p[1]);

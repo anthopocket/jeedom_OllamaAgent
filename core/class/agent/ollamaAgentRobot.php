@@ -335,6 +335,15 @@ trait ollamaAgentRobot {
         if (preg_match('/ (rentre|retourne|renvoie)\w* .*base | base /', $s)) {
             return $each('dock', 'il rentre à sa base.');
         }
+        if (preg_match('/ pause /', $s)) {
+            return $each('pause', 'robot en pause.');
+        }
+        if (preg_match('/ (reprend\w*|continue\w*|relance\w*) /', $s)) {
+            return $each('resume', 'ménage repris.');
+        }
+        if (preg_match('/ vide\w* (le |la )?(bac|poussiere|sac) /', $s)) {
+            return $each('start_dust_collection', 'je vide le bac.');
+        }
         if (preg_match('/ (arret\w*|stop\w*|coupe\w*) /', $s)) {
             return $each('stop', 'robot arrêté.');
         }

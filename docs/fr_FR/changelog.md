@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.84.0
+
+- **249 façons de dire courantes** (200 de plus), rangées dans `core/config/phrases.php`, facile à compléter : chauffage (« j'ai froid », « on crève de chaud », « coupe le chauffage à minuit », « chaud demain matin à 6h30 »…), retour (« j'arrive dans 20 minutes », « je rentre manger à midi »…), vacances (« je pars en congé », « les vacances sont finies »…), robot, volets et lumières (« ferme en haut », « ouvre la chambre d'Armand », « coupe la télé », « lumière douce au salon »…), énergie (« on tire sur EDF », « on tiendra la nuit sur batterie »…), repas, piscine, Jeedom, caméras.
+  - reconnues telles quelles sans IA ; pour les autres messages, la fiche de compréhension reçoit les **30 plus proches** en exemples (pas les 249 : la réponse reste rapide) ;
+  - « ferme les volets » et « allume la lumière » sont volontairement absentes : il demande lesquels et retient ta réponse.
+- Robot : « pause », « reprends / continue le ménage », « vide le bac ».
+- Tests : chacune des 249 phrases est vérifiée (comprise sans IA ou envoyée au bon agent).
+
 ## 2.83.0
 
 - **Façons de dire courantes** : 46 phrases de tous les jours, pour tous les agents, reconnues **telles quelles, sans IA**, et données en exemples à la fiche de compréhension pour les phrases voisines. Par exemple :

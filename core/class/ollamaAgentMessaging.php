@@ -561,66 +561,37 @@ class ollamaAgentMessaging {
         return trim(preg_replace('/[^a-z0-9]+/', ' ', $t));
     }
 
-    /**
-     * Façons de dire courantes → phrase claire (exemples pour la fiche de compréhension, et reconnues telles quelles sans IA).
-     * [ce qu'on écrit, ce que ça veut dire, qui s'en occupe : heat|return|home|robot ou le type d'agent]
-     */
-    const PHRASES = [
-        // chauffage
-        ['que l on soit a la consigne a 22h30', 'allume le chauffage à 22h30', 'heat'],
-        ['je veux qu il fasse chaud a 18h', 'allume le chauffage à 18h', 'heat'],
-        ['mets le chauffage en route', 'allume le chauffage', 'heat'],
-        ['coupe le chauffage', 'éteins le chauffage', 'heat'],
-        ['stop chauffage', 'éteins le chauffage', 'heat'],
-        ['arrete la pac a 23h', 'éteins le chauffage à 23h', 'heat'],
-        ['chauffe la maison pour demain 6h', 'allume le chauffage demain à 6h', 'heat'],
-        ['la maison sera chaude quand', 'à quelle heure la maison sera chaude ?', 'heat'],
-        ['dans combien de temps il fera chaud', 'à quelle heure la maison sera chaude ?', 'heat'],
-        ['oublie le chauffage de demain', 'annule le chauffage programmé', 'heat'],
-        ['annule tout ce qui est programme pour le chauffage', 'annule tout le chauffage', 'heat'],
-        // retour, absence, vacances
-        ['je serai la vers 19h', 'je rentre à 19h', 'return'],
-        ['je rentre dans une heure', 'je rentre dans 1h', 'return'],
-        ['on part en vacances', 'je pars en vacances', 'home'],
-        ['on est en conges jusqu au 3 janvier', 'je pars en vacances jusqu\'au 3 janvier', 'home'],
-        ['on est rentres de vacances', 'je rentre de vacances', 'home'],
-        // robot
-        ['passe l aspirateur', 'lance le robot en aspiration seule', 'robot'],
-        ['fais le sol', 'lance le robot en aspiration et lavage', 'robot'],
-        ['nettoie la cuisine', 'robot aspire dans la cuisine', 'robot'],
-        ['range le robot', 'robot rentre à la base', 'robot'],
-        ['arrete l aspirateur', 'arrête le robot', 'robot'],
-        ['il fait quoi le robot', 'où en est le robot ?', 'robot'],
-        // volets, lumières (Majordome)
-        ['ferme tout', 'ferme tous les volets', 'majordome'],
-        ['ouvre en haut', 'ouvre les volets de l\'étage', 'majordome'],
-        ['baisse le volet du salon a moitie', 'mets le volet du salon à 50 %', 'majordome'],
-        ['eteins tout', 'éteins toutes les lumières', 'majordome'],
-        ['allume dans la cuisine', 'allume la lumière de la cuisine', 'majordome'],
-        ['les volets sont fermes', 'les volets sont-ils fermés ?', 'majordome'],
-        ['y a des fenetres ouvertes', 'quelles fenêtres sont ouvertes ?', 'majordome'],
-        ['il fait combien dans le salon', 'quelle est la température du salon ?', 'majordome'],
-        ['resume de la journee', 'fais-moi le résumé de la journée', 'majordome'],
-        // énergie
-        ['on en est ou de la batterie', 'quelle est la charge de la batterie ?', 'energie'],
-        ['ca produit combien', 'combien produisent les panneaux solaires maintenant ?', 'energie'],
-        ['je peux lancer une machine', 'est-ce le bon moment pour lancer le lave-linge ?', 'energie'],
-        ['on consomme combien', 'quelle est la consommation de la maison maintenant ?', 'energie'],
-        ['la voiture est chargee', 'quelle est la charge de la voiture ?', 'energie'],
-        // repas
-        ['on mange quoi', 'qu\'est-ce qu\'on mange ce soir ?', 'repas'],
-        ['idee de plat avec du poulet', 'propose une recette avec du poulet', 'repas'],
-        ['ajoute du lait a la liste', 'ajoute du lait à la liste de courses', 'repas'],
-        // piscine
-        ['l eau est bonne', 'quel est l\'état de l\'eau de la piscine ?', 'piscine'],
-        ['la pompe tourne', 'la filtration de la piscine tourne-t-elle ?', 'piscine'],
-        // surveillance, caméras
-        ['tout va bien dans jeedom', 'y a-t-il des équipements en panne dans Jeedom ?', 'surveillance'],
-        ['des piles a changer', 'quelles piles faut-il changer ?', 'surveillance'],
-        ['montre moi le jardin', 'envoie une photo de la caméra du jardin', 'vision'],
-        ['ou est le chien', 'où est le chien ? cherche sur les caméras', 'vision'],
-        ['qui a sonne', 'qui a sonné au portail ?', 'vision'],
-    ];
+    /** Façons de dire courantes (core/config/phrases.php) : [ce qu'on écrit (replié), ce que ça veut dire, qui s'en occupe] */
+    public static function phrases() {
+        static $p = null;
+        if ($p === null) {
+            $p = [];
+            foreach ((array)(@include __DIR__ . '/../config/phrases.php') as $x) {
+                if (is_array($x) && count($x) >= 3) {
+                    $p[] = [self::learnFold($x[0]), (string)$x[1], (string)$x[2]];
+                }
+            }
+        }
+        return $p;
+    }
+
+    /** Les façons de dire les plus proches du message (mots en commun), comme exemples pour la fiche */
+    private static function nearPhrases($text, $max = 30) {
+        $w = array_filter(explode(' ', self::learnFold($text)), function ($x) {
+            return strlen($x) >= 3;
+        });
+        $scored = [];
+        foreach (self::phrases() as $i => $p) {
+            $pw = explode(' ', $p[0] . ' ' . self::learnFold($p[1]));
+            $scored[$i] = count(array_intersect($w, $pw));
+        }
+        arsort($scored);
+        $out = [];
+        foreach (array_slice($scored, 0, $max, true) as $i => $sc) {
+            $out[] = self::phrases()[$i];
+        }
+        return $out;
+    }
 
     /** Phrase reconnue telle quelle (apprise, sinon façon de dire courante) → ce qu'elle veut dire ; null sinon */
     public static function knownPhrase($text) {
@@ -629,7 +600,7 @@ class ollamaAgentMessaging {
         if (isset($l[$k])) {
             return $l[$k];
         }
-        foreach (self::PHRASES as $p) {
+        foreach (self::phrases() as $p) {
             if ($p[0] === $k) {
                 return $p[1];
             }
@@ -666,7 +637,7 @@ class ollamaAgentMessaging {
             $ex[] = '« ' . $k . ' » → « ' . $v . ' »';
         }
         $common = [];
-        foreach (self::PHRASES as $p) {
+        foreach (self::nearPhrases($text) as $p) {
             $common[] = '« ' . $p[0] . ' » → « ' . $p[1] . ' »';
         }
         $sys = "Tu reçois un message envoyé à la domotique de la maison. Range-le dans une fiche JSON, sans répondre au message.\n"

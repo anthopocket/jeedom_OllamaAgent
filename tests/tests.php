@@ -80,7 +80,7 @@ echo "Façons de dire courantes : envoyées au bon agent\n";
 $byType = [];
 foreach (['majordome', 'energie', 'repas', 'piscine', 'surveillance', 'vision', 'robot'] as $ty) { $byType[$ty] = agent($ty); }
 $all = []; foreach ($byType as $x) { $all[(string)$x->getId()] = $x; }
-foreach (ollamaAgentMessaging::PHRASES as $p) {
+foreach (ollamaAgentMessaging::phrases() as $p) {
     if (!isset($byType[$p[2]]) || $p[2] === 'robot') { continue; } // robot : compris avant le tri (test_robot)
     $g = ollamaAgentMessaging::routeByKeywords($p[1], $all);
     check('« ' . $p[1] . ' » → ' . $p[2], $g !== null && $g->agentType() === $p[2], $g ? $g->agentType() : 'aucun');
