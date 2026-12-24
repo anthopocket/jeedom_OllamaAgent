@@ -566,7 +566,7 @@ class ollamaAgentMessaging {
         static $p = null;
         if ($p === null) {
             $p = [];
-            foreach ((array)(@include __DIR__ . '/../config/phrases.php') as $x) {
+            foreach (array_merge((array)(@include __DIR__ . '/../config/phrases.php'), (array)(@include __DIR__ . '/../config/phrases_plus.php')) as $x) {
                 if (is_array($x) && count($x) >= 3) {
                     $p[] = [self::learnFold($x[0]), (string)$x[1], (string)$x[2], (string)($x[3] ?? '')];
                 }

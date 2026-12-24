@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.86.0
+
+- **1 597 façons de dire de plus**, environ 200 par agent (2 049 au total), dans `core/config/phrases_plus.php` : chauffage 241, Majordome 222 (+ retour 64, vacances 42), énergie 209, repas 227, piscine 208, Jeedom 207, caméras 207.
+  - tournures courantes (« chauffage off », « on prend sur EDF », « on n'a plus de lait », « la piscine filtre », « un démon est arrêté », « qui a sonné »…) et leurs variantes polies ou avec un mot en plus (« stp », « merci », « maintenant », « dis-moi … », « … en ce moment ») ;
+  - lumières et volets pièce par pièce (salon, cuisine, couloir, chambres Papa / Armand / Ami, salle de bain) ;
+  - recettes avec 15 ingrédients, 15 articles de courses, 5 caméras.
+- Toutes reconnues telles quelles sans IA ; la fiche de compréhension garde les 30 plus proches en exemples.
+- Tests : chaque phrase est vérifiée (comprise sans IA ou envoyée au bon agent).
+
 ## 2.85.0
 
 - **Robot : 203 phrases de plus, une par commande du Roborock**, toutes comprises sans IA (452 façons de dire au total). Nouvelles commandes par message :
