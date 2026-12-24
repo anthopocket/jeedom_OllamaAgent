@@ -200,7 +200,8 @@ trait ollamaAgentTools {
                 }
                 $required = ['select'];
             }
-            $tools[] = self::tool('exec_cmd_' . $cmd->getId(), "Exécute la commande Jeedom '{$cmd->getName()}' de l'équipement '{$eqName}' (ID #{$cmd->getId()}#)", $properties, $required);
+            $place = self::eqPlace($cmd->getEqLogic());
+            $tools[] = self::tool('exec_cmd_' . $cmd->getId(), "Exécute la commande Jeedom '{$cmd->getName()}' de l'équipement '{$eqName}'" . ($place !== '' ? " (lieu : {$place})" : '') . " (ID #{$cmd->getId()}#)", $properties, $required);
         }
         return $tools;
     }
@@ -505,7 +506,8 @@ trait ollamaAgentTools {
             }
             $sub = $cmd->getSubType();
             $how = ['other' => 'sans valeur', 'slider' => 'valeur numérique', 'message' => 'valeur = texte du message', 'color' => 'valeur = couleur #rrggbb', 'select' => 'valeur parmi : ' . implode(', ', array_column(array_slice(ollamaAgentData::listChoices($cmd), 0, 20), 'value'))][$sub] ?? 'sans valeur';
-            $l[] = '- commande ' . $cmd->getId() . ' : ' . $cmd->getHumanName() . ' (' . $how . ')';
+            $place = self::eqPlace($cmd->getEqLogic());
+            $l[] = '- commande ' . $cmd->getId() . ' : ' . $cmd->getHumanName() . ($place !== '' ? ' — lieu : ' . $place : '') . ' (' . $how . ')';
         }
         $can = [];
         if (!empty($l)) {

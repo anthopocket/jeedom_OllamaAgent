@@ -44,7 +44,8 @@ class history {
         return $out;
     }
 }
-class jeeObject { public static function all() { return []; } public static function getGlobalSummary() { return []; } }
+class jeeObject { public $name = ''; public $father = null; public static function all() { return []; } public static function getGlobalSummary() { return []; }
+    public function getName() { return $this->name; } public function getFather() { return $this->father; } }
 class ajax {}
 class event { public static function changes($d, $l = null) { usleep(200000); return ['datetime' => microtime(true), 'result' => []]; } }
 function __($t, $f = '') { return $t; }
@@ -62,6 +63,7 @@ class eqLogic {
     public function setId($v) { $this->id = $v; return $this; }
     public function getName() { return $this->name; }
     public function setName($v) { $this->name = $v; return $this; }
+    public $object = null; public function getObject() { return $this->object; }
     public function getHumanName() { return '[Test][' . $this->name . ']'; }
     public function getEqType_name() { return $this->eqType_name; }
     public function setEqType_name($v) { $this->eqType_name = $v; return $this; }

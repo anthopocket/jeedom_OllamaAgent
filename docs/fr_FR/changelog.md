@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.87.4
+
+- Les commandes données à l'IA portent leur **lieu complet**, objets parents compris : « Volet roulant [Fermer] — lieu : Maison › Étage › Chambre Papa ». L'agent sait ainsi ce qui est à l'étage ou au rez-de-chaussée sans te le demander (consigne ajoutée : regarder le lieu des commandes avant de poser une question).
+- Compréhension : quand le Majordome (agent par défaut) répond avec **Claude**, plus de fiche faite par Ollama avant. Claude comprend et pose ses questions lui-même ; ça évite l'attente (18 s perdues dans le log, Ollama n'ayant pas répondu à temps). La fiche reste pour les agents sous Ollama.
+
 ## 2.87.3
 
 - « Chauffage programmé » montre aussi le **retour de vacances** : « 🏖️ Retour de vacances : chaud dimanche 27/12 à 19h00 » (la chauffe part avant, calculée comme d'habitude). Sans date de retour : « 🏖️ Vacances : pas de chauffage (date de retour inconnue) ». Mis à jour dès que l'état de la maison change.

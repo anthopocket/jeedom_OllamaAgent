@@ -86,6 +86,11 @@ foreach (ollamaAgentMessaging::phrases() as $p) {
     check('« ' . $p[1] . ' » → ' . $p[2], $g !== null && $g->agentType() === $p[2], $g ? $g->agentType() : 'aucun');
 }
 
+echo "Lieu des équipements donné à l'IA (pour savoir ce qui est à l'étage)\n";
+$om = new jeeObject(); $om->name = 'Maison'; $oe = new jeeObject(); $oe->name = 'Étage'; $oe->father = $om; $oc = new jeeObject(); $oc->name = 'Chambre Papa'; $oc->father = $oe;
+$vp = cmd::fake('z2m', 'Volet roulant', 'Fermer', 'action', 'other'); $vp->getEqLogic()->object = $oc;
+check('« Maison › Étage › Chambre Papa »', ollamaAgent::eqPlace($vp->getEqLogic()) === 'Maison › Étage › Chambre Papa', ollamaAgent::eqPlace($vp->getEqLogic()));
+
 echo "Tri des messages par mots-clés\n";
 $ags = ['1' => agent('repas'), '2' => agent('energie'), '3' => agent('vision'), '4' => agent('agenda'), '5' => agent('surveillance'), '6' => agent('majordome')];
 $who = function ($t) use ($ags) { $a = ollamaAgentMessaging::routeByKeywords($t, $ags); return $a ? $a->agentType() : null; };

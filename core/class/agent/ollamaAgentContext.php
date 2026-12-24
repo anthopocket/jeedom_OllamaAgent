@@ -84,6 +84,20 @@ trait ollamaAgentContext {
         return $c === '' ? null : $indent . '(À savoir sur ' . $eq->getHumanName() . ' : ' . $c . ')';
     }
 
+    /** Où est l'équipement, objets parents compris : « Maison › Étage › Chambre Papa » (pour savoir sans demander ce qui est à l'étage) */
+    public static function eqPlace($eq) {
+        if (!is_object($eq) || !method_exists($eq, 'getObject')) {
+            return '';
+        }
+        $names = [];
+        $o = $eq->getObject();
+        for ($i = 0; is_object($o) && $i < 6; $i++) {
+            array_unshift($names, $o->getName());
+            $o = method_exists($o, 'getFather') ? $o->getFather() : null;
+        }
+        return implode(' › ', $names);
+    }
+
     private static function cmdLine($cmd, $max = 300) {
         $eq = $cmd->getEqLogic();
         $eqName = is_object($eq) ? $eq->getHumanName() : '';

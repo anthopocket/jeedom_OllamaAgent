@@ -901,6 +901,7 @@ class ollamaAgentMessaging {
                 log::add('ollamaAgent', 'info', '[Compréhension] phrase connue : « ' . $text . ' » → « ' . $learnedAs . ' »');
                 $text = $prefix . $learnedAs;
             } elseif (mb_strlen(self::learnFold($text)) >= 12
+                && ollamaAgentClaude::engineFor(self::defaultAgent($agents), $text, false)['engine'] !== 'claude' // Claude comprend et demande lui-même : pas d'appel Ollama en plus
                 && (!is_object($kwa = self::routeByKeywords(trim(mb_substr($text, mb_strlen($prefix))), $agents)) || in_array($kwa->agentType(), ['majordome', 'general'], true))
                 && ($d = self::understand($text, $agents)) !== null) {
                 // fiche (un appel IA) seulement si le sujet n'est pas déjà clair : sujet d'un agent spécialisé (repas, énergie…) → direct
