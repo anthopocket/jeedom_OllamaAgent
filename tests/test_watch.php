@@ -293,6 +293,34 @@ $m = $a->watchTick(strtotime('tomorrow 09:05') + 86400); check('le lendemain, to
 config::remove('radio_drops', 'ollamaAgent'); config::remove('radio_off', 'ollamaAgent');
 cache::set('ollamaAgent::health', '');
 $a->setConfiguration('sv_list', ''); $a->save();
+echo "Hors ligne d'après le réseau radio, pas d'après le silence\n";
+config::save('radio_drops', '{}', 'ollamaAgent'); config::save('radio_off', '{}', 'ollamaAgent'); config::save('radio_pend', '{}', 'ollamaAgent');
+$T = strtotime('today 11:00');
+$mk2 = function ($plugin, $name, $lid, $sub) { $c = cmd::fake($plugin, $name, $lid, 'info', $sub); $c->logicalId = $lid; $c->getEqLogic()->cmds[$lid] = $c; return $c; };
+$ls = $mk2('z2m', 'Prise salon', 'last_seen', 'string'); $ls->value = date('Y-m-d H:i:s', $T - 5 * 60);
+$pr = $ls->getEqLogic(); $pr->setStatus('lastCommunication', date('Y-m-d H:i:s', $T - 10 * 3600)); // Jeedom ne voit rien depuis 1 h du matin
+$lsb = $mk2('z2m', 'Contact cave', 'last_seen', 'string'); $lsb->value = date('Y-m-d H:i:s', $T - 20 * 3600);
+$bt = $mk2('z2m', 'Contact cave', 'battery', 'numeric'); $lsb->getEqLogic()->cmds['battery'] = $bt; $bt->eq = $lsb->getEqLogic(); $bt->value = 80;
+$ns = $mk2('zwavejs', 'Volet est', '0-0-nodeStatus', 'string'); $ns->value = 'Alive'; $ns->getEqLogic()->setStatus('lastCommunication', date('Y-m-d H:i:s', $T - 30 * 3600));
+foreach ([$pr, $lsb->getEqLogic(), $ns->getEqLogic()] as $x) { $x->setIsEnable(1); }
+ollamaAgent::radioTick($T); $off = ollamaAgent::radioTick($T + 600);
+check('routeur vu par Z2M il y a 5 min, silencieux pour Jeedom depuis 1 h : pas hors ligne', !isset($off[$pr->getId()]));
+check('contact sur pile vu il y a 20 h : normal (délai 25 h)', !isset($off[$lsb->getEqLogic()->getId()]));
+check('Z-Wave « Alive », muet depuis 30 h : pas hors ligne', !isset($off[$ns->getEqLogic()->getId()]));
+$ls->value = date('Y-m-d H:i:s', $T - 40 * 60); $ns->value = 'Dead';
+$off = ollamaAgent::radioTick($T + 1200);
+check('premier contrôle où il manque : pas encore signalé (peut revenir)', !isset($off[$pr->getId()]) && !isset($off[$ns->getEqLogic()->getId()]));
+$ls->value = date('Y-m-d H:i:s', $T - 50 * 60);
+$off = ollamaAgent::radioTick($T + 1800);
+check('toujours absent 10 min après : hors ligne (routeur et nœud Z-Wave mort)', isset($off[$pr->getId()]) && isset($off[$ns->getEqLogic()->getId()]), json_encode(array_keys($off)));
+$zs = $mk2('zwavejs', 'Fenêtre ami', '0-0-nodeStatus', 'string'); $zs->value = 'Asleep'; $zs->getEqLogic()->setIsEnable(1); $zs->getEqLogic()->setStatus('battery', 0); $zs->getEqLogic()->setStatus('lastCommunication', date('Y-m-d H:i:s', $T - 40 * 3600));
+ollamaAgent::radioTick($T + 1810); $off = ollamaAgent::radioTick($T + 1820);
+check('Z-Wave sur pile « Asleep » sans réveil depuis 40 h (pile vide) : hors ligne quand même', isset($off[$zs->getEqLogic()->getId()]));
+$ls->value = date('Y-m-d H:i:s', $T + 1790); $ns->value = 'Alive';
+$off = ollamaAgent::radioTick($T + 2400);
+check('revient : plus hors ligne', !isset($off[$pr->getId()]) && !isset($off[$ns->getEqLogic()->getId()]));
+config::remove('radio_drops', 'ollamaAgent'); config::remove('radio_off', 'ollamaAgent'); config::remove('radio_pend', 'ollamaAgent');
+
 
 echo "\n$ok réussi(s), $ko échec(s)\n";
 exit($ko ? 1 : 0);

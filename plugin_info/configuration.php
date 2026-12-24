@@ -291,7 +291,13 @@ if (!isConnect('admin')) {
                 <sup><i class="fas fa-question-circle tooltips" title="{{Contacts de fenêtre, détecteurs… : ils ne communiquent qu'au changement d'état ou au réveil. Délai utilisé s'il n'y a pas de délai d'alerte réglé dans Jeedom. 1500 min = 25 h.}}"></i></sup>
             </label>
             <div class="col-lg-2"><input class="configKey form-control" data-l1key="timeout_battery" placeholder="1500" /></div>
-            <div class="col-lg-6 help-block">{{Pour un équipement précis, règle plutôt son « Délai avant alerte » dans Jeedom (Configuration avancée de l'équipement) : il est prioritaire.}}</div>
+            <div class="col-lg-6 help-block">{{Zigbee2MQTT : basé sur « Dernière communication » (last_seen) de Z2M. Z-Wave JS : basé sur « Statut nœud » (mort = hors ligne). Les autres : délai d'alerte Jeedom de l'équipement, sinon ces délais.}}</div>
+        </div>
+        <div class="form-group">
+            <label class="col-lg-4 control-label">{{Routeurs Zigbee2MQTT (min)}}
+                <sup><i class="fas fa-question-circle tooltips" title="{{Modules sur secteur (prises, éclairages, volets) : Zigbee2MQTT les interroge toutes les 10 min (disponibilité). Hors ligne s'ils n'ont pas été vus depuis ce délai, et encore 10 min plus tard.}}"></i></sup>
+            </label>
+            <div class="col-lg-2"><input class="configKey form-control" data-l1key="timeout_router" placeholder="30" /></div>
         </div>
         <div class="form-group">
             <label class="col-lg-4 control-label">{{Seuils}}</label>

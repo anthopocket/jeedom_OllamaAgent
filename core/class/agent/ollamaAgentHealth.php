@@ -141,7 +141,39 @@ trait ollamaAgentHealth {
     }
 
     /** Pourquoi cet équipement est muet ('' s'il répond) et sa dernière communication */
+    /**
+     * Ce que le réseau radio dit lui-même du module, plus fiable que « pas de nouvelles » :
+     * Zigbee2MQTT « last_seen » (il interroge les routeurs toutes les 10 min ; les modules sur pile se signalent au moins une fois par jour),
+     * Z-Wave JS « Statut nœud » (Dead = mort). null = pas d'info réseau, on garde l'ancienne règle.
+     */
+    private static function netSilence($eq, $now) {
+        $c = $eq->getCmd('info', '0-0-nodeStatus');
+        if (is_object($c)) {
+            $v = mb_strtolower(trim((string)$c->execCmd()));
+            if ($v === '' || preg_match('/asleep|endormi/', $v)) {
+                return null; // sur pile endormi : Z-Wave JS ne le déclare jamais mort, même pile vide → délai depuis son dernier réveil (25 h)
+            }
+            return [preg_match('/dead|mort/', $v) ? 'le réseau Z-Wave le déclare mort' : '', 0];
+        }
+        $c = $eq->getCmd('info', 'last_seen');
+        if (is_object($c)) {
+            $v = trim((string)$c->execCmd());
+            $ts = is_numeric($v) ? (int)((float)$v > 1e11 ? (float)$v / 1000 : (float)$v) : (int)strtotime($v);
+            if ($ts <= 0) {
+                return null;
+            }
+            $onBattery = is_object($eq->getCmd('info', 'battery')) || $eq->getStatus('battery', '') !== '';
+            $limit = $onBattery ? (int)config::byKey('timeout_battery', 'ollamaAgent', 1500) : (int)config::byKey('timeout_router', 'ollamaAgent', 30);
+            return [($now - $ts) > $limit * 60 ? 'plus vu par Zigbee2MQTT depuis ' . date('d/m H:i', $ts) : '', $ts];
+        }
+        return null;
+    }
+
     private static function eqSilence($eq, $cat, $defTimeout, $now) {
+        $net = self::netSilence($eq, $now);
+        if ($net !== null) {
+            return $net;
+        }
         $last = $eq->getStatus('lastCommunication', '');
         $lastTs = $last ? (int)strtotime($last) : 0;
         $timeoutMin = (int)$eq->getTimeout();
@@ -200,12 +232,18 @@ trait ollamaAgentHealth {
             }
         }
         $prev = self::cfgJson('radio_off', '{}') ?: [];
+        $pend = self::cfgJson('radio_pend', '{}') ?: [];
         $drops = self::cfgJson('radio_drops', '{}') ?: [];
         foreach ($off as $id => $e) {
-            if (!isset($prev[$id])) {
-                $drops[$id][] = $now; // vient de couper
+            if (!isset($prev[$id]) && !isset($pend[$id])) {
+                $drops[$id][] = $now; // vient de couper (compté même si ça revient vite : c'est ça, un module instable)
             }
         }
+        self::cfgSave('radio_pend', json_encode($off, JSON_UNESCAPED_UNICODE));
+        // hors ligne seulement s'il l'était déjà au contrôle précédent (10 min) : une absence passagère ne déclenche rien
+        $off = array_filter($off, function ($id) use ($prev, $pend) {
+            return isset($prev[$id]) || isset($pend[$id]);
+        }, ARRAY_FILTER_USE_KEY);
         foreach ($drops as $id => $l) {
             $drops[$id] = array_values(array_filter($l, function ($t) use ($now) {
                 return $now - $t < 48 * 3600;

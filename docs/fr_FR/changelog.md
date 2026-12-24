@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.82.0
+
+- Équipements qui ne répondent plus : décidé d'après **ce que le réseau radio dit lui-même**, plus d'après le silence vu par Jeedom (un routeur qui n'a rien à dire n'est pas en panne) :
+  - **Zigbee2MQTT** : commande « Dernière communication » (last_seen). Z2M interroge les routeurs (prises, éclairages, volets) toutes les 10 min : hors ligne s'il n'a pas été vu depuis **30 min** (réglable « Routeurs Zigbee2MQTT »). Sur pile : **25 h** (ils se signalent au moins une fois par jour) ;
+  - **Z-Wave JS** : « Statut nœud ». Mort (Dead) = hors ligne ; vivant = en ligne, même muet depuis longtemps. Sur pile endormi : délai depuis son dernier réveil (25 h), pour attraper une pile vide ;
+  - autres plugins : délai d'alerte Jeedom de l'équipement, sinon les délais réglés, comme avant.
+- **Confirmation** : un module n'est déclaré hors ligne que s'il manque encore au contrôle suivant (10 min plus tard). Une absence passagère ne déclenche rien, mais compte pour « instable » (3 coupures en 48 h).
+
 ## 2.81.0
 
 - **Compréhension des messages** : avant de répondre ou d'agir, le message est rangé dans une fiche par l'IA (modèle du tri des messages, sinon celui de l'agent par défaut), au format imposé :
