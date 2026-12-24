@@ -261,6 +261,8 @@ $mkp = function ($lid, $name, $type, $sub, $gt = '') use ($pe) { $c = new cmd();
 $pst = $mkp('state', 'state', 'info', 'binary', 'ENERGY_STATE'); $pst->value = 0;
 $poff = $mkp('off', 'state off', 'action', 'other', 'ENERGY_OFF');
 check('prise : ENERGY_OFF trouve ENERGY_STATE (déjà éteinte → pas relancée)', strpos((string)ollamaAgentData::alreadyDone($poff), 'déjà éteint') === 0, (string)ollamaAgentData::alreadyDone($poff));
+$said = ollamaAgent::doneForUser(['Commande #14743# exécutée avec succès.', 'Commande #17125# pas lancée : [Chambre Papa][Volet roulant] est déjà ouvert (Etat position = 100). Rien à faire, dis-le simplement.']);
+check('réponse sans numéros de commande : « Chambre Papa Volet roulant : déjà ouvert … »', count($said) === 1 && strpos($said[0], '#') === false && strpos($said[0], 'Chambre Papa Volet roulant : déjà ouvert') === 0, json_encode($said, JSON_UNESCAPED_UNICODE));
 ollamaAgent::homeSet('normal');
 echo "Ménage de la 2.55\n";
 $e->setConfiguration('en_grid', json_encode(['rows' => ['absent' => ['ce' => 1]]]));

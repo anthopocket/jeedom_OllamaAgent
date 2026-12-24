@@ -456,8 +456,8 @@ trait ollamaAgentRunner {
                 if (!empty($failed)) {
                     // la réponse a été écrite avant de faire les actions : si une action a échoué, elle dirait l'inverse de ce qui s'est passé
                     $reply = '❌ Pas fait : ' . implode(' ; ', $failed);
-                } elseif (!empty($done)) {
-                    $reply .= "\n(Fait : " . implode(' ; ', $done) . ')';
+                } elseif (!empty($done) && ($said = self::doneForUser($done)) !== []) {
+                    $reply .= "\n(" . implode(' ; ', $said) . ')';
                 }
             }
             if ($this->_heatReply !== null) {

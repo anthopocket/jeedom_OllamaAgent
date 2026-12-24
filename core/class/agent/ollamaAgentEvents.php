@@ -246,6 +246,27 @@ trait ollamaAgentEvents {
     }
 
     /** Actions refusées ou ratées, dites simplement */
+    /** Ce que l'utilisateur doit lire des actions faites : pas les « Commande #123# exécutée » (le retour d'état suit), ni de numéros */
+    public static function doneForUser($done) {
+        $out = [];
+        foreach ((array)$done as $d) {
+            $d = (string)$d;
+            if (preg_match('/exécutée avec succès/u', $d)) {
+                continue;
+            }
+            if (preg_match('/pas lancée : (.+?) est (déjà [^.]+)/u', $d, $m)) {
+                $name = trim(preg_replace('/\]\[/u', ' ', trim($m[1], '[]')));
+                $out[] = $name . ' : ' . $m[2];
+                continue;
+            }
+            $d = trim(preg_replace('/\s*(commande\s*)?#\d+#\s*/iu', ' ', $d));
+            if ($d !== '') {
+                $out[] = $d;
+            }
+        }
+        return array_values(array_unique($out));
+    }
+
     public static function failedActions($done, $noneChecked = false) {
         $out = [];
         foreach ((array)$done as $d) {
@@ -254,7 +275,7 @@ trait ollamaAgentEvents {
             } elseif (preg_match('/non autoris/iu', $d)) {
                 $out[] = 'je n\'ai pas le droit de piloter cet appareil (il n\'est pas dans les « Commandes autorisées » de l\'agent)';
             } elseif (preg_match('/refus|non exécut|illisible|introuvable|erreur|impossible/iu', $d)) {
-                $out[] = $d;
+                $out[] = trim(preg_replace('/\s*#\d+#\s*/u', ' ', $d));
             }
         }
         return array_values(array_unique($out));

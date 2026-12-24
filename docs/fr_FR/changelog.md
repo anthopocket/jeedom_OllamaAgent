@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.88.7
+
+- Réponses sans numéros de commande : la ligne « (Fait : Commande #14743# exécutée avec succès ; …) » ajoutée sous la réponse de l'IA disparaît (le retour d'état suit, avec les pièces). Il ne reste que ce qui t'apprend quelque chose, en clair : « (Chambre Papa Volet roulant : déjà ouvert …) ». Les messages d'échec n'ont plus de « #123# » non plus.
+
 ## 2.88.6
 
 - Info d'état d'une action trouvée par les **types génériques** quand le lien « Valeur » de la commande est vide ou inutilisable (texte) : `LIGHT_ON / LIGHT_OFF` → `LIGHT_STATE` (sinon `LIGHT_BRIGHTNESS`), `LIGHT_SLIDER` → `LIGHT_BRIGHTNESS`, `ENERGY_ON / ENERGY_OFF` → `ENERGY_STATE`, `FLAP_*` → `FLAP_STATE`. Le lien « Valeur », quand il est bon, reste prioritaire ; le nom des commandes ne sert plus qu'en dernier recours.
