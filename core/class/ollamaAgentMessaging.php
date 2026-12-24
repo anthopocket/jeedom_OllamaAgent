@@ -537,8 +537,14 @@ class ollamaAgentMessaging {
         if (empty($spec)) {
             return null;
         }
-        // mots du sujet d'abord (« repas », « recette », « batterie »…), sinon l'IA tranche ; « aucun » → le Majordome répond
-        $agent = self::routeByKeywords($text, $spec);
+        // mots du sujet d'abord (« repas », « recette », « batterie »…), sinon l'IA tranche ; « aucun » → le Majordome répond.
+        // Les mots du Majordome comptent aussi : « allume la lumière de la cuisine » (allume + lumière contre cuisine) reste chez lui
+        $text = preg_replace('/^\s*@\S+\s*/u', '', (string)$text); // « @majordome » ne compte pas comme un mot du sujet
+        $agent = self::routeByKeywords($text, $spec + [(string)$majordome->getId() => $majordome]);
+        if ($agent !== null && (string)$agent->getId() === (string)$majordome->getId()) {
+            log::add('ollamaAgent', 'info', '[Messagerie] Majordome : garde la question (ses mots l\'emportent)');
+            return null;
+        }
         $how = 'mots-clés';
         if ($agent === null && $useModel) {
             $agent = self::routeByModel($text, $spec, null);
@@ -733,6 +739,10 @@ class ollamaAgentMessaging {
             return null;
         }
         $note = mb_substr('« ' . rtrim($p['q'], ' ?') . ' » : ' . trim($text), 0, 200);
+        if (preg_match('/^(ok|oui|non|ouais|d accord|dac|merci|vas y|go|c est bon|bien sur|parfait|nickel|top|super)$/', self::learnFold($text))) {
+            // « ok », « oui » : la réponse revient à l'agent, mais rien d'utile à retenir pour la prochaine fois
+            return [$agent, 'Réponse à ta question « ' . $p['q'] . ' » : ' . trim($text) . '. Continue.'];
+        }
         $agent->setNotes(array_slice(array_merge($agent->getNotes(), [$note]), -ollamaAgent::MAX_NOTES)); // pleine : la plus ancienne part
         log::add('ollamaAgent', 'info', '[Mémoire] ' . $agent->getName() . ' retient la réponse à sa question : ' . $note);
         return [$agent, 'Réponse à ta question « ' . $p['q'] . ' » : ' . trim($text) . ' (c\'est retenu dans tes notes). Fais maintenant ce qui était demandé.'];

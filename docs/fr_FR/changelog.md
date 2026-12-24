@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.88.8
+
+- Majordome : avant de passer la main, ses propres mots comptent aussi. « @majordome allume la lumière de la cuisine » reste chez lui (« allume » + « lumière » contre « cuisine ») au lieu de partir à l'agent Repas. « @majordome » lui-même ne compte pas comme un mot du sujet.
+- Question d'un agent : une réponse comme « ok », « oui », « merci » lui revient mais n'est plus enregistrée dans ses notes (rien d'utile à retenir).
+
 ## 2.88.7
 
 - Réponses sans numéros de commande : la ligne « (Fait : Commande #14743# exécutée avec succès ; …) » ajoutée sous la réponse de l'IA disparaît (le retour d'état suit, avec les pièces). Il ne reste que ce qui t'apprend quelque chose, en clair : « (Chambre Papa Volet roulant : déjà ouvert …) ». Les messages d'échec n'ont plus de « #123# » non plus.

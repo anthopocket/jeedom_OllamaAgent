@@ -40,6 +40,9 @@ ollamaAgentMessaging::sendReply('Je ne sais pas quels volets sont à l\'étage. 
 try { ollamaAgentMessaging::handleIncoming('Papa, Armand et Ami', '33600000000'); } catch (Throwable $e) {}
 $notes = $mj->getNotes();
 check('réponse retenue dans les notes du Majordome', count($notes) === 1 && strpos($notes[0], 'Lesquels sont à l\'étage') !== false && strpos($notes[0], 'Papa, Armand et Ami') !== false, json_encode($notes, JSON_UNESCAPED_UNICODE));
+ollamaAgentMessaging::sendReply('Tu veux que je le fasse ?', '33600000000', 'Majordome');
+try { ollamaAgentMessaging::handleIncoming('Ok', '33600000000'); } catch (Throwable $e) {}
+check('« Ok » en réponse : il continue, mais rien n\'est noté', count($mj->getNotes()) === 1, json_encode($mj->getNotes(), JSON_UNESCAPED_UNICODE));
 ollamaAgentMessaging::sendReply('C\'est fait.', '33600000000', 'Majordome');
 try { ollamaAgentMessaging::handleIncoming('merci', '33600000000'); } catch (Throwable $e) {}
 check('réponse sans question : rien d\'attendu, rien retenu', count($mj->getNotes()) === 1);
