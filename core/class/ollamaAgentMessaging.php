@@ -668,7 +668,7 @@ class ollamaAgentMessaging {
         }
         $res = ['ok' => false];
         for ($try = 0; $try < 5; $try++) {
-            $res = ollamaAgent::chatOllama($payload, 60, true);
+            $res = ollamaAgent::chatOllama($payload, 12, true); // 12 s au plus : sinon on fait sans fiche, on ne te fait pas attendre
             if (!empty($res['interrupted'])) {
                 ollamaAgent::waitPriority();
                 continue;
@@ -878,7 +878,10 @@ class ollamaAgentMessaging {
             if ($learnedAs !== null) {
                 log::add('ollamaAgent', 'info', '[Compréhension] phrase connue : « ' . $text . ' » → « ' . $learnedAs . ' »');
                 $text = $prefix . $learnedAs;
-            } elseif (mb_strlen(self::learnFold($text)) >= 12 && ($d = self::understand($text, $agents)) !== null) {
+            } elseif (mb_strlen(self::learnFold($text)) >= 12
+                && (!is_object($kwa = self::routeByKeywords(trim(mb_substr($text, mb_strlen($prefix))), $agents)) || in_array($kwa->agentType(), ['majordome', 'general'], true))
+                && ($d = self::understand($text, $agents)) !== null) {
+                // fiche (un appel IA) seulement si le sujet n'est pas déjà clair : sujet d'un agent spécialisé (repas, énergie…) → direct
                 if (!$d['clair'] && trim((string)$d['question']) !== '') {
                     config::save(self::clarifyKey($sender), json_encode(['text' => trim(mb_substr($text, mb_strlen($prefix))), 'prefix' => $prefix, 'ts' => time()], JSON_UNESCAPED_UNICODE), 'ollamaAgent');
                     self::sendReply('❓ ' . trim($d['question']), $sender, '');
