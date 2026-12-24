@@ -183,7 +183,8 @@ class ollamaAgentData {
     private static function linkedState($cmd) {
         $link = trim(str_replace('#', '', (string)$cmd->getValue()));
         $eq = $cmd->getEqLogic();
-        if (!ctype_digit($link) && is_object($eq)) {
+        if (!ctype_digit($link) && is_object($eq) && !preg_match('/^(LIGHT|ENERGY)_/', strtoupper((string)$cmd->getGeneric_type()))) {
+            // volet sans lien : celui de son curseur de position
             foreach ($eq->getCmd('action') as $c) {
                 $l = trim(str_replace('#', '', (string)$c->getValue()));
                 if ($c->getSubType() == 'slider' && ctype_digit($l)) {
@@ -194,11 +195,34 @@ class ollamaAgentData {
         }
         $info = ctype_digit($link) ? cmd::byId($link) : null;
         $info = (is_object($info) && $info->getType() == 'info') ? $info : null;
-        // volet : « Ouvrir / Fermer » sont souvent liés à « Etat » (OPEN / CLOSE, texte) ; il faut la position en %
-        if (is_object($eq) && ($info === null || $info->getSubType() == 'string')) {
-            foreach ($eq->getCmd('info') as $c) {
-                if ($c->getSubType() == 'numeric' && (strtoupper((string)$c->getGeneric_type()) === 'FLAP_STATE' || $c->getLogicalId() === 'position')) {
-                    return $c;
+        if ($info !== null && $info->getSubType() != 'string') {
+            return $info; // lien « Valeur » utilisable : prioritaire
+        }
+        // sinon par les types génériques du même équipement : LIGHT_ON → LIGHT_STATE (ou LIGHT_BRIGHTNESS), ENERGY_ON → ENERGY_STATE,
+        // FLAP_UP / « Ouvrir » (souvent lié à « Etat » OPEN / CLOSE, du texte) → FLAP_STATE (position en %)
+        if (is_object($eq)) {
+            $gt = strtoupper((string)$cmd->getGeneric_type());
+            $want = [];
+            if (strpos($gt, 'LIGHT_') === 0) {
+                $want = $gt === 'LIGHT_SLIDER' ? ['LIGHT_BRIGHTNESS', 'LIGHT_STATE'] : ['LIGHT_STATE', 'LIGHT_BRIGHTNESS'];
+            } elseif (strpos($gt, 'ENERGY_') === 0) {
+                $want = ['ENERGY_STATE'];
+            } elseif (strpos($gt, 'FLAP_') === 0 || $info !== null || preg_match('/volet|store|rideau|shutter|cover|blind/i', $eq->getName())) {
+                $want = ['FLAP_STATE'];
+            }
+            $infos = $eq->getCmd('info');
+            foreach ($want as $w) {
+                foreach ($infos as $c) {
+                    if (strtoupper((string)$c->getGeneric_type()) === $w && $c->getSubType() != 'string') {
+                        return $c;
+                    }
+                }
+            }
+            if (in_array('FLAP_STATE', $want, true)) {
+                foreach ($infos as $c) {
+                    if ($c->getSubType() == 'numeric' && $c->getLogicalId() === 'position') {
+                        return $c;
+                    }
                 }
             }
         }

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.88.6
+
+- Info d'état d'une action trouvée par les **types génériques** quand le lien « Valeur » de la commande est vide ou inutilisable (texte) : `LIGHT_ON / LIGHT_OFF` → `LIGHT_STATE` (sinon `LIGHT_BRIGHTNESS`), `LIGHT_SLIDER` → `LIGHT_BRIGHTNESS`, `ENERGY_ON / ENERGY_OFF` → `ENERGY_STATE`, `FLAP_*` → `FLAP_STATE`. Le lien « Valeur », quand il est bon, reste prioritaire ; le nom des commandes ne sert plus qu'en dernier recours.
+- Lumières et prises ont donc le même contrôle que les volets : vérifié **avant** (déjà allumée / éteinte → rien n'est envoyé) et **retour d'état** après.
+
 ## 2.88.5
 
 - Volets : « Ouvrir / Fermer » sont liés chez Zigbee2MQTT à « Etat » (OPEN / CLOSE, du texte) : le plugin prend maintenant la **position en %** du volet (« Etat position »). Corrige :
