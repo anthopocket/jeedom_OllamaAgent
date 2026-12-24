@@ -32,6 +32,18 @@ check('ma réponse est retenue : « ferme les volets » = « ferme les volets de
 $n = count($out->executed);
 try { ollamaAgentMessaging::handleIncoming('ferme les volets', '33600000000'); } catch (Throwable $e) {}
 check('la fois suivante : plus de question', strpos(json_encode(array_slice($out->executed, $n), JSON_UNESCAPED_UNICODE), 'Lesquels') === false);
+echo "Un agent pose une question : la réponse lui revient et il la retient\n";
+$mj->setNotes([]);
+ollamaAgentMessaging::sendReply('Je ne sais pas quels volets sont à l\'étage. Lesquels sont à l\'étage ?', '33600000000', 'Majordome');
+try { ollamaAgentMessaging::handleIncoming('Papa, Armand et Ami', '33600000000'); } catch (Throwable $e) {}
+$notes = $mj->getNotes();
+check('réponse retenue dans les notes du Majordome', count($notes) === 1 && strpos($notes[0], 'Lesquels sont à l\'étage') !== false && strpos($notes[0], 'Papa, Armand et Ami') !== false, json_encode($notes, JSON_UNESCAPED_UNICODE));
+ollamaAgentMessaging::sendReply('C\'est fait.', '33600000000', 'Majordome');
+try { ollamaAgentMessaging::handleIncoming('merci', '33600000000'); } catch (Throwable $e) {}
+check('réponse sans question : rien d\'attendu, rien retenu', count($mj->getNotes()) === 1);
+ollamaAgentMessaging::sendReply('Quelle pièce ?', '33600000000', 'Majordome');
+try { ollamaAgentMessaging::handleIncoming('quelle heure est-il ?', '33600000000'); } catch (Throwable $e) {}
+check('si tu réponds par une autre question : pas pris pour la réponse', count($mj->getNotes()) === 1);
 config::save('ollama_url', 'http://127.0.0.1:9', 'ollamaAgent');
 check('IA indisponible : pas de fiche, message pris tel quel', ollamaAgentMessaging::understand('ferme les volets', $agents) === null);
 echo "$ok réussi(s), $ko échec(s)\n";

@@ -700,6 +700,44 @@ class ollamaAgentMessaging {
         return false;
     }
 
+    /* ---------- Un agent pose une question : la réponse lui revient et il la retient ---------- */
+
+    private static function askKey($sender) {
+        return 'msg_agentask_' . (self::digits($sender) ?: md5((string)$sender));
+    }
+
+    /** La réponse d'un agent finit par une question (« … ? ») : on attend ta réponse 15 min */
+    private static function noteAgentQuestion($message, $sender, $agentName) {
+        $m = trim(preg_replace('/^\[[^\]]*\]\s*/u', '', $message));
+        if ($agentName === '' || !preg_match('/\?\s*\)?\s*$/u', $m)) {
+            return;
+        }
+        foreach (eqLogic::byType('ollamaAgent', true) as $e) {
+            if ($e->getName() === $agentName && $e->memoryEnabled() && $e->notesWritable()) {
+                $q = preg_split('/(?<=[.!])\s+/u', $m);
+                config::save(self::askKey($sender), json_encode(['agent' => $e->getId(), 'q' => mb_substr(trim(end($q)), 0, 200), 'ts' => time()], JSON_UNESCAPED_UNICODE), 'ollamaAgent');
+                return;
+            }
+        }
+    }
+
+    /** Ta réponse à la question d'un agent : retenue dans ses notes, puis il continue avec. [agent, texte pour lui] ou null */
+    public static function agentQuestionAnswer($text, $sender) {
+        $p = ollamaAgent::configArray(self::askKey($sender));
+        if (!is_array($p) || time() - (int)($p['ts'] ?? 0) > 900 || preg_match('#^\s*[@/]#u', $text) || ollamaAgent::isQuestion($text)) {
+            return null;
+        }
+        config::remove(self::askKey($sender), 'ollamaAgent');
+        $agent = eqLogic::byId((int)$p['agent']);
+        if (!is_object($agent) || !$agent->getIsEnable()) {
+            return null;
+        }
+        $note = mb_substr('« ' . rtrim($p['q'], ' ?') . ' » : ' . trim($text), 0, 200);
+        $agent->setNotes(array_slice(array_merge($agent->getNotes(), [$note]), -ollamaAgent::MAX_NOTES)); // pleine : la plus ancienne part
+        log::add('ollamaAgent', 'info', '[Mémoire] ' . $agent->getName() . ' retient la réponse à sa question : ' . $note);
+        return [$agent, 'Réponse à ta question « ' . $p['q'] . ' » : ' . trim($text) . ' (c\'est retenu dans tes notes). Fais maintenant ce qui était demandé.'];
+    }
+
     /** Question de précision en attente pour cet expéditeur (15 min) */
     private static function clarifyKey($sender) {
         return 'msg_clarify_' . (self::digits($sender) ?: md5((string)$sender));
@@ -781,6 +819,13 @@ class ollamaAgentMessaging {
             return;
         }
 
+        // réponse à la question d'un agent (« quels volets sont à l'étage ? » → « Papa, Armand, Ami ») : il la retient et continue
+        if (($qa = self::agentQuestionAnswer($text, $sender)) !== null) {
+            log::add('ollamaAgent', 'info', '[Messagerie] Réponse à la question de ' . $qa[0]->getName() . ' : ' . $text);
+            self::touchRoute($sender);
+            $qa[0]->processOllamaRequest($qa[1], '', $qa[1], ['reply_to' => $sender]);
+            return;
+        }
         // réponse à ma question de précision (« lesquels ? » → « ceux de l'étage ») : je retiens ce que tu voulais dire
         $clarified = false;
         if (($p = self::clarifyPending($sender)) !== null && !preg_match('/^\s*[@\/]/u', $text)) {
@@ -922,6 +967,7 @@ class ollamaAgentMessaging {
     /** Envoie la réponse : dans le groupe canal jeeWhatsapp (ou en privé à l'expéditeur), sinon avec la commande choisie */
     public static function sendReply($message, $sender, $agentName) {
         self::touchRoute($sender); // le délai « suite sans mot d'appel » part de la réponse, pas de la question
+        self::noteAgentQuestion((string)$message, $sender, (string)$agentName);
         $cmd = self::replyCmd();
         if (!is_object($cmd)) {
             log::add('ollamaAgent', 'warning', '[Messagerie] Pas de commande de réponse valide : réponse non envoyée.');

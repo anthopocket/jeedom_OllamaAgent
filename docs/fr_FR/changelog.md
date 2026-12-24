@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.87.0
+
+- **Les agents posent des questions et retiennent tes réponses** :
+  - consigne donnée à tous les agents : s'il manque une info pour bien faire (quelle pièce, quels appareils, quelle heure, quelle préférence), ne pas deviner, poser **une** question courte, après avoir regardé ses notes ;
+  - quand la réponse d'un agent finit par une question, ta réponse suivante (sans @, dans les 15 min) **lui revient**, est **enregistrée dans ses notes** (« « Quels volets sont à l'étage ? » : Papa, Armand et Ami »), puis il fait ce qui était demandé. La fois suivante, il n'a plus besoin de demander ;
+  - une autre question de ta part n'est pas prise pour la réponse ; notes pleines (40) : la plus ancienne part.
+- Les notes de chaque agent restent visibles et modifiables dans l'agent (onglet Mémoire).
+
 ## 2.86.0
 
 - **1 597 façons de dire de plus**, environ 200 par agent (2 049 au total), dans `core/config/phrases_plus.php` : chauffage 241, Majordome 222 (+ retour 64, vacances 42), énergie 209, repas 227, piscine 208, Jeedom 207, caméras 207.

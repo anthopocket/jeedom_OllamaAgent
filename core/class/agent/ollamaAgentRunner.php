@@ -199,6 +199,7 @@ trait ollamaAgentRunner {
         // ne pas transformer ce qu'on lit : une prévision reste une prévision, une décision garde son heure
         $contextParts[] = "Exactitude : une prévision (« prévu », « point bas cette nuit ») n'est pas une mesure ; une décision ou un message passés gardent leur heure exacte (« hier à 17:59 », pas « cette nuit ») ; "
             . "l'état d'un appareil vient seulement de ses valeurs actuelles. Si une valeur est illisible ou absente, dis-le plutôt que de deviner.";
+        $contextParts[] = "S'il te manque une information pour bien faire (quelle pièce, quels appareils, quelle heure, quelle préférence), ne devine pas : pose UNE question courte qui finit par « ? ». La réponse de l'utilisateur sera retenue dans tes notes pour la prochaine fois : vérifie d'abord tes notes avant de demander.";
         if (($context['source'] ?? '') !== 'schedule') {
             // répondre à la question, rien de plus : les détails seulement s'ils sont demandés
             $contextParts[] = "Réponds seulement à la question posée, en une ou deux phrases. N'ajoute pas ce qui n'est pas demandé (détails, explications, conseils, propositions). "
