@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.83.0
+
+- **Façons de dire courantes** : 46 phrases de tous les jours, pour tous les agents, reconnues **telles quelles, sans IA**, et données en exemples à la fiche de compréhension pour les phrases voisines. Par exemple :
+  - chauffage : « coupe le chauffage », « stop chauffage », « chauffe la maison pour demain 6h », « la maison sera chaude quand », « oublie le chauffage de demain » ;
+  - retour, vacances : « je serai là vers 19h », « on est en congés jusqu'au 3 janvier », « on est rentrés de vacances » ;
+  - robot : « passe l'aspirateur » (aspiration seule), « fais le sol » (aspiration + lavage), « nettoie la cuisine », « range le robot », « il fait quoi le robot » ;
+  - Majordome : « ferme tout », « ouvre en haut », « éteins tout », « allume dans la cuisine », « y a des fenêtres ouvertes », « il fait combien dans le salon », « résumé de la journée » ;
+  - énergie : « on en est où de la batterie », « ça produit combien », « je peux lancer une machine », « la voiture est chargée » ;
+  - repas, piscine, Jeedom, caméras : « on mange quoi », « ajoute du lait à la liste », « l'eau est bonne », « la pompe tourne », « des piles à changer », « montre-moi le jardin », « où est le chien », « qui a sonné ».
+- Questions de précision : exemples donnés à la fiche (« allume la lumière » sans pièce → « Laquelle ? »).
+- Tri des messages : « piscine » et « filtration » vont à l'agent Piscine (plus de partage avec Énergie) ; « température », « résumé », « journée » au Majordome.
+- Tests : chaque phrase est vérifiée (comprise sans IA ou envoyée au bon agent).
+
 ## 2.82.1
 
 - « Je pars en vacances » (« on part en vacances », « je suis en vacances »…) : compris sans IA. La maison passe en **Vacances** tout de suite, puis « ❓ Tu rentres quand ? ». La réponse (« le 2 janvier 18h », « dimanche soir ») note le retour, sans IA.

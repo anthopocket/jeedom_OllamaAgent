@@ -76,6 +76,16 @@ check('« charge de la batterie » : passé à Énergie', $d !== null && $d->age
 check('« ferme les volets » : il garde (pas d\'IA qui devine Surveillance)', ollamaAgentMessaging::delegate('ferme les volets de l\'étage', $mj, false) === null);
 check('consigne du Majordome : jamais « écris à @agent »', strpos(ollamaAgent::MAJORDOME_ROLE, 'Ne renvoie jamais') !== false && strpos(ollamaAgent::MAJORDOME_ROLE, "propose d'écrire") === false);
 
+echo "Façons de dire courantes : envoyées au bon agent\n";
+$byType = [];
+foreach (['majordome', 'energie', 'repas', 'piscine', 'surveillance', 'vision', 'robot'] as $ty) { $byType[$ty] = agent($ty); }
+$all = []; foreach ($byType as $x) { $all[(string)$x->getId()] = $x; }
+foreach (ollamaAgentMessaging::PHRASES as $p) {
+    if (!isset($byType[$p[2]]) || $p[2] === 'robot') { continue; } // robot : compris avant le tri (test_robot)
+    $g = ollamaAgentMessaging::routeByKeywords($p[1], $all);
+    check('« ' . $p[1] . ' » → ' . $p[2], $g !== null && $g->agentType() === $p[2], $g ? $g->agentType() : 'aucun');
+}
+
 echo "Tri des messages par mots-clés\n";
 $ags = ['1' => agent('repas'), '2' => agent('energie'), '3' => agent('vision'), '4' => agent('agenda'), '5' => agent('surveillance'), '6' => agent('majordome')];
 $who = function ($t) use ($ags) { $a = ollamaAgentMessaging::routeByKeywords($t, $ags); return $a ? $a->agentType() : null; };

@@ -23,7 +23,7 @@ class ollamaAgentMessaging {
         'energie' => ['energie', 'electricite', 'electrique', 'solaire', 'panneau', 'panneaux', 'photovoltaique', 'production', 'soleil', 'batterie', 'soc', 'multiplus', 'victron', 'onduleur',
             'reseau electrique', 'edf', 'achat reseau', 'surplus', 'consommation', 'conso', 'kwh', 'watt', 'watts', 'puissance', 'compteur', 'facture', 'machine', 'machines',
             'lave linge', 'seche linge', 'lave vaisselle', 'lessive', 'chauffe eau', 'eau chaude', 'ballon', 'chauffage', 'chauffer', 'pac', 'pompe a chaleur', 'radiateur',
-            'piscine', 'filtration', 'voiture', 'borne', 'recharge', 'recharger', 'solcast', 'prevision solaire', 'delester'],
+            'voiture', 'borne', 'recharge', 'recharger', 'solcast', 'prevision solaire', 'delester'],
         'agenda' => ['agenda', 'calendrier', 'rendez vous', 'rdv', 'evenement', 'planning', 'sortie', 'absence', 'absent', 'vacances', 'conge', 'conges', 'anniversaire', 'invite', 'invites',
             'rugby', 'foot', 'football', 'match', 'entrainement', 'sport', 'ecole', 'garde', 'semaine paire', 'semaine impaire', 'rappel', 'noter', 'note'],
         'surveillance' => ['jeedom', 'panne', 'hors ligne', 'offline', 'pile', 'piles', 'batterie faible', 'equipement', 'equipements', 'zigbee', 'zwave', 'z wave', 'wifi', 'serveur', 'serveurs',
@@ -34,7 +34,7 @@ class ollamaAgentMessaging {
             'ou est', 'ou sont', 'chien', 'chat', 'animal', 'animaux', 'cherche', 'trouve'],
         'majordome' => ['maison', 'lumiere', 'lumieres', 'lampe', 'lampes', 'eclairage', 'eclairages', 'spot', 'spots', 'led', 'ampoule', 'plafonnier', 'applique', 'prise', 'prises', 'store', 'stores',
             'allume', 'etein', 'ouvre', 'ferme', 'monte', 'descend', 'volet', 'volets', 'ouvrir', 'fermer', 'porte', 'fenetre', 'fenetres', 'depart', 'retour', 'pars', 'partir', 'rentre', 'rentrer',
-            'routine', 'bonjour', 'bonne nuit', 'reveil', 'chez moi', 'presence', 'alarme', 'alexa', 'scenario', 'mode nuit', 'mode absent'],
+            'routine', 'temperature', 'temperatures', 'resume', 'journee', 'bonjour', 'bonne nuit', 'reveil', 'chez moi', 'presence', 'alarme', 'alexa', 'scenario', 'mode nuit', 'mode absent'],
         'piscine' => ['piscine', 'filtration', 'ph', 'chlore', 'orp', 'iopool', 'bassin'],
         'robot' => ['robot', 'aspirateur', 'aspi', 'roborock', 'menage', 'serpilliere', 'brosse', 'filtre'],
         'general' => ['question', 'info', 'aide'],
@@ -561,6 +561,82 @@ class ollamaAgentMessaging {
         return trim(preg_replace('/[^a-z0-9]+/', ' ', $t));
     }
 
+    /**
+     * Façons de dire courantes → phrase claire (exemples pour la fiche de compréhension, et reconnues telles quelles sans IA).
+     * [ce qu'on écrit, ce que ça veut dire, qui s'en occupe : heat|return|home|robot ou le type d'agent]
+     */
+    const PHRASES = [
+        // chauffage
+        ['que l on soit a la consigne a 22h30', 'allume le chauffage à 22h30', 'heat'],
+        ['je veux qu il fasse chaud a 18h', 'allume le chauffage à 18h', 'heat'],
+        ['mets le chauffage en route', 'allume le chauffage', 'heat'],
+        ['coupe le chauffage', 'éteins le chauffage', 'heat'],
+        ['stop chauffage', 'éteins le chauffage', 'heat'],
+        ['arrete la pac a 23h', 'éteins le chauffage à 23h', 'heat'],
+        ['chauffe la maison pour demain 6h', 'allume le chauffage demain à 6h', 'heat'],
+        ['la maison sera chaude quand', 'à quelle heure la maison sera chaude ?', 'heat'],
+        ['dans combien de temps il fera chaud', 'à quelle heure la maison sera chaude ?', 'heat'],
+        ['oublie le chauffage de demain', 'annule le chauffage programmé', 'heat'],
+        ['annule tout ce qui est programme pour le chauffage', 'annule tout le chauffage', 'heat'],
+        // retour, absence, vacances
+        ['je serai la vers 19h', 'je rentre à 19h', 'return'],
+        ['je rentre dans une heure', 'je rentre dans 1h', 'return'],
+        ['on part en vacances', 'je pars en vacances', 'home'],
+        ['on est en conges jusqu au 3 janvier', 'je pars en vacances jusqu\'au 3 janvier', 'home'],
+        ['on est rentres de vacances', 'je rentre de vacances', 'home'],
+        // robot
+        ['passe l aspirateur', 'lance le robot en aspiration seule', 'robot'],
+        ['fais le sol', 'lance le robot en aspiration et lavage', 'robot'],
+        ['nettoie la cuisine', 'robot aspire dans la cuisine', 'robot'],
+        ['range le robot', 'robot rentre à la base', 'robot'],
+        ['arrete l aspirateur', 'arrête le robot', 'robot'],
+        ['il fait quoi le robot', 'où en est le robot ?', 'robot'],
+        // volets, lumières (Majordome)
+        ['ferme tout', 'ferme tous les volets', 'majordome'],
+        ['ouvre en haut', 'ouvre les volets de l\'étage', 'majordome'],
+        ['baisse le volet du salon a moitie', 'mets le volet du salon à 50 %', 'majordome'],
+        ['eteins tout', 'éteins toutes les lumières', 'majordome'],
+        ['allume dans la cuisine', 'allume la lumière de la cuisine', 'majordome'],
+        ['les volets sont fermes', 'les volets sont-ils fermés ?', 'majordome'],
+        ['y a des fenetres ouvertes', 'quelles fenêtres sont ouvertes ?', 'majordome'],
+        ['il fait combien dans le salon', 'quelle est la température du salon ?', 'majordome'],
+        ['resume de la journee', 'fais-moi le résumé de la journée', 'majordome'],
+        // énergie
+        ['on en est ou de la batterie', 'quelle est la charge de la batterie ?', 'energie'],
+        ['ca produit combien', 'combien produisent les panneaux solaires maintenant ?', 'energie'],
+        ['je peux lancer une machine', 'est-ce le bon moment pour lancer le lave-linge ?', 'energie'],
+        ['on consomme combien', 'quelle est la consommation de la maison maintenant ?', 'energie'],
+        ['la voiture est chargee', 'quelle est la charge de la voiture ?', 'energie'],
+        // repas
+        ['on mange quoi', 'qu\'est-ce qu\'on mange ce soir ?', 'repas'],
+        ['idee de plat avec du poulet', 'propose une recette avec du poulet', 'repas'],
+        ['ajoute du lait a la liste', 'ajoute du lait à la liste de courses', 'repas'],
+        // piscine
+        ['l eau est bonne', 'quel est l\'état de l\'eau de la piscine ?', 'piscine'],
+        ['la pompe tourne', 'la filtration de la piscine tourne-t-elle ?', 'piscine'],
+        // surveillance, caméras
+        ['tout va bien dans jeedom', 'y a-t-il des équipements en panne dans Jeedom ?', 'surveillance'],
+        ['des piles a changer', 'quelles piles faut-il changer ?', 'surveillance'],
+        ['montre moi le jardin', 'envoie une photo de la caméra du jardin', 'vision'],
+        ['ou est le chien', 'où est le chien ? cherche sur les caméras', 'vision'],
+        ['qui a sonne', 'qui a sonné au portail ?', 'vision'],
+    ];
+
+    /** Phrase reconnue telle quelle (apprise, sinon façon de dire courante) → ce qu'elle veut dire ; null sinon */
+    public static function knownPhrase($text) {
+        $k = self::learnFold($text);
+        $l = self::learned();
+        if (isset($l[$k])) {
+            return $l[$k];
+        }
+        foreach (self::PHRASES as $p) {
+            if ($p[0] === $k) {
+                return $p[1];
+            }
+        }
+        return null;
+    }
+
     /** Phrases apprises : ce que tu voulais dire, retenu après une question de précision */
     public static function learned() {
         $l = ollamaAgent::configArray(self::LEARN_KEY);
@@ -589,13 +665,19 @@ class ollamaAgentMessaging {
         foreach (array_slice(self::learned(), -20, 20, true) as $k => $v) {
             $ex[] = '« ' . $k . ' » → « ' . $v . ' »';
         }
+        $common = [];
+        foreach (self::PHRASES as $p) {
+            $common[] = '« ' . $p[0] . ' » → « ' . $p[1] . ' »';
+        }
         $sys = "Tu reçois un message envoyé à la domotique de la maison. Range-le dans une fiche JSON, sans répondre au message.\n"
             . "- type : question (il demande une information : quand, combien, est-ce que, quel état…), action (il demande de faire quelque chose, maintenant ou à une heure), info (il te dit quelque chose : je rentre à 18h, je ne mange pas là), discussion (le reste : recette, conseil, bavardage).\n"
             . "- reformule : la même demande en une phrase courte et claire en français, sans rien ajouter ni retirer : mêmes appareils, pièces, heures, quantités. Une action à l'impératif (« allume le chauffage à 22h30 », « ferme les volets de l'étage », « lance le robot en aspiration seule »). Une question se termine par « ? ». Être à la consigne / au chaud à une heure = « allume le chauffage à HHhMM ».\n"
             . "- clair : false SEULEMENT si on ne peut pas savoir ce qu'il veut (appareil ou action impossible à deviner). Une demande précise est claire même si elle est mal écrite.\n"
             . "- question : si clair = false, une seule question courte pour préciser (avec 2 ou 3 choix si possible) ; sinon vide.\n"
             . "Appareils et sujets de la maison : chauffage (PAC), chauffe-eau, batterie et onduleur, voiture, volets, lumières, prises, robot ménage, piscine, machines à laver, repas et courses, caméras, alarme, agenda."
-            . (empty($ex) ? '' : "\nCe que l'utilisateur a déjà précisé (à suivre) :\n" . implode("\n", $ex));
+            . "\nPas clair (exemples) : « allume la lumière » sans pièce quand il y en a plusieurs → « Laquelle : salon, cuisine, couloir… ? » ; « ferme » tout seul → « Quoi : les volets, une fenêtre… ? ». Clair : « lance le robot », « je rentre à 18h », « on mange quoi ».\n"
+            . "Façons de dire courantes (exemples) :\n" . implode("\n", $common)
+            . (empty($ex) ? '' : "\nCe que l'utilisateur a déjà précisé (à suivre en priorité) :\n" . implode("\n", $ex));
         $payload = [
             'model' => $model,
             'stream' => false,
@@ -776,9 +858,9 @@ class ollamaAgentMessaging {
         if (!$clarified && !preg_match('#^\s*/#u', $text) && self::followUp($text, $agents, self::lastRoute($sender)) === null) {
             preg_match('/^\s*@\S+\s*/u', $text, $pm);
             $prefix = $pm[0] ?? '';
-            $learnedAs = self::learned()[self::learnFold($text)] ?? null;
+            $learnedAs = self::knownPhrase($text);
             if ($learnedAs !== null) {
-                log::add('ollamaAgent', 'info', '[Compréhension] déjà précisé : « ' . $text . ' » → « ' . $learnedAs . ' »');
+                log::add('ollamaAgent', 'info', '[Compréhension] phrase connue : « ' . $text . ' » → « ' . $learnedAs . ' »');
                 $text = $prefix . $learnedAs;
             } elseif (mb_strlen(self::learnFold($text)) >= 12 && ($d = self::understand($text, $agents)) !== null) {
                 if (!$d['clair'] && trim((string)$d['question']) !== '') {

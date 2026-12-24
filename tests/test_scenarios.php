@@ -450,6 +450,15 @@ check('Majordome : état réel du chauffage lu chez l\'agent Énergie', strpos(o
 check('question « quelle consigne à 22h ? » : pas une demande', ollamaAgent::heatAnswer('quelle consigne a 22h ?') === null);
 config::remove('en_heat_at', 'ollamaAgent');
 
+echo "Façons de dire courantes : chauffage, retour, vacances compris sans IA\n";
+foreach (ollamaAgentMessaging::PHRASES as $p) {
+    if (!in_array($p[2], ['heat', 'return', 'home'], true)) { continue; }
+    $r = $p[2] === 'heat' ? ollamaAgent::heatAnswer($p[1]) : ($p[2] === 'return' ? ollamaAgent::returnAnswer($p[1]) : ollamaAgent::homeAnswer($p[1]));
+    check('« ' . $p[0] . ' » → « ' . $p[1] . ' »', $r !== null, 'pas compris');
+    config::remove('en_heat_at', 'ollamaAgent');
+}
+ollamaAgent::homeSet('normal', null, 'toi', '');
+check('phrase connue reconnue telle quelle (sans IA)', ollamaAgentMessaging::knownPhrase('On mange quoi ?') === 'qu\'est-ce qu\'on mange ce soir ?');
 echo "Protection de la batterie (mode de l'onduleur)\n";
 $mode = mk(eqn('victron', 'MultiPlus'), 'Choisir Mode', 'action', 'select', 'mode_set');
 $lastMode = function () use ($mode) { return $mode->executed ? end($mode->executed)['select'] : null; };

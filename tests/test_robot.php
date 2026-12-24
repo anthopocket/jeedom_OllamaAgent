@@ -142,5 +142,12 @@ check('« @robotetage passe dans la chambre » : celui de l\'étage', count($C2[
 $r = ollamaAgent::robotAnswer('robots ils en sont où ?');
 check('« où en sont les robots ? » : une ligne par robot', substr_count($r, '🤖') === 2, $r);
 
+echo "Façons de dire courantes : comprises par l'agent Robot\n";
+foreach (ollamaAgentMessaging::PHRASES as $p) {
+    if ($p[2] !== 'robot') { continue; }
+    reset_runs();
+    $r = ollamaAgent::robotAnswer($p[1]);
+    check('« ' . $p[0] . ' » → « ' . $p[1] . ' »', $r !== null, 'pas compris');
+}
 echo "\n$ok réussi(s), $ko échec(s)\n";
 exit($ko ? 1 : 0);
