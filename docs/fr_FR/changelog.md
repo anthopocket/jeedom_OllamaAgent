@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.88.1
+
+- Retour d'état : plus de lecture toutes les 2 s. L'attente passe par la **file d'événements de Jeedom** (le même push que le démon : `event::changes`) : réveil dès qu'une valeur d'état change, rien entre deux. Mêmes règles : tous bons → réponse aussitôt ; plus de changement depuis 1 min → compte rendu de ce qui manque.
+
 ## 2.88.0
 
 - **Retour d'état vérifié après chaque action demandée** (volets, lumières, prises, curseurs), dans les 2 sens (ouvrir / fermer, allumer / éteindre, position) :

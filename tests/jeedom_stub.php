@@ -47,7 +47,7 @@ class history {
 class jeeObject { public $name = ''; public $father = null; public static function all() { return []; } public static function getGlobalSummary() { return []; }
     public function getName() { return $this->name; } public function getFather() { return $this->father; } }
 class ajax {}
-class event { public static function changes($d, $l = null) { usleep(200000); return ['datetime' => microtime(true), 'result' => []]; } }
+class event { public static $queue = []; public static function changes($d, $l = null) { usleep(200000); $r = self::$queue; self::$queue = []; return ['datetime' => microtime(true), 'result' => $r]; } }
 function __($t, $f = '') { return $t; }
 
 class eqLogic {

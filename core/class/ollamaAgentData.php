@@ -276,43 +276,67 @@ class ollamaAgentData {
     }
 
     /**
-     * Attend le retour d'état des commandes lancées : fini dès que tout est bon, ou quand plus rien n'a bougé depuis $idle s
-     * (un volet qui roule change de position : on attend qu'il arrive). Les valeurs sont lues dans le cache Jeedom, mis à jour
-     * par les plugins dès que l'équipement répond : réactif sans charger le système. Renvoie le compte rendu.
+     * Attend le retour d'état des commandes lancées, poussé par Jeedom (file d'événements, comme le démon : réveil dès qu'une
+     * valeur change, aucune lecture en boucle). Fini dès que tout est bon, ou quand plus rien n'a bougé depuis $idle s
+     * (un volet qui roule change de position : on attend qu'il arrive), $max s au plus. Renvoie le compte rendu.
      */
     public static function waitStates($checks, $idle = 60, $poll = 2, $max = 180) {
-        $start = time();
+        $start = microtime(true);
         $lastChange = $start;
-        $prev = [];
+        $byInfo = [];
+        $val = [];
+        foreach ($checks as $k => $c) {
+            $byInfo[(int)$c['info']->getId()][] = $k;
+            $val[$k] = $c['info']->execCmd();
+        }
+        $push = class_exists('event') && method_exists('event', 'changes');
+        $since = microtime(true);
         while (true) {
             $allGood = true;
             foreach ($checks as $k => $c) {
-                $v = $c['info']->execCmd();
-                if (!array_key_exists($k, $prev) || (string)$prev[$k] !== (string)$v) {
-                    if (array_key_exists($k, $prev)) {
-                        $lastChange = time();
-                    }
-                    $prev[$k] = $v;
-                }
-                if (!self::stateGood($c, $v)) {
+                if (!self::stateGood($c, $val[$k])) {
                     $allGood = false;
                 }
             }
-            if ($allGood || time() - $lastChange >= $idle || time() - $start >= $max) {
+            $left = min($idle - (microtime(true) - $lastChange), $max - (microtime(true) - $start));
+            if ($allGood || $left <= 0) {
                 break;
             }
-            sleep($poll);
+            if ($push) {
+                $ch = event::changes($since, (int)max(1, min($left, 10))); // attend un changement, 10 s au plus
+                $since = $ch['datetime'] ?? microtime(true);
+                foreach ((array)($ch['result'] ?? []) as $ev) {
+                    $id = (int)($ev['option']['cmd_id'] ?? 0);
+                    if (($ev['name'] ?? '') === 'cmd::update' && isset($byInfo[$id])) {
+                        foreach ($byInfo[$id] as $k) {
+                            if ((string)$val[$k] !== (string)($ev['option']['value'] ?? '')) {
+                                $val[$k] = $ev['option']['value'] ?? null;
+                                $lastChange = microtime(true);
+                            }
+                        }
+                    }
+                }
+            } else {
+                sleep($poll); // sans file d'événements (tests) : relecture
+                foreach ($checks as $k => $c) {
+                    $v = $c['info']->execCmd();
+                    if ((string)$v !== (string)$val[$k]) {
+                        $val[$k] = $v;
+                        $lastChange = microtime(true);
+                    }
+                }
+            }
         }
-        return self::coverReport($checks, time() - $start);
+        return self::coverReport($checks, (int)round(microtime(true) - $start), $val);
     }
 
     /** Compte rendu du retour d'état : « ✅ … » ou « ⚠️ Volet Papa pas fermé (40 %) » */
-    public static function coverReport($checks, $secs = null) {
+    public static function coverReport($checks, $secs = null, $vals = null) {
         $ok = [];
         $bad = [];
         $words = ['open' => ['ouvert', 'pas ouvert'], 'close' => ['fermé', 'pas fermé'], 'on' => ['allumé', 'pas allumé'], 'off' => ['éteint', 'pas éteint']];
-        foreach ($checks as $c) {
-            $v = $c['info']->execCmd();
+        foreach ($checks as $k => $c) {
+            $v = is_array($vals) && array_key_exists($k, $vals) ? $vals[$k] : $c['info']->execCmd();
             if (!is_numeric($v)) {
                 $bad[] = $c['name'] . ' : état illisible';
                 continue;
