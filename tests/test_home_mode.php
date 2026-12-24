@@ -238,7 +238,7 @@ $xv = ollamaAgentData::actionExpect($sv, ['slider' => 50]);
 $pv->value = 50; // le module annonce la position visée tout de suite
 $t0 = microtime(true);
 $rep = ollamaAgentData::waitStates([$xv + ['name' => 'SdB Volet']], 60, 1);
-check('position annoncée tout de suite : on attend quand même le temps de course (3 s au moins)', $xv['min'] === 3 && strpos($rep, '✅') === 0 && microtime(true) - $t0 >= 3, $rep . ' min=' . ($xv['min'] ?? '?'));
+check('volet : 3 s d\'attente avant de regarder l\'état (rebond), pas le temps de course', $xv['min'] === 3 && strpos($rep, '✅') === 0 && microtime(true) - $t0 >= 3, $rep . ' min=' . ($xv['min'] ?? '?'));
 ollamaAgent::homeSet('normal');
 echo "Ménage de la 2.55\n";
 $e->setConfiguration('en_grid', json_encode(['rows' => ['absent' => ['ce' => 1]]]));

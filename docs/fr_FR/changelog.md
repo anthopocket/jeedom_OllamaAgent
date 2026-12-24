@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.88.4
+
+- Retour d'état des volets : seulement **3 s d'attente** avant de regarder la position (rebond quand on demande 50 %), plus le temps de course du module.
+- Rappel (inchangé depuis 2.79.3) : **avant** de lancer une commande, l'état ou la position est vérifié ; déjà dans l'état voulu → rien n'est envoyé.
+
 ## 2.88.3
 
 - Retour d'état des volets :

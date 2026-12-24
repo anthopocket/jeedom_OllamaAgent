@@ -226,28 +226,20 @@ class ollamaAgentData {
         $isCover = !$bin && (strpos($gt, 'FLAP') === 0 || preg_match('/volet|store|rideau|shutter|cover|blind/i', is_object($eq) ? $eq->getName() : ''));
         // volet dont le module estime la position au temps de course (opening_time / closing_time) : il annonce la position visée
         // tout de suite ; on attend au moins ce temps avant de dire que c'est bon
-        // + 3 s au moins pour un volet : envoyé à 50 %, il remonte d'abord à 100 avant de descendre (rebond de l'état)
-        $travel = 0;
-        if ($isCover && is_object($eq)) {
-            foreach (['opening_time', 'closing_time'] as $lid) {
-                $tc = $eq->getCmd('info', $lid);
-                if (is_object($tc) && is_numeric($tc->execCmd())) {
-                    $travel = max($travel, (int)ceil((float)$tc->execCmd()));
-                }
-            }
-        }
+        // volet : on attend 3 s avant de regarder l'état (envoyé à 50 %, il remonte d'abord à 100 avant de descendre : rebond)
+        $settle = $isCover ? 3 : 0;
         if ($cmd->getSubType() == 'slider') {
-            return (!$bin && isset($options['slider']) && is_numeric($options['slider'])) ? ['info' => $info, 'want' => (float)$options['slider'], 'kind' => $isCover ? 'volet' : 'appareil', 'min' => max(3, min($travel, 120))] : null;
+            return (!$bin && isset($options['slider']) && is_numeric($options['slider'])) ? ['info' => $info, 'want' => (float)$options['slider'], 'kind' => $isCover ? 'volet' : 'appareil', 'min' => $settle] : null;
         }
         if ($cmd->getSubType() != 'other') {
             return null;
         }
         if ($isCover) {
             if (preg_match('/(UP|OPEN)$/', $gt) || preg_match('/ (ouvrir|ouvre|haut|monter|monte|up|open) /', $n)) {
-                return ['info' => $info, 'want' => 'open', 'kind' => 'volet', 'min' => max(3, min($travel, 120))];
+                return ['info' => $info, 'want' => 'open', 'kind' => 'volet', 'min' => $settle];
             }
             if (preg_match('/(DOWN|CLOSE)$/', $gt) || preg_match('/ (fermer|ferme|bas|descendre|descend|down|close) /', $n)) {
-                return ['info' => $info, 'want' => 'close', 'kind' => 'volet', 'min' => max(3, min($travel, 120))];
+                return ['info' => $info, 'want' => 'close', 'kind' => 'volet', 'min' => $settle];
             }
             return null;
         }
