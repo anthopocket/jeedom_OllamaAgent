@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.89.0
+
+- **Infos pour l'IA par famille** (tous les agents), avec les types génériques : coche **Lumières**, **Volets**, **Prises** et toutes les commandes typées ainsi sont données à l'agent (actions pour piloter, états pour lire et contrôler avant / après). Un nouvel appareil bien typé est pris tout seul.
+  - **retirés d'office** : les appareils pilotés par les agents Énergie, Piscine ou Robot (chauffage, chauffe-eau, pompe…) et la sûreté ;
+  - **« Sauf ces équipements »** : choisis une commande de l'appareil à retirer (ex. la prise du lave-linge) ;
+  - les commandes **cochées à la main** s'ajoutent toujours, même un appareil retiré d'office (la sûreté reste refusée).
+
 ## 2.88.9
 
 - Ménage : plus aucune mention des réglages de temps de course des volets (opening_time / closing_time) dans le code. Le plugin ne les a jamais modifiés (seulement lus en 2.88.2-2.88.3, retiré depuis la 2.88.4).

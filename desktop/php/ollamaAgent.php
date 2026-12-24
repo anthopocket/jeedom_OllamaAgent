@@ -1556,6 +1556,26 @@ Caméra interphone : rue devant le portail ; voitures et phares qui passent = no
                 <!-- la sélection est enregistrée dans ces deux champs (liste d'ID séparés par des virgules) -->
                 <input type="hidden" class="eqLogicAttr" data-l1key="configuration" data-l2key="exposed_list" id="in_exposedList" />
                 <input type="hidden" class="eqLogicAttr" data-l1key="configuration" data-l2key="exposed_action_list" id="in_exposedActionList" />
+                <legend><i class="fas fa-layer-group"></i> {{Par famille (types génériques)}}</legend>
+                <div class="form-horizontal">
+                    <div class="form-group">
+                        <label class="col-sm-3 control-label">{{Familles}}
+                            <sup><i class="fas fa-question-circle tooltips" title="{{Toutes les commandes typées ainsi dans Jeedom : actions (pilotage) et états (lecture, contrôle avant / après). Un nouvel appareil bien typé est pris tout seul. Sûreté (alarme, portes, garage) jamais ; appareils pilotés par les agents Énergie, Piscine ou Robot retirés d'office (coche-les à la main plus bas pour les ajouter quand même).}}"></i></sup>
+                        </label>
+                        <div class="col-sm-7">
+                            <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="expose_families" data-l3key="light" /> {{Lumières}}</label>
+                            <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="expose_families" data-l3key="flap" /> {{Volets}}</label>
+                            <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="expose_families" data-l3key="energy" /> {{Prises}}</label>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="col-sm-3 control-label">{{Sauf ces équipements}}
+                            <sup><i class="fas fa-question-circle tooltips" title="{{Choisis une commande de l'équipement à retirer des familles (ex. la prise du lave-linge, pour ne pas couper une machine). Tout l'équipement est retiré.}}"></i></sup>
+                        </label>
+                        <div class="col-sm-7"><div class="input-group"><textarea class="eqLogicAttr form-control" rows="2" data-l1key="configuration" data-l2key="expose_except" placeholder="#[Salle de bain][Prise lave-linge][state]#"></textarea><span class="input-group-btn"><a class="btn btn-default oaPick" data-key="expose_except" data-type="" data-mode="append"><i class="fas fa-plus"></i></a></span></div></div>
+                    </div>
+                </div>
+                <div class="alert alert-info">{{En plus des familles, les commandes cochées ci-dessous sont toujours données à l'IA (même un appareil retiré d'office).}}</div>
                 <legend><i class="fas fa-puzzle-piece"></i> {{1. Choisis un ou plusieurs plugins}}</legend>
                 <div id="div_exposedPlugins" style="margin-bottom:10px;">
                     <?php

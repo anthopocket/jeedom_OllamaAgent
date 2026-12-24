@@ -94,6 +94,24 @@ $om = new jeeObject(); $om->name = 'Maison'; $oe = new jeeObject(); $oe->name = 
 $vp = cmd::fake('z2m', 'Volet roulant', 'Fermer', 'action', 'other'); $vp->getEqLogic()->object = $oc;
 check('« Maison › Étage › Chambre Papa »', ollamaAgent::eqPlace($vp->getEqLogic()) === 'Maison › Étage › Chambre Papa', ollamaAgent::eqPlace($vp->getEqLogic()));
 
+echo "Commandes données à l'IA par famille (types génériques)\n";
+$fl = cmd::fake('z2m', 'Lampe salon fam', 'state on', 'action', 'other', 'LIGHT_ON');
+$fls = cmd::fake('z2m', 'Lampe salon fam', 'state', 'info', 'binary', 'LIGHT_STATE');
+$fp = cmd::fake('z2m', 'Prise lave-linge fam', 'state on', 'action', 'other', 'ENERGY_ON');
+$fr = cmd::fake('z2m', 'Arrêt PAC fam', 'state on', 'action', 'other', 'ENERGY_ON');
+$fv = cmd::fake('z2m', 'Volet fam', 'Ouvrir', 'action', 'other', 'FLAP_UP');
+foreach ([$fl, $fls, $fp, $fr, $fv] as $x) { $x->getEqLogic()->setIsEnable(1); }
+$en2 = agent('energie', ['en_heat_run' => '#' . $fr->getId() . '#']);
+$mjf = agent('majordome', ['expose_families' => ['light' => 1, 'energy' => 1], 'expose_except' => '#' . $fp->getId() . '#']);
+$acts = $mjf->exposedActionIds();
+check('Lumières cochées : l\'action et l\'état de la lampe sont donnés', in_array((string)$fl->getId(), $acts, true) && in_array((string)$fls->getId(), $mjf->exposedInfoIds(), true));
+check('Volets pas cochés : pas de volet', !in_array((string)$fv->getId(), $acts, true));
+check('« Sauf » : la prise du lave-linge retirée', !in_array((string)$fp->getId(), $acts, true));
+check('piloté par l\'agent Énergie (Arrêt PAC) : retiré d\'office', !in_array((string)$fr->getId(), $acts, true));
+$mjf->setConfiguration('exposed_action_list', (string)$fr->getId()); $mjf->save();
+check('… mais coché à la main : donné quand même', in_array((string)$fr->getId(), $mjf->exposedActionIds(), true));
+check('familles seules suffisent pour piloter', agent('majordome', ['expose_families' => ['light' => 1]])->canControl());
+
 echo "Tri des messages par mots-clés\n";
 $ags = ['1' => agent('repas'), '2' => agent('energie'), '3' => agent('vision'), '4' => agent('agenda'), '5' => agent('surveillance'), '6' => agent('majordome')];
 $who = function ($t) use ($ags) { $a = ollamaAgentMessaging::routeByKeywords($t, $ags); return $a ? $a->agentType() : null; };
