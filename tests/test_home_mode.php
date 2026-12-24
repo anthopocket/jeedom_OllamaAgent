@@ -194,6 +194,9 @@ list($clean, $done) = $run->invoke($mj, "Bonne soirée.\n```actions\n[{\"faire\"
 check('bloc « etat_maison » : Absent', $clean === 'Bonne soirée.' && ollamaAgent::homeMode()['etat'] == 'absent', json_encode($done, JSON_UNESCAPED_UNICODE));
 check('aide de l\'IA : état et consignes', strpos($mj->homeHelp(), 'ÉTAT DE LA MAISON : État de la maison : Absent') !== false);
 check('l\'agent Énergie liste ce qu\'il pilote', in_array('Chauffe-eau', $e->pilotedDevices(), true), json_encode($e->pilotedDevices()));
+$v1 = cmd::fake('z2m', 'Volet A', 'Fermer', 'action', 'other'); $v2 = cmd::fake('z2m', 'Volet B', 'Fermer', 'action', 'other');
+list($clean, $done) = $run->invoke($mj, "Je ferme.\n```actions\n[{\"faire\":\"commande\",\"ids\":[" . $v1->getId() . "," . $v2->getId() . "]}]\n```", [(string)$v1->getId(), (string)$v2->getId()]);
+check('« ids » : plusieurs commandes d\'un coup, chacune lancée', count($v1->executed) === 1 && count($v2->executed) === 1, json_encode($done, JSON_UNESCAPED_UNICODE));
 ollamaAgent::homeSet('normal');
 echo "Ménage de la 2.55\n";
 $e->setConfiguration('en_grid', json_encode(['rows' => ['absent' => ['ce' => 1]]]));

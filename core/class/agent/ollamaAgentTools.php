@@ -542,7 +542,7 @@ trait ollamaAgentTools {
         return "\n--- TES ACTIONS ---\n"
             . "Tu ne peux agir qu'avec la liste ci-dessous. Tu n'as jamais le droit d'agir sur la sûreté de la maison (alarme, caméras, portes, serrures, modes).\n"
             . implode("\n", $can) . "\n"
-            . "Pour agir, termine ta réponse par un bloc :\n```actions\n[{\"faire\":\"commande\",\"id\":123,\"valeur\":\"…\"}]\n```\n"
+            . "Pour agir, termine ta réponse par un bloc :\n```actions\n[{\"faire\":\"commande\",\"id\":123,\"valeur\":\"…\"}, {\"faire\":\"commande\",\"id\":456}] (un objet par commande)\n```\n"
             . "N'agis que si c'est demandé ou clairement utile, et dis en une phrase ce que tu fais. Sans action, pas de bloc.";
     }
 
@@ -567,8 +567,20 @@ trait ollamaAgentTools {
         if (isset($list['faire'])) {
             $list = [$list];
         }
+        // {"faire":"commande","ids":[1,2,3]} : plusieurs commandes d'un coup (vu avec Claude) → une action par commande
+        $flat = [];
+        foreach ((array)$list as $a) {
+            if (is_array($a) && ($a['faire'] ?? '') === 'commande' && !isset($a['id']) && is_array($a['ids'] ?? null)) {
+                foreach ($a['ids'] as $one) {
+                    $flat[] = array_merge($a, ['id' => $one]);
+                }
+            } else {
+                $flat[] = $a;
+            }
+        }
+        $list = $flat;
         $done = [];
-        foreach (array_slice($list, 0, 10) as $a) {
+        foreach (array_slice($list, 0, 20) as $a) {
             if (!is_array($a)) {
                 continue;
             }

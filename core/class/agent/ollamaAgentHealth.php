@@ -163,7 +163,7 @@ trait ollamaAgentHealth {
                 return null;
             }
             $onBattery = is_object($eq->getCmd('info', 'battery')) || $eq->getStatus('battery', '') !== '';
-            $limit = $onBattery ? (int)config::byKey('timeout_battery', 'ollamaAgent', 1500) : (int)config::byKey('timeout_router', 'ollamaAgent', 30);
+            $limit = $onBattery ? (int)config::byKey('timeout_battery', 'ollamaAgent', 1500) : (int)config::byKey('timeout_router', 'ollamaAgent', 720);
             return [($now - $ts) > $limit * 60 ? 'plus vu par Zigbee2MQTT depuis ' . date('d/m H:i', $ts) : '', $ts];
         }
         return null;

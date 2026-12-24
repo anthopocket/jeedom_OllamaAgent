@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.87.5
+
+- Claude : un bloc d'actions avec **plusieurs commandes d'un coup** (`{"faire":"commande","ids":[…]}`) est compris : chaque commande est lancée. Avant, il devenait « commande #0 non autorisée » et rien n'était fait (vu sur « ferme les volets de l'étage »). La consigne donnée à Claude montre aussi un objet par commande.
+- Santé : un routeur Zigbee (secteur) n'est hors ligne qu'après **12 h** sans être vu par Zigbee2MQTT (30 min avant). Un éclairage qu'on ne touche pas peut rester 3 h sans rien envoyer (Éclairage de la chambre Papa signalé à tort). Réglable « Routeurs Zigbee2MQTT ».
+
 ## 2.87.4
 
 - Les commandes données à l'IA portent leur **lieu complet**, objets parents compris : « Volet roulant [Fermer] — lieu : Maison › Étage › Chambre Papa ». L'agent sait ainsi ce qui est à l'étage ou au rez-de-chaussée sans te le demander (consigne ajoutée : regarder le lieu des commandes avant de poser une question).

@@ -304,13 +304,16 @@ $bt = $mk2('z2m', 'Contact cave', 'battery', 'numeric'); $lsb->getEqLogic()->cmd
 $ns = $mk2('zwavejs', 'Volet est', '0-0-nodeStatus', 'string'); $ns->value = 'Alive'; $ns->getEqLogic()->setStatus('lastCommunication', date('Y-m-d H:i:s', $T - 30 * 3600));
 foreach ([$pr, $lsb->getEqLogic(), $ns->getEqLogic()] as $x) { $x->setIsEnable(1); }
 ollamaAgent::radioTick($T); $off = ollamaAgent::radioTick($T + 600);
+$ls->value = date('Y-m-d H:i:s', $T - 3 * 3600); $off = ollamaAgent::radioTick($T + 610); $off = ollamaAgent::radioTick($T + 620);
+check('éclairage pas vu depuis 3 h (rien à dire) : pas hors ligne', !isset($off[$pr->getId()]));
+$ls->value = date('Y-m-d H:i:s', $T - 5 * 60);
 check('routeur vu par Z2M il y a 5 min, silencieux pour Jeedom depuis 1 h : pas hors ligne', !isset($off[$pr->getId()]));
 check('contact sur pile vu il y a 20 h : normal (délai 25 h)', !isset($off[$lsb->getEqLogic()->getId()]));
 check('Z-Wave « Alive », muet depuis 30 h : pas hors ligne', !isset($off[$ns->getEqLogic()->getId()]));
-$ls->value = date('Y-m-d H:i:s', $T - 40 * 60); $ns->value = 'Dead';
+$ls->value = date('Y-m-d H:i:s', $T - 13 * 3600); $ns->value = 'Dead';
 $off = ollamaAgent::radioTick($T + 1200);
 check('premier contrôle où il manque : pas encore signalé (peut revenir)', !isset($off[$pr->getId()]) && !isset($off[$ns->getEqLogic()->getId()]));
-$ls->value = date('Y-m-d H:i:s', $T - 50 * 60);
+$ls->value = date('Y-m-d H:i:s', $T - 14 * 3600);
 $off = ollamaAgent::radioTick($T + 1800);
 check('toujours absent 10 min après : hors ligne (routeur et nœud Z-Wave mort)', isset($off[$pr->getId()]) && isset($off[$ns->getEqLogic()->getId()]), json_encode(array_keys($off)));
 $zs = $mk2('zwavejs', 'Fenêtre ami', '0-0-nodeStatus', 'string'); $zs->value = 'Asleep'; $zs->getEqLogic()->setIsEnable(1); $zs->getEqLogic()->setStatus('battery', 0); $zs->getEqLogic()->setStatus('lastCommunication', date('Y-m-d H:i:s', $T - 40 * 3600));

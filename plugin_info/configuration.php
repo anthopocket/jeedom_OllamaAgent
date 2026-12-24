@@ -295,9 +295,9 @@ if (!isConnect('admin')) {
         </div>
         <div class="form-group">
             <label class="col-lg-4 control-label">{{Routeurs Zigbee2MQTT (min)}}
-                <sup><i class="fas fa-question-circle tooltips" title="{{Modules sur secteur (prises, éclairages, volets) : Zigbee2MQTT les interroge toutes les 10 min (disponibilité). Hors ligne s'ils n'ont pas été vus depuis ce délai, et encore 10 min plus tard.}}"></i></sup>
+                <sup><i class="fas fa-question-circle tooltips" title="{{Modules sur secteur (prises, éclairages, volets) : hors ligne s'ils n'ont pas été vus par Zigbee2MQTT depuis ce délai (12 h par défaut : un éclairage qu'on ne touche pas peut rester 3 h sans rien envoyer), et encore 10 min plus tard.}}"></i></sup>
             </label>
-            <div class="col-lg-2"><input class="configKey form-control" data-l1key="timeout_router" placeholder="30" /></div>
+            <div class="col-lg-2"><input class="configKey form-control" data-l1key="timeout_router" placeholder="720" /></div>
         </div>
         <div class="form-group">
             <label class="col-lg-4 control-label">{{Seuils}}</label>
