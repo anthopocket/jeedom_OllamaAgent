@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.89.4
+
+- **Jour de travail / repos** : en **vacances** (état de la maison) ou un jour **férié / de congé** (plugin Réveil), c'est toujours repos, même en passant près d'une zone « travail ».
+- Zone « travail » : il faut y être depuis **10 min** pour compter (la traverser en voiture ne fait plus basculer en « jour de travail »).
+
 ## 2.89.3
 
 - « Infos pour l'IA » : **familles retirées** (Lumières, Volets, Prises, Mesures, « Sauf ces équipements »), retour au choix commande par commande comme avant la 2.89.0. Les réglages de familles déjà enregistrés sont ignorés.
