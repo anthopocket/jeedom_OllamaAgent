@@ -146,10 +146,10 @@ foreach (['agent_type' => 'energie', 'en_mode' => 'piloter', 'en_soc' => tag($so
 $w->save();
 $w->energyTick();
 $st3 = ollamaAgent::cfgJson('en_rules_state_' . $w->getId());
-foreach ($st3 as $k => $x) { if ($x['s']) { $st3[$k]['s'] = time() - 700; } }
+foreach ($st3 as $k => $x) { if ($x['s']) { $st3[$k]['s'] = time() - 1300; } }
 config::save('en_rules_state_' . $w->getId(), json_encode($st3), 'ollamaAgent');
 $w->energyTick();
-check('surplus depuis 10 min : 60 °C', end($whc->executed)['slider'] == 60, json_encode($whc->executed));
+check('surplus depuis 20 min : 60 °C', end($whc->executed)['slider'] == 60, json_encode($whc->executed));
 $gridW->value = -100; clearGap(); $w->energyTick();
 check('le chauffe-eau mange le surplus (plus que 100 W renvoyés) : reste à 60 °C', end($whc->executed)['slider'] == 60 && count($whc->executed) == 1, json_encode($whc->executed));
 $gridW->value = 400; clearGap(); $w->energyTick();

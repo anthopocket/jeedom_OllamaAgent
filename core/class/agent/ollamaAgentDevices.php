@@ -132,15 +132,15 @@ trait ollamaAgentDevices {
                             $add('Chauffe-eau', 'Vacances : chauffe-eau sur le surplus tant qu\'on n\'achète pas au réseau et que la batterie reste au-dessus de 90 %, sinon retour en mode vacances.',
                                 'achat <= 200 ET soc >= 90', $on, $off, ['court' => '🏖️ Plus de surplus : chauffe-eau en mode vacances']);
                         } else {
-                            $add('Chauffe-eau', 'Vacances : chauffe-eau en mode vacances ; à ' . $b . ' °C quand la batterie est pleine et qu\'on renvoie plus de ' . $w . ' W depuis 10 min.',
-                                'batterie_pleine ET surplus >= ' . $w, $on, $off, ['duree' => 10, 'court' => '☀️ Vacances : surplus dans le chauffe-eau (' . $b . ' °C)']);
+                            $add('Chauffe-eau', 'Vacances : chauffe-eau en mode vacances ; à ' . $b . ' °C quand la batterie est pleine et qu\'on renvoie plus de ' . $w . ' W depuis 20 min.',
+                                'batterie_pleine ET surplus >= ' . $w, $on, $off, ['duree' => 20, 'court' => '☀️ Vacances : surplus dans le chauffe-eau (' . $b . ' °C)']);
                         }
                     }
                 } else {
                     // pas de va-et-vient : le chauffe-eau mange lui-même le surplus en chauffant,
                     // donc on ne redescend que quand on achète vraiment ou que la batterie baisse
-                    $add('Chauffe-eau', 'Chauffe-eau à ' . $b . ' °C quand la batterie est pleine et qu\'on renvoie plus de ' . $w . ' W depuis 10 min.',
-                        'batterie_pleine ET surplus >= ' . $w, $wh . ' = ' . $b, '', ['duree' => 10, 'court' => '☀️ Batterie pleine : surplus dans le chauffe-eau (' . $b . ' °C)']);
+                    $add('Chauffe-eau', 'Chauffe-eau à ' . $b . ' °C quand la batterie est pleine et qu\'on renvoie plus de ' . $w . ' W depuis 20 min.',
+                        'batterie_pleine ET surplus >= ' . $w, $wh . ' = ' . $b, '', ['duree' => 20, 'court' => '☀️ Batterie pleine : surplus dans le chauffe-eau (' . $b . ' °C)']);
                     if ($back !== null) {
                         $add('Chauffe-eau', 'Hors vacances (et 6 h avant ton retour) : chauffe-eau en mode normal.', 'VRAI', $back, '', ['court' => '🚿 Chauffe-eau en mode normal']);
                     }

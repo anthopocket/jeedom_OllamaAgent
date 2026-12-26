@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.89.8
+
+- **Chauffe-eau sur le surplus : 20 min d'attente** (au lieu de 10) avant de le lancer, en vacances comme en temps normal, pour éviter l'effet yoyo.
+
 ## 2.89.7
 
 - **Chauffe-eau en vacances + surplus** : batterie pleine et plus de « surplus » W renvoyés depuis 10 min → chauffe-eau en mode normal à la température « surplus ». Dès qu'on achète au réseau (> 200 W) ou que la batterie passe sous 90 % → retour en mode vacances. Sans surplus, il reste en mode vacances.

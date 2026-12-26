@@ -47,10 +47,10 @@ function tick() {
     }
 }
 /** le temps passe : les conditions vraies le sont depuis 11 min */
-function later() {
+function later($sec = 660) {
     global $e;
     $s = ollamaAgent::cfgJson('en_rules_state_' . $e->getId()) ?: [];
-    foreach ($s as $k => $x) { if (!empty($x['s'])) { $s[$k]['s'] -= 660; } }
+    foreach ($s as $k => $x) { if (!empty($x['s'])) { $s[$k]['s'] -= $sec; } }
     config::save('en_rules_state_' . $e->getId(), json_encode($s), 'ollamaAgent');
     tick();
 }
@@ -128,8 +128,8 @@ $grid->value = 500; tick();
 check('on achète : consigne normale 50 °C', wh() == 50);
 $soc->value = 97; $grid->value = -800; tick();
 check('surplus depuis 1 min : on attend', wh() == 50);
-later();
-check('surplus depuis 10 min : 60 °C', wh() == 60);
+later(1260);
+check('surplus depuis 20 min : 60 °C', wh() == 60);
 $grid->value = -100; tick(); later();
 check('le chauffe-eau mange le surplus : reste à 60 °C', wh() == 60);
 $grid->value = 0; $soc->value = 92; later();
@@ -145,7 +145,7 @@ ollamaAgent::homeSet('vacances', time() + 3 * 86400);
 $pres->value = 0; $grid->value = 400; $soc->value = 50; tick(); later();
 check('vacances : PAC arrêtée', pac() === 'arrêtée');
 check('vacances : chauffe-eau en mode vacances (une fois)', count($vacB->executed) == 1, count($vacB->executed));
-$soc->value = 97; $grid->value = -800; tick(); later();
+$soc->value = 97; $grid->value = -800; tick(); later(1260);
 check('vacances, surplus : chauffe-eau à 60 °C (gratuit)', wh() == 60);
 $grid->value = 0; $soc->value = 96; tick();
 check('vacances, plus d\'export mais on n\'achète pas : il continue', wh() == 60 && count($vacB->executed) == 1);
@@ -302,7 +302,7 @@ fresh(); tick();
 check('départ : 50 °C', wh() == 50);
 $n = count($ce->executed); tick(); later();
 check('je le règle à 55 °C à la main : l\'agent ne le remet pas à 50', count($ce->executed) == $n);
-$soc->value = 97; $grid->value = -900; tick(); later();
+$soc->value = 97; $grid->value = -900; tick(); later(1260);
 check('surplus : 60 °C', wh() == 60);
 $grid->value = 400; $soc->value = 85; tick();
 check('on achète : 50 °C', wh() == 50);
@@ -315,7 +315,7 @@ check('surplus qui retombe sous 600 W pendant l\'attente : pas de 60 °C', wh() 
 
 echo "Les deux en même temps\n";
 fresh(); $pres->value = 0; tick(); later(); msgs();
-$soc->value = 97; $grid->value = -2500; tick(); later();
+$soc->value = 97; $grid->value = -2500; tick(); later(1260);
 check('gros surplus en mon absence : PAC en marche et chauffe-eau à 60 °C', pac() === 'en marche' && wh() == 60);
 $grid->value = 300; $soc->value = 89; tick();
 check('fin du soleil : PAC arrêtée et chauffe-eau à 50 °C', pac() === 'arrêtée' && wh() == 50);
