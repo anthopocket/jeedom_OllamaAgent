@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.89.7
+
+- **Chauffe-eau en vacances + surplus** : batterie pleine et plus de « surplus » W renvoyés depuis 10 min → chauffe-eau en mode normal à la température « surplus ». Dès qu'on achète au réseau (> 200 W) ou que la batterie passe sous 90 % → retour en mode vacances. Sans surplus, il reste en mode vacances.
+
 ## 2.89.6
 
 - **Chauffe-eau en vacances : son mode vacances, plus de consigne.** Carte Chauffe-eau : « Mode vacances » (ex. Bp Vacances, ou un slider en jours) envoyé quand la maison passe en Vacances ; « Mode normal » (facultatif, ex. auto) envoyé au retour et 6 h avant la date de retour.

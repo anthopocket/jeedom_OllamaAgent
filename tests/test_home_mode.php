@@ -93,11 +93,11 @@ check('vacances sans commande « Mode vacances » : c\'est dit', (bool)preg_grep
 $ceB = mk($ce, 'Bp Vacances', 'action', 'other', 'bpvac'); $ceA = mk($ce, 'auto', 'action', 'other', 'auto');
 $e->setConfiguration('en_wh_vac_cmd', tag($ceB)); $e->setConfiguration('en_wh_normal_cmd', tag($ceA)); $e->save();
 $whr = array_values(array_filter($e->deviceRules(), function ($r) { return $r['groupe'] === 'Chauffe-eau'; }));
-check('vacances : mode vacances du chauffe-eau, pas de consigne', count($whr) == 1 && $whr[0]['alors'] === tag($ceB), json_encode(array_column($whr, 'alors')));
+check('vacances : mode vacances du chauffe-eau, chauffe seulement sur le surplus', count($whr) == 1 && strpos($whr[0]['sinon'], tag($ceB)) !== false && strpos($whr[0]['alors'], '= 65') !== false && strpos($whr[0]['si'], 'surplus') !== false, json_encode($whr, JSON_UNESCAPED_UNICODE));
 $ceV = mk($ce, 'vacances', 'action', 'slider', 'vacj');
 $e->setConfiguration('en_wh_vac_cmd', tag($ceV)); $e->save();
 $whr = array_values(array_filter($e->deviceRules(), function ($r) { return $r['groupe'] === 'Chauffe-eau'; }));
-check('mode vacances en jours : jusqu\'à 6 h avant le retour (2 j)', strpos($whr[0]['alors'], tag($ceV) . ' = 2') !== false, json_encode(array_column($whr, 'alors')));
+check('mode vacances en jours : jusqu\'à 6 h avant le retour (2 j)', strpos($whr[0]['sinon'], tag($ceV) . ' = 2') !== false, json_encode(array_column($whr, 'alors')));
 ollamaAgent::homeSet('vacances', time() + 2 * 3600, 'toi', '');
 check('vacances : relance 2 h avant la date de retour (3 h d\'avance au moins)', $e->returnSoon() === true);
 $whr = array_values(array_filter($e->deviceRules(), function ($r) { return $r['groupe'] === 'Chauffe-eau'; }));

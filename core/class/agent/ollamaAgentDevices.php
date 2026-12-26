@@ -117,11 +117,23 @@ trait ollamaAgentDevices {
                         $missing[] = 'Chauffe-eau : choisis la commande « Mode vacances » pour tes vacances';
                     } else {
                         $vc = self::cmdFromConfig($vac);
+                        $vacAct = $vac;
                         if (is_object($vc) && $vc->getSubType() == 'slider') { // mode vacances réglé en jours : jusqu'à 6 h avant ton retour
                             $j = empty($hm['retour']) ? 30 : max(1, min(30, (int)floor(((int)$hm['retour'] - 6 * 3600 - time()) / 86400)));
-                            $add('Chauffe-eau', 'Pendant tes vacances, chauffe-eau en mode vacances (' . $j . ' j).', 'VRAI', $vac . ' = ' . $j, '', ['court' => '🏖️ Chauffe-eau en mode vacances']);
+                            $vacAct = $vac . ' = ' . $j;
+                        }
+                        // en vacances : mode vacances ; sur le surplus on chauffe quand même (gratuit), et dès qu'on achète
+                        // ou que la batterie baisse, retour en mode vacances. « En chauffe » = dernière consigne envoyée par le plugin = surplus.
+                        $whc = self::cmdFromConfig($wh);
+                        $heating = is_object($whc) && (string)config::byKey('en_sp_' . $this->getId() . '_' . $whc->getId(), 'ollamaAgent', '') === (string)$b;
+                        $on = ($back !== null ? $back . ' ; ' : '') . $wh . ' = ' . $b;
+                        $off = $wh . ' = ' . $n . ' ; ' . $vacAct;
+                        if ($heating) {
+                            $add('Chauffe-eau', 'Vacances : chauffe-eau sur le surplus tant qu\'on n\'achète pas au réseau et que la batterie reste au-dessus de 90 %, sinon retour en mode vacances.',
+                                'achat <= 200 ET soc >= 90', $on, $off, ['court' => '🏖️ Plus de surplus : chauffe-eau en mode vacances']);
                         } else {
-                            $add('Chauffe-eau', 'Pendant tes vacances, chauffe-eau en mode vacances.', 'VRAI', $vac, '', ['court' => '🏖️ Chauffe-eau en mode vacances']);
+                            $add('Chauffe-eau', 'Vacances : chauffe-eau en mode vacances ; à ' . $b . ' °C quand la batterie est pleine et qu\'on renvoie plus de ' . $w . ' W depuis 10 min.',
+                                'batterie_pleine ET surplus >= ' . $w, $on, $off, ['duree' => 10, 'court' => '☀️ Vacances : surplus dans le chauffe-eau (' . $b . ' °C)']);
                         }
                     }
                 } else {
