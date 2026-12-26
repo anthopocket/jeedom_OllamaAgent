@@ -78,7 +78,7 @@ check('rentré plus tôt : Normal, repas à venir remis', ollamaAgent::homeMode(
 echo "Énergie : nuit dehors et vacances\n";
 $pac = eqn('virtual', 'PAC2');
 $prun = mk($pac, 'Marche', 'action', 'other', 'run'); $pstop = mk($pac, 'Arrêt', 'action', 'other', 'stop');
-foreach (['en_has_heat' => 1, 'en_heat_run' => tag($prun), 'en_heat_stop' => tag($pstop), 'en_has_wh' => 1, 'en_wh_cmd' => tag($ceT), 'en_wh_normal' => 55, 'en_wh_boost' => 65, 'en_wh_vac' => 20,
+foreach (['en_has_heat' => 1, 'en_heat_run' => tag($prun), 'en_heat_stop' => tag($pstop), 'en_has_wh' => 1, 'en_wh_cmd' => tag($ceT), 'en_wh_normal' => 55, 'en_wh_boost' => 65,
           'en_return_time' => date('H:i', time() + 1800), 'en_heat_ahead' => 60] as $k => $v) { $e->setConfiguration($k, $v); }
 $e->save();
 $pres->value = 0;
@@ -88,20 +88,21 @@ ollamaAgent::homeSet('absent', null, 'toi', 'nuit dehors');
 check('nuit dehors : pas de relance à l\'heure habituelle', $e->returnSoon() === false && $e->expectedReturn() === null);
 ollamaAgent::homeSet('vacances', time() + 3 * 86400, 'toi', '');
 check('vacances : pas de relance loin du retour', $e->returnSoon() === false);
+$miss = []; $e->deviceRules($miss);
+check('vacances sans commande « Mode vacances » : c\'est dit', (bool)preg_grep('/Mode vacances/', $miss), json_encode($miss, JSON_UNESCAPED_UNICODE));
+$ceB = mk($ce, 'Bp Vacances', 'action', 'other', 'bpvac'); $ceA = mk($ce, 'auto', 'action', 'other', 'auto');
+$e->setConfiguration('en_wh_vac_cmd', tag($ceB)); $e->setConfiguration('en_wh_normal_cmd', tag($ceA)); $e->save();
 $whr = array_values(array_filter($e->deviceRules(), function ($r) { return $r['groupe'] === 'Chauffe-eau'; }));
-check('vacances : chauffe-eau seulement sur le surplus (65 °C), sinon 20 °C', strpos($whr[0]['alors'], '= 65') !== false && strpos($whr[1]['alors'], '= 20') !== false, json_encode(array_column($whr, 'alors')));
-$ceT->setConfiguration('minValue', 50); $miss = []; $e->deviceRules($miss);
-check('consigne qui ne descend pas sous 50 °C : c\'est dit', (bool)preg_grep('/ne descend pas sous 50/', $miss), json_encode($miss, JSON_UNESCAPED_UNICODE));
-$ceT->setConfiguration('minValue', '');
+check('vacances : mode vacances du chauffe-eau, pas de consigne', count($whr) == 1 && $whr[0]['alors'] === tag($ceB), json_encode(array_column($whr, 'alors')));
 $ceV = mk($ce, 'vacances', 'action', 'slider', 'vacj');
-$e->setConfiguration('en_wh_vac_days', tag($ceV)); $e->save();
+$e->setConfiguration('en_wh_vac_cmd', tag($ceV)); $e->save();
 $whr = array_values(array_filter($e->deviceRules(), function ($r) { return $r['groupe'] === 'Chauffe-eau'; }));
-check('mode vacances du chauffe-eau : jours jusqu\'à 6 h avant le retour (2 j)', strpos($whr[1]['alors'], tag($ceV) . ' = 2') !== false && $whr[1]['si'] === 'VRAI', json_encode(array_column($whr, 'alors')));
-$e->setConfiguration('en_wh_vac_days', ''); $e->save();
+check('mode vacances en jours : jusqu\'à 6 h avant le retour (2 j)', strpos($whr[0]['alors'], tag($ceV) . ' = 2') !== false, json_encode(array_column($whr, 'alors')));
 ollamaAgent::homeSet('vacances', time() + 2 * 3600, 'toi', '');
 check('vacances : relance 2 h avant la date de retour (3 h d\'avance au moins)', $e->returnSoon() === true);
 $whr = array_values(array_filter($e->deviceRules(), function ($r) { return $r['groupe'] === 'Chauffe-eau'; }));
-check('vacances : chauffe-eau à 55 °C dans les 6 h avant le retour', strpos($whr[1]['alors'], '= 55') !== false);
+check('6 h avant le retour : mode normal et 55 °C', (bool)preg_grep('/^' . preg_quote(tag($ceA), '/') . '$/', array_column($whr, 'alors')) && (bool)preg_grep('/= 55/', array_column($whr, 'alors')), json_encode(array_column($whr, 'alors')));
+$e->setConfiguration('en_wh_vac_cmd', ''); $e->setConfiguration('en_wh_normal_cmd', ''); $e->save();
 $hr = array_values(array_filter($e->deviceRules(), function ($r) { return $r['groupe'] === 'Chauffage'; }));
 check('chauffage sur le surplus : toujours là', (bool)preg_grep('/surplus >= /', array_column($hr, 'si')) || $e->getConfiguration('en_heat_surplus', '') === '');
 ollamaAgent::homeSet('normal');

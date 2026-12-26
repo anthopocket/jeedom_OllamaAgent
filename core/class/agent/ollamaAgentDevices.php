@@ -107,31 +107,31 @@ trait ollamaAgentDevices {
                 $n = $this->enNum('en_wh_normal', 50);
                 $b = $this->enNum('en_wh_boost', 60);
                 $w = (int)$this->enNum('en_wh_surplus', 600);
-                // pas de va-et-vient : le chauffe-eau mange lui-même le surplus en chauffant,
-                // donc on ne redescend que quand on achète vraiment ou que la batterie baisse
-                $add('Chauffe-eau', 'Chauffe-eau à ' . $b . ' °C quand la batterie est pleine et qu\'on renvoie plus de ' . $w . ' W depuis 10 min.',
-                    'batterie_pleine ET surplus >= ' . $w, $wh . ' = ' . $b, '', ['duree' => 10, 'court' => '☀️ Batterie pleine : surplus dans le chauffe-eau (' . $b . ' °C)']);
-                // vacances : seulement le surplus ; la température normale revient 6 h avant le retour
+                // vacances : le mode vacances du chauffe-eau lui-même (pas de consigne) ; le mode normal revient 6 h avant le retour
                 $hm = self::homeMode();
-                $vd = $this->devRef('en_wh_vac_days');
-                if ($hm['etat'] == 'vacances' && $vd !== null && (empty($hm['retour']) || (int)$hm['retour'] - time() > 6 * 3600)) {
-                    // mode vacances du chauffe-eau lui-même : nombre de jours jusqu'à 6 h avant ton retour (renvoyé chaque jour, il repart tout seul)
-                    $j = empty($hm['retour']) ? 30 : max(1, min(30, (int)floor(((int)$hm['retour'] - 6 * 3600 - time()) / 86400)));
-                    $add('Chauffe-eau', 'Pendant tes vacances, chauffe-eau en mode vacances (' . $j . ' j), il repart tout seul avant ton retour.',
-                        'VRAI', $vd . ' = ' . $j, '', ['court' => '🏖️ Chauffe-eau en mode vacances (' . $j . ' j)']);
-                } elseif ($hm['etat'] == 'vacances' && (empty($hm['retour']) || (int)$hm['retour'] - time() > 6 * 3600)) {
-                    $v = $this->enNum('en_wh_vac', 20);
-                    $wc = self::cmdFromConfig($wh);
-                    $min = is_object($wc) ? $wc->getConfiguration('minValue', '') : '';
-                    if (is_numeric($min) && $v < (float)$min) {
-                        $missing[] = 'Chauffe-eau : la consigne ne descend pas sous ' . $min . ' °C, ' . $v . ' °C en vacances est impossible ; choisis la commande « mode vacances » du chauffe-eau';
+                $vac = $this->devRef('en_wh_vac_cmd');
+                $back = $this->devRef('en_wh_normal_cmd');
+                $far = $hm['etat'] == 'vacances' && (empty($hm['retour']) || (int)$hm['retour'] - time() > 6 * 3600);
+                if ($far) {
+                    if ($vac === null) {
+                        $missing[] = 'Chauffe-eau : choisis la commande « Mode vacances » pour tes vacances';
+                    } else {
+                        $vc = self::cmdFromConfig($vac);
+                        if (is_object($vc) && $vc->getSubType() == 'slider') { // mode vacances réglé en jours : jusqu'à 6 h avant ton retour
+                            $j = empty($hm['retour']) ? 30 : max(1, min(30, (int)floor(((int)$hm['retour'] - 6 * 3600 - time()) / 86400)));
+                            $add('Chauffe-eau', 'Pendant tes vacances, chauffe-eau en mode vacances (' . $j . ' j).', 'VRAI', $vac . ' = ' . $j, '', ['court' => '🏖️ Chauffe-eau en mode vacances']);
+                        } else {
+                            $add('Chauffe-eau', 'Pendant tes vacances, chauffe-eau en mode vacances.', 'VRAI', $vac, '', ['court' => '🏖️ Chauffe-eau en mode vacances']);
+                        }
                     }
-                    $add('Chauffe-eau', 'Pendant tes vacances, retour à ' . $v . ' °C quand on achète plus de 200 W ou que la batterie passe sous 90 % (seulement le surplus, la température normale revient 6 h avant ton retour).',
-                        'achat > 200 OU soc < 90', $wh . ' = ' . $v, '', ['court' => '🏖️ Chauffe-eau à ' . $v . ' °C pendant les vacances']);
-                } elseif ($hm['etat'] == 'vacances') {
-                    // retour dans moins de 6 h : la température normale tout de suite, pour avoir de l'eau chaude en rentrant
-                    $add('Chauffe-eau', 'Tu rentres de vacances dans moins de 6 h : retour à ' . $n . ' °C.', 'VRAI', $wh . ' = ' . $n, '', ['court' => '🚿 Chauffe-eau à ' . $n . ' °C pour ton retour']);
                 } else {
+                    // pas de va-et-vient : le chauffe-eau mange lui-même le surplus en chauffant,
+                    // donc on ne redescend que quand on achète vraiment ou que la batterie baisse
+                    $add('Chauffe-eau', 'Chauffe-eau à ' . $b . ' °C quand la batterie est pleine et qu\'on renvoie plus de ' . $w . ' W depuis 10 min.',
+                        'batterie_pleine ET surplus >= ' . $w, $wh . ' = ' . $b, '', ['duree' => 10, 'court' => '☀️ Batterie pleine : surplus dans le chauffe-eau (' . $b . ' °C)']);
+                    if ($back !== null) {
+                        $add('Chauffe-eau', 'Hors vacances (et 6 h avant ton retour) : chauffe-eau en mode normal.', 'VRAI', $back, '', ['court' => '🚿 Chauffe-eau en mode normal']);
+                    }
                     $add('Chauffe-eau', 'Retour à ' . $n . ' °C seulement quand on achète plus de 200 W au réseau ou que la batterie passe sous 90 %.',
                         'achat > 200 OU soc < 90', $wh . ' = ' . $n, '', ['court' => '🚿 Chauffe-eau revenu à ' . $n . ' °C']);
                 }

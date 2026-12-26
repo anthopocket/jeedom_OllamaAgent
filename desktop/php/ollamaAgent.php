@@ -441,19 +441,24 @@ $eqLogics = eqLogic::byType($plugin->getId());
                             <div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{normal}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_wh_normal" placeholder="50" /><span class="input-group-addon">{{°C}}</span></div></div><div class="col-sm-2"><div class="input-group"><span class="input-group-addon">{{surplus}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_wh_boost" placeholder="60" /><span class="input-group-addon">{{°C}}</span></div></div><div class="col-sm-3"><div class="input-group"><span class="input-group-addon">{{à partir de}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_wh_surplus" placeholder="600" /><span class="input-group-addon">{{W}}</span></div></div>
                         </div>
                         <div class="form-group">
-                            <label class="col-sm-3 control-label">{{En vacances}}
-                                <sup><i class="fas fa-question-circle tooltips" title="{{État Vacances du Majordome : le chauffe-eau ne chauffe que sur le surplus et redescend à cette température ; la température normale revient 6 h avant ton retour.}}"></i></sup>
-                            </label>
-                            <div class="col-sm-2"><div class="input-group"><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_wh_vac" placeholder="20" /><span class="input-group-addon">{{°C}}</span></div></div>
-                        </div>
-                        <div class="form-group">
-                            <label class="col-sm-3 control-label">{{Mode vacances du chauffe-eau}}
-                                <sup><i class="fas fa-question-circle tooltips" title="{{Facultatif. Commande slider en nombre de jours (ex. Chauffe-eau › vacances). Si elle est choisie, en vacances le plugin l'envoie avec le nombre de jours jusqu'à 6 h avant ton retour, au lieu de baisser la consigne.}}"></i></sup>
+                            <label class="col-sm-3 control-label">{{Mode vacances}}
+                                <sup><i class="fas fa-question-circle tooltips" title="{{Commande du mode vacances du chauffe-eau (bouton, ou slider en jours). Envoyée quand la maison passe en Vacances (état du Majordome).}}"></i></sup>
                             </label>
                             <div class="col-sm-6">
                                 <div class="input-group">
-                                    <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_wh_vac_days" placeholder="" />
-                                    <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_wh_vac_days" data-type="action" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
+                                    <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_wh_vac_cmd" placeholder="" />
+                                    <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_wh_vac_cmd" data-type="action" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Mode normal}}
+                                <sup><i class="fas fa-question-circle tooltips" title="{{Facultatif. Commande qui remet le chauffe-eau en mode normal (ex. auto), envoyée au retour et 6 h avant la date de retour.}}"></i></sup>
+                            </label>
+                            <div class="col-sm-6">
+                                <div class="input-group">
+                                    <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_wh_normal_cmd" placeholder="" />
+                                    <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_wh_normal_cmd" data-type="action" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
                                 </div>
                             </div>
                         </div>

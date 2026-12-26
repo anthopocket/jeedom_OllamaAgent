@@ -16,12 +16,14 @@ $z = eqn('z2m', 'Arrêt PAC');
 $st = mk($z, 'state', 'info', 'binary', 'state'); $st->value = 1; $st->vdate = date('Y-m-d H:i:s', time() - 7200);
 $soff = mk($z, 'state off', 'action', 'other', 'json::{"state":"OFF"}'); $soff->link = $st->getId();
 $son = mk($z, 'state on', 'action', 'other', 'json::{"state":"ON"}'); $son->link = $st->getId();
-$ce = mk(eqn('jMQTT', 'Chauffe-eau'), 'Consigne', 'action', 'slider', 'consigne');
+$ceq = eqn('jMQTT', 'Chauffe-eau');
+$ce = mk($ceq, 'Consigne', 'action', 'slider', 'consigne');
+$vacB = mk($ceq, 'Bp Vacances', 'action', 'other', 'bpvac'); $autoB = mk($ceq, 'auto', 'action', 'other', 'auto');
 $send = mk(eqn('whatsapp', 'Moi'), 'Envoyer', 'action', 'message', 'send');
 $e = new ollamaAgent(); $e->setEqType_name('ollamaAgent')->setName('Énergie')->setIsEnable(1);
 foreach (['agent_type' => 'energie', 'en_enable' => 1, 'en_presence' => tag($pres) . ' ; =1', 'en_soc' => tag($soc), 'en_grid' => tag($grid),
           'en_has_heat' => 1, 'en_heat_run' => tag($soff), 'en_heat_stop' => tag($son), 'en_heat_surplus' => 1500, 'en_heat_preheat_return' => 0,
-          'en_has_wh' => 1, 'en_wh_cmd' => tag($ce), 'en_wh_normal' => 50, 'en_wh_boost' => 60, 'en_wh_surplus' => 600, 'en_wh_vac' => 20,
+          'en_has_wh' => 1, 'en_wh_cmd' => tag($ce), 'en_wh_normal' => 50, 'en_wh_boost' => 60, 'en_wh_surplus' => 600, 'en_wh_vac_cmd' => tag($vacB), 'en_wh_normal_cmd' => tag($autoB),
           'en_return_time' => date('H:i', time() + 8 * 3600), 'en_night_msg' => 0, 'notify_cmd' => tag($send), 'en_test_notify' => 1] as $k => $v) { $e->setConfiguration($k, $v); }
 $e->save();
 
@@ -142,14 +144,12 @@ $m = new ollamaAgent(); $m->setEqType_name('ollamaAgent')->setName('Majordome')-
 ollamaAgent::homeSet('vacances', time() + 3 * 86400);
 $pres->value = 0; $grid->value = 400; $soc->value = 50; tick(); later();
 check('vacances : PAC arrêtée', pac() === 'arrêtée');
-check('vacances : chauffe-eau à 20 °C', wh() == 20);
-$soc->value = 97; $grid->value = -800; tick(); later();
-check('vacances, surplus : chauffe-eau à 60 °C (gratuit)', wh() == 60);
-$grid->value = 400; $soc->value = 85; tick();
-check('vacances, on achète : 20 °C', wh() == 20);
+check('vacances : chauffe-eau en mode vacances (une fois)', count($vacB->executed) == 1, count($vacB->executed));
+$w0 = wh(); $soc->value = 97; $grid->value = -800; tick(); later();
+check('vacances, surplus : pas de consigne, le chauffe-eau reste en mode vacances', wh() == $w0 && count($vacB->executed) == 1);
 ollamaAgent::homeSet('vacances', time() + 5 * 3600);
 $grid->value = 0; $soc->value = 96; tick();
-check('retour dans 5 h, même sans achat : 50 °C pour avoir de l\'eau chaude', wh() == 50);
+check('retour dans 5 h : chauffe-eau en mode normal', count($autoB->executed) >= 1);
 ollamaAgent::homeSet('vacances', time() + 2 * 3600); tick();
 check('retour dans 2 h : préchauffage, PAC en marche', pac() === 'en marche');
 $m->setIsEnable(0); $m->save();
@@ -160,7 +160,7 @@ check('Majordome supprimé : la maison revient en Normal', ollamaAgent::homeMode
 $zone = mk(eqn('owntracks', 'GEO Zone'), 'Zone', 'info', 'string', 'zone'); $zone->value = 'Maison';
 $base = ['agent_type' => 'energie', 'en_enable' => 1, 'en_presence' => tag($pres) . ' ; =1', 'en_soc' => tag($soc), 'en_grid' => tag($grid), 'en_zone' => tag($zone), 'en_work_zones' => 'Airbus',
          'en_has_heat' => 1, 'en_heat_run' => tag($soff), 'en_heat_stop' => tag($son), 'en_heat_surplus' => 1500, 'en_heat_preheat_return' => 0,
-         'en_has_wh' => 1, 'en_wh_cmd' => tag($ce), 'en_wh_normal' => 50, 'en_wh_boost' => 60, 'en_wh_surplus' => 600, 'en_wh_vac' => 20,
+         'en_has_wh' => 1, 'en_wh_cmd' => tag($ce), 'en_wh_normal' => 50, 'en_wh_boost' => 60, 'en_wh_surplus' => 600, 'en_wh_vac_cmd' => tag($vacB), 'en_wh_normal_cmd' => tag($autoB),
          'en_return_time' => date('H:i', time() + 8 * 3600), 'en_night_msg' => 0, 'notify_cmd' => tag($send), 'en_test_notify' => 1];
 /** agent neuf, maison à l'état donné ; PAC arrêtée depuis longtemps */
 function fresh($cfg = [], $pacState = 1) {
@@ -230,7 +230,7 @@ echo "Vacances : cas limites\n";
 fresh([], 0); majordome(); $pres->value = 0;
 ollamaAgent::homeSet('vacances', time() + 4 * 86400);
 tick(); later();
-check('vacances : arrêtée', pac() === 'arrêtée' && wh() == 20);
+check('vacances : arrêtée, chauffe-eau en mode vacances', pac() === 'arrêtée' && count($vacB->executed) >= 1);
 $pres->value = 1; ollamaAgent::homeTick(); tick();
 check('trou de géolocalisation en vacances (vu 1 min) : toujours en vacances', ollamaAgent::homeMode()['etat'] === 'vacances');
 $pres->value = 0; ollamaAgent::homeTick(); tick(); later();
@@ -242,7 +242,7 @@ check('… chauffe-eau revenu à 50 °C', wh() == 50);
 fresh([], 0); majordome(); $pres->value = 0;
 ollamaAgent::homeSet('vacances');
 tick(); later();
-check('vacances sans date : chauffe-eau à 20 °C, PAC arrêtée', wh() == 20 && pac() === 'arrêtée');
+check('vacances sans date : chauffe-eau en mode vacances, PAC arrêtée', count($vacB->executed) >= 1 && pac() === 'arrêtée');
 
 echo "Surplus : cas limites\n";
 fresh(); $pres->value = 0; tick(); later(); msgs();

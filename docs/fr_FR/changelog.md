@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.89.6
+
+- **Chauffe-eau en vacances : son mode vacances, plus de consigne.** Carte Chauffe-eau : « Mode vacances » (ex. Bp Vacances, ou un slider en jours) envoyé quand la maison passe en Vacances ; « Mode normal » (facultatif, ex. auto) envoyé au retour et 6 h avant la date de retour.
+- En vacances, plus de consigne ni de chauffe sur le surplus : le chauffe-eau reste dans son mode vacances.
+- Retiré : la température « En vacances » (et le champ jours de la 2.89.5).
+
 ## 2.89.5
 
 - **Chauffe-eau en vacances** : nouveau champ facultatif « Mode vacances du chauffe-eau » (commande en nombre de jours, ex. Chauffe-eau › vacances). En vacances, le plugin l'envoie avec le nombre de jours jusqu'à 6 h avant ton retour.
