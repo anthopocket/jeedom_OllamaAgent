@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.89.5
+
+- **Chauffe-eau en vacances** : nouveau champ facultatif « Mode vacances du chauffe-eau » (commande en nombre de jours, ex. Chauffe-eau › vacances). En vacances, le plugin l'envoie avec le nombre de jours jusqu'à 6 h avant ton retour.
+- Si la consigne ne peut pas descendre à la température « En vacances » (ex. minimum 50 °C), c'est maintenant signalé dans ce qui manque, au lieu de ne rien faire en silence.
+
 ## 2.89.4
 
 - **Jour de travail / repos** : en **vacances** (état de la maison) ou un jour **férié / de congé** (plugin Réveil), c'est toujours repos, même en passant près d'une zone « travail ».

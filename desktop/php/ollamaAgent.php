@@ -446,6 +446,17 @@ $eqLogics = eqLogic::byType($plugin->getId());
                             </label>
                             <div class="col-sm-2"><div class="input-group"><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_wh_vac" placeholder="20" /><span class="input-group-addon">{{°C}}</span></div></div>
                         </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Mode vacances du chauffe-eau}}
+                                <sup><i class="fas fa-question-circle tooltips" title="{{Facultatif. Commande slider en nombre de jours (ex. Chauffe-eau › vacances). Si elle est choisie, en vacances le plugin l'envoie avec le nombre de jours jusqu'à 6 h avant ton retour, au lieu de baisser la consigne.}}"></i></sup>
+                            </label>
+                            <div class="col-sm-6">
+                                <div class="input-group">
+                                    <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_wh_vac_days" placeholder="" />
+                                    <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_wh_vac_days" data-type="action" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
+                                </div>
+                            </div>
+                        </div>
                             </div>
                         </div>
                         <div class="panel panel-default typeOnly" data-types="energie" style="margin-bottom:10px">

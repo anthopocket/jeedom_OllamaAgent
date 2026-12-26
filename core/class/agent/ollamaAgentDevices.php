@@ -113,8 +113,19 @@ trait ollamaAgentDevices {
                     'batterie_pleine ET surplus >= ' . $w, $wh . ' = ' . $b, '', ['duree' => 10, 'court' => '☀️ Batterie pleine : surplus dans le chauffe-eau (' . $b . ' °C)']);
                 // vacances : seulement le surplus ; la température normale revient 6 h avant le retour
                 $hm = self::homeMode();
-                if ($hm['etat'] == 'vacances' && (empty($hm['retour']) || (int)$hm['retour'] - time() > 6 * 3600)) {
+                $vd = $this->devRef('en_wh_vac_days');
+                if ($hm['etat'] == 'vacances' && $vd !== null && (empty($hm['retour']) || (int)$hm['retour'] - time() > 6 * 3600)) {
+                    // mode vacances du chauffe-eau lui-même : nombre de jours jusqu'à 6 h avant ton retour (renvoyé chaque jour, il repart tout seul)
+                    $j = empty($hm['retour']) ? 30 : max(1, min(30, (int)floor(((int)$hm['retour'] - 6 * 3600 - time()) / 86400)));
+                    $add('Chauffe-eau', 'Pendant tes vacances, chauffe-eau en mode vacances (' . $j . ' j), il repart tout seul avant ton retour.',
+                        'VRAI', $vd . ' = ' . $j, '', ['court' => '🏖️ Chauffe-eau en mode vacances (' . $j . ' j)']);
+                } elseif ($hm['etat'] == 'vacances' && (empty($hm['retour']) || (int)$hm['retour'] - time() > 6 * 3600)) {
                     $v = $this->enNum('en_wh_vac', 20);
+                    $wc = self::cmdFromConfig($wh);
+                    $min = is_object($wc) ? $wc->getConfiguration('minValue', '') : '';
+                    if (is_numeric($min) && $v < (float)$min) {
+                        $missing[] = 'Chauffe-eau : la consigne ne descend pas sous ' . $min . ' °C, ' . $v . ' °C en vacances est impossible ; choisis la commande « mode vacances » du chauffe-eau';
+                    }
                     $add('Chauffe-eau', 'Pendant tes vacances, retour à ' . $v . ' °C quand on achète plus de 200 W ou que la batterie passe sous 90 % (seulement le surplus, la température normale revient 6 h avant ton retour).',
                         'achat > 200 OU soc < 90', $wh . ' = ' . $v, '', ['court' => '🏖️ Chauffe-eau à ' . $v . ' °C pendant les vacances']);
                 } elseif ($hm['etat'] == 'vacances') {
