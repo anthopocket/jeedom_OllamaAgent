@@ -1,8 +1,8 @@
 # Changelog
 
-## 2.91.0
+## 2.91.1
 
-- **Recherche web par Claude pour les autres plugins** (utilisée par « Ma cave ») : seul l'outil de recherche web est autorisé, aucun accès à Jeedom, aux fichiers ou aux commandes. Marche quel que soit le moteur des agents. Les agents, eux, ne changent pas : toujours aucun outil.
+- **Recherche web pour les autres plugins retirée** : Claude n'a de nouveau aucun outil, comme en 2.90.0.
 
 ## 2.90.0
 
