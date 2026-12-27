@@ -296,7 +296,7 @@ trait ollamaAgentDevices {
         $l = [];
         $held = self::cfgJson('en_held_' . $this->getId(), '{}') ?: [];
         $hand = function ($cmd) use ($held) {
-            return strpos((string)($held[self::claimKey($cmd)] ?? ''), 'main|') === 0 ? ' — changé par toi (à la main ou par message) : je n\'y touche pas jusqu\'à ton prochain départ ou retour' : '';
+            return self::heldState($held[self::claimKey($cmd)] ?? '') === 'main' ? ' — changé par toi (à la main ou par message) : je n\'y touche pas jusqu\'à ton prochain départ ou retour' : '';
         };
         $onOff = function ($key, $label) use (&$l, $hand) {
             $c = $this->enCmd($key);

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.92.0
+
+Énergie simplifié, même fonctionnement :
+- **Plus d'appel à l'IA quand un gros appareil démarre** : les règles réagissent déjà à la puissance (réglage « Gros appareil » retiré).
+- **« Changé à la main » : une seule mémoire par appareil** (ordre envoyé / dans l'état voulu / changé à la main), effacée quand la condition change, au départ, au retour et au changement d'état de la maison. Code plus court, moins de cas tordus.
+- **Conseil du matin seulement s'il y a du nouveau** : même conseil que la veille → pas de message (demandé, il répond toujours).
+
 ## 2.90.0
 
 - **Nouvel onglet « Fonctionnement » sur chaque agent** : son rôle, son moteur IA et ses accès, ses temps de contrôle (passages du démon, attentes, contrôles), ses règles (avec les attentes), ses veilles, ses rendez-vous programmés et les scénarios Jeedom qui l'utilisent. Tout est lu dans la configuration du moment.

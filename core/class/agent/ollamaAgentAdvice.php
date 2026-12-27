@@ -376,15 +376,7 @@ trait ollamaAgentAdvice {
                 $machineEv = true;
             }
         }
-        // le retour à la maison n'appelle plus l'IA : les règles s'occupent du chauffage, sans blabla
-        $jump = (int)$this->getConfiguration('en_adv_jump', 1500);
-        $jumpKey = 'en_adv_jump_' . $this->getId();
-        // personne à la maison : personne ne peut décaler quoi que ce soit, pas de conseil
-        if ($jump > 0 && $cur['present'] == 1 && isset($prev['conso']) && $cur['conso'] - (float)$prev['conso'] >= $jump && $cur['voiture'] == (int)($prev['voiture'] ?? 0)
-            && time() - (int)config::byKey($jumpKey, 'ollamaAgent', 0) >= 3600) {
-            config::save($jumpKey, time(), 'ollamaAgent');
-            $ev[] = 'un gros appareil vient de démarrer (la maison passe de ' . round($prev['conso']) . ' à ' . $cur['conso'] . ' W)';
-        }
+        // un gros appareil qui démarre n'appelle plus l'IA : les règles réagissent déjà à la puissance
         foreach ($watch as $k => $c) {
             if (array_key_exists($k, $prev) && (string)$prev[$k] !== $cur[$k]) {
                 $ev[] = $c->getName() . ' (' . $c->getEqLogic()->getName() . ') passe à ' . $cur[$k];
@@ -417,9 +409,18 @@ trait ollamaAgentAdvice {
             $text = 'Conseil impossible : ' . $e->getMessage();
             $err = true;
         }
-        $this->journal('Conseil (' . $source . ') : ' . $text);
         $this->checkAndUpdateCmd('reponse', $text);
         $this->checkAndUpdateCmd('statut', $err ? 'Erreur' : 'Prêt');
+        // le matin : rien de neuf depuis le dernier conseil → pas de message (demandé, il répond toujours)
+        $lk = 'en_advice_last_' . $this->getId();
+        if ($source == 'advice_morning' && !$err && $text === (string)config::byKey($lk, 'ollamaAgent', '')) {
+            $this->journal('Conseil (' . $source . ') : pas envoyé, rien de neuf depuis hier.');
+            return $text;
+        }
+        if (!$err) {
+            self::cfgSave($lk, $text);
+        }
+        $this->journal('Conseil (' . $source . ') : ' . $text);
         $this->notify($text, $err, null, '');
         return $text;
     }

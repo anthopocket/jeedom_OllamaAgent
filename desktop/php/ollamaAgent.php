@@ -313,11 +313,10 @@ $eqLogics = eqLogic::byType($plugin->getId());
                         </div>
                         <div class="form-group">
                             <label class="col-sm-3 control-label">{{Réévaluer quand il se passe quelque chose}}
-                                <sup><i class="fas fa-question-circle tooltips" title="{{L'IA renvoie un message court tout de suite quand la voiture est branchée, qu'une machine hOn est prête, que quelqu'un rentre ou qu'un gros appareil démarre (hausse de consommation). 10 min au moins entre deux messages, une fois par heure au plus pour un gros appareil.}}"></i></sup>
+                                <sup><i class="fas fa-question-circle tooltips" title="{{L'IA renvoie un message court tout de suite quand la voiture est branchée, ou qu'une machine hOn est prête. 10 min au moins entre deux messages.}}"></i></sup>
                             </label>
                             <div class="col-sm-8">
                                 <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="en_adv_off" /> {{Désactiver}}</label>
-                                <span style="margin-left:15px">{{Gros appareil : hausse de}}</span> <input class="eqLogicAttr form-control input-sm" style="display:inline-block;width:80px" data-l1key="configuration" data-l2key="en_adv_jump" placeholder="1500" /> W {{(0 = non)}}
                             </div>
                         </div>
                         <div class="form-group">

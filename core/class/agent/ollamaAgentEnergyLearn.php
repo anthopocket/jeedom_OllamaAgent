@@ -181,12 +181,7 @@ trait ollamaAgentEnergyLearn {
 
     /** Départ, retour, changement d'état de la maison : les appareils « changés à la main » reprennent leurs règles au prochain passage */
     public static function heldFree($eqId) {
-        $hk = 'en_held_' . $eqId;
-        $held = self::cfgJson($hk, '{}') ?: [];
-        foreach ($held as $k => $v) {
-            $held[$k] = 'libre';
-        }
-        self::cfgSave($hk, json_encode($held));
+        self::cfgSave('en_held_' . $eqId, '{}');
     }
 
     /** Départ / retour : minutes depuis le dernier changement de présence */

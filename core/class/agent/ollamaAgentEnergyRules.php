@@ -576,31 +576,10 @@ trait ollamaAgentEnergyRules {
         return null;
     }
 
-    /** L'état de l'appareil a changé après le dernier ordre de l'agent sur cet appareil (On ou Off), sans être celui qu'il avait demandé */
-    private function changedSinceSent($cmd, $info) {
-        $vd = method_exists($info, 'getValueDate') ? strtotime((string)$info->getValueDate()) : false;
-        if ($vd === false || $vd <= 0) {
-            return false;
-        }
-        $key = self::claimKey($cmd);
-        $sent = 0;
-        $last = null;
-        foreach (self::cfgJson('en_act_' . $this->getId(), '{}') ?: [] as $cid => $t) {
-            $c = ((int)$t > $sent) ? cmd::byId($cid) : null;
-            if (is_object($c) && self::claimKey($c) === $key) {
-                $sent = (int)$t;
-                $last = $c;
-            }
-        }
-        if ($sent <= 0 || $vd <= $sent + 5) {
-            return false;
-        }
-        if ((string)$info->execCmd() === '') {
-            return false; // état illisible (module hors ligne) : ce n'est pas une main
-        }
-        $t = self::targetState($last);
-        // l'appareil est dans l'état de mon dernier ordre (par ex. une autre de mes règles l'a allumé) : ce n'est pas une main
-        return $t === null || (ollamaAgentRules::truthy($t[0]->execCmd()) ? 1 : 0) !== $t[1];
+    /** Mémoire « changé à la main » d'un appareil : '' (rien), 'envoi' (ordre envoyé), 'ok' (vu dans l'état voulu) ou 'main' */
+    public static function heldState($v) {
+        $h = explode('|', (string)$v)[0];
+        return $h === 'atteint' ? 'ok' : (in_array($h, ['ok', 'main', 'envoi'], true) ? $h : '');
     }
 
     public static function targetState($cmd) {
@@ -855,43 +834,35 @@ trait ollamaAgentEnergyRules {
                 if ($target !== null) {
                     $cur = ollamaAgentRules::truthy($target[0]->execCmd()) ? 1 : 0;
                     $off = $cur !== $target[1];
-                    // changé à la main : l'appareil avait atteint l'état voulu, puis quelqu'un l'a changé sans que la condition change
-                    // → on n'y touche plus jusqu'au prochain changement de la condition (départ, retour, surplus…)
+                    // « changé à la main », une seule mémoire par appareil : « ok » = vu dans l'état voulu, « main » = changé ensuite sans moi.
+                    // Effacée quand la condition d'une règle de l'appareil change, au départ, au retour et au changement d'état de la maison.
                     $hk = 'en_held_' . $this->getId();
                     $held = self::cfgJson($hk, '{}') ?: [];
                     $cidS = self::claimKey($cmd); // par appareil : On et Off liés au même état comptent pour un
-                    $hv = explode('|', (string)($held[$cidS] ?? ''), 2);
-                    $hs = (isset($hv[1]) && $hv[1] !== $plan['key'] && $hv[1] !== '*') ? '' : $hv[0]; // « * » : allumé/éteint par message // marque posée par une autre règle : pas la mienne
-                    if ($changed && !$off) {
-                        // la condition change mais l'appareil est déjà dans l'état voulu (ex. PAC lancée à la main avant le préchauffage) :
-                        // rien à envoyer, pas de message
-                        if (!$dry) {
-                            $held[$cidS] = 'atteint|' . $plan['key'];
-                            self::cfgSave($hk, json_encode($held));
-                        }
-                        $lines[] = $cmd->getHumanName() . ' : déjà dans l\'état voulu';
-                        continue;
-                    } elseif ($changed && isset($held[$cidS])) {
-                        unset($held[$cidS]);
-                        if (!$dry) {
-                            self::cfgSave($hk, json_encode($held));
-                        }
-                    } elseif (!$off && !$changed) {
-                        if ($hs !== 'atteint' && !$dry) {
-                            if ($hs === 'main' && ($hv[1] ?? '') !== '*' && ($this->testNotify() || $plan['r']['prevenir'])) { // « * » : demandé par message, déjà répondu
-                                // remis à la main dans l'état de la règle : le pilotage normal reprend
+                    $hraw = (string)($held[$cidS] ?? '');
+                    $hs = self::heldState($hraw);
+                    if ($hs === 'envoi') { // ordre envoyé : l'appareil a réagi (son état a bougé depuis) → « ok » ; sinon ordre perdu → renvoyé
+                        $vd = method_exists($target[0], 'getValueDate') ? (int)strtotime((string)$target[0]->getValueDate()) : 0;
+                        $hs = $vd > (int)explode('|', $hraw)[1] + 5 ? 'ok' : '';
+                    } elseif ($hs === 'ok' && ($hp = explode('|', $hraw)) && isset($hp[1]) && $hp[1] !== (string)$target[1]) {
+                        $hs = ''; // vu dans l'état voulu par une autre règle (l'inverse de celui-ci) : pas une main
+                    }
+                    if (!$off) {
+                        if ($hraw !== 'ok|' . $target[1] && !$dry) {
+                            if ($hs === 'main' && strpos($hraw, '|*') === false && ($this->testNotify() || $plan['r']['prevenir'])) { // « * » : demandé par message, déjà répondu
                                 $eqn = is_object($cmd->getEqLogic()) ? $cmd->getEqLogic()->getName() : $cmd->getName();
                                 $this->sendToUser('👍 ' . $eqn . ' remis comme le veut la règle : je reprends le pilotage normal.');
                             }
-                            $held[$cidS] = 'atteint|' . $plan['key'];
+                            $held[$cidS] = 'ok|' . $target[1];
                             self::cfgSave($hk, json_encode($held));
                         }
                         $lines[] = $cmd->getHumanName() . ' : déjà dans l\'état voulu';
                         continue;
-                    } elseif ($off && !$changed && (in_array($hs, ['atteint', 'main'], true) || ($hs !== 'libre' && $this->changedSinceSent($cmd, $target[0])))) {
+                    }
+                    if (!$changed && $hs !== '') { // il était dans l'état voulu (ou déjà changé à la main) et la condition n'a pas bougé
                         $lines[] = $cmd->getHumanName() . ' : changé à la main, je n\'y touche plus jusqu\'au prochain changement';
-                        if (!$dry && $hs !== 'main') {
-                            $held[$cidS] = 'main|' . $plan['key'];
+                        if (!$dry && $hs === 'ok') {
+                            $held[$cidS] = 'main|' . time();
                             self::cfgSave($hk, json_encode($held));
                             $eqn = is_object($cmd->getEqLogic()) ? $cmd->getEqLogic()->getName() : $cmd->getName();
                             $this->journal('Énergie : ' . $eqn . ' changé à la main, la règle « ' . $name . ' » n\'y touche plus jusqu\'au prochain changement.');
@@ -918,10 +889,8 @@ trait ollamaAgentEnergyRules {
                     if ($target !== null) { // c'est moi qui change l'appareil : pas une main
                         $hk = 'en_held_' . $this->getId();
                         $held = self::cfgJson($hk, '{}') ?: [];
-                        if (isset($held[self::claimKey($cmd)])) {
-                            unset($held[self::claimKey($cmd)]);
-                            self::cfgSave($hk, json_encode($held));
-                        }
+                        $held[self::claimKey($cmd)] = 'envoi|' . time();
+                        self::cfgSave($hk, json_encode($held));
                     }
                 }
             }

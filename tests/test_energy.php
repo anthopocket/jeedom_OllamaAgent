@@ -183,16 +183,8 @@ check('voiture branchée → relance', count($e1) == 1 && strpos($e1[0], 'voitur
 $rv($a);
 check('rien de neuf → rien', $a->adviceEvents(false) === []);
 $loadC->value = 2600; $rv($a);
-$e2 = $a->adviceEvents(false);
-check('gros appareil détecté, mais pas de relance avant 10 min', count($e2) == 1 && strpos($e2[0], 'gros appareil') !== false && (bool)preg_grep('/sans relance \(moins de 10 min\)/', log::$lines));
-$loadC->value = 400; $rv($a); $a->adviceEvents(false); config::save('en_adv_jump_' . $a->getId(), 0, 'ollamaAgent');
-$presence->value = 0; $loadC->value = 2600; $rv($a);
-check('personne à la maison : un saut de conso n\'est pas un conseil', !preg_grep('/gros appareil/', $a->adviceEvents(false)));
-$presence->value = 1; $loadC->value = 400; $rv($a); $a->adviceEvents(false); config::save('en_adv_jump_' . $a->getId(), 0, 'ollamaAgent');
-$thP = info('mymodbus', 'Compteur PAC', 'Puissance', 2200); $a->setConfiguration('en_th_power', tag($thP));
-$loadC->value = 2600; $rv($a);
-check('le saut vient de la PAC que je pilote : pas un « gros appareil »', !preg_grep('/gros appareil/', $a->adviceEvents(false)));
-$a->setConfiguration('en_th_power', ''); $thP->value = 0;
+check('gros appareil qui démarre : plus de relance de l\'IA', $a->adviceEvents(false) === []);
+$loadC->value = 400; $rv($a); $a->adviceEvents(false);
 check('consigne courte pour la relance', strpos(ollamaAgent::adviceEventInstruction('test'), '250 caractères') !== false);
 $a->setConfiguration('en_adv_off', 1); $evStatus->value = 'Available'; $rv($a); $a->adviceEvents(false); $evStatus->value = 'Charging'; $rv($a);
 check('désactivé → rien', $a->adviceEvents(false) === []);
@@ -229,6 +221,12 @@ check('un seul message pragmatique', count($plan) == 1 && strpos($plan[0], 'Jour
 $send->executed = [];
 $txt2 = $a->adviceRequest('button');
 check('conseil envoyé tel quel, sans IA, WhatsApp sans titre (groupe)', $txt2 === $plan[0] && count($send->executed) == 1 && $send->executed[0]['message'] === '[Énergie] ' . $plan[0] && $send->executed[0]['title'] === '');
+$send->executed = []; $a->adviceRequest('advice_morning');
+check('le matin, même conseil que le dernier : pas de message', $send->executed === []);
+$a->adviceRequest('button');
+check('demandé (bouton) : il répond toujours', count($send->executed) == 1);
+config::save('en_advice_last_' . $a->getId(), 'autre chose', 'ollamaAgent'); $send->executed = []; $a->adviceRequest('advice_morning');
+check('le matin, conseil différent : envoyé', count($send->executed) == 1);
 check('dossier commence par les conseils calculés', strpos($a->adviceDossier(), "CONSEILS CALCULÉS PAR L'AGENT (seul le vrai surplus") !== false);
 check('aucun prix dans les conseils', strpos(implode(' ', $a->advicePlan()), '€') === false);
 
