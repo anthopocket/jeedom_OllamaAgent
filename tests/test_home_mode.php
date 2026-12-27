@@ -306,5 +306,11 @@ check('grille rangée par erreur dans « en_grid » (commande Réseau) : retiré
 $e->setEnergyRules([['on' => 0, 'nom' => '[remplacée par la grille] Chauffe-eau', 'si' => 'VRAI', 'alors' => tag($ceT) . ' = 55']]); $e->save();
 check('règles désactivées par la 2.56 : réactivées, nom d\'origine', $e->energyRules()[0]['on'] == 1 && $e->energyRules()[0]['nom'] === 'Chauffe-eau');
 
+echo "Onglet Fonctionnement\n";
+$ov = $e->overview();
+$tit = array_column($ov, 'titre');
+check('Énergie : rôle, temps de contrôle, règles, scénarios', in_array('Rôle', $tit, true) && in_array('Temps de contrôle', $tit, true) && (bool)preg_grep('/^Règles \(\d+\)$/', $tit) && in_array('Scénarios liés', $tit, true), json_encode($tit, JSON_UNESCAPED_UNICODE));
+$rg = array_values(array_filter($ov, function ($x) { return strpos($x['titre'], 'Règles') === 0; }))[0]['lignes'];
+check('règle avec attente : durée affichée', (bool)preg_grep('/attente \d+ min/', $rg), json_encode(array_slice($rg, 0, 5), JSON_UNESCAPED_UNICODE));
 echo "\n$ok réussi(s), $ko échec(s)\n";
 exit($ko ? 1 : 0);

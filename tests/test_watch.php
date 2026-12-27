@@ -325,5 +325,9 @@ check('revient : plus hors ligne', !isset($off[$pr->getId()]) && !isset($off[$ns
 config::remove('radio_drops', 'ollamaAgent'); config::remove('radio_off', 'ollamaAgent'); config::remove('radio_pend', 'ollamaAgent');
 
 
+echo "Onglet Fonctionnement\n";
+$ov = $a->overview();
+$vl = array_values(array_filter($ov, function ($x) { return strpos($x['titre'], 'Veilles') === 0; }));
+check('Surveillance : veilles listées', !empty($vl) && count($vl[0]['lignes']) >= 1, json_encode($ov, JSON_UNESCAPED_UNICODE));
 echo "\n$ok réussi(s), $ko échec(s)\n";
 exit($ko ? 1 : 0);

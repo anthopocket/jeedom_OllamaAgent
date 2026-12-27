@@ -226,6 +226,14 @@ try {
         ajax::success(ollamaAgent::listCmdsForUi(is_array($plugins) ? $plugins : [], is_array($ids) ? $ids : []));
     }
 
+    if (init('action') == 'overview') {
+        $eq = eqLogic::byId((int)init('id'));
+        if (!is_object($eq) || $eq->getEqType_name() != 'ollamaAgent') {
+            throw new Exception(__('Agent introuvable', __FILE__));
+        }
+        ajax::success($eq->overview());
+    }
+
     if (init('action') == 'healthNow') {
         $health = ollamaAgent::refreshHealth();
         ajax::success(ollamaAgent::healthText($health, true, true));

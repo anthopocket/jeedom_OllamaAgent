@@ -32,11 +32,13 @@ require_once dirname(__FILE__) . '/agent/ollamaAgentDevices.php';
 require_once dirname(__FILE__) . '/agent/ollamaAgentAdvice.php';
 require_once dirname(__FILE__) . '/agent/ollamaAgentRobot.php';
 require_once dirname(__FILE__) . '/agent/ollamaAgentPool.php';
+require_once dirname(__FILE__) . '/agent/ollamaAgentOverview.php';
 
 class ollamaAgent extends eqLogic {
 
     /* Le code est rangé par domaine dans core/class/agent/ (un fichier par brique). */
     use ollamaAgentEngineOllama;
+    use ollamaAgentOverview;
     use ollamaAgentControl;
     use ollamaAgentReliability;
     use ollamaAgentHealth;

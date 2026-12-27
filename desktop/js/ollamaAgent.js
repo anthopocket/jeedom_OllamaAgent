@@ -822,6 +822,33 @@ function ollamaAgentMemory(action, extra, done) {
 
 var oaRules = [];
 
+/* Onglet « Fonctionnement » : sections lues côté serveur */
+function oaOverview() {
+    var div = oaQ('#div_overview');
+    var idEl = oaQ('.eqLogicAttr[data-l1key="id"]');
+    var id = idEl ? oaVal(idEl) : '';
+    if (!div || !id) {
+        return;
+    }
+    div.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Chargement...';
+    oaAjax({action: 'overview', id: id}, function(r) {
+        if (!r) {
+            div.innerHTML = '';
+            return;
+        }
+        var h = '';
+        r.forEach(function(sec) {
+            h += '<div class="panel panel-default"><div class="panel-heading"><b><i class="' + oaEscAttr(sec.icone) + '"></i> ' + oaEsc(sec.titre) + '</b></div>'
+                + '<div class="panel-body"><ul style="margin:0;padding-left:18px">';
+            (sec.lignes || []).forEach(function(l) {
+                h += '<li>' + oaEsc(l) + '</li>';
+            });
+            h += '</ul></div></div>';
+        });
+        div.innerHTML = h;
+    });
+}
+
 function oaEscAttr(t) {
     return oaEsc(t).replace(/"/g, '&quot;');
 }
@@ -1707,6 +1734,10 @@ if (!window.__ollamaAgentEvents) {
                 break;
             case 'bt_enRuleAi':
                 oaRuleFromAi();
+                break;
+            case 'a_overviewTab':
+            case 'bt_overviewReload':
+                oaOverview();
                 break;
             case 'bt_healthNow':
                 var pre = oaQ('#pre_healthResult');

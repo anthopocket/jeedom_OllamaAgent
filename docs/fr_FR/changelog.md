@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.90.0
+
+- **Nouvel onglet « Fonctionnement » sur chaque agent** : son rôle, son moteur IA et ses accès, ses temps de contrôle (passages du démon, attentes, contrôles), ses règles (avec les attentes), ses veilles, ses rendez-vous programmés et les scénarios Jeedom qui l'utilisent. Tout est lu dans la configuration du moment.
+
 ## 2.89.10
 
 - **Chauffe-eau : contrôle après « Mode vacances » / « Mode normal »** : avec le retour d'état réglé, l'état est relu 1 min après l'appui (il ne s'affiche que toutes les minutes) ; s'il n'est pas passé, message ⚠️ (WhatsApp) et ligne au journal.

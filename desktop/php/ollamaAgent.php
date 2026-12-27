@@ -51,6 +51,7 @@ $eqLogics = eqLogic::byType($plugin->getId());
             <li role="presentation" class="typeOnly" data-types="general,majordome,agenda"><a href="#pluginstab" role="tab" data-toggle="tab"><i class="fas fa-puzzle-piece"></i> {{Plugins & outils}}</a></li>
             <li role="presentation" class="typeOnly" data-types="general,majordome,surveillance"><a href="#healthtab" role="tab" data-toggle="tab"><i class="fas fa-heartbeat"></i> {{Surveillance}}</a></li>
             <li role="presentation"><a href="#exposedtab" role="tab" data-toggle="tab"><i class="fas fa-check-square"></i> {{Infos pour l'IA}}</a></li>
+            <li role="presentation"><a href="#overviewtab" role="tab" data-toggle="tab" id="a_overviewTab"><i class="fas fa-book-open"></i> {{Fonctionnement}}</a></li>
             <li role="presentation"><a href="#commandtab" role="tab" data-toggle="tab"><i class="fas fa-list"></i> {{Commandes de l'agent}}</a></li>
         </ul>
         <div class="tab-content">
@@ -1654,6 +1655,12 @@ Caméra interphone : rue devant le portail ; voitures et phares qui passent = no
                 </div>
             </div>
 
+            <div role="tabpanel" class="tab-pane" id="overviewtab">
+                <br/>
+                <div class="alert alert-info">{{Ce que fait cet agent, lu dans sa configuration du moment : rôle, règles, veilles, temps de contrôle, rendez-vous et scénarios qui l'utilisent. Sauvegardez l'agent pour voir vos derniers changements.}}
+                    <a class="btn btn-default btn-xs pull-right" id="bt_overviewReload"><i class="fas fa-sync"></i> {{Actualiser}}</a></div>
+                <div id="div_overview"></div>
+            </div>
             <div role="tabpanel" class="tab-pane" id="commandtab">
                 <table id="table_cmd" class="table table-bordered table-condensed">
                     <thead>
