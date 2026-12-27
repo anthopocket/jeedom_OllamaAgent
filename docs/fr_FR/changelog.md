@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.91.0
+
+- **Recherche web par Claude pour les autres plugins** (utilisée par « Ma cave ») : seul l'outil de recherche web est autorisé, aucun accès à Jeedom, aux fichiers ou aux commandes. Marche quel que soit le moteur des agents. Les agents, eux, ne changent pas : toujours aucun outil.
+
 ## 2.90.0
 
 - **Nouvel onglet « Fonctionnement » sur chaque agent** : son rôle, son moteur IA et ses accès, ses temps de contrôle (passages du démon, attentes, contrôles), ses règles (avec les attentes), ses veilles, ses rendez-vous programmés et les scénarios Jeedom qui l'utilisent. Tout est lu dans la configuration du moment.
