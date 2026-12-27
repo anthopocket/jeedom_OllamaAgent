@@ -107,6 +107,17 @@ check('hors vacances, déjà en marche : pas d\'appui sur « Mode normal »', !p
 $ceS->value = '17';
 $whr = array_values(array_filter($e->deviceRules(), function ($r) { return $r['groupe'] === 'Chauffe-eau'; }));
 check('hors vacances, encore à l\'arrêt : « Mode normal »', (bool)preg_grep('/^' . preg_quote(tag($ceA), '/') . '$/', array_column($whr, 'alors')));
+$e->setConfiguration('notify_cmd', tag($send)); $e->save(); $send->executed = [];
+$ceS->value = '1'; $e->whChkArm($ceB); $e->whChkRun();
+check('contrôle du mode vacances : rien avant 1 min', $send->executed === []);
+$ck = ollamaAgent::cfgJson('en_wh_chk_' . $e->getId()); $ck['t'] -= 70; ollamaAgent::cfgSave('en_wh_chk_' . $e->getId(), json_encode($ck));
+$e->whChkRun();
+check('mode vacances pas passé après 1 min : message ⚠️', count($send->executed) == 1 && strpos(end($send->executed)['message'], 'mode vacances') !== false, json_encode($send->executed, JSON_UNESCAPED_UNICODE));
+$send->executed = []; $e->whChkArm($ceB); $ceS->value = '17';
+$ck = ollamaAgent::cfgJson('en_wh_chk_' . $e->getId()); $ck['t'] -= 70; ollamaAgent::cfgSave('en_wh_chk_' . $e->getId(), json_encode($ck));
+$e->whChkRun();
+check('mode vacances bien passé : pas de message', $send->executed === []);
+$e->setConfiguration('notify_cmd', ''); $e->save();
 $e->setConfiguration('en_wh_state', ''); $e->save();
 ollamaAgent::homeSet('vacances', time() + 3 * 86400, 'toi', '');
 $ceV = mk($ce, 'vacances', 'action', 'slider', 'vacj');

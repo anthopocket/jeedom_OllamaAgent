@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.89.10
+
+- **Chauffe-eau : contrôle après « Mode vacances » / « Mode normal »** : avec le retour d'état réglé, l'état est relu 1 min après l'appui (il ne s'affiche que toutes les minutes) ; s'il n'est pas passé, message ⚠️ (WhatsApp) et ligne au journal.
+
 ## 2.89.9
 
 - **Retour à la maison** : un appareil « changé à la main » (ex. PAC arrêtée) reprend ses règles à chaque départ, retour ou changement d'état de la maison (vacances → normal…), même si la condition de la règle était déjà vraie. Avant, la PAC arrêtée à la main pendant le préchauffage restait arrêtée à ton retour.

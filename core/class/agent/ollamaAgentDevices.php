@@ -9,6 +9,40 @@ trait ollamaAgentDevices {
         return is_object($c) ? '#' . $c->getId() . '#' : null;
     }
 
+    /** Chauffe-eau : après un appui sur « Mode vacances » ou « Mode normal », contrôle de l'état 1 min plus tard (il ne l'affiche que toutes les minutes) */
+    public function whChkArm($cmd) {
+        $off = trim((string)$this->getConfiguration('en_wh_state_off', ''));
+        if (!is_object($cmd) || $off === '' || !is_object($this->enCmd('en_wh_state'))) {
+            return;
+        }
+        foreach (['en_wh_vac_cmd' => 'off', 'en_wh_normal_cmd' => 'on'] as $k => $want) {
+            $c = $this->enCmd($k);
+            if (is_object($c) && $c->getId() == $cmd->getId()) {
+                self::cfgSave('en_wh_chk_' . $this->getId(), json_encode(['w' => $want, 't' => time()]));
+            }
+        }
+    }
+
+    public function whChkRun() {
+        $k = 'en_wh_chk_' . $this->getId();
+        $p = self::cfgJson($k, '') ?: [];
+        if (empty($p) || time() - (int)$p['t'] < 65) {
+            return;
+        }
+        config::remove($k, 'ollamaAgent');
+        $stc = $this->enCmd('en_wh_state');
+        if (!is_object($stc)) {
+            return;
+        }
+        $v = trim((string)$stc->execCmd());
+        $isOff = $v === trim((string)$this->getConfiguration('en_wh_state_off', ''));
+        if ($isOff !== ($p['w'] == 'off')) {
+            $what = $p['w'] == 'off' ? 'le mode vacances' : 'le mode normal';
+            $this->journal('Énergie : chauffe-eau, ' . $what . ' n\'est pas passé (état ' . $v . ' après 1 min).');
+            $this->sendToUser('⚠️ Chauffe-eau : ' . $what . ' n\'est pas passé (état ' . $v . ' après 1 min). Vérifie-le.');
+        }
+    }
+
     private function devName($key) {
         $c = $this->enCmd($key);
         return is_object($c) ? $c->getEqLogic()->getName() : '?';

@@ -914,6 +914,7 @@ trait ollamaAgentEnergyRules {
                     $retry = true; // trop tôt (anti-va-et-vient) : on réessaie au prochain passage
                 } elseif ($res === true) {
                     $acted[] = $cmd->getName();
+                    $this->whChkArm($cmd);
                     if ($target !== null) { // c'est moi qui change l'appareil : pas une main
                         $hk = 'en_held_' . $this->getId();
                         $held = self::cfgJson($hk, '{}') ?: [];
@@ -1008,6 +1009,7 @@ trait ollamaAgentEnergyRules {
             return false;
         }
         if ($this->enActCmd($cmd, $opts, $why, false, $gap) === true) {
+            $this->whChkArm($cmd);
             self::cfgSave($mem, (string)$val);
             config::save($sentAt, time(), 'ollamaAgent');
             config::remove($sentAt . '_n', 'ollamaAgent');

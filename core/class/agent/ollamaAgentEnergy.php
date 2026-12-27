@@ -458,6 +458,7 @@ trait ollamaAgentEnergy {
             $vars = $this->ruleVars();
             if ($this->agentType() == 'energie') {
                 $this->energyPublish($vars);
+                $this->whChkRun();
             }
         } catch (Throwable $e) {
             log::add('ollamaAgent', 'warning', '[Énergie] Calculs : ' . $e->getMessage() . ' (' . basename($e->getFile()) . ':' . $e->getLine() . ')');
