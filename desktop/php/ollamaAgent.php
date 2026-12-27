@@ -462,6 +462,20 @@ $eqLogics = eqLogic::byType($plugin->getId());
                                 </div>
                             </div>
                         </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{État du chauffe-eau}}
+                                <sup><i class="fas fa-question-circle tooltips" title="{{Facultatif. Commande info d'état (ex. Chauffe-eau › Etat) et sa valeur quand il est à l'arrêt / en vacances (ex. 17). Le plugin n'appuie alors sur « Mode vacances » que s'il n'y est pas déjà, et sur « Mode normal » que s'il est à l'arrêt.}}"></i></sup>
+                            </label>
+                            <div class="col-sm-4">
+                                <div class="input-group">
+                                    <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_wh_state" placeholder="" />
+                                    <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="en_wh_state" data-type="info" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
+                                </div>
+                            </div>
+                            <div class="col-sm-2">
+                                <div class="input-group"><span class="input-group-addon">{{arrêt =}}</span><input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="en_wh_state_off" placeholder="17" /></div>
+                            </div>
+                        </div>
                             </div>
                         </div>
                         <div class="panel panel-default typeOnly" data-types="energie" style="margin-bottom:10px">

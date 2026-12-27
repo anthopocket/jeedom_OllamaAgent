@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.89.9
+
+- **Retour à la maison** : un appareil « changé à la main » (ex. PAC arrêtée) reprend ses règles à chaque départ, retour ou changement d'état de la maison (vacances → normal…), même si la condition de la règle était déjà vraie. Avant, la PAC arrêtée à la main pendant le préchauffage restait arrêtée à ton retour.
+- **Chauffe-eau : retour d'état** (facultatif) : commande d'état + valeur « arrêt / vacances » (ex. Etat = 17). Le plugin n'appuie sur « Mode vacances » que s'il n'y est pas déjà, et sur « Mode normal » que s'il est à l'arrêt.
+
 ## 2.89.8
 
 - **Chauffe-eau sur le surplus : 20 min d'attente** (au lieu de 10) avant de le lancer, en vacances comme en temps normal, pour éviter l'effet yoyo.

@@ -71,6 +71,10 @@ tick(); tick();
 check('toujours arrêtée, pas de nouveau message', pac() === 'arrêtée' && msgs() === []);
 hand(0); tick();
 check('je la rallume : « 👍 je reprends le pilotage »', count(preg_grep('/👍/u', msgs())) == 1 && pac() === 'en marche');
+hand(1); tick(); msgs();
+check('arrêtée à la main de nouveau', pac() === 'arrêtée');
+ollamaAgent::homeSet('vacances', time() + 3 * 86400, 'toi', ''); ollamaAgent::homeSet('normal'); tick(); msgs();
+check('retour de vacances (condition déjà vraie) : la main est oubliée, PAC relancée', pac() === 'en marche');
 
 echo "Chauffage : départ\n";
 $pres->value = 0; tick();

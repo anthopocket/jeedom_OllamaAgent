@@ -888,7 +888,7 @@ trait ollamaAgentEnergyRules {
                         }
                         $lines[] = $cmd->getHumanName() . ' : déjà dans l\'état voulu';
                         continue;
-                    } elseif ($off && !$changed && (in_array($hs, ['atteint', 'main'], true) || $this->changedSinceSent($cmd, $target[0]))) {
+                    } elseif ($off && !$changed && (in_array($hs, ['atteint', 'main'], true) || ($hs !== 'libre' && $this->changedSinceSent($cmd, $target[0])))) {
                         $lines[] = $cmd->getHumanName() . ' : changé à la main, je n\'y touche plus jusqu\'au prochain changement';
                         if (!$dry && $hs !== 'main') {
                             $held[$cidS] = 'main|' . $plan['key'];

@@ -20,7 +20,15 @@ trait ollamaAgentHomeMode {
     }
 
     private static function homeSave($m) {
+        $was = self::homeMode()['etat'] ?? 'normal';
         self::cfgSave('home_mode', json_encode($m, JSON_UNESCAPED_UNICODE));
+        if ($was !== $m['etat']) { // départ en vacances, retour… : ce qui avait été changé à la main reprend ses règles
+            foreach (eqLogic::byType('ollamaAgent', true) as $eq) {
+                if ($eq->agentType() == 'energie') {
+                    self::heldFree($eq->getId());
+                }
+            }
+        }
         foreach (eqLogic::byType('ollamaAgent', true) as $eq) {
             if ($eq->agentType() == 'majordome') {
                 $eq->checkAndUpdateCmd('etat_maison', self::$_HOME_STATES[$m['etat']]);
