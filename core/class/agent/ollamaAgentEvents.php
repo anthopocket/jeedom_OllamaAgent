@@ -246,7 +246,10 @@ trait ollamaAgentEvents {
     /** Le message demande d'enregistrer une recette (« enregistre-la », « sauvegarde les recettes », « ajoute-la au carnet ») */
     public static function asksToSaveRecipe($text) {
         $t = mb_strtolower((string)$text);
-        if (preg_match('/\b(enregistr\w*|sauvegard\w*|carnet)\b/u', $t)) {
+        if (self::isQuestion($text) && !preg_match('/\b(enregistr\w*|sauvegard\w*)\b/u', $t)) {
+            return false; // « quelles recettes j'ai au carnet ? » : une question, rien à enregistrer
+        }
+        if (preg_match('/\b(enregistr\w*|sauvegard\w*)\b|\b(ajoute|mets?|garde)\b.{0,30}\bcarnet\b/u', $t)) {
             return true;
         }
         // « mets une recette de moules jeudi soir » : c'est un repas à mettre au menu, pas une recette à enregistrer

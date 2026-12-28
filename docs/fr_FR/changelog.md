@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.93.6
+
+- **Agent Repas** : « quelles recettes j'ai au carnet avec du poulet ? » n'est plus pris pour « enregistre une recette » (réponse « ❌ Je n'ai pas réussi à enregistrer… ») : une question n'enregistre rien, sauf si elle dit « enregistrer ».
+
 ## 2.93.5
 
 - **Agent Repas : la liste de courses suit vraiment** après un plat changé ou un repas retiré (avant, elle restait sur l'ancien menu jusqu'à la prochaine génération) : elle est régénérée pour la semaine concernée, en gardant les articles cochés et ceux ajoutés à la main ; la tuile Repas est mise à jour.

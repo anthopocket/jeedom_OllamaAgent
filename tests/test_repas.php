@@ -116,6 +116,8 @@ check('« c\'est quoi ce soir ? » : non', !ollamaAgent::asksToSaveRecipe('c\'es
 check('« met une recette de moules pour jeudi soir » : pas « enregistrer », mais un repas à mettre au menu', !ollamaAgent::asksToSaveRecipe('@majordome met une recette de moules pour jeudi soir') && ollamaAgent::asksToPlaceMeal('@majordome met une recette de moules pour jeudi soir'));
 check('« change le repas de demain midi » : repas à changer', ollamaAgent::asksToPlaceMeal('change le repas de demain midi'));
 check('« enregistre la recette des moules » : enregistrer', ollamaAgent::asksToSaveRecipe('enregistre la recette des moules'));
+check('« quelles recettes j\'ai au carnet avec du poulet ? » : une question, rien à enregistrer', !ollamaAgent::asksToSaveRecipe('Quelles recettes j\'ai au carnet avec du poulet pour le soir ?'));
+check('« tu peux enregistrer celle-là ? » : enregistrer', ollamaAgent::asksToSaveRecipe('tu peux enregistrer celle-là ?'));
 check('« qu\'est-ce qu\'on mange jeudi soir ? » : rien à changer', !ollamaAgent::asksToPlaceMeal('qu\'est-ce qu\'on mange jeudi soir ?'));
 check('« mets 2 couverts jeudi soir » / « je mange dehors demain midi » : pas un plat à changer', !ollamaAgent::asksToPlaceMeal('mets 2 couverts jeudi soir') && !ollamaAgent::asksToPlaceMeal('mets moi absent demain midi'));
 
