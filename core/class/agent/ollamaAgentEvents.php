@@ -12,6 +12,7 @@ trait ollamaAgentEvents {
     private $_askOnly = false; // le message est une question : on répond, on n'agit pas
     private $_heatReply = null; // réponse de l'outil chauffage : elle remplace celle de l'IA
     private $_recipeTried = false; // une recette a été envoyée au carnet pendant cette demande
+    private $_mealTried = false; // un plat a été mis (ou cherché) pour un repas pendant cette demande
 
     /* ---------- Réglages ---------- */
 
@@ -242,7 +243,19 @@ trait ollamaAgentEvents {
     /** Le message demande d'enregistrer une recette (« enregistre-la », « sauvegarde les recettes », « ajoute-la au carnet ») */
     public static function asksToSaveRecipe($text) {
         $t = mb_strtolower((string)$text);
-        return (bool)preg_match('/\b(enregistr\w*|sauvegard\w*)\b|\b(ajoute|mets?|garde)\b.{0,30}\b(carnet|plugin|recettes?)\b/u', $t);
+        if (preg_match('/\b(enregistr\w*|sauvegard\w*|carnet)\b/u', $t)) {
+            return true;
+        }
+        // « mets une recette de moules jeudi soir » : c'est un repas à mettre au menu, pas une recette à enregistrer
+        return !self::asksToPlaceMeal($t) && (bool)preg_match('/\b(ajoute|mets?|garde)\b.{0,30}\b(plugin|recettes?)\b/u', $t);
+    }
+
+    /** « mets des moules jeudi soir », « change le repas de demain midi » : un plat à mettre au menu d'un repas précis */
+    public static function asksToPlaceMeal($text) {
+        $t = mb_strtolower((string)$text);
+        return (bool)preg_match('/\b(mets?|change[rz]?|remplace[rz]?|prévois|prevois|ajoute|fais)\b/u', $t)
+            && (bool)preg_match('/\b(midi|soir|déjeuner|dejeuner|dîner|diner)\b/u', $t)
+            && (bool)preg_match('/\b(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|demain|aujourd|ce soir|ce midi|\d{1,2}\/\d{1,2}|le \d{1,2})\b/u', $t);
     }
 
     /** Actions refusées ou ratées, dites simplement */

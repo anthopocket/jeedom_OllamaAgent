@@ -405,7 +405,11 @@ trait ollamaAgentTools {
                         return 'Plugin repas absent ou non autorisé.';
                     }
                     $gate = $this->gateAction($toolName, $args);
-                    return $gate !== null ? $gate : ollamaAgentRepas::changer($args['date'] ?? '', $args['moment'] ?? '', (string)($args['recette'] ?? ''));
+                    if ($gate !== null) {
+                        return $gate;
+                    }
+                    $this->_mealTried = true;
+                    return ollamaAgentRepas::changer($args['date'] ?? '', $args['moment'] ?? '', (string)($args['recette'] ?? ''));
                 case 'ajouter_agenda':
                     if (!$this->hasFeature('agenda')) {
                         return 'Agenda non autorisé.';
@@ -546,7 +550,7 @@ trait ollamaAgentTools {
         }
         if ($this->canSetMeals()) {
             $can[] = "Repas pas pris à la maison (départ, repas dehors ; seulement si l'utilisateur le dit ou le confirme) : {\"faire\":\"absence_repas\",\"date\":\"AAAA-MM-JJ\",\"moment\":\"midi|soir|journée\"} ; ajoute \"annuler\":true pour revenir aux couverts automatiques. Les courses et les gamelles se mettent à jour toutes seules : ne demande pas de le faire ailleurs.";
-            $can[] = "Changer le plat d'un repas (quand l'utilisateur le demande) : {\"faire\":\"changer_repas\",\"date\":\"AAAA-MM-JJ\",\"moment\":\"midi|soir\",\"recette\":\"nom ou numéro du carnet (vide = une autre au hasard)\"}. Pour un plat ou un ingrédient (« des moules ») : changer_repas avec ce mot, sans créer de recette ; s'il y en a plusieurs au carnet, l'utilisateur reçoit la liste pour choisir, alors écris seulement « Je regarde le carnet ». Crée une recette (action recette, puis changer_repas avec son nom) seulement si on te demande de la créer ou si rien n'existe.";
+            $can[] = "Changer le plat d'un repas (quand l'utilisateur le demande) : {\"faire\":\"changer_repas\",\"date\":\"AAAA-MM-JJ\",\"moment\":\"midi|soir\",\"recette\":\"nom ou numéro du carnet (vide = une autre au hasard)\"}. Pour un plat ou un ingrédient (« des moules ») : changer_repas avec ce mot, sans créer de recette ; s'il y en a plusieurs au carnet, l'utilisateur reçoit la liste pour choisir, alors mets cette action et écris seulement « Je regarde le carnet. ». Crée une recette (action recette, puis changer_repas avec son nom) seulement si on te demande de la créer ou si rien n'existe.";
         }
         if ($this->repasEnabled()) {
             $can[] = "Recette (seulement quand on te demande de la créer, l'ajouter ou l'enregistrer ; fait maison, quantités pour 1 portion selon le plan, rien de ce qu'il n'aime pas) : "

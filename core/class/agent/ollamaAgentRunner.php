@@ -329,6 +329,8 @@ trait ollamaAgentRunner {
         $this->_heatReply = null;
         $this->_recipeTried = false;
         $recipeRetried = false;
+        $this->_mealTried = false;
+        $mealRetried = false;
         $interruptible = $this->interruptible();
         $interruptions = 0;
 
@@ -479,6 +481,20 @@ trait ollamaAgentRunner {
                     continue;
                 }
                 $reply = "❌ Je n'ai pas réussi à enregistrer la recette dans le carnet. Redis-moi laquelle (son nom), je réessaie.";
+            }
+            // « mets des moules jeudi soir » : l'IA répond sans mettre le plat au menu. On relance une fois, puis on dit la vérité
+            if ($this->agentType() == 'repas' && $this->canSetMeals() && self::asksToPlaceMeal($prompt) && !$this->_mealTried) {
+                if (!$mealRetried && $turn < $maxTurns - 1) {
+                    $mealRetried = true;
+                    log::add('ollamaAgent', 'info', '[Agent ' . $this->getName() . '] Repas à changer mais rien mis au menu : relance');
+                    $messages[] = ['role' => 'assistant', 'content' => (string)($assistantMsg['content'] ?? '')];
+                    $messages[] = ['role' => 'user', 'content' => "Rien n'a été mis au menu. Nous sommes le " . date('Y-m-d') . '. '
+                        . ($useClaude ? 'Écris maintenant l\'action {"faire":"changer_repas","date":"AAAA-MM-JJ","moment":"midi|soir","recette":"…"} (dans un bloc ```actions)'
+                            : 'Appelle maintenant l\'outil changer_repas')
+                        . ' avec le plat ou l\'ingrédient demandé (le carnet est cherché par nom et ingrédients ; s\'il y en a plusieurs, l\'utilisateur reçoit la liste), puis dis seulement « Je regarde le carnet. ».'];
+                    continue;
+                }
+                $reply = "❌ Je n'ai pas réussi à changer ce repas. Redis-moi le jour, midi ou soir, et le plat.";
             }
             if ($reply === '') {
                 $reply = "Aucune réponse reçue d'Ollama.";

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.93.3
+
+- **Agent Repas : « mets une recette de moules pour jeudi soir »** n'est plus pris pour « enregistre une recette » (qui forçait la création d'une recette au lieu de la mettre au menu). Une demande pour un repas précis (jour + midi/soir) qui ne met rien au menu est relancée une fois, avec l'action changer_repas ; sinon il le dit.
+
 ## 2.93.2
 
 - **Agent Repas, choix de recette plus simple** : « mets des moules jeudi soir » → il cherche d'abord dans le carnet au lieu de recréer une recette. Plusieurs possibles : la liste numérotée t'arrive directement (🍽️ … Réponds par le numéro) et ta réponse « 2 » met la 2e au menu tout de suite, sans repasser par l'IA (15 min pour répondre). Une seule : mise au menu directement.

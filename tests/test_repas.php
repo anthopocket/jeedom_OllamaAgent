@@ -110,6 +110,10 @@ check('« enregistre-la »', ollamaAgent::asksToSaveRecipe('@repas enregistre-la
 check('« sauvegarde les 2 recettes »', ollamaAgent::asksToSaveRecipe('sauvegarde les 2 recettes'));
 check('« ajoute-la au carnet »', ollamaAgent::asksToSaveRecipe('ajoute la au carnet stp'));
 check('« c\'est quoi ce soir ? » : non', !ollamaAgent::asksToSaveRecipe('c\'est quoi ce soir ?'));
+check('« met une recette de moules pour jeudi soir » : pas « enregistrer », mais un repas à mettre au menu', !ollamaAgent::asksToSaveRecipe('@majordome met une recette de moules pour jeudi soir') && ollamaAgent::asksToPlaceMeal('@majordome met une recette de moules pour jeudi soir'));
+check('« change le repas de demain midi » : repas à changer', ollamaAgent::asksToPlaceMeal('change le repas de demain midi'));
+check('« enregistre la recette des moules » : enregistrer', ollamaAgent::asksToSaveRecipe('enregistre la recette des moules'));
+check('« qu\'est-ce qu\'on mange jeudi soir ? » : rien à changer', !ollamaAgent::asksToPlaceMeal('qu\'est-ce qu\'on mange jeudi soir ?'));
 
 echo "\n$ok réussi(s), $ko échec(s)\n";
 exit($ko ? 1 : 0);
