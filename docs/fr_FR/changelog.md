@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.93.1
+
+- **Agent Repas : choix quand plusieurs recettes conviennent** (« mets des moules jeudi soir ») : il cherche dans le nom et les ingrédients, ne garde que celles qui vont pour ce repas, et te propose une liste numérotée (aimées d'abord, puis celles pas mangées depuis longtemps, avec le temps et la date du dernier repas) ; tu réponds par le numéro. Une seule recette ou le nom exact : mise au menu directement.
+
 ## 2.93.0
 
 - **Agent Repas : changer le plat d'un repas par message** (« mets des moules jeudi soir », « change le repas de demain midi ») : une recette du carnet (par son nom ou son numéro), ou une autre au hasard. Si le plat n'est pas au carnet, l'agent crée la recette puis la met au menu, dans la même réponse. Les courses et les gamelles suivent toutes seules.

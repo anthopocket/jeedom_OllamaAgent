@@ -115,10 +115,10 @@ trait ollamaAgentTools {
                 'moment' => ['type' => 'string', 'enum' => ['midi', 'soir', 'journée'], 'description' => 'Repas concerné (journée = midi et soir)'],
                 'annuler' => ['type' => 'boolean', 'description' => 'Vrai pour annuler (couverts automatiques)'],
             ], ['date', 'moment']);
-            $tools[] = self::tool('changer_repas', 'Change le plat d\'un repas du menu (plugin repas), quand l\'utilisateur le demande : une recette du carnet (nom ou numéro ; crée-la d\'abord avec repas_creer_recette si elle n\'existe pas), ou une autre au hasard si recette est vide. Les courses et les gamelles suivent toutes seules.', [
+            $tools[] = self::tool('changer_repas', 'Change le plat d\'un repas du menu (plugin repas), quand l\'utilisateur le demande : une recette du carnet (nom ou numéro ; crée-la d\'abord avec repas_creer_recette si elle n\'existe pas), ou une autre au hasard si recette est vide. Avec un ingrédient (« moules ») et plusieurs recettes possibles, rien n\'est changé : tu reçois la liste, montre-la numérotée et demande laquelle. Les courses et les gamelles suivent toutes seules.', [
                 'date' => ['type' => 'string', 'description' => 'Date AAAA-MM-JJ, calculée à partir de la date du jour'],
                 'moment' => ['type' => 'string', 'enum' => ['midi', 'soir'], 'description' => 'Repas concerné'],
-                'recette' => ['type' => 'string', 'description' => 'Nom ou numéro de la recette du carnet ; vide = une autre au hasard'],
+                'recette' => ['type' => 'string', 'description' => 'Nom, ingrédient ou numéro (#…) de la recette du carnet ; vide = une autre au hasard'],
             ], ['date', 'moment']);
         }
         if ($this->agentType() == 'majordome') {

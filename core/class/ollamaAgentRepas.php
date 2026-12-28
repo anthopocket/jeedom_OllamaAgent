@@ -356,20 +356,63 @@ class ollamaAgentRepas {
             $r = null;
             if (ctype_digit(ltrim($recette, '#'))) {
                 $r = repas::recette((int)ltrim($recette, '#'));
-            } else { // par le nom : exact d'abord, sinon celui qui le contient (le plus récent)
+            } else { // nom exact d'abord ; sinon les recettes dont le nom ou les ingrédients contiennent tous les mots
                 $n = repas::norm($recette);
-                $best = null;
+                $cands = [];
                 foreach (repas::recettes() as $x) {
-                    $xn = repas::norm($x['nom']);
-                    if ($xn === $n) {
-                        $best = $x;
+                    if (($x['type'] ?? 'plat') != 'plat') {
+                        continue;
+                    }
+                    if (repas::norm($x['nom']) === $n) {
+                        $r = $x;
+                        $cands = [];
                         break;
                     }
-                    if ($n !== '' && (strpos($xn, $n) !== false || strpos($n, $xn) !== false) && ($best === null || (int)$x['id'] > (int)$best['id'])) {
-                        $best = $x;
+                    if (($x['moment'] ?? 'tous') != $m && ($x['moment'] ?? 'tous') != 'tous') {
+                        continue;
+                    }
+                    $hay = repas::norm($x['nom'] . ' ' . ($x['proteine'] ?? '') . ' ' . implode(' ', array_column($x['ingredients'] ?? [], 'n')));
+                    $ok = $n !== '';
+                    foreach (preg_split('/\s+/', $n) as $w) {
+                        if ($w !== '' && (!method_exists('repas', 'singulier') || strpos($hay, repas::singulier($w)) === false) && strpos($hay, $w) === false) {
+                            $ok = false;
+                            break;
+                        }
+                    }
+                    if ($ok) {
+                        $cands[] = $x;
                     }
                 }
-                $r = $best;
+                if ($r === null && count($cands) == 1) {
+                    $r = $cands[0];
+                } elseif ($r === null && count($cands) > 1) {
+                    // plusieurs : les aimées d'abord, puis celles pas mangées depuis longtemps, les « pas aimée » à la fin
+                    usort($cands, function ($p, $q) {
+                        $ap = (int)($p['avis'] ?? 0);
+                        $aq = (int)($q['avis'] ?? 0);
+                        if ($ap !== $aq) {
+                            return $aq <=> $ap;
+                        }
+                        return strcmp((string)($p['derniere_date'] ?? ''), (string)($q['derniere_date'] ?? ''));
+                    });
+                    $l = [];
+                    foreach (array_slice($cands, 0, 6) as $x) {
+                        $info = [];
+                        if (!empty($x['temps'])) {
+                            $info[] = $x['temps'] . ' min';
+                        }
+                        if ((int)($x['avis'] ?? 0) == 1) {
+                            $info[] = 'aimée';
+                        } elseif ((int)($x['avis'] ?? 0) == -1) {
+                            $info[] = 'pas aimée';
+                        }
+                        $info[] = !empty($x['derniere_date']) ? 'mangée le ' . date('d/m', strtotime($x['derniere_date'])) : 'jamais mangée';
+                        $l[] = '#' . $x['id'] . ' ' . ($x['nom_adapte'] ?? $x['nom']) . ' (' . implode(', ', $info) . ')';
+                    }
+                    return 'Rien changé : ' . count($cands) . ' recettes avec « ' . $recette . ' » pour le ' . $m . ' : ' . implode(' ; ', $l)
+                        . (count($cands) > 6 ? ' ; et ' . (count($cands) - 6) . ' autre(s)' : '')
+                        . '. Montre-les numérotées 1, 2, 3… (nom court + ce qui aide à choisir), demande laquelle, puis changer_repas avec son numéro de carnet (#…).';
+                }
             }
             if (!is_array($r) || empty($r['id'])) {
                 return 'Recette introuvable dans le carnet : « ' . $recette . ' » (crée-la d\'abord, ou cherche avec repas_recettes).';
