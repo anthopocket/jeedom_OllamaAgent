@@ -115,7 +115,7 @@ trait ollamaAgentTools {
                 'moment' => ['type' => 'string', 'enum' => ['midi', 'soir', 'journée'], 'description' => 'Repas concerné (journée = midi et soir)'],
                 'annuler' => ['type' => 'boolean', 'description' => 'Vrai pour annuler (couverts automatiques)'],
             ], ['date', 'moment']);
-            $tools[] = self::tool('changer_repas', 'Change le plat d\'un repas du menu (plugin repas), quand l\'utilisateur le demande : une recette du carnet (nom ou numéro ; crée-la d\'abord avec repas_creer_recette si elle n\'existe pas), ou une autre au hasard si recette est vide. Avec un ingrédient (« moules ») et plusieurs recettes possibles, rien n\'est changé : tu reçois la liste, montre-la numérotée et demande laquelle. Les courses et les gamelles suivent toutes seules.', [
+            $tools[] = self::tool('changer_repas', 'Change le plat d\'un repas du menu (plugin repas), quand l\'utilisateur le demande : une recette du carnet (nom ou numéro ; crée-la d\'abord avec repas_creer_recette si elle n\'existe pas), ou une autre au hasard si recette est vide. Avec un ingrédient (« moules ») et plusieurs recettes possibles, rien n\'est changé : la liste numérotée te revient, montre-la telle quelle (l\'utilisateur répond par le numéro). Les courses et les gamelles suivent toutes seules.', [
                 'date' => ['type' => 'string', 'description' => 'Date AAAA-MM-JJ, calculée à partir de la date du jour'],
                 'moment' => ['type' => 'string', 'enum' => ['midi', 'soir'], 'description' => 'Repas concerné'],
                 'recette' => ['type' => 'string', 'description' => 'Nom, ingrédient ou numéro (#…) de la recette du carnet ; vide = une autre au hasard'],
@@ -546,7 +546,7 @@ trait ollamaAgentTools {
         }
         if ($this->canSetMeals()) {
             $can[] = "Repas pas pris à la maison (départ, repas dehors ; seulement si l'utilisateur le dit ou le confirme) : {\"faire\":\"absence_repas\",\"date\":\"AAAA-MM-JJ\",\"moment\":\"midi|soir|journée\"} ; ajoute \"annuler\":true pour revenir aux couverts automatiques. Les courses et les gamelles se mettent à jour toutes seules : ne demande pas de le faire ailleurs.";
-            $can[] = "Changer le plat d'un repas (quand l'utilisateur le demande) : {\"faire\":\"changer_repas\",\"date\":\"AAAA-MM-JJ\",\"moment\":\"midi|soir\",\"recette\":\"nom ou numéro du carnet (vide = une autre au hasard)\"}. Pour un plat qui n'est pas au carnet : d'abord l'action recette, puis changer_repas avec son nom, dans la même réponse.";
+            $can[] = "Changer le plat d'un repas (quand l'utilisateur le demande) : {\"faire\":\"changer_repas\",\"date\":\"AAAA-MM-JJ\",\"moment\":\"midi|soir\",\"recette\":\"nom ou numéro du carnet (vide = une autre au hasard)\"}. Pour un plat ou un ingrédient (« des moules ») : changer_repas avec ce mot, sans créer de recette ; s'il y en a plusieurs au carnet, l'utilisateur reçoit la liste pour choisir, alors écris seulement « Je regarde le carnet ». Crée une recette (action recette, puis changer_repas avec son nom) seulement si on te demande de la créer ou si rien n'existe.";
         }
         if ($this->repasEnabled()) {
             $can[] = "Recette (seulement quand on te demande de la créer, l'ajouter ou l'enregistrer ; fait maison, quantités pour 1 portion selon le plan, rien de ce qu'il n'aime pas) : "

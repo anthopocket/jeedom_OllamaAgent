@@ -396,7 +396,8 @@ class ollamaAgentRepas {
                         return strcmp((string)($p['derniere_date'] ?? ''), (string)($q['derniere_date'] ?? ''));
                     });
                     $l = [];
-                    foreach (array_slice($cands, 0, 6) as $x) {
+                    $ids = [];
+                    foreach (array_slice($cands, 0, 6) as $i => $x) {
                         $info = [];
                         if (!empty($x['temps'])) {
                             $info[] = $x['temps'] . ' min';
@@ -407,11 +408,13 @@ class ollamaAgentRepas {
                             $info[] = 'pas aimée';
                         }
                         $info[] = !empty($x['derniere_date']) ? 'mangée le ' . date('d/m', strtotime($x['derniere_date'])) : 'jamais mangée';
-                        $l[] = '#' . $x['id'] . ' ' . ($x['nom_adapte'] ?? $x['nom']) . ' (' . implode(', ', $info) . ')';
+                        $l[] = ($i + 1) . '. ' . ($x['nom_adapte'] ?? $x['nom']) . ' (' . implode(', ', $info) . ')';
+                        $ids[] = (int)$x['id'];
                     }
-                    return 'Rien changé : ' . count($cands) . ' recettes avec « ' . $recette . ' » pour le ' . $m . ' : ' . implode(' ; ', $l)
-                        . (count($cands) > 6 ? ' ; et ' . (count($cands) - 6) . ' autre(s)' : '')
-                        . '. Montre-les numérotées 1, 2, 3… (nom court + ce qui aide à choisir), demande laquelle, puis changer_repas avec son numéro de carnet (#…).';
+                    // ta réponse « 2 » (dans les 15 min) met la 2e au menu, sans repasser par l'IA
+                    config::save('repas_choix', json_encode(['date' => $date, 'moment' => $m, 'ids' => $ids, 'ts' => time()]), 'ollamaAgent');
+                    return '🍽️ ' . count($cands) . ' recettes avec « ' . $recette . ' » pour le ' . $quand . " :\n" . implode("\n", $l)
+                        . (count($cands) > 6 ? "\n(et " . (count($cands) - 6) . ' autre(s))' : '') . "\nRéponds par le numéro.";
                 }
             }
             if (!is_array($r) || empty($r['id'])) {
@@ -424,6 +427,20 @@ class ollamaAgentRepas {
         }
     }
 
+    /** Ta réponse « 2 » à la liste des recettes : met la 2e au menu. Texte de réponse, ou null si ce n'est pas une réponse à la liste */
+    public static function choisir($text) {
+        $p = ollamaAgent::configArray('repas_choix');
+        if (!is_array($p) || time() - (int)($p['ts'] ?? 0) > 900 || !preg_match('/^\s*(?:la\s+|le\s+|n°\s*)?(\d)\s*[.!]?\s*$/iu', (string)$text, $mm)) {
+            return null;
+        }
+        $n = (int)$mm[1];
+        if ($n < 1 || $n > count($p['ids'])) {
+            return 'Choisis un numéro entre 1 et ' . count($p['ids']) . '.';
+        }
+        config::remove('repas_choix', 'ollamaAgent');
+        return '✅ ' . self::changer($p['date'], $p['moment'], '#' . $p['ids'][$n - 1]);
+    }
+
     public static function creerRecette($a) {
         if (!method_exists('repas', 'saveRecette')) {
             return 'Le plugin repas ne permet pas encore de créer une recette (mets-le à jour).';
@@ -434,7 +451,7 @@ class ollamaAgentRepas {
         }
         foreach (repas::recettes() as $r) {
             if (repas::norm($r['nom']) === repas::norm($nom) && empty($a['remplacer'])) {
-                return 'Une recette « ' . $r['nom'] . ' » existe déjà (#' . $r['id'] . ') : rien créé. Donne un autre nom, ou demande à la remplacer.';
+                return 'Recette « ' . $r['nom'] . ' » déjà au carnet (#' . $r['id'] . ').';
             }
         }
         $ings = $a['ingredients'] ?? '';

@@ -851,6 +851,13 @@ class ollamaAgentMessaging {
             return;
         }
 
+        // « 2 » juste après la liste des recettes : la 2e au menu
+        if (class_exists('ollamaAgentRepas') && ($ch = ollamaAgentRepas::choisir($text)) !== null) {
+            log::add('ollamaAgent', 'info', '[Messagerie] Choix de recette : ' . $text . ' → ' . $ch);
+            self::touchRoute($sender);
+            self::sendReply($ch, $sender, 'Repas');
+            return;
+        }
         // réponse à la question d'un agent (« quels volets sont à l'étage ? » → « Papa, Armand, Ami ») : il la retient et continue
         if (($qa = self::agentQuestionAnswer($text, $sender)) !== null) {
             log::add('ollamaAgent', 'info', '[Messagerie] Réponse à la question de ' . $qa[0]->getName() . ' : ' . $text);

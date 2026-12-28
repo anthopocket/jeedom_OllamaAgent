@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.93.2
+
+- **Agent Repas, choix de recette plus simple** : « mets des moules jeudi soir » → il cherche d'abord dans le carnet au lieu de recréer une recette. Plusieurs possibles : la liste numérotée t'arrive directement (🍽️ … Réponds par le numéro) et ta réponse « 2 » met la 2e au menu tout de suite, sans repasser par l'IA (15 min pour répondre). Une seule : mise au menu directement.
+- Recette déjà au carnet : message court au lieu de « rien créé, donne un autre nom… ».
+
 ## 2.93.1
 
 - **Agent Repas : choix quand plusieurs recettes conviennent** (« mets des moules jeudi soir ») : il cherche dans le nom et les ingrédients, ne garde que celles qui vont pour ce repas, et te propose une liste numérotée (aimées d'abord, puis celles pas mangées depuis longtemps, avec le temps et la date du dernier repas) ; tu réponds par le numéro. Une seule recette ou le nom exact : mise au menu directement.

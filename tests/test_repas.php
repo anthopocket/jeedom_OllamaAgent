@@ -30,7 +30,7 @@ $r = ollamaAgentRepas::creerRecette(['nom' => 'Poulet crémeux aux poireaux', 'm
 check('recette créée dans le carnet', strpos($r, 'ajoutée au carnet (#1, soir)') !== false, $r);
 check('ingrédients une ligne chacun, étapes numérotées', repas::$db[1]['ing'] === "150 g blanc de poulet\n200 g poireaux\n5 cl crème légère" && strpos(repas::$db[1]['etapes'], '2. Cuire le poulet') !== false, json_encode(repas::$db[1], JSON_UNESCAPED_UNICODE));
 check('marquée comme créée par l\'IA', repas::$db[1]['origine'] === 'claude');
-check('même nom : refusé, rien créé', strpos(ollamaAgentRepas::creerRecette(['nom' => 'poulet crémeux aux poireaux', 'ingredients' => ['x'], 'etapes' => ['y']]), 'existe déjà') !== false && count(repas::$db) == 1);
+check('même nom : rien créé, « déjà au carnet »', strpos(ollamaAgentRepas::creerRecette(['nom' => 'poulet crémeux aux poireaux', 'ingredients' => ['x'], 'etapes' => ['y']]), 'déjà au carnet (#1)') !== false && count(repas::$db) == 1);
 check('protéine inconnue → autre', strpos(ollamaAgentRepas::creerRecette(['nom' => 'Omelette', 'proteine' => 'dragon', 'ingredients' => ['2 oeufs'], 'etapes' => ['Battre']]), '#2') !== false && repas::$db[2]['proteine'] === 'autre');
 check('sans ingrédients : refusé', strpos(ollamaAgentRepas::creerRecette(['nom' => 'Vide', 'etapes' => ['x']]), 'ingrédients') !== false);
 
@@ -75,8 +75,13 @@ repas::$db[12] = ['id' => 12, 'nom' => 'Paella', 'moment' => 'soir', 'avis' => 0
 repas::$db[13] = ['id' => 13, 'nom' => 'Moules du midi', 'moment' => 'midi', 'ingredients' => [['n' => 'moules']]];
 repas::$set = [];
 $r = ollamaAgentRepas::changer($jeudi, 'soir', 'moules');
-check('plusieurs recettes avec l\'ingrédient : rien changé, liste pour choisir', empty(repas::$set) && strpos($r, '3 recettes') !== false, $r);
-check('liste : aimée d\'abord, nom ou ingrédient, pas celles du midi seulement', strpos($r, '#11 Moules au curry (25 min, aimée') !== false && strpos($r, 'Paella') !== false && strpos($r, 'Moules du midi') === false && strpos($r, '#11') < strpos($r, '#10'), $r);
+check('plusieurs recettes avec l\'ingrédient : rien changé, liste pour choisir', empty(repas::$set) && strpos($r, '🍽️ 3 recettes') === 0 && strpos($r, 'Réponds par le numéro') !== false, $r);
+check('liste : aimée d\'abord, nom ou ingrédient, pas celles du midi seulement', strpos($r, "1. Moules au curry (25 min, aimée") !== false && strpos($r, 'Paella') !== false && strpos($r, 'Moules du midi') === false && strpos($r, 'Moules à la crème (mangée le 02/11)') !== false, $r);
+check('réponse « 9 » : hors liste', strpos(ollamaAgentRepas::choisir('9'), 'entre 1 et 3') !== false && empty(repas::$set));
+check('réponse sans rapport : pas une réponse à la liste', ollamaAgentRepas::choisir('quel temps demain') === null);
+$r = ollamaAgentRepas::choisir('1');
+check('réponse « 1 » : la 1re au menu', repas::$set[$jeudi . ' soir'] === 11 && strpos($r, '✅') === 0, $r);
+check('liste utilisée : « 1 » ne compte plus', ollamaAgentRepas::choisir('1') === null);
 check('nom exact : pas de liste', strpos(ollamaAgentRepas::changer($jeudi, 'soir', 'Paella'), 'Repas du') === 0 && repas::$set[$jeudi . ' soir'] === 12);
 foreach ([10, 11, 12, 13] as $i) unset(repas::$db[$i]);
 repas::$set = [];
