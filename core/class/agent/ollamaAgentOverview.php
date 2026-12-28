@@ -31,7 +31,7 @@ trait ollamaAgentOverview {
         'vision' => ['Photos des caméras à la demande et analyse par l\'IA ; détection d\'intrusion.'],
         'robot' => ['Robot ménage : lancement (aspiration, lavage, pièces), pause, retour à la base, réglages ; créneaux du jour et alertes (bac, entretien).'],
         'piscine' => ['Filtration du jour selon la température, alertes ; une filtration changée à la main est respectée jusqu\'au lendemain.'],
-        'repas' => ['Menus et repas : lit le plugin Repas, ajoute ou retire des repas par message.'],
+        'repas' => ['Menus et repas : lit le plugin Repas, retire des repas, change un plat (recette du carnet ou une autre au hasard) et crée des recettes par message.'],
         'agenda' => ['Agenda : lit les évènements, en ajoute par message.'],
         'general' => ['Agent généraliste : répond selon les outils cochés et les infos exposées.'],
     ];

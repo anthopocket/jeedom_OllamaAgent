@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.93.0
+
+- **Agent Repas : changer le plat d'un repas par message** (« mets des moules jeudi soir », « change le repas de demain midi ») : une recette du carnet (par son nom ou son numéro), ou une autre au hasard. Si le plat n'est pas au carnet, l'agent crée la recette puis la met au menu, dans la même réponse. Les courses et les gamelles suivent toutes seules.
+
 ## 2.92.3
 
 - Log : plus de ligne « [Worker] Démarrage eqLogicId='maintenance' » toutes les 5 min (la tâche de fond tourne toujours).

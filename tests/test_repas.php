@@ -9,6 +9,9 @@ class repas {
     public static $menu = [];
     public static function menuRow($j, $m) { return self::$menu[$j . ' ' . $m] ?? null; }
     public static function delierMidi($j, $vider = true) { self::$menu[$j . ' midi']['reste'] = 0; }
+    public static $set = [];
+    public static function setMenu($j, $m, $id, $t = null) { self::$set[$j . ' ' . $m] = $id; }
+    public static function changerRepas($j, $m) { self::$set[$j . ' ' . $m] = 2; return self::$db[2]; }
     public static function norm($s) { return mb_strtolower(trim((string)$s)); }
     public static function recettes() { return array_values(self::$db); }
     public static function recette($id) { return self::$db[$id] ?? null; }
@@ -56,6 +59,19 @@ $mj = new ollamaAgent(); $mj->setEqType_name('ollamaAgent')->setName('Majordone'
 check('« @majordome » vers un agent sans messagerie : repéré (pas envoyé à un autre)', ollamaAgentMessaging::namedButClosed('@majordome je pars', $ag) === $mj && ollamaAgentMessaging::namedButClosed('@majordone je pars', $ag) === $mj && ollamaAgentMessaging::namedButClosed('je pars', $ag) === null);
 $mj3 = new ollamaAgent(); $mj3->setEqType_name('ollamaAgent')->setName('Majordome 2')->setIsEnable(1); $mj3->setConfiguration('agent_type', 'majordome'); $mj3->save();
 check('nouveau majordome : messagerie cochée d\'office', $mj3->getConfiguration('msg_enable') == 1);
+echo "Changer le plat d'un repas\n";
+$jeudi = date('Y-m-d', strtotime('+2 day'));
+$r = ollamaAgentRepas::changer($jeudi, 'soir', 'poulet crémeux');
+check('par le nom (partiel) : recette mise au menu', repas::$set[$jeudi . ' soir'] === 1 && strpos($r, 'Poulet crémeux aux poireaux') !== false, $r);
+$r = ollamaAgentRepas::changer($jeudi, 'midi', '#2');
+check('par le numéro', repas::$set[$jeudi . ' midi'] === 2, $r);
+$r = ollamaAgentRepas::changer($jeudi, 'midi', '');
+check('vide : une autre au hasard', strpos($r, 'changé : Omelette') !== false, $r);
+check('introuvable : rien changé', strpos(ollamaAgentRepas::changer($jeudi, 'soir', 'Moules frites'), 'introuvable') !== false);
+check('date passée : rien changé', strpos(ollamaAgentRepas::changer('2020-01-01', 'soir', '#1'), 'passée') !== false);
+repas::$set = [];
+list($clean, $done) = $run->invoke($a, "C'est fait.\n```actions\n[{\"faire\":\"recette\",\"nom\":\"Moules marinières\",\"moment\":\"soir\",\"proteine\":\"autre\",\"ingredients\":[\"500 g moules\"],\"etapes\":[\"Cuire\"]},{\"faire\":\"changer_repas\",\"date\":\"$jeudi\",\"moment\":\"soir\",\"recette\":\"Moules marinières\"}]\n```", []);
+check('Claude : recette créée puis mise au menu du jeudi soir, dans la même réponse', isset(repas::$set[$jeudi . ' soir']) && repas::$db[repas::$set[$jeudi . ' soir']]['nom'] === 'Moules marinières', json_encode([$done, repas::$set], JSON_UNESCAPED_UNICODE));
 echo "Départ : repas pas pris à la maison\n";
 $demain = date('Y-m-d', strtotime('+1 day'));
 $r = ollamaAgentRepas::absence($demain, 'journée');

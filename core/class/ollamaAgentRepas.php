@@ -325,6 +325,62 @@ class ollamaAgentRepas {
             : 'Repas du ' . $quand . ' retiré' . $gam;
     }
 
+    /** Change le plat d'un repas : recette du carnet (nom ou numéro), ou une autre au hasard si $recette est vide */
+    public static function changer($date, $moment, $recette = '') {
+        if (!self::disponible() || !method_exists('repas', 'setMenu')) {
+            return 'Plugin repas absent.';
+        }
+        $date = trim((string)$date);
+        $d = DateTime::createFromFormat('Y-m-d', $date);
+        if (!$d || $d->format('Y-m-d') !== $date) {
+            $t = strtotime($date !== '' ? $date : 'today');
+            if ($t === false) {
+                return 'Date illisible : ' . $date . ' (AAAA-MM-JJ).';
+            }
+            $date = date('Y-m-d', $t);
+        }
+        if ($date < date('Y-m-d')) {
+            return 'Date passée : rien changé.';
+        }
+        $m = mb_strtolower(trim((string)$moment));
+        if (!in_array($m, ['midi', 'soir'], true)) {
+            return 'Moment invalide : ' . $moment . ' (midi ou soir).';
+        }
+        $quand = date('d/m', strtotime($date)) . ' ' . $m;
+        $recette = trim((string)$recette);
+        try {
+            if ($recette === '') {
+                $c = repas::changerRepas($date, $m);
+                return 'Repas du ' . $quand . ' changé : ' . $c['nom'];
+            }
+            $r = null;
+            if (ctype_digit(ltrim($recette, '#'))) {
+                $r = repas::recette((int)ltrim($recette, '#'));
+            } else { // par le nom : exact d'abord, sinon celui qui le contient (le plus récent)
+                $n = repas::norm($recette);
+                $best = null;
+                foreach (repas::recettes() as $x) {
+                    $xn = repas::norm($x['nom']);
+                    if ($xn === $n) {
+                        $best = $x;
+                        break;
+                    }
+                    if ($n !== '' && (strpos($xn, $n) !== false || strpos($n, $xn) !== false) && ($best === null || (int)$x['id'] > (int)$best['id'])) {
+                        $best = $x;
+                    }
+                }
+                $r = $best;
+            }
+            if (!is_array($r) || empty($r['id'])) {
+                return 'Recette introuvable dans le carnet : « ' . $recette . ' » (crée-la d\'abord, ou cherche avec repas_recettes).';
+            }
+            repas::setMenu($date, $m, (int)$r['id']);
+            return 'Repas du ' . $quand . ' : ' . $r['nom'];
+        } catch (Throwable $e) {
+            return 'Repas du ' . $quand . ' non changé : ' . $e->getMessage();
+        }
+    }
+
     public static function creerRecette($a) {
         if (!method_exists('repas', 'saveRecette')) {
             return 'Le plugin repas ne permet pas encore de créer une recette (mets-le à jour).';

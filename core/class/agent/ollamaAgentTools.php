@@ -115,6 +115,11 @@ trait ollamaAgentTools {
                 'moment' => ['type' => 'string', 'enum' => ['midi', 'soir', 'journée'], 'description' => 'Repas concerné (journée = midi et soir)'],
                 'annuler' => ['type' => 'boolean', 'description' => 'Vrai pour annuler (couverts automatiques)'],
             ], ['date', 'moment']);
+            $tools[] = self::tool('changer_repas', 'Change le plat d\'un repas du menu (plugin repas), quand l\'utilisateur le demande : une recette du carnet (nom ou numéro ; crée-la d\'abord avec repas_creer_recette si elle n\'existe pas), ou une autre au hasard si recette est vide. Les courses et les gamelles suivent toutes seules.', [
+                'date' => ['type' => 'string', 'description' => 'Date AAAA-MM-JJ, calculée à partir de la date du jour'],
+                'moment' => ['type' => 'string', 'enum' => ['midi', 'soir'], 'description' => 'Repas concerné'],
+                'recette' => ['type' => 'string', 'description' => 'Nom ou numéro de la recette du carnet ; vide = une autre au hasard'],
+            ], ['date', 'moment']);
         }
         if ($this->agentType() == 'majordome') {
             $tools[] = self::tool('etat_maison', 'Change l\'état de la maison : absent (soirée ou nuit dehors), vacances (plusieurs jours, avec date de retour) ou normal (rentré). Les repas suivent tout seuls.', [
@@ -395,6 +400,12 @@ trait ollamaAgentTools {
                     }
                     $gate = $this->gateAction($toolName, $args);
                     return $gate !== null ? $gate : ollamaAgentRepas::absence($args['date'] ?? '', $args['moment'] ?? 'journée', !empty($args['annuler']));
+                case 'changer_repas':
+                    if (!$this->canSetMeals()) {
+                        return 'Plugin repas absent ou non autorisé.';
+                    }
+                    $gate = $this->gateAction($toolName, $args);
+                    return $gate !== null ? $gate : ollamaAgentRepas::changer($args['date'] ?? '', $args['moment'] ?? '', (string)($args['recette'] ?? ''));
                 case 'ajouter_agenda':
                     if (!$this->hasFeature('agenda')) {
                         return 'Agenda non autorisé.';
@@ -535,6 +546,7 @@ trait ollamaAgentTools {
         }
         if ($this->canSetMeals()) {
             $can[] = "Repas pas pris à la maison (départ, repas dehors ; seulement si l'utilisateur le dit ou le confirme) : {\"faire\":\"absence_repas\",\"date\":\"AAAA-MM-JJ\",\"moment\":\"midi|soir|journée\"} ; ajoute \"annuler\":true pour revenir aux couverts automatiques. Les courses et les gamelles se mettent à jour toutes seules : ne demande pas de le faire ailleurs.";
+            $can[] = "Changer le plat d'un repas (quand l'utilisateur le demande) : {\"faire\":\"changer_repas\",\"date\":\"AAAA-MM-JJ\",\"moment\":\"midi|soir\",\"recette\":\"nom ou numéro du carnet (vide = une autre au hasard)\"}. Pour un plat qui n'est pas au carnet : d'abord l'action recette, puis changer_repas avec son nom, dans la même réponse.";
         }
         if ($this->repasEnabled()) {
             $can[] = "Recette (seulement quand on te demande de la créer, l'ajouter ou l'enregistrer ; fait maison, quantités pour 1 portion selon le plan, rien de ce qu'il n'aime pas) : "
@@ -616,6 +628,8 @@ trait ollamaAgentTools {
                 $r = $this->executeToolCall('etat_maison', $a, $allowedActionIds);
             } elseif ($faire === 'absence_repas') {
                 $r = $this->executeToolCall('absence_repas', $a, $allowedActionIds);
+            } elseif ($faire === 'changer_repas') {
+                $r = $this->executeToolCall('changer_repas', $a, $allowedActionIds);
             } elseif ($faire === 'recette') {
                 $r = $this->executeToolCall('repas_creer_recette', $a, $allowedActionIds);
             } elseif ($faire === 'oublier') {
