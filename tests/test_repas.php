@@ -114,6 +114,7 @@ check('« met une recette de moules pour jeudi soir » : pas « enregistrer », 
 check('« change le repas de demain midi » : repas à changer', ollamaAgent::asksToPlaceMeal('change le repas de demain midi'));
 check('« enregistre la recette des moules » : enregistrer', ollamaAgent::asksToSaveRecipe('enregistre la recette des moules'));
 check('« qu\'est-ce qu\'on mange jeudi soir ? » : rien à changer', !ollamaAgent::asksToPlaceMeal('qu\'est-ce qu\'on mange jeudi soir ?'));
+check('« mets 2 couverts jeudi soir » / « je mange dehors demain midi » : pas un plat à changer', !ollamaAgent::asksToPlaceMeal('mets 2 couverts jeudi soir') && !ollamaAgent::asksToPlaceMeal('mets moi absent demain midi'));
 
 echo "\n$ok réussi(s), $ko échec(s)\n";
 exit($ko ? 1 : 0);

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.93.4
+
+Contrôle de l'agent Repas :
+- « Changer un repas » suit les mêmes garde-fous que les autres actions : refusé sur une simple question, proposé en mode « proposer », écrit au journal.
+- La relance « rien mis au menu » ne se déclenche plus pour les couverts, une absence, les courses ou le frigo (« mets 2 couverts jeudi soir »).
+- Vérifié contre le plugin Repas installé (v12.7) : toutes les fonctions utilisées existent.
+
 ## 2.93.3
 
 - **Agent Repas : « mets une recette de moules pour jeudi soir »** n'est plus pris pour « enregistre une recette » (qui forçait la création d'une recette au lieu de la mettre au menu). Une demande pour un repas précis (jour + midi/soir) qui ne met rien au menu est relancée une fois, avec l'action changer_repas ; sinon il le dit.

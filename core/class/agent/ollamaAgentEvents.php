@@ -160,7 +160,7 @@ trait ollamaAgentEvents {
     }
 
     private static function isActionTool($toolName) {
-        return $toolName === 'ajouter_agenda' || $toolName === 'absence_repas' || $toolName === 'etat_maison' || $toolName === 'chauffage' || strpos($toolName, 'exec_cmd_') === 0;
+        return $toolName === 'ajouter_agenda' || $toolName === 'absence_repas' || $toolName === 'changer_repas' || $toolName === 'etat_maison' || $toolName === 'chauffage' || strpos($toolName, 'exec_cmd_') === 0;
     }
 
     /** Texte court d'une action, pour la question et le journal */
@@ -173,6 +173,9 @@ trait ollamaAgentEvents {
         }
         if ($toolName === 'absence_repas') {
             return 'repas ' . ($args['moment'] ?? 'journée') . ' du ' . ($args['date'] ?? '?') . (!empty($args['annuler']) ? ' : couverts automatiques' : ' : personne ne mange à la maison');
+        }
+        if ($toolName === 'changer_repas') {
+            return 'repas ' . ($args['moment'] ?? '?') . ' du ' . ($args['date'] ?? '?') . ' : ' . (trim((string)($args['recette'] ?? '')) !== '' ? $args['recette'] : 'une autre recette au hasard');
         }
         if ($toolName === 'ajouter_agenda') {
             $effet = (string)($args['effet'] ?? '');
@@ -253,7 +256,10 @@ trait ollamaAgentEvents {
     /** « mets des moules jeudi soir », « change le repas de demain midi » : un plat à mettre au menu d'un repas précis */
     public static function asksToPlaceMeal($text) {
         $t = mb_strtolower((string)$text);
-        return (bool)preg_match('/\b(mets?|change[rz]?|remplace[rz]?|prévois|prevois|ajoute|fais)\b/u', $t)
+        if (preg_match('/\b(couverts?|invit\w*|absent\w*|personne|dehors|courses?|gamelles?|frigo)\b/u', $t)) {
+            return false; // couverts, absence, courses : pas un plat à changer
+        }
+        return (bool)preg_match('/\b(mets?|change[rz]?|remplace[rz]?|prévois|prevois)\b/u', $t)
             && (bool)preg_match('/\b(midi|soir|déjeuner|dejeuner|dîner|diner)\b/u', $t)
             && (bool)preg_match('/\b(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|demain|aujourd|ce soir|ce midi|\d{1,2}\/\d{1,2}|le \d{1,2})\b/u', $t);
     }

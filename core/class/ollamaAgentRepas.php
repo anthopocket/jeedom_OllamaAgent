@@ -277,10 +277,6 @@ class ollamaAgentRepas {
     }
 
     /**
-     * Crée une recette dans le carnet du plugin repas (repas::saveRecette : le plugin vérifie et adapte au plan).
-     * $a : nom, moment (midi|soir|tous), proteine, temps (min), ingredients (liste « 200 g blanc de poulet » ou texte), etapes, famille.
-     */
-    /**
      * Personne ne mange à la maison pour ce repas (couverts à 0 dans le plugin repas : plus compté dans les courses).
      * $moment : midi, soir ou journée ; $annuler = true remet les couverts automatiques.
      */
@@ -441,6 +437,10 @@ class ollamaAgentRepas {
         return '✅ ' . self::changer($p['date'], $p['moment'], '#' . $p['ids'][$n - 1]);
     }
 
+    /**
+     * Crée une recette dans le carnet du plugin repas (repas::saveRecette : le plugin vérifie et adapte au plan).
+     * $a : nom, moment (midi|soir|tous), proteine, temps (min), ingredients (liste « 200 g blanc de poulet » ou texte), etapes, famille.
+     */
     public static function creerRecette($a) {
         if (!method_exists('repas', 'saveRecette')) {
             return 'Le plugin repas ne permet pas encore de créer une recette (mets-le à jour).';
