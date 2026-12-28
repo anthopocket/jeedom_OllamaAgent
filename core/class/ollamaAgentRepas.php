@@ -315,10 +315,27 @@ class ollamaAgentRepas {
                 }
             }
         }
+        self::apresChangement($date, end($done));
         $quand = date('d/m', strtotime($date)) . ' ' . implode(' et ', $done);
         return $annuler
             ? 'Repas du ' . $quand . ' : couverts remis en automatique'
             : 'Repas du ' . $quand . ' retiré' . $gam;
+    }
+
+    /** Après un changement de menu ou de couverts : liste de courses de la semaine régénérée (articles cochés et ajoutés à la main gardés) et tuile à jour */
+    private static function apresChangement($date, $moment) {
+        try {
+            if (class_exists('repasCourses') && method_exists('repasCourses', 'generer')) {
+                $s0 = repas::semaine(0);
+                $off = ($date > $s0['fin'] || ($date == $s0['fin'] && $moment == 'soir')) ? 1 : 0;
+                repasCourses::generer($off ? repas::semaine(1)['debut'] : $s0['debut']);
+            }
+            if (method_exists('repas', 'refreshInfos')) {
+                repas::refreshInfos();
+            }
+        } catch (Throwable $e) {
+            log::add('ollamaAgent', 'warning', '[Repas] Courses non mises à jour : ' . $e->getMessage());
+        }
     }
 
     /** Change le plat d'un repas : recette du carnet (nom ou numéro), ou une autre au hasard si $recette est vide */
@@ -347,6 +364,7 @@ class ollamaAgentRepas {
         try {
             if ($recette === '') {
                 $c = repas::changerRepas($date, $m);
+                self::apresChangement($date, $m);
                 return 'Repas du ' . $quand . ' changé : ' . $c['nom'];
             }
             $r = null;
@@ -417,6 +435,7 @@ class ollamaAgentRepas {
                 return 'Recette introuvable dans le carnet : « ' . $recette . ' » (crée-la d\'abord, ou cherche avec repas_recettes).';
             }
             repas::setMenu($date, $m, (int)$r['id']);
+            self::apresChangement($date, $m);
             return 'Repas du ' . $quand . ' : ' . $r['nom'];
         } catch (Throwable $e) {
             return 'Repas du ' . $quand . ' non changé : ' . $e->getMessage();

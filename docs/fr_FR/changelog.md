@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.93.5
+
+- **Agent Repas : la liste de courses suit vraiment** après un plat changé ou un repas retiré (avant, elle restait sur l'ancien menu jusqu'à la prochaine génération) : elle est régénérée pour la semaine concernée, en gardant les articles cochés et ceux ajoutés à la main ; la tuile Repas est mise à jour.
+
 ## 2.93.4
 
 Contrôle de l'agent Repas :

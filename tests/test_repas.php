@@ -9,6 +9,7 @@ class repas {
     public static $menu = [];
     public static function menuRow($j, $m) { return self::$menu[$j . ' ' . $m] ?? null; }
     public static function delierMidi($j, $vider = true) { self::$menu[$j . ' midi']['reste'] = 0; }
+    public static function semaine($o = 0) { $d = date('Y-m-d', strtotime('+' . (7 * $o) . ' days')); return ['debut' => $d, 'fin' => date('Y-m-d', strtotime($d . ' +7 days'))]; }
     public static $set = [];
     public static function setMenu($j, $m, $id, $t = null) { self::$set[$j . ' ' . $m] = $id; }
     public static function changerRepas($j, $m) { self::$set[$j . ' ' . $m] = 2; return self::$db[2]; }
@@ -21,6 +22,7 @@ class repas {
         return $id;
     }
 }
+class repasCourses { public static $gen = []; public static function generer($d) { self::$gen[] = $d; } }
 require_once getenv('JT_ROOT') . '/plugins/ollamaAgent/core/class/ollamaAgent.class.php';
 $ok = 0; $ko = 0;
 function check($label, $cond, $detail = '') { global $ok, $ko; if ($cond) { $ok++; echo "  ok   $label\n"; } else { $ko++; echo "  ÉCHEC $label" . ($detail !== '' ? " → $detail" : '') . "\n"; } }
@@ -62,6 +64,7 @@ check('nouveau majordome : messagerie cochée d\'office', $mj3->getConfiguration
 echo "Changer le plat d'un repas\n";
 $jeudi = date('Y-m-d', strtotime('+2 day'));
 $r = ollamaAgentRepas::changer($jeudi, 'soir', 'poulet crémeux');
+check('après le changement : liste de courses de la semaine régénérée', repasCourses::$gen === [date('Y-m-d')], json_encode(repasCourses::$gen));
 check('par le nom (partiel) : recette mise au menu', repas::$set[$jeudi . ' soir'] === 1 && strpos($r, 'Poulet crémeux aux poireaux') !== false, $r);
 $r = ollamaAgentRepas::changer($jeudi, 'midi', '#2');
 check('par le numéro', repas::$set[$jeudi . ' midi'] === 2, $r);
