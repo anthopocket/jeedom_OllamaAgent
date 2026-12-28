@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.92.2
+
+- **Questions de position relancées** : « tu pars en vacances ? » (zone quittée), « tu dors là-bas ? », « tu rentres quand ? » sans réponse → relance 🔁 au bout de 30 min, puis 1 h, pas plus. La réponse reste possible 3 h.
+
 ## 2.92.1
 
 - **Chauffe-eau : « Mode normal » seulement au retour de vacances** : appuyé une seule fois, après un « Mode vacances » envoyé par le plugin. Avant, il était appuyé chaque fois que l'état valait la valeur « arrêt » (17), ce qui arrive aussi quand le chauffe-eau a simplement fini de chauffer.

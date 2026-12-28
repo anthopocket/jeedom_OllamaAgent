@@ -243,6 +243,15 @@ trait ollamaAgentHomeMode {
         if ($mj === null) {
             return;
         }
+        // question sans réponse (tu conduis…) : relance au bout de 30 min, puis 1 h, pas plus
+        $pend = self::cfgJson('home_ask', '') ?: null;
+        if (is_array($pend) && !empty($pend['q']) && (int)($pend['n'] ?? 0) < 2 && $now - (int)($pend['last'] ?? $pend['ts']) >= 1800) {
+            $pend['n'] = (int)($pend['n'] ?? 0) + 1;
+            $pend['last'] = $now;
+            self::cfgSave('home_ask', json_encode($pend));
+            self::homeJournal('Relance ' . $pend['n'] . ' : ' . $pend['q']);
+            self::homeTell('🔁 ' . $pend['q']);
+        }
         $seen = self::cfgJson('home_seen', '{}') ?: [];
         $changed = false;
         $ask = null;
@@ -280,7 +289,7 @@ trait ollamaAgentHomeMode {
             self::cfgSave('home_seen', json_encode($seen));
         }
         if ($ask !== null) {
-            self::cfgSave('home_ask', json_encode(['etat' => $ask['etat'], 'ts' => $now]));
+            self::cfgSave('home_ask', json_encode(['etat' => $ask['etat'], 'ts' => $now, 'q' => $ask['q']]));
             self::homeJournal('Question : ' . $ask['q']);
             self::homeTell($ask['q']);
         }
@@ -319,6 +328,9 @@ trait ollamaAgentHomeMode {
                 }
                 $ask['attend_date'] = 1;
                 $ask['ts'] = $now;
+                $ask['q'] = '📅 Tu rentres quand ? (ex. jeudi 18h, le 22 à 14h)';
+                $ask['n'] = 0;
+                unset($ask['last']);
                 self::cfgSave('home_ask', json_encode($ask));
                 return 'Tu rentres quand ? (ex. jeudi 18h, le 22 à 14h)';
             }
