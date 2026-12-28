@@ -11,7 +11,9 @@ $prompt = isset($argv[2]) ? base64_decode($argv[2]) : '';
 $imagePath = isset($argv[3]) ? base64_decode($argv[3]) : '';
 $memoryPrompt = isset($argv[4]) ? base64_decode($argv[4]) : null;
 
-log::add('ollamaAgent', 'debug', '[Worker] Démarrage eqLogicId=' . var_export($eqLogicId, true) . ' | prompt=' . mb_substr($prompt, 0, 120) . ' | img=' . $imagePath);
+if ($eqLogicId !== 'maintenance') { // la tâche des 5 minutes ne remplit plus le log
+    log::add('ollamaAgent', 'debug', '[Worker] Démarrage eqLogicId=' . var_export($eqLogicId, true) . ' | prompt=' . mb_substr($prompt, 0, 120) . ' | img=' . $imagePath);
+}
 
 $context = isset($argv[5]) ? json_decode(base64_decode($argv[5]), true) : [];
 if (!is_array($context)) {

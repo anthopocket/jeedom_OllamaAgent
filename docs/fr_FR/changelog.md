@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.92.3
+
+- Log : plus de ligne « [Worker] Démarrage eqLogicId='maintenance' » toutes les 5 min (la tâche de fond tourne toujours).
+
 ## 2.92.2
 
 - **Questions de position relancées** : « tu pars en vacances ? » (zone quittée), « tu dors là-bas ? », « tu rentres quand ? » sans réponse → relance 🔁 au bout de 30 min, puis 1 h, pas plus. La réponse reste possible 3 h.
