@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.92.1
+
+- **Chauffe-eau : « Mode normal » seulement au retour de vacances** : appuyé une seule fois, après un « Mode vacances » envoyé par le plugin. Avant, il était appuyé chaque fois que l'état valait la valeur « arrêt » (17), ce qui arrive aussi quand le chauffe-eau a simplement fini de chauffer.
+- Le retour d'état ne sert plus qu'au **contrôle 1 min après** ; le champ s'appelle « vacances = » : mets la valeur propre au mode vacances.
+
 ## 2.92.0
 
 Énergie simplifié, même fonctionnement :

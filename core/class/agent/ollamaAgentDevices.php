@@ -11,14 +11,18 @@ trait ollamaAgentDevices {
 
     /** Chauffe-eau : après un appui sur « Mode vacances » ou « Mode normal », contrôle de l'état 1 min plus tard (il ne l'affiche que toutes les minutes) */
     public function whChkArm($cmd) {
-        $off = trim((string)$this->getConfiguration('en_wh_state_off', ''));
-        if (!is_object($cmd) || $off === '' || !is_object($this->enCmd('en_wh_state'))) {
+        if (!is_object($cmd)) {
             return;
         }
+        $chk = trim((string)$this->getConfiguration('en_wh_state_off', '')) !== '' && is_object($this->enCmd('en_wh_state'));
         foreach (['en_wh_vac_cmd' => 'off', 'en_wh_normal_cmd' => 'on'] as $k => $want) {
             $c = $this->enCmd($k);
             if (is_object($c) && $c->getId() == $cmd->getId()) {
-                self::cfgSave('en_wh_chk_' . $this->getId(), json_encode(['w' => $want, 't' => time()]));
+                // « Mode normal » n'est appuyé qu'une fois, après un « Mode vacances » envoyé par le plugin
+                self::cfgSave('en_wh_vacon_' . $this->getId(), $want == 'off' ? '1' : '');
+                if ($chk) {
+                    self::cfgSave('en_wh_chk_' . $this->getId(), json_encode(['w' => $want, 't' => time()]));
+                }
             }
         }
     }
@@ -146,13 +150,6 @@ trait ollamaAgentDevices {
                 $vac = $this->devRef('en_wh_vac_cmd');
                 $back = $this->devRef('en_wh_normal_cmd');
                 $far = $hm['etat'] == 'vacances' && (empty($hm['retour']) || (int)$hm['retour'] - time() > 6 * 3600);
-                // retour d'état facultatif : la valeur « arrêt / vacances » de l'état du chauffe-eau (null = pas de retour d'état)
-                $isOff = null;
-                $stc = $this->enCmd('en_wh_state');
-                $offV = trim((string)$this->getConfiguration('en_wh_state_off', ''));
-                if (is_object($stc) && $offV !== '') {
-                    $isOff = trim((string)$stc->execCmd()) === $offV;
-                }
                 if ($far) {
                     if ($vac === null) {
                         $missing[] = 'Chauffe-eau : choisis la commande « Mode vacances » pour tes vacances';
@@ -168,8 +165,8 @@ trait ollamaAgentDevices {
                         $whc = self::cmdFromConfig($wh);
                         $heating = is_object($whc) && (string)config::byKey('en_sp_' . $this->getId() . '_' . $whc->getId(), 'ollamaAgent', '') === (string)$b;
                         // avec le retour d'état : on n'appuie sur « Mode vacances » que s'il n'y est pas déjà, sur « Mode normal » que s'il est à l'arrêt
-                        $on = ($back !== null && $isOff !== false ? $back . ' ; ' : '') . $wh . ' = ' . $b;
-                        $off = $wh . ' = ' . $n . ($isOff === true ? '' : ' ; ' . $vacAct);
+                        $on = ($back !== null ? $back . ' ; ' : '') . $wh . ' = ' . $b;
+                        $off = $wh . ' = ' . $n . ' ; ' . $vacAct;
                         if ($heating) {
                             $add('Chauffe-eau', 'Vacances : chauffe-eau sur le surplus tant qu\'on n\'achète pas au réseau et que la batterie reste au-dessus de 90 %, sinon retour en mode vacances.',
                                 'achat <= 200 ET soc >= 90', $on, $off, ['court' => '🏖️ Plus de surplus : chauffe-eau en mode vacances']);
@@ -183,7 +180,7 @@ trait ollamaAgentDevices {
                     // donc on ne redescend que quand on achète vraiment ou que la batterie baisse
                     $add('Chauffe-eau', 'Chauffe-eau à ' . $b . ' °C quand la batterie est pleine et qu\'on renvoie plus de ' . $w . ' W depuis 20 min.',
                         'batterie_pleine ET surplus >= ' . $w, $wh . ' = ' . $b, '', ['duree' => 20, 'court' => '☀️ Batterie pleine : surplus dans le chauffe-eau (' . $b . ' °C)']);
-                    if ($back !== null && $isOff !== false) {
+                    if ($back !== null && config::byKey('en_wh_vacon_' . $this->getId(), 'ollamaAgent', '') === '1') { // une fois, au retour de vacances
                         $add('Chauffe-eau', 'Hors vacances (et 6 h avant ton retour) : chauffe-eau en mode normal.', 'VRAI', $back, '', ['court' => '🚿 Chauffe-eau en mode normal']);
                     }
                     $add('Chauffe-eau', 'Retour à ' . $n . ' °C seulement quand on achète plus de 200 W au réseau ou que la batterie passe sous 90 %.',
