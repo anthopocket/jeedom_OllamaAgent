@@ -375,7 +375,7 @@ trait ollamaAgentContext {
             $text = trim((string)$text);
             if ($text !== '') {
                 // le régime et le plan passent en entier (règles à respecter), le reste est limité
-                $parts[] = '--- ' . $title . ' ---' . "\n" . mb_substr($text, 0, strpos($title, 'RÉGIME') === 0 ? 20000 : 5000);
+                $parts[] = '--- ' . $title . ' ---' . "\n" . mb_substr($text, 0, strpos($title, 'RÉGIME') === 0 ? 20000 : (preg_match('/^(REPAS DU|RECETTE)/u', $title) ? 12000 : 5000));
             }
         };
         if (!$alreadyInjected) {

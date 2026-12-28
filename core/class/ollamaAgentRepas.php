@@ -99,11 +99,11 @@ class ollamaAgentRepas {
             if ($details && $s['recette'] && empty($s['reste'])) {
                 $ings = repas::lignesTexteCmd($s['lignes']);
                 if ($ings !== '') {
-                    $l[] = '    Ingrédients (pour ' . self::nombre($s['couverts']) . ' couvert(s)) : ' . self::court($ings, 800);
+                    $l[] = '    Ingrédients (pour ' . self::nombre($s['couverts']) . ' couvert(s)) : ' . self::court($ings, 2000);
                 }
                 $etapes = trim((string)($s['recette']['etapes_adaptees'] ?? $s['recette']['etapes'] ?? ''));
                 if ($etapes !== '') {
-                    $l[] = '    Préparation : ' . self::court($etapes, 1200);
+                    $l[] = '    Préparation : ' . self::court($etapes, 4000);
                 }
             }
             if (!empty($s['reste']) && !empty($s['source_jour'])) {

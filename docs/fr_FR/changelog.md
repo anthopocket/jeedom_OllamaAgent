@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.93.8
+
+- **Agent Repas** : la préparation d'une recette n'est plus coupée (fin des étapes manquante sur les recettes longues) ; ingrédients jusqu'à 2000 caractères, préparation jusqu'à 4000.
+
 ## 2.93.7
 
 Tests de l'agent Repas sur Jeedom :
