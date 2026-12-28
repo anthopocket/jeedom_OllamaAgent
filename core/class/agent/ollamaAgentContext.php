@@ -338,7 +338,38 @@ trait ollamaAgentContext {
      * c'est le plugin qui lui donne les infos (plugins autorisés, repas, agenda, santé de Jeedom, état de la maison).
      * Les adresses IP ne sont jamais envoyées (retirées de la santé).
      */
-    private function claudeDossier($alreadyInjected) {
+    /** Jours cités dans la demande (« demain », « jeudi », « 31/12 ») : dates AAAA-MM-JJ, aujourd'hui exclu, 2 au plus */
+    public static function joursCites($text) {
+        $t = ' ' . self::homeFold((string)$text) . ' ';
+        $out = [];
+        if (preg_match('/ apres[ -]demain /', $t)) {
+            $out[] = date('Y-m-d', strtotime('+2 days'));
+        } elseif (preg_match('/ demain /', $t)) {
+            $out[] = date('Y-m-d', strtotime('+1 day'));
+        }
+        $noms = ['lundi' => 1, 'mardi' => 2, 'mercredi' => 3, 'jeudi' => 4, 'vendredi' => 5, 'samedi' => 6, 'dimanche' => 7];
+        foreach ($noms as $n => $num) {
+            if (preg_match('/ ' . $n . ' /', $t)) {
+                $d = ($num - (int)date('N') + 7) % 7;
+                $out[] = date('Y-m-d', strtotime('+' . ($d == 0 ? 7 : $d) . ' days'));
+            }
+        }
+        if (preg_match_all('/ (\d{1,2})\/(\d{1,2}) /', $t, $mm, PREG_SET_ORDER)) {
+            foreach ($mm as $x) {
+                $ts = mktime(12, 0, 0, (int)$x[2], (int)$x[1], (int)date('Y'));
+                if ($ts < strtotime('today')) {
+                    $ts = mktime(12, 0, 0, (int)$x[2], (int)$x[1], (int)date('Y') + 1);
+                }
+                $out[] = date('Y-m-d', $ts);
+            }
+        }
+        $out = array_values(array_unique(array_filter($out, function ($d) {
+            return $d !== date('Y-m-d');
+        })));
+        return array_slice($out, 0, 2);
+    }
+
+    private function claudeDossier($alreadyInjected, $prompt = '') {
         $parts = [];
         $add = function ($title, $text) use (&$parts) {
             $text = trim((string)$text);
@@ -362,6 +393,33 @@ trait ollamaAgentContext {
                 'GOÛTS' => ['repas_gouts', []],
                 'RECETTES DU CARNET (aimées d\'abord)' => ['repas_recettes', []],
             ];
+            // Claude ne peut rien lire de plus : le détail des jours cités (plats, ingrédients, préparation) et de la recette nommée
+            foreach (self::joursCites($prompt) as $d) {
+                $repas['REPAS DU ' . $d] = ['repas_jour', ['date' => $d]];
+            }
+            if ($prompt !== '' && ollamaAgentRepas::disponible()) {
+                $mots = array_filter(preg_split('/[^a-z0-9]+/', self::homeFold($prompt)), function ($w) {
+                    return mb_strlen($w) >= 4 && !in_array($w, ['recette', 'recettes', 'donne', 'avec', 'pour', 'midi', 'soir', 'quantites', 'jeudi', 'lundi', 'mardi', 'mercredi', 'vendredi', 'samedi', 'dimanche', 'demain'], true);
+                });
+                $best = null;
+                $bestN = 1;
+                foreach (repas::recettes() as $r) {
+                    $nom = ' ' . self::homeFold($r['nom']) . ' ';
+                    $n = 0;
+                    foreach ($mots as $w) {
+                        if (strpos($nom, $w) !== false) {
+                            $n++;
+                        }
+                    }
+                    if ($n > $bestN) {
+                        $best = $r;
+                        $bestN = $n;
+                    }
+                }
+                if ($best !== null) {
+                    $repas['RECETTE « ' . $best['nom'] . ' »'] = ['repas_recette', ['id' => $best['id']]];
+                }
+            }
             foreach ($repas as $title => $t) {
                 $add($title, $this->executeToolCall($t[0], $t[1], []));
             }

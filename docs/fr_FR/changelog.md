@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.93.7
+
+Tests de l'agent Repas sur Jeedom :
+- **« Donne-moi la recette des moules de jeudi soir »** : avec Claude, l'agent n'avait que le menu du jour en détail et répondait qu'il n'avait pas les quantités. Les jours cités (demain, jeudi, 31/12…) et la recette nommée sont maintenant fournis en détail (ingrédients, quantités, préparation).
+- **Liste de recettes à choisir** : affichée entière, avec un plat par ligne (elle était coupée à 200 caractères sur une seule ligne).
+- **Choix par ingrédient** : seules les recettes que le plugin Repas propose pour ce repas (plan, goûts, saison) sont listées ; s'il n'y en a aucune, toutes. Plus de recette avec un aliment que tu n'aimes pas dans la liste.
+
 ## 2.93.6
 
 - **Agent Repas** : « quelles recettes j'ai au carnet avec du poulet ? » n'est plus pris pour « enregistre une recette » (réponse « ❌ Je n'ai pas réussi à enregistrer… ») : une question n'enregistre rien, sauf si elle dit « enregistrer ».

@@ -309,7 +309,7 @@ trait ollamaAgentRunner {
         if ($useClaude) {
             // Claude ne lit rien et n'agit sur rien : l'agent lui donne les infos, Claude répond
             $tools = [];
-            $dossier = $this->claudeDossier($injected);
+            $dossier = $this->claudeDossier($injected, (string)$prompt);
             $dossier .= $this->claudeActionsCatalog($selectedActionIds);
             if ($dossier !== '') {
                 $messages[0]['content'] .= "\n\n--- DONNÉES FOURNIES PAR JEEDOM (tu n'as pas d'autre accès) ---\n" . ollamaAgentData::maskSecrets($dossier);

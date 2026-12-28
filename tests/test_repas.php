@@ -10,6 +10,8 @@ class repas {
     public static function menuRow($j, $m) { return self::$menu[$j . ' ' . $m] ?? null; }
     public static function delierMidi($j, $vider = true) { self::$menu[$j . ' midi']['reste'] = 0; }
     public static function semaine($o = 0) { $d = date('Y-m-d', strtotime('+' . (7 * $o) . ' days')); return ['debut' => $d, 'fin' => date('Y-m-d', strtotime($d . ' +7 days'))]; }
+    public static $compat = null;
+    public static function recettesCompatibles($m, $all, $b, $j) { return self::$compat === null ? $all : array_values(array_filter($all, function ($r) { return in_array($r['id'], self::$compat); })); }
     public static $set = [];
     public static function setMenu($j, $m, $id, $t = null) { self::$set[$j . ' ' . $m] = $id; }
     public static function changerRepas($j, $m) { self::$set[$j . ' ' . $m] = 2; return self::$db[2]; }
@@ -85,11 +87,23 @@ check('réponse sans rapport : pas une réponse à la liste', ollamaAgentRepas::
 $r = ollamaAgentRepas::choisir('1');
 check('réponse « 1 » : la 1re au menu', repas::$set[$jeudi . ' soir'] === 11 && strpos($r, '✅') === 0, $r);
 check('liste utilisée : « 1 » ne compte plus', ollamaAgentRepas::choisir('1') === null);
+repas::$compat = [10, 13]; repas::$set = [];
+$r = ollamaAgentRepas::changer($jeudi, 'soir', 'moules');
+check('une seule compatible avec le plan et les goûts : mise au menu sans liste', repas::$set[$jeudi . ' soir'] === 10, $r);
+repas::$compat = [99]; repas::$set = [];
+check('aucune compatible : la liste de toutes', strpos(ollamaAgentRepas::changer($jeudi, 'soir', 'moules'), '🍽️ 3 recettes') === 0);
+repas::$compat = null;
 check('nom exact : pas de liste', strpos(ollamaAgentRepas::changer($jeudi, 'soir', 'Paella'), 'Repas du') === 0 && repas::$set[$jeudi . ' soir'] === 12);
 foreach ([10, 11, 12, 13] as $i) unset(repas::$db[$i]);
 repas::$set = [];
 list($clean, $done) = $run->invoke($a, "C'est fait.\n```actions\n[{\"faire\":\"recette\",\"nom\":\"Moules marinières\",\"moment\":\"soir\",\"proteine\":\"autre\",\"ingredients\":[\"500 g moules\"],\"etapes\":[\"Cuire\"]},{\"faire\":\"changer_repas\",\"date\":\"$jeudi\",\"moment\":\"soir\",\"recette\":\"Moules marinières\"}]\n```", []);
 check('Claude : recette créée puis mise au menu du jeudi soir, dans la même réponse', isset(repas::$set[$jeudi . ' soir']) && repas::$db[repas::$set[$jeudi . ' soir']]['nom'] === 'Moules marinières', json_encode([$done, repas::$set], JSON_UNESCAPED_UNICODE));
+echo "Claude : le détail des jours cités\n";
+$jc = ollamaAgent::joursCites('Donne-moi la recette des moules de jeudi soir');
+$dj = (4 - (int)date('N') + 7) % 7;
+check('« jeudi » → la date du prochain jeudi', $jc === [date('Y-m-d', strtotime('+' . ($dj == 0 ? 7 : $dj) . ' days'))], json_encode($jc));
+check('« demain midi » et « après-demain »', ollamaAgent::joursCites('demain midi') === [date('Y-m-d', strtotime('+1 day'))] && ollamaAgent::joursCites('et après-demain ?') === [date('Y-m-d', strtotime('+2 days'))]);
+check('« le 25/12 » passé → l\'an prochain ; rien de cité → rien', count(ollamaAgent::joursCites('menu du 15/01')) == 1 && ollamaAgent::joursCites('qu\'est-ce qu\'on mange ce soir') === []);
 echo "Départ : repas pas pris à la maison\n";
 $demain = date('Y-m-d', strtotime('+1 day'));
 $r = ollamaAgentRepas::absence($demain, 'journée');

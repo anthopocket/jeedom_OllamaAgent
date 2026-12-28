@@ -373,7 +373,10 @@ class ollamaAgentRepas {
             } else { // nom exact d'abord ; sinon les recettes dont le nom ou les ingrédients contiennent tous les mots
                 $n = repas::norm($recette);
                 $cands = [];
-                foreach (repas::recettes() as $x) {
+                $all = repas::recettes();
+                // pour choisir : celles que le plugin repas propose pour ce repas (plan, goûts, saison) ; s'il n'y en a aucune, toutes
+                $compat = method_exists('repas', 'recettesCompatibles') ? array_column(repas::recettesCompatibles($m, $all, true, $date), 'id') : null;
+                foreach ($all as $x) {
                     if (($x['type'] ?? 'plat') != 'plat') {
                         continue;
                     }
@@ -395,6 +398,14 @@ class ollamaAgentRepas {
                     }
                     if ($ok) {
                         $cands[] = $x;
+                    }
+                }
+                if ($r === null && $compat !== null) {
+                    $bons = array_values(array_filter($cands, function ($x) use ($compat) {
+                        return in_array($x['id'], $compat);
+                    }));
+                    if (!empty($bons)) {
+                        $cands = $bons;
                     }
                 }
                 if ($r === null && count($cands) == 1) {

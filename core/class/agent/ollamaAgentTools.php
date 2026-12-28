@@ -642,7 +642,7 @@ trait ollamaAgentTools {
                 $r = 'Action inconnue : ' . $faire;
             }
             log::add('ollamaAgent', 'info', '[Claude] Action ' . json_encode($a, JSON_UNESCAPED_UNICODE) . ' → ' . $r);
-            $done[] = self::shortValue($r, 200);
+            $done[] = strpos((string)$r, '🍽️') === 0 ? (string)$r : self::shortValue($r, 200); // la liste à choisir : entière, avec ses retours à la ligne
         }
         return [$clean, $done];
     }
