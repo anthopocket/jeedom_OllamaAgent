@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.93.9
+
+- **Chauffage : plus de préchauffage quand tu sors à pied** : en quittant la maison, on passe par la zone Approche. Le départ était noté après le calcul de « retour bientôt », qui voyait donc l'heure de départ de la veille et prenait la zone Approche pour un retour (PAC relancée à 07:43 ce matin, arrêtée 10 min plus tard). Le départ est maintenant noté d'abord : la zone Approche ne compte pour un retour que 30 min après être parti.
+
 ## 2.93.8
 
 - **Agent Repas** : la préparation d'une recette n'est plus coupée (fin des étapes manquante sur les recettes longues) ; ingrédients jusqu'à 2000 caractères, préparation jusqu'à 4000.

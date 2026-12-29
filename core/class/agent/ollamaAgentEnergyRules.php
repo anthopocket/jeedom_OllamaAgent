@@ -131,6 +131,8 @@ trait ollamaAgentEnergyRules {
         $text = $this->enRead('en_th_ext');
         $this->enMarkUnknown('en_th_temp', ['temp_maison']);
         $this->enMarkUnknown('en_th_ext', ['temp_ext']);
+        // le départ est noté d'abord : sinon la zone Approche traversée en partant comptait pour un retour (vieille heure de départ)
+        $pres = $this->presenceVars();
         return [
             'heure' => [(int)date('Gi', $now), 'heure actuelle (14h30 = 1430)', ''],
             'jour' => [(int)date('N', $now), 'jour de la semaine (1 = lundi … 7 = dimanche)', ''],
@@ -143,7 +145,7 @@ trait ollamaAgentEnergyRules {
             'alarme' => [$alarm, 'alarme armée (commandes « Alarme armée si », lecture seulement)', ''],
             'temp_maison' => [$tin === null ? 0 : (float)$tin, 'température de la maison', '°C'],
             'temp_ext' => [$text === null ? 0 : (float)$text, 'température extérieure', '°C'],
-        ] + $this->windowVars() + $this->presenceVars();
+        ] + $this->windowVars() + $pres;
     }
 
     /** Fenêtres de la carte Chauffage : liste choisie (« ! » = vaut 1 quand c'est fermé), sinon toutes les commandes de type Fenêtre */

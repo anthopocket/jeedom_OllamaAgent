@@ -220,6 +220,12 @@ check('… sans message « 🚗 Tu rentres bientôt »', strpos(implode("\n", ms
 fresh(['en_return_time' => date('H:i', time() + 30 * 60), 'en_workday' => tag($pres) . ' ; =0', 'en_approach' => tag($zone) . ' ; =Approche'], 0);
 $pres->value = 0; $zone->value = 'Approche'; tick(); later();
 check('zone Approche : PAC en marche avant que j\'arrive', pac() === 'en marche');
+fresh(['en_return_time' => date('H:i', time() + 30 * 60), 'en_workday' => tag($pres) . ' ; =0', 'en_approach' => tag($zone) . ' ; =Approche'], 0);
+$pres->value = 1; $zone->value = 'Maison'; tick(); later(); tick(); hand(1); tick(); msgs();
+check('à la maison, PAC arrêtée à la main', pac() === 'arrêtée');
+config::save('en_pres_' . $e->getId(), json_encode(['p' => 1, 'depart' => time() - 86400, 'retour' => time() - 43200]), 'ollamaAgent'); // parti hier, rentré hier soir
+$pres->value = 0; $zone->value = 'Approche'; tick();
+check('je pars à pied (zone Approche en sortant) : pas de préchauffage', pac() === 'arrêtée');
 fresh(['en_return_time' => date('H:i', time() + 3 * 3600), 'en_workday' => tag($pres) . ' ; =0'], 0);
 $pres->value = 0; $zone->value = 'Airbus'; tick(); later();
 check('retour dans 3 h : arrêtée en attendant', pac() === 'arrêtée');
