@@ -900,7 +900,7 @@ $eqLogics = eqLogic::byType($plugin->getId());
                                 <sup><i class="fas fa-question-circle tooltips" title="{{Commande binaire OwnTracks de ta zone (ex. Toulouse). Quand tu la quittes, le Majordome te demande si tu pars en vacances.}}"></i></sup>
                             </label>
                             <div class="col-sm-6"><div class="input-group">
-                                <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="hm_leave_zone" placeholder="#[Famille][GEO][Toulouse]#" />
+                                <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="hm_leave_zone" placeholder="{{Vide : pas de question. Choisis ta zone (ex. Toulouse) avec le bouton}}" />
                                 <span class="input-group-btn"><a class="btn btn-default oaPick" data-key="hm_leave_zone" data-type="info" data-mode="set"><i class="fas fa-list-alt"></i></a></span>
                             </div></div>
                         </div>

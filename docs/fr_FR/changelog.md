@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.93.10
+
+- **Majordome, « Zone de la maison »** : le champ vide affichait en gris « #[Famille][GEO][Toulouse]# », qu'on pouvait prendre pour une zone déjà choisie ; il dit maintenant « Vide : pas de question… ». L'onglet Fonctionnement du Majordome indique la zone utilisée (ou ⚠️ si aucune) pour la question « tu pars en vacances ? ».
+
 ## 2.93.9
 
 - **Chauffage : plus de préchauffage quand tu sors à pied** : en quittant la maison, on passe par la zone Approche. Le départ était noté après le calcul de « retour bientôt », qui voyait donc l'heure de départ de la veille et prenait la zone Approche pour un retour (PAC relancée à 07:43 ce matin, arrêtée 10 min plus tard). Le départ est maintenant noté d'abord : la zone Approche ne compte pour un retour que 30 min après être parti.

@@ -114,6 +114,18 @@ trait ollamaAgentOverview {
             $s[] = ['titre' => 'Veilles (' . count($l) . ')', 'icone' => 'fas fa-eye', 'lignes' => empty($l) ? ['Aucune veille active.'] : $l];
         }
 
+        // questions de position (Majordome)
+        if ($t == 'majordome') {
+            $lz = self::cmdFromConfig($this->getConfiguration('hm_leave_zone', ''));
+            $l = [is_object($lz) ? 'En quittant la zone ' . $lz->getName() . ' : « tu pars en vacances ? » (relancée à 30 min et 1 h sans réponse).' : '⚠️ Zone de la maison non choisie : pas de question « tu pars en vacances ? » en partant.'];
+            $nz = array_filter(array_map(function ($r) {
+                $c = self::cmdFromConfig(trim($r));
+                return is_object($c) ? $c->getName() : null;
+            }, preg_split('/[\n,;]+/', (string)$this->getConfiguration('hm_night_zones', ''))));
+            $l[] = !empty($nz) ? 'Le soir chez ' . implode(', ', $nz) . ' : « tu dors là-bas ? ».' : 'Pas de zone de nuit dehors choisie.';
+            $s[] = ['titre' => 'Questions selon ta position', 'icone' => 'fas fa-map-marker-alt', 'lignes' => $l];
+        }
+
         // rendez-vous programmés
         $jours = [1 => 'lun', 'mar', 'mer', 'jeu', 'ven', 'sam', 'dim'];
         $l = [];
