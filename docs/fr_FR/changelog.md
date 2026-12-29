@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.93.11
+
+- **Message trompeur « ☀️ Vacances : surplus dans le chauffe-eau » la nuit** : c'était le « sinon » de la règle qui agissait (chauffe-eau mis en mode vacances, 3 jours), mais le message était celui du « alors ». Une règle a maintenant son message pour le « sinon » : « 🏖️ Chauffe-eau en mode vacances (3 j) », et « 🏖️ Plus de surplus : chauffe-eau en mode vacances » quand le surplus s'arrête.
+
 ## 2.93.10
 
 - **Majordome, « Zone de la maison »** : le champ vide affichait en gris « #[Famille][GEO][Toulouse]# », qu'on pouvait prendre pour une zone déjà choisie ; il dit maintenant « Vide : pas de question… ». L'onglet Fonctionnement du Majordome indique la zone utilisée (ou ⚠️ si aucune) pour la question « tu pars en vacances ? ».

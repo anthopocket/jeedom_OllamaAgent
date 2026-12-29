@@ -145,10 +145,12 @@ check('pas de renvoi de la même consigne', count($ce->executed) == $n);
 
 echo "Vacances\n";
 $m = new ollamaAgent(); $m->setEqType_name('ollamaAgent')->setName('Majordome')->setIsEnable(1); $m->setConfiguration('agent_type', 'majordome'); $m->save();
-ollamaAgent::homeSet('vacances', time() + 3 * 86400);
+msgs(); ollamaAgent::homeSet('vacances', time() + 3 * 86400);
 $pres->value = 0; $grid->value = 400; $soc->value = 50; tick(); later();
 check('vacances : PAC arrêtée', pac() === 'arrêtée');
 check('vacances : chauffe-eau en mode vacances (une fois)', count($vacB->executed) == 1, count($vacB->executed));
+$mm = implode("\n", msgs());
+check('message : « 🏖️ Chauffe-eau en mode vacances », pas « surplus » (la nuit, c\'est le sinon qui agit)', strpos($mm, 'surplus dans le chauffe-eau') === false && strpos($mm, '🏖️ Chauffe-eau en mode vacances') !== false, $mm);
 $soc->value = 97; $grid->value = -800; tick(); later(1260);
 check('vacances, surplus : chauffe-eau à 60 °C (gratuit)', wh() == 60);
 $grid->value = 0; $soc->value = 96; tick();

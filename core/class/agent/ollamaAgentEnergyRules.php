@@ -897,7 +897,9 @@ trait ollamaAgentEnergyRules {
                 }
             }
             if (!$dry && !empty($acted) && $this->testNotify()) {
-                $this->sendToUser((string)($plan['r']['court'] ?? '') !== '' ? ollamaAgentRules::fill($plan['r']['court'], $ctx) : '⚡ ' . $name);
+                // le message court décrit le « alors » : quand c'est le « sinon » qui agit, son propre message (ou le nom de la règle)
+                $court = $plan['branch'] === 'sinon' ? (string)($plan['r']['court_sinon'] ?? '') : (string)($plan['r']['court'] ?? '');
+                $this->sendToUser($court !== '' ? ollamaAgentRules::fill($court, $ctx) : '⚡ ' . $name);
             }
             if (!$dry && $plan['r']['prevenir'] && !empty($acted) && !$this->testNotify()) {
                 $this->sendToUser('⚡ ' . $name . ' : ' . implode(', ', $acted));

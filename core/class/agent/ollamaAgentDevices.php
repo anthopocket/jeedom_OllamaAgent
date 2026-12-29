@@ -64,8 +64,9 @@ trait ollamaAgentDevices {
         $out = [];
         $add = function ($groupe, $phrase, $si, $alors, $sinon = '', $extra = []) use (&$out) {
             $court = $extra['court'] ?? '';
-            unset($extra['court']);
-            $out[] = array_merge(ollamaAgentRules::normalize(array_merge(['on' => 1, 'nom' => $phrase, 'si' => $si, 'alors' => $alors, 'sinon' => $sinon], $extra)), ['phrase' => $phrase, 'groupe' => $groupe, 'gen' => 1, 'court' => $court]);
+            $courtSinon = $extra['court_sinon'] ?? ''; // message quand c'est le « sinon » qui agit
+            unset($extra['court'], $extra['court_sinon']);
+            $out[] = array_merge(ollamaAgentRules::normalize(array_merge(['on' => 1, 'nom' => $phrase, 'si' => $si, 'alors' => $alors, 'sinon' => $sinon], $extra)), ['phrase' => $phrase, 'groupe' => $groupe, 'gen' => 1, 'court' => $court, 'court_sinon' => $courtSinon]);
         };
         $has = function ($k) {
             return $this->getConfiguration($k, 0) == 1;
@@ -169,10 +170,10 @@ trait ollamaAgentDevices {
                         $off = $wh . ' = ' . $n . ' ; ' . $vacAct;
                         if ($heating) {
                             $add('Chauffe-eau', 'Vacances : chauffe-eau sur le surplus tant qu\'on n\'achète pas au réseau et que la batterie reste au-dessus de 90 %, sinon retour en mode vacances.',
-                                'achat <= 200 ET soc >= 90', $on, $off, ['court' => '🏖️ Plus de surplus : chauffe-eau en mode vacances']);
+                                'achat <= 200 ET soc >= 90', $on, $off, ['court' => '☀️ Vacances : surplus dans le chauffe-eau (' . $b . ' °C)', 'court_sinon' => '🏖️ Plus de surplus : chauffe-eau en mode vacances']);
                         } else {
                             $add('Chauffe-eau', 'Vacances : chauffe-eau en mode vacances ; à ' . $b . ' °C quand la batterie est pleine et qu\'on renvoie plus de ' . $w . ' W depuis 20 min.',
-                                'batterie_pleine ET surplus >= ' . $w, $on, $off, ['duree' => 20, 'court' => '☀️ Vacances : surplus dans le chauffe-eau (' . $b . ' °C)']);
+                                'batterie_pleine ET surplus >= ' . $w, $on, $off, ['duree' => 20, 'court' => '☀️ Vacances : surplus dans le chauffe-eau (' . $b . ' °C)', 'court_sinon' => '🏖️ Chauffe-eau en mode vacances' . (isset($j) ? ' (' . $j . ' j)' : '')]);
                         }
                     }
                 } else {
