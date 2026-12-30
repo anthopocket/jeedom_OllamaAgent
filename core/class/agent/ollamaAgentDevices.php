@@ -65,8 +65,9 @@ trait ollamaAgentDevices {
         $add = function ($groupe, $phrase, $si, $alors, $sinon = '', $extra = []) use (&$out) {
             $court = $extra['court'] ?? '';
             $courtSinon = $extra['court_sinon'] ?? ''; // message quand c'est le « sinon » qui agit
-            unset($extra['court'], $extra['court_sinon']);
-            $out[] = array_merge(ollamaAgentRules::normalize(array_merge(['on' => 1, 'nom' => $phrase, 'si' => $si, 'alors' => $alors, 'sinon' => $sinon], $extra)), ['phrase' => $phrase, 'groupe' => $groupe, 'gen' => 1, 'court' => $court, 'court_sinon' => $courtSinon]);
+            $aussi = $extra['aussi'] ?? []; // autres états qui conviennent aussi (pas de renvoi)
+            unset($extra['court'], $extra['court_sinon'], $extra['aussi']);
+            $out[] = array_merge(ollamaAgentRules::normalize(array_merge(['on' => 1, 'nom' => $phrase, 'si' => $si, 'alors' => $alors, 'sinon' => $sinon], $extra)), ['phrase' => $phrase, 'groupe' => $groupe, 'gen' => 1, 'court' => $court, 'court_sinon' => $courtSinon, 'aussi' => $aussi]);
         };
         $has = function ($k) {
             return $this->getConfiguration($k, 0) == 1;
@@ -206,7 +207,9 @@ trait ollamaAgentDevices {
                     return '"' . str_replace('"', '', $v) . '"';
                 };
                 $add('Batterie', 'Batterie à ' . $lo . ' % ou moins : onduleur en « ' . $vLo . ' » (il ne décharge plus la batterie, elle se recharge).',
-                    'soc <= ' . $lo, $bm . ' = ' . $q($vLo), '', ['duree' => 2, 'court' => '🔋 Batterie à ' . $lo . ' % : onduleur en « ' . $vLo . ' »']);
+                    'soc <= ' . $lo, $bm . ' = ' . $q($vLo), '', ['duree' => 2, 'court' => '🔋 Batterie à ' . $lo . ' % : onduleur en « ' . $vLo . ' »',
+                        // l'onduleur (ou la batterie) qui se met en « Off » ne décharge pas non plus : ça convient, on ne se bat pas avec lui
+                        'aussi' => ['Off']]);
                 $add('Batterie', 'Batterie remontée à ' . $hi . ' % : onduleur remis en « ' . $vHi . ' ».',
                     'soc >= ' . $hi, $bm . ' = ' . $q($vHi), '', ['duree' => 2, 'court' => '🔋 Batterie à ' . $hi . ' % : onduleur remis en « ' . $vHi . ' »']);
             }

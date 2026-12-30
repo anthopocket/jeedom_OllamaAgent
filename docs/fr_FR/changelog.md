@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.93.13
+
+- **Batterie basse : « Off » convient aussi** : quand la batterie (firmware LG) met le MultiPlus-II en « Off », il ne décharge pas non plus, comme en « Charger only ». Le plugin ne renvoie plus « Charger only » et n'envoie plus de message ; il remet « On » quand la batterie est remontée (40 %), comme avant.
+
 ## 2.93.12
 
 Garde-fous sur les modes renvoyés (ex. onduleur Victron) :

@@ -824,7 +824,7 @@ trait ollamaAgentEnergyRules {
                     }
                     $setThisTick[$cid] = 1;
                     $val = reset($opts);
-                    $sp = $this->setpointSend($cmd, $opts, $name . ' : ' . $val, $plan['r']['pause'] !== '' ? $plan['r']['pause'] * 60 : $gap, $dry, $lines);
+                    $sp = $this->setpointSend($cmd, $opts, $name . ' : ' . $val, $plan['r']['pause'] !== '' ? $plan['r']['pause'] * 60 : $gap, $dry, $lines, (array)($plan['r']['aussi'] ?? []));
                     if ($sp === true) { // « renvoi » : un nouvel essai a son propre message (🔁), pas celui de la règle
                         $acted[] = $cmd->getName() . ' ' . $val;
                     }
@@ -932,7 +932,7 @@ trait ollamaAgentEnergyRules {
     }
 
     /** Envoie une consigne si elle change (mémoire de la dernière envoyée) */
-    private function setpointSend($cmd, $opts, $why, $gap, $dry, &$lines) {
+    private function setpointSend($cmd, $opts, $why, $gap, $dry, &$lines, $aussi = []) {
         $val = reset($opts);
         $mem = 'en_sp_' . $this->getId() . '_' . $cmd->getId();
         $sentAt = 'en_spt_' . $this->getId() . '_' . $cmd->getId();
@@ -947,7 +947,14 @@ trait ollamaAgentEnergyRules {
             $rev = array_values(array_filter(is_array($revRaw) ? $revRaw : (array)json_decode((string)$revRaw, true), function ($t) {
                 return time() - (int)$t < 7200;
             }));
-            if ($now === null || $now === mb_strtolower(trim((string)$val))) {
+            $okVals = array_map(function ($v) {
+                return mb_strtolower(trim((string)$v));
+            }, array_merge([$val], $aussi));
+            if ($now === null || in_array($now, $okVals, true)) {
+                if ($now !== null && $now !== mb_strtolower(trim((string)$val))) {
+                    $lines[] = $cmd->getHumanName() . ' en « ' . $info->execCmd() . ' » : convient aussi (pas de renvoi)';
+                    return false;
+                }
                 if ($now !== null && (int)config::byKey($sentAt . '_n', 'ollamaAgent', 0) > 0) {
                     config::remove($sentAt . '_n', 'ollamaAgent');
                     if (!$dry && count($rev) <= 1) { // la 1re fois seulement ; ensuite en silence
@@ -996,8 +1003,11 @@ trait ollamaAgentEnergyRules {
             return 'renvoi';
         }
         $info = $cmd->getSubType() == 'select' ? self::linkedInfo($cmd) : null;
-        if (is_object($info) && mb_strtolower(trim((string)$info->execCmd())) === mb_strtolower(trim((string)$val))) {
-            // déjà dans ce mode (premier passage, ou changé à la main) : rien à envoyer, pas de message
+        $aussiL = array_map(function ($v) {
+            return mb_strtolower(trim((string)$v));
+        }, $aussi);
+        if (is_object($info) && in_array(mb_strtolower(trim((string)$info->execCmd())), array_merge([mb_strtolower(trim((string)$val))], $aussiL), true)) {
+            // déjà dans ce mode, ou un mode qui convient aussi (premier passage, changé à la main, mis en « Off » par l'appareil) : rien à envoyer
             if (!$dry) {
                 self::cfgSave($mem, (string)$val);
             }
