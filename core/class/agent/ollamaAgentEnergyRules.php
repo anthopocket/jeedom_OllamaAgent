@@ -824,7 +824,14 @@ trait ollamaAgentEnergyRules {
                     }
                     $setThisTick[$cid] = 1;
                     $val = reset($opts);
-                    $sp = $this->setpointSend($cmd, $opts, $name . ' : ' . $val, $plan['r']['pause'] !== '' ? $plan['r']['pause'] * 60 : $gap, $dry, $lines, (array)($plan['r']['aussi'] ?? []));
+                    // « Off » convient aussi (batterie basse)… sauf s'il y a du soleil : en « Off » la batterie ne prend pas le surplus
+                    $aussi = (array)($plan['r']['aussi'] ?? []);
+                    $insiste = false; // soleil : on renvoie toutes les 10 min, en silence, sans pause (sinon le surplus est perdu)
+                    if (!empty($aussi) && ((float)$ctx['var']('surplus') >= 100 || (float)$ctx['var']('prod_heure') >= 300)) {
+                        $aussi = [];
+                        $insiste = true;
+                    }
+                    $sp = $this->setpointSend($cmd, $opts, $name . ' : ' . $val, $plan['r']['pause'] !== '' ? $plan['r']['pause'] * 60 : $gap, $dry, $lines, $aussi, $insiste);
                     if ($sp === true) { // « renvoi » : un nouvel essai a son propre message (🔁), pas celui de la règle
                         $acted[] = $cmd->getName() . ' ' . $val;
                     }
@@ -932,7 +939,7 @@ trait ollamaAgentEnergyRules {
     }
 
     /** Envoie une consigne si elle change (mémoire de la dernière envoyée) */
-    private function setpointSend($cmd, $opts, $why, $gap, $dry, &$lines, $aussi = []) {
+    private function setpointSend($cmd, $opts, $why, $gap, $dry, &$lines, $aussi = [], $insiste = false) {
         $val = reset($opts);
         $mem = 'en_sp_' . $this->getId() . '_' . $cmd->getId();
         $sentAt = 'en_spt_' . $this->getId() . '_' . $cmd->getId();
@@ -972,7 +979,7 @@ trait ollamaAgentEnergyRules {
                 config::remove($sentAt . '_ok', 'ollamaAgent');
                 $rev[] = time();
                 config::save($revK, json_encode($rev), 'ollamaAgent');
-                if (count($rev) >= 3 && $pause < time()) {
+                if (count($rev) >= 3 && $pause < time() && !$insiste) {
                     $pause = time() + 7200;
                     config::save($sentAt . '_pause', $pause, 'ollamaAgent');
                     $msg = '⚠️ ' . $cmd->getEqLogic()->getName() . ' repasse tout seul en « ' . $info->execCmd() . ' » (' . count($rev) . ' fois en 2 h) : je ne renvoie plus « ' . $val . ' » avant ' . date('H:i', $pause) . '. Vérifie-le (batterie trop basse, BMS ?).';
@@ -980,7 +987,7 @@ trait ollamaAgentEnergyRules {
                     $this->sendToUser($msg);
                 }
             }
-            if ($pause > time()) {
+            if ($pause > time() && !$insiste) {
                 $lines[] = $cmd->getHumanName() . ' : repasse tout seul en « ' . $info->execCmd() . ' », pas de nouvel essai avant ' . date('H:i', $pause);
                 return false;
             }
@@ -994,7 +1001,7 @@ trait ollamaAgentEnergyRules {
             }
             $n = (int)config::byKey($sentAt . '_n', 'ollamaAgent', 0) + 1;
             config::save($sentAt . '_n', $n, 'ollamaAgent');
-            if (($n == 1 && count($rev) <= 1) || $n == 3) {
+            if (!$insiste && (($n == 1 && count($rev) <= 1) || $n == 3)) {
                 $this->sendToUser('🔁 ' . $cmd->getEqLogic()->getName() . ' toujours en « ' . $info->execCmd() . ' » au lieu de « ' . $val . ' » : je renvoie la commande'
                     . ($n == 3 ? ' (3e essai, vérifie l\'onduleur)' : '') . '.');
             }

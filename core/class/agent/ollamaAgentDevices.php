@@ -208,7 +208,8 @@ trait ollamaAgentDevices {
                 };
                 $add('Batterie', 'Batterie à ' . $lo . ' % ou moins : onduleur en « ' . $vLo . ' » (il ne décharge plus la batterie, elle se recharge).',
                     'soc <= ' . $lo, $bm . ' = ' . $q($vLo), '', ['duree' => 2, 'court' => '🔋 Batterie à ' . $lo . ' % : onduleur en « ' . $vLo . ' »',
-                        // l'onduleur (ou la batterie) qui se met en « Off » ne décharge pas non plus : ça convient, on ne se bat pas avec lui
+                        // l'onduleur (ou la batterie) qui se met en « Off » ne décharge pas non plus : ça convient la nuit, on ne se bat pas avec lui
+                        // (avec du soleil, « Charger only » est renvoyé pour que la batterie prenne le surplus)
                         'aussi' => ['Off']]);
                 $add('Batterie', 'Batterie remontée à ' . $hi . ' % : onduleur remis en « ' . $vHi . ' ».',
                     'soc >= ' . $hi, $bm . ' = ' . $q($vHi), '', ['duree' => 2, 'court' => '🔋 Batterie à ' . $hi . ' % : onduleur remis en « ' . $vHi . ' »']);

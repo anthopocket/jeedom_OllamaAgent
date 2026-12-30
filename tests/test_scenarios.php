@@ -523,6 +523,9 @@ check('ensuite plus rien', count($mode->executed) == $n + 1 && msgs() === []);
 // l'onduleur (ou la batterie) se met en « Off » : il ne décharge pas non plus, ça convient : pas de renvoi, pas de message
 $modeInfo->value = 'Off'; config::save($spt, time() - 601, 'ollamaAgent'); tick(); later();
 check('batterie basse, onduleur mis en « Off » par la batterie : pas de renvoi, pas de message', count($mode->executed) == $n + 1 && msgs() === []);
+$grid->value = -600; config::save($spt, time() - 601, 'ollamaAgent'); tick();
+check('en « Off » avec du surplus : « Charger only » renvoyé pour que la batterie prenne le soleil', count($mode->executed) == $n + 2 && $lastMode() === 'Charger only', json_encode($mode->executed));
+$grid->value = 400; msgs();
 $modeInfo->value = 'Charger only';
 $soc->value = 60; $mode->link = '';
 

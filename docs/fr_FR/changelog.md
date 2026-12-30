@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.93.14
+
+- **Batterie basse et soleil** : « Off » ne convient plus quand il y a du surplus (≥ 100 W renvoyés) ou de la production prévue cette heure-ci (≥ 300 Wh) : en « Off » la batterie ne prend pas le surplus. « Charger only » est alors renvoyé toutes les 10 min, en silence et sans pause, tant que l'onduleur repasse en « Off ». La nuit, « Off » reste accepté (pas de combat, pas de message).
+
 ## 2.93.13
 
 - **Batterie basse : « Off » convient aussi** : quand la batterie (firmware LG) met le MultiPlus-II en « Off », il ne décharge pas non plus, comme en « Charger only ». Le plugin ne renvoie plus « Charger only » et n'envoie plus de message ; il remet « On » quand la batterie est remontée (40 %), comme avant.
