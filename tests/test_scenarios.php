@@ -520,6 +520,23 @@ $modeInfo->value = 'Charger only'; tick();
 check('passé : « ✅ MultiPlus : « Charger only » bien passé »', count(preg_grep('/✅ MultiPlus : « Charger only » bien passé/u', msgs())) == 1);
 tick(); later();
 check('ensuite plus rien', count($mode->executed) == $n + 1 && msgs() === []);
+// l'onduleur repasse tout seul en « Off » (BMS) : 2 fois on renvoie (en silence la 2e), la 3e on s'arrête 2 h avec un seul ⚠️
+$flip = function () use ($modeInfo, $spt) {
+    $modeInfo->value = 'Off'; config::save($spt, time() - 601, 'ollamaAgent'); tick(); // renvoi
+    $modeInfo->value = 'Charger only'; tick(); // passé
+};
+$flip();
+$m1 = msgs();
+check('repassé tout seul en « Off » (1re fois) : renvoyé, avec messages', count($mode->executed) == $n + 2 && count(preg_grep('/🔁/u', $m1)) == 1, json_encode($m1, JSON_UNESCAPED_UNICODE));
+$flip();
+check('2e fois : renvoyé en silence', count($mode->executed) == $n + 3 && msgs() === []);
+$modeInfo->value = 'Off'; config::save($spt, time() - 601, 'ollamaAgent'); tick();
+$m3 = msgs();
+check('3e fois en 2 h : plus de renvoi, un seul « ⚠️ … repasse tout seul en « Off » »', count($mode->executed) == $n + 3 && count(preg_grep('/⚠️ MultiPlus repasse tout seul en « Off » \(3 fois en 2 h\)/u', $m3)) == 1, json_encode($m3, JSON_UNESCAPED_UNICODE));
+config::save($spt, time() - 601, 'ollamaAgent'); tick(); later();
+check('pendant la pause : rien, pas de message', count($mode->executed) == $n + 3 && msgs() === []);
+foreach (['_rev', '_pause', '_ok', '_n'] as $x) config::remove($spt . $x, 'ollamaAgent');
+$modeInfo->value = 'Charger only';
 $soc->value = 60; $mode->link = '';
 
 echo "Fenêtre ouverte : chauffage arrêté (durée réglable)\n";

@@ -824,7 +824,8 @@ trait ollamaAgentEnergyRules {
                     }
                     $setThisTick[$cid] = 1;
                     $val = reset($opts);
-                    if ($this->setpointSend($cmd, $opts, $name . ' : ' . $val, $plan['r']['pause'] !== '' ? $plan['r']['pause'] * 60 : $gap, $dry, $lines)) {
+                    $sp = $this->setpointSend($cmd, $opts, $name . ' : ' . $val, $plan['r']['pause'] !== '' ? $plan['r']['pause'] * 60 : $gap, $dry, $lines);
+                    if ($sp === true) { // « renvoi » : un nouvel essai a son propre message (🔁), pas celui de la règle
                         $acted[] = $cmd->getName() . ' ' . $val;
                     }
                     continue;
@@ -940,14 +941,40 @@ trait ollamaAgentEnergyRules {
             // sinon on renvoie, au plus toutes les 10 min
             $info = $cmd->getSubType() == 'select' ? self::linkedInfo($cmd) : null;
             $now = is_object($info) ? mb_strtolower(trim((string)$info->execCmd())) : null;
+            // garde-fou : l'appareil qui repasse tout seul dans un autre mode (BMS, batterie trop basse…) n'est pas combattu sans fin
+            $revK = $sentAt . '_rev';
+            $revRaw = config::byKey($revK, 'ollamaAgent', '[]'); // Jeedom rend déjà le JSON en tableau
+            $rev = array_values(array_filter(is_array($revRaw) ? $revRaw : (array)json_decode((string)$revRaw, true), function ($t) {
+                return time() - (int)$t < 7200;
+            }));
             if ($now === null || $now === mb_strtolower(trim((string)$val))) {
                 if ($now !== null && (int)config::byKey($sentAt . '_n', 'ollamaAgent', 0) > 0) {
                     config::remove($sentAt . '_n', 'ollamaAgent');
-                    if (!$dry) {
+                    if (!$dry && count($rev) <= 1) { // la 1re fois seulement ; ensuite en silence
                         $this->sendToUser('✅ ' . $cmd->getEqLogic()->getName() . ' : « ' . $val . ' » bien passé.');
                     }
                 }
+                if ($now !== null && !$dry) {
+                    config::save($sentAt . '_ok', 1, 'ollamaAgent'); // vu dans le bon mode
+                }
                 $lines[] = $cmd->getHumanName() . ' déjà à ' . $val;
+                return false;
+            }
+            $pause = (int)config::byKey($sentAt . '_pause', 'ollamaAgent', 0);
+            if (!$dry && (int)config::byKey($sentAt . '_ok', 'ollamaAgent', 0) == 1) { // il était dans le bon mode : il en est ressorti tout seul
+                config::remove($sentAt . '_ok', 'ollamaAgent');
+                $rev[] = time();
+                config::save($revK, json_encode($rev), 'ollamaAgent');
+                if (count($rev) >= 3 && $pause < time()) {
+                    $pause = time() + 7200;
+                    config::save($sentAt . '_pause', $pause, 'ollamaAgent');
+                    $msg = '⚠️ ' . $cmd->getEqLogic()->getName() . ' repasse tout seul en « ' . $info->execCmd() . ' » (' . count($rev) . ' fois en 2 h) : je ne renvoie plus « ' . $val . ' » avant ' . date('H:i', $pause) . '. Vérifie-le (batterie trop basse, BMS ?).';
+                    $this->journal('Énergie : ' . $msg);
+                    $this->sendToUser($msg);
+                }
+            }
+            if ($pause > time()) {
+                $lines[] = $cmd->getHumanName() . ' : repasse tout seul en « ' . $info->execCmd() . ' », pas de nouvel essai avant ' . date('H:i', $pause);
                 return false;
             }
             if (time() - (int)config::byKey($sentAt, 'ollamaAgent', 0) < 600) {
@@ -960,13 +987,13 @@ trait ollamaAgentEnergyRules {
             }
             $n = (int)config::byKey($sentAt . '_n', 'ollamaAgent', 0) + 1;
             config::save($sentAt . '_n', $n, 'ollamaAgent');
-            if ($n == 1 || $n == 3) {
+            if (($n == 1 && count($rev) <= 1) || $n == 3) {
                 $this->sendToUser('🔁 ' . $cmd->getEqLogic()->getName() . ' toujours en « ' . $info->execCmd() . ' » au lieu de « ' . $val . ' » : je renvoie la commande'
                     . ($n == 3 ? ' (3e essai, vérifie l\'onduleur)' : '') . '.');
             }
             $this->enActCmd($cmd, $opts, $why . ' (nouvel essai)', false, 0);
             config::save($sentAt, time(), 'ollamaAgent');
-            return true;
+            return 'renvoi';
         }
         $info = $cmd->getSubType() == 'select' ? self::linkedInfo($cmd) : null;
         if (is_object($info) && mb_strtolower(trim((string)$info->execCmd())) === mb_strtolower(trim((string)$val))) {

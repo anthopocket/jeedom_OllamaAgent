@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.93.12
+
+Garde-fous sur les modes renvoyés (ex. onduleur Victron) :
+- **L'appareil qui repasse tout seul dans un autre mode** (le MultiPlus-II repasse en « Off » ce matin à 5:10, 6:51, 8:08, 8:14, 8:20 : rien dans Jeedom ne l'y met, c'est l'onduleur ou sa batterie) n'est plus combattu sans fin : 2 renvois, puis à la 3e fois en 2 h un seul message ⚠️ et plus de renvoi pendant 2 h.
+- **Moins de messages** : « 🔁 je renvoie » et « ✅ bien passé » seulement la 1re fois ; un renvoi n'envoie plus en plus le message de la règle (« 🔋 Batterie à 20 % … » répété).
+
 ## 2.93.11
 
 - **Message trompeur « ☀️ Vacances : surplus dans le chauffe-eau » la nuit** : c'était le « sinon » de la règle qui agissait (chauffe-eau mis en mode vacances, 3 jours), mais le message était celui du « alors ». Une règle a maintenant son message pour le « sinon » : « 🏖️ Chauffe-eau en mode vacances (3 j) », et « 🏖️ Plus de surplus : chauffe-eau en mode vacances » quand le surplus s'arrête.
