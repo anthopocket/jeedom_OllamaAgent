@@ -781,6 +781,7 @@ trait ollamaAgentEnergyRules {
             $lines = $plan['lines'];
             $retry = false;
             $acted = [];
+            $did = []; // ce qui a été fait, lisible (« Chauffe-eau › Vacances = 3 »), pour le message du mode test
             foreach ($plan['acts'] as $a) {
                 $changed = !empty($plan['changed']);
                 if ($a[0] === 'message' || $a[0] === 'journal') {
@@ -803,6 +804,7 @@ trait ollamaAgentEnergyRules {
                         $res = $this->ruleDo($a[1], $name);
                         $lines[] = $res;
                         $acted[] = $res;
+                        $did[] = $res;
                     }
                     continue;
                 }
@@ -834,6 +836,7 @@ trait ollamaAgentEnergyRules {
                     $sp = $this->setpointSend($cmd, $opts, $name . ' : ' . $val, $plan['r']['pause'] !== '' ? $plan['r']['pause'] * 60 : $gap, $dry, $lines, $aussi, $insiste);
                     if ($sp === true) { // « renvoi » : un nouvel essai a son propre message (🔁), pas celui de la règle
                         $acted[] = $cmd->getName() . ' ' . $val;
+                        $did[] = (is_object($cmd->getEqLogic()) ? $cmd->getEqLogic()->getName() . ' › ' : '') . $cmd->getName() . ' = ' . $val;
                     }
                     continue;
                 }
@@ -895,6 +898,7 @@ trait ollamaAgentEnergyRules {
                     $retry = true; // trop tôt (anti-va-et-vient) : on réessaie au prochain passage
                 } elseif ($res === true) {
                     $acted[] = $cmd->getName();
+                    $did[] = (is_object($cmd->getEqLogic()) ? $cmd->getEqLogic()->getName() . ' › ' : '') . $cmd->getName();
                     $this->whChkArm($cmd);
                     if ($target !== null) { // c'est moi qui change l'appareil : pas une main
                         $hk = 'en_held_' . $this->getId();
@@ -907,7 +911,8 @@ trait ollamaAgentEnergyRules {
             if (!$dry && !empty($acted) && $this->testNotify()) {
                 // le message court décrit le « alors » : quand c'est le « sinon » qui agit, son propre message (ou le nom de la règle)
                 $court = $plan['branch'] === 'sinon' ? (string)($plan['r']['court_sinon'] ?? '') : (string)($plan['r']['court'] ?? '');
-                $this->sendToUser($court !== '' ? ollamaAgentRules::fill($court, $ctx) : '⚡ ' . $name);
+                $this->sendToUser(($court !== '' ? ollamaAgentRules::fill($court, $ctx) : '⚡ ' . $name)
+                    . (!empty($did) ? "\n→ " . implode("\n→ ", $did) : '')); // mode test : les actions faites, pour voir
             }
             if (!$dry && $plan['r']['prevenir'] && !empty($acted) && !$this->testNotify()) {
                 $this->sendToUser('⚡ ' . $name . ' : ' . implode(', ', $acted));

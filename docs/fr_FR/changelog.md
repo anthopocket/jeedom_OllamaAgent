@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.93.15
+
+- **Mode test : les actions dans le message** : chaque message d'une règle d'énergie dit en dessous ce qui a été fait, par exemple « 🔋 Batterie à 20 % : onduleur en « Charger only » » puis « → Victron MultiPlus-II › Choisir Mode = Charger only ».
+
 ## 2.93.14
 
 - **Batterie basse et soleil** : « Off » ne convient plus quand il y a du surplus (≥ 100 W renvoyés) ou de la production prévue cette heure-ci (≥ 300 Wh) : en « Off » la batterie ne prend pas le surplus. « Charger only » est alors renvoyé toutes les 10 min, en silence et sans pause, tant que l'onduleur repasse en « Off ». La nuit, « Off » reste accepté (pas de combat, pas de message).
