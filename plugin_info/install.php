@@ -17,6 +17,12 @@ function ollamaAgent_update() {
             }
         }
         try {
+            if ($eq->agentType() == 'energie') {
+                $eq->energyEnsureCmds(); // noms des prévisions clarifiés (2.93.16)
+            }
+        } catch (Throwable $e) {
+        }
+        try {
             $eq->applyCmdGenerics(); // types génériques des commandes de l'agent (2.89.1)
         } catch (Throwable $e) {
         }

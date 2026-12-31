@@ -135,7 +135,7 @@ trait ollamaAgentTools {
             ], ['etat']);
         }
         if ($this->hasFeature('energy')) {
-            $tools[] = self::tool('energie_prevision', 'Prévision énergie calculée par le plugin : production solaire prévue, batterie pleine à quelle heure, point bas cette nuit, achat et surplus, heures de soleil, règles actives, dernières décisions du pilotage. À lire avant de parler de la journée énergie.');
+            $tools[] = self::tool('energie_prevision', 'Prévision énergie calculée par le plugin : production solaire prévue, batterie pleine à quelle heure, point bas de la nuit prochaine, achat et surplus, heures de soleil, règles actives, dernières décisions du pilotage. À lire avant de parler de la journée énergie.');
         }
         if ($this->agentType() == 'energie') {
             $tools[] = self::tool('dossier_energie', 'Dossier préparé par l\'agent : prévision calculée, habitudes repérées et historiques sur 14 jours des commandes suivies. À lire avant de conseiller.');

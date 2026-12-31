@@ -215,7 +215,7 @@ trait ollamaAgentContext {
     /** Ce que les autres agents savent : dernier résultat, état utile et journal des dernières 24 h */
     public function agentsDigest() {
         $infos = [
-            'energie' => ['en_present' => 'Quelqu\'un à la maison (1 = oui, 0 = non)', 'en_retour_proche' => 'Retour à la maison bientôt (1 = oui)', 'en_decision' => 'Dernière décision', 'en_surplus' => 'Surplus (W)', 'en_achat' => 'Achat réseau (W)', 'en_soc_nuit' => 'Batterie au plus bas cette nuit (%)',
+            'energie' => ['en_present' => 'Quelqu\'un à la maison (1 = oui, 0 = non)', 'en_retour_proche' => 'Retour à la maison bientôt (1 = oui)', 'en_decision' => 'Dernière décision', 'en_surplus' => 'Surplus (W)', 'en_achat' => 'Achat réseau (W)', 'en_soc_nuit' => 'Batterie au plus bas la nuit prochaine (%, prévision)',
                 'en_prod_restante' => 'Production restante aujourd\'hui (kWh)', 'en_prod_demain' => 'Production prévue demain (kWh)'],
             'surveillance' => ['sante_resume' => 'Santé de Jeedom'],
         ];

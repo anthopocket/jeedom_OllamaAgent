@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.93.16
+
+- **Noms des prévisions clarifiés** (lus le matin, « cette nuit » faisait penser à la nuit passée) : « Batterie point bas cette nuit » → « Batterie au plus bas la nuit prochaine », « Achat prévu cette nuit » → « Achat prévu la nuit prochaine », « Batterie au coucher du soleil » → « Batterie prévue au coucher du soleil ». Renommées à la mise à jour, sauf si tu les avais renommées toi-même.
+
 ## 2.93.15
 
 - **Mode test : les actions dans le message** : chaque message d'une règle d'énergie dit en dessous ce qui a été fait, par exemple « 🔋 Batterie à 20 % : onduleur en « Charger only » » puis « → Victron MultiPlus-II › Choisir Mode = Charger only ».

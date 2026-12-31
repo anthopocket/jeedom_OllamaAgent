@@ -28,12 +28,12 @@ trait ollamaAgentEnergyRules {
             'achat' => ['Achat réseau', 'numeric', 'W', 0],
             'batterie_pleine' => ['Batterie pleine', 'binary', '', 0],
             'pleine_a' => ['Batterie pleine vers', 'string', '', 1],
-            'soc_coucher' => ['Batterie au coucher du soleil', 'numeric', '%', 0],
-            'soc_nuit' => ['Batterie point bas cette nuit', 'numeric', '%', 1],
+            'soc_coucher' => ['Batterie prévue au coucher du soleil', 'numeric', '%', 0],
+            'soc_nuit' => ['Batterie au plus bas la nuit prochaine', 'numeric', '%', 1],
             'prod_restante' => ['Production restante aujourd\'hui', 'numeric', 'kWh', 0],
             'prod_demain' => ['Production prévue demain', 'numeric', 'kWh', 0],
             'achat_jour' => ['Achat prévu d\'ici minuit', 'numeric', 'kWh', 0],
-            'achat_nuit' => ['Achat prévu cette nuit', 'numeric', 'kWh', 0],
+            'achat_nuit' => ['Achat prévu la nuit prochaine', 'numeric', 'kWh', 0],
             'vente_jour' => ['Vente prévue d\'ici minuit', 'numeric', 'kWh', 0],
             'jour_travail' => ['Jour de travail', 'binary', '', 0],
             'present' => ['Présent', 'binary', '', 0],
@@ -49,8 +49,14 @@ trait ollamaAgentEnergyRules {
 
     /** Crée les commandes info de l'agent Énergie (appelé par postSave) */
     public function energyEnsureCmds() {
+        // anciens noms ambigus (« cette nuit » lu le matin = la nuit passée) : renommés s'ils n'ont pas été changés à la main
+        $anciens = ['soc_coucher' => 'Batterie au coucher du soleil', 'soc_nuit' => 'Batterie point bas cette nuit', 'achat_nuit' => 'Achat prévu cette nuit'];
         foreach (self::energyInfoCmds() as $var => $d) {
             $c = $this->getCmd(null, 'en_' . $var);
+            if (is_object($c) && isset($anciens[$var]) && $c->getName() === $anciens[$var]) {
+                $c->setName($d[0]);
+                $c->save();
+            }
             if (!is_object($c)) {
                 $c = $this->ensureCmd('en_' . $var, $d[0], 'info', $d[1], $d[3]);
                 if ($d[2] !== '') {
@@ -242,9 +248,9 @@ trait ollamaAgentEnergyRules {
             'prod_demain' => [round($prodDemain / 1000, 1), 'production prévue demain', 'kWh'],
             'pleine_a' => [$f['full_at'] ? (int)date('Gi', $f['full_at']) : 0, 'heure où la batterie sera pleine (0 = pas aujourd\'hui)', ''],
             'soc_coucher' => [$f['soc_sunset'] === null ? 0 : $f['soc_sunset'], 'charge prévue au coucher du soleil', '%'],
-            'soc_nuit' => [$f['soc_min_night'], 'point le plus bas prévu cette nuit', '%'],
+            'soc_nuit' => [$f['soc_min_night'], 'point le plus bas prévu la nuit prochaine', '%'],
             'achat_jour' => [$f['import_today'], 'achat prévu d\'ici minuit', 'kWh'],
-            'achat_nuit' => [$f['import_night'], 'achat prévu cette nuit', 'kWh'],
+            'achat_nuit' => [$f['import_night'], 'achat prévu la nuit prochaine', 'kWh'],
             'vente_jour' => [$f['export_today'], 'vente prévue d\'ici minuit', 'kWh'],
             'voiture_branchee' => [in_array($status, ['preparing', 'charging', 'suspendedev', 'suspendedevse', 'finishing'], true) ? 1 : 0, 'voiture branchée à la borne', ''],
             'voiture_charge' => [$status === 'charging' ? 1 : 0, 'voiture en charge', ''],

@@ -278,5 +278,13 @@ $wd->setConfiguration('en_zone', ''); $wd->save();
 config::remove('en_test_now', 'ollamaAgent');
 $rv->setIsEnable(0); $rv->save();
 
+echo "Noms des prévisions\n";
+$a->energyEnsureCmds();
+$cn = $a->getCmd(null, 'en_soc_nuit');
+$cn->setName('Batterie point bas cette nuit'); $cn->save();
+$a->energyEnsureCmds();
+check('ancien nom « … cette nuit » renommé « … la nuit prochaine »', $a->getCmd(null, 'en_soc_nuit')->getName() === 'Batterie au plus bas la nuit prochaine', $a->getCmd(null, 'en_soc_nuit')->getName());
+$cn->setName('Mon nom à moi'); $cn->save(); $a->energyEnsureCmds();
+check('nom changé à la main : gardé', $a->getCmd(null, 'en_soc_nuit')->getName() === 'Mon nom à moi');
 echo "\n$ok réussi(s), $ko échec(s)\n";
 exit($ko ? 1 : 0);
