@@ -73,26 +73,24 @@ trait ollamaAgentOverview {
             $s[] = ['titre' => 'Temps de contrôle', 'icone' => 'fas fa-stopwatch', 'lignes' => $l];
         }
 
-        // règles (Énergie, Majordome)
+        // règles (Énergie, Majordome) : chacune en clair, avec ce qu'elle lit et ce qu'elle pilote
         if (in_array($t, ['energie', 'majordome'], true)) {
-            $l = [];
             try {
-                $miss = [];
-                $this->deviceRules($miss);
-                foreach ($this->allRules() as $r) {
-                    $txt = ($r['on'] ? '' : '⏸️ (désactivée) ') . (string)($r['phrase'] ?? $r['nom'] ?? '');
-                    if ((int)($r['duree'] ?? 0) > 0) {
-                        $txt .= ' — attente ' . (int)$r['duree'] . ' min';
+                $blocs = $this->rulesReport();
+                $l = [];
+                foreach ($blocs as $bl) {
+                    foreach ($bl as $x) {
+                        $l[] = $x;
                     }
-                    $l[] = (isset($r['groupe']) ? $r['groupe'] . ' : ' : '') . $txt;
                 }
-                foreach ($miss as $m) {
-                    $l[] = '⚠️ ' . $m;
-                }
+                $nb = count(array_filter($blocs, function ($bl) {
+                    return preg_match('/^\d+\./', $bl[0]);
+                }));
             } catch (Throwable $e) {
-                $l[] = 'Règles illisibles : ' . $e->getMessage();
+                $l = ['Règles illisibles : ' . $e->getMessage()];
+                $nb = 0;
             }
-            $s[] = ['titre' => 'Règles (' . count($l) . ')', 'icone' => 'fas fa-cogs', 'lignes' => empty($l) ? ['Aucune règle.'] : $l];
+            $s[] = ['titre' => 'Règles (' . $nb . ')', 'icone' => 'fas fa-cogs', 'lignes' => empty($l) ? ['Aucune règle.'] : $l];
         }
 
         // veilles (Surveillance)
@@ -141,6 +139,87 @@ trait ollamaAgentOverview {
 
         $s[] = ['titre' => 'Scénarios liés', 'icone' => 'fas fa-cubes', 'lignes' => $this->overviewScenarios() ?: ['Aucun scénario n\'utilise cet agent.']];
         return $s;
+    }
+
+    /** D'où vient chaque variable des règles : réglage de l'agent (commande) ou calcul */
+    const RULE_VAR_SOURCES = [
+        'surplus' => ['en_grid', 'réseau, part vendue'], 'achat' => ['en_grid', 'réseau, part achetée'], 'reseau' => ['en_grid', ''], 'conso' => ['en_load', ''],
+        'soc' => ['en_soc', ''], 'batterie_pleine' => ['en_soc', 'pleine au-dessus du seuil « pleine »'], 'soc_mini' => ['en_soc_min', ''],
+        'present' => ['en_presence', ''], 'depuis_depart' => ['en_presence', 'minutes depuis le départ'], 'depuis_retour' => ['en_presence', 'minutes depuis le retour'],
+        'retour_proche' => ['en_approach', 'zone Approche (30 min après le départ) ; aussi « je rentre à … » par message et la date de retour des vacances'],
+        'jour_travail' => ['en_workday', 'sinon : zone « travail » depuis 10 min, Réveil (congés, fériés), vacances'],
+        'alarme' => ['en_alarm', ''], 'temp_maison' => ['en_th_temp', ''], 'temp_ext' => ['en_th_ext', ''],
+        'fenetre_ouverte' => ['en_heat_win_cmds', ''], 'fenetres' => ['en_heat_win_cmds', ''],
+        'voiture_branchee' => ['en_ev_status', ''], 'voiture_charge' => ['en_ev_status', ''], 'puissance_voiture' => ['en_ev_power', ''],
+        'heure_prechauffage' => ['en_th_temp', 'calculé : température maison et extérieure, consigne, heure de retour, appris la nuit'],
+    ];
+
+    /** Une commande ou une liste de commandes d'un réglage, en clair (« [Pièce][Équipement][Commande] ») */
+    private function refsText($v) {
+        $out = [];
+        if (preg_match_all('/#\d+#|#\[[^\]]*\]\[[^\]]*\]\[[^\]]*\]#/u', (string)$v, $m)) {
+            foreach ($m[0] as $ref) {
+                $c = self::cmdFromConfig($ref);
+                $out[] = is_object($c) ? $c->getHumanName() : $ref . ' (introuvable)';
+            }
+        }
+        return $out;
+    }
+
+    /** Un texte de règle avec ses #commandes# remplacées par leur nom en clair */
+    private function humanRefs($txt) {
+        return preg_replace_callback('/#\d+#|#\[[^\]]*\]\[[^\]]*\]\[[^\]]*\]#/u', function ($m) {
+            $c = self::cmdFromConfig($m[0]);
+            return is_object($c) ? $c->getHumanName() : $m[0];
+        }, $txt);
+    }
+
+    /** Toutes les règles d'énergie en clair : ce qu'elles font, ce qu'elles lisent (et dans quelle commande), ce qu'elles pilotent */
+    public function rulesReport() {
+        $miss = [];
+        $this->deviceRules($miss);
+        $out = [];
+        $n = 0;
+        foreach ($this->allRules() as $r) {
+            $n++;
+            $b = [];
+            $b[] = $n . '. ' . (isset($r['groupe']) ? '[' . $r['groupe'] . '] ' : '[Ma règle] ') . ($r['on'] ? '' : '⏸️ désactivée — ') . (string)($r['phrase'] ?? $r['nom'] ?? '');
+            $b[] = '   SI ' . $this->humanRefs((string)$r['si']) . ((int)($r['duree'] ?? 0) > 0 ? '  (depuis ' . (int)$r['duree'] . ' min)' : '');
+            $vars = [];
+            $cmds = [];
+            try {
+                ollamaAgentRules::refs(ollamaAgentRules::parse($r['si']), $cmds, $vars);
+            } catch (Throwable $e) {
+            }
+            foreach (array_unique($vars) as $v) {
+                if (in_array($v, ['heure', 'jour', 'mois', 'ete', 'hiver'], true)) {
+                    continue; // l'horloge
+                }
+                $src = self::RULE_VAR_SOURCES[$v] ?? null;
+                if ($src === null) {
+                    $b[] = '   lit « ' . $v . ' » : calculé par le plugin' . (strpos($v, 'prod') === 0 || strpos($v, 'soc_') === 0 || strpos($v, 'pleine') === 0 ? ' (Solcast + batterie)' : '');
+                    continue;
+                }
+                $txt = implode(', ', $this->refsText($this->getConfiguration($src[0], '')));
+                $b[] = '   lit « ' . $v . ' » : ' . ($txt !== '' ? $txt : '(réglage vide)') . ($src[1] !== '' ? ' — ' . $src[1] : '');
+            }
+            foreach (array_unique($cmds) as $c) {
+                $t = $this->refsText($c);
+                $b[] = '   lit ' . ($t[0] ?? $c);
+            }
+            foreach (['alors' => 'ALORS', 'sinon' => 'SINON'] as $k => $lab) {
+                if (trim((string)$r[$k]) === '') {
+                    continue;
+                }
+                $acts = [$this->humanRefs((string)$r[$k])];
+                $b[] = '   ' . $lab . ' ' . implode(' ; ', $acts);
+            }
+            $out[] = $b;
+        }
+        foreach ($miss as $m) {
+            $out[] = ['⚠️ ' . $m];
+        }
+        return $out;
     }
 
     /** Scénarios qui utilisent une commande de l'agent (ou l'agent lui-même) */

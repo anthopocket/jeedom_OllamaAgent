@@ -317,6 +317,7 @@ $ov = $e->overview();
 $tit = array_column($ov, 'titre');
 check('Énergie : rôle, temps de contrôle, règles, scénarios', in_array('Rôle', $tit, true) && in_array('Temps de contrôle', $tit, true) && (bool)preg_grep('/^Règles \(\d+\)$/', $tit) && in_array('Scénarios liés', $tit, true), json_encode($tit, JSON_UNESCAPED_UNICODE));
 $rg = array_values(array_filter($ov, function ($x) { return strpos($x['titre'], 'Règles') === 0; }))[0]['lignes'];
-check('règle avec attente : durée affichée', (bool)preg_grep('/attente \d+ min/', $rg), json_encode(array_slice($rg, 0, 5), JSON_UNESCAPED_UNICODE));
+check('règle avec attente : durée affichée', (bool)preg_grep('/\(depuis \d+ min\)/', $rg), json_encode(array_slice($rg, 0, 5), JSON_UNESCAPED_UNICODE));
+check('règle : ce qu\'elle lit (commande) et ce qu\'elle pilote, en clair', (bool)preg_grep('/^   lit « soc » : /u', $rg) && (bool)preg_grep('/^   ALORS .*\[.*\]\[.*\]\[.*\]/u', $rg), json_encode(array_slice($rg, 0, 12), JSON_UNESCAPED_UNICODE));
 echo "\n$ok réussi(s), $ko échec(s)\n";
 exit($ko ? 1 : 0);

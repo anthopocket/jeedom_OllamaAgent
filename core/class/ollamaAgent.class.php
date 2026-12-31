@@ -125,6 +125,7 @@ class ollamaAgent extends eqLogic {
         'energie' => [
             'preset_conseil' => ['Conseil du jour', 'Donne un conseil court pour l\'énergie aujourd\'hui : production solaire prévue, batterie, quand lancer les machines.'],
             'preset_bilan_hier' => ['Bilan d\'hier', 'Fais un bilan court de l\'énergie d\'hier : production, consommation, achat au réseau, batterie.'],
+            'preset_regles' => ['Règles en clair', 'Toutes les règles, ce qu\'elles lisent et ce qu\'elles pilotent (sans IA).'],
         ],
         'agenda' => [
             'preset_semaine' => ['Ma semaine', 'Qu\'est-ce qui est prévu dans l\'agenda cette semaine ?'],
@@ -791,6 +792,14 @@ class ollamaAgentCmd extends cmd {
                 $eqLogic->clearHistory();
                 break;
             default:
+                if ($this->getLogicalId() === 'preset_regles') { // sans IA : le texte des règles dans « Réponse »
+                    $txt = implode("\n\n", array_map(function ($bl) {
+                        return implode("\n", $bl);
+                    }, $eqLogic->rulesReport()));
+                    $eqLogic->checkAndUpdateCmd('reponse', $txt);
+                    $eqLogic->checkAndUpdateCmd('statut', 'Prêt');
+                    break;
+                }
                 if ($this->getLogicalId() === 'preset_conseil' && $eqLogic->agentType() == 'energie') {
                     $eqLogic->adviceRequest('preset');
                     break;

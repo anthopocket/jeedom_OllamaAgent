@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.94.1
+
+- **Règles en clair** : l'onglet Fonctionnement (Énergie, Majordome) et un nouveau bouton « Règles en clair » montrent chaque règle avec sa condition, **ce qu'elle lit** (la variable et la commande Jeedom d'où elle vient, ou « calculé par le plugin ») et **ce qu'elle pilote** (commandes en clair). Le bouton écrit le texte dans « Réponse », sans IA.
+
 ## 2.94.0
 
 - **Conseil du matin = analyse de la journée** : soleil prévu (kWh et heures), batterie maintenant → au plus haut (et vers quelle heure, ou « pleine vers … »), surplus ou « tout le soleil va dans la batterie », puis un conseil pour les machines. Fini « Journée sans soleil » quand le soleil remplit juste la batterie.
