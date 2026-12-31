@@ -254,15 +254,59 @@ trait ollamaAgentAdvice {
         }
         $what[] = 'les gros appareils';
         $list = implode(', ', array_slice($what, 0, -1)) . ' et ' . end($what);
+        $jour = $this->dayForecastLines($f);
         if ($days[0]['surplus'] >= 500) {
             $h = $days[0]['hours'];
-            return ['☀️ Soleil en trop aujourd\'hui' . (!empty($h) ? ' de ' . min($h) . 'h à ' . (max($h) + 1) . 'h' : '') . ' (environ ' . $kwh($days[0]['surplus']) . ') : c\'est le moment pour ' . $list . '. Avant, décale ce qui peut attendre.'];
+            return array_merge($jour, ['👉 C\'est le moment pour ' . $list . (!empty($h) ? ' de ' . min($h) . 'h à ' . (max($h) + 1) . 'h' : '') . '. Avant, décale ce qui peut attendre.']);
         }
         $d = $first(1000);
         if ($d !== null) {
-            return ['☁️ Journée sans soleil : décale ce qui peut attendre (' . $list . ') à ' . $when($d) . ', si tu peux.'];
+            return array_merge($jour, ['👉 Décale ce qui peut attendre (' . $list . ') à ' . $when($d) . ', si tu peux.']);
         }
-        return ['☁️ Journée sans soleil, et pas de surplus prévu d\'ici ' . ($horizon + 1) . ' jours : décale ce qui peut attendre, si tu peux.'];
+        return array_merge($jour, ['👉 Pas de surplus prévu d\'ici ' . ($horizon + 1) . ' jours : décale ce qui peut attendre, si tu peux.']);
+    }
+
+    /** La journée en quelques lignes : soleil prévu, batterie (maintenant → au plus haut), surplus. Prévision Solcast + consommation habituelle */
+    public function dayForecastLines($f = null) {
+        $f = $f ?? $this->energyForecast();
+        $tomorrow = strtotime('tomorrow', $this->enNow());
+        $pvH = [];
+        $max = null;
+        $maxAt = null;
+        $exp = 0;
+        $expH = [];
+        foreach ($f['rows'] as $r) {
+            if ($r['t'] >= $tomorrow) {
+                break;
+            }
+            if ($r['pv'] >= 200) {
+                $pvH[] = (int)date('G', $r['t']);
+            }
+            if ($max === null || $r['soc'] > $max) {
+                $max = $r['soc'];
+                $maxAt = $r['t'];
+            }
+            $exp += $r['export'];
+            if ($r['export'] >= 300) {
+                $expH[] = (int)date('G', $r['t']);
+            }
+        }
+        $k = function ($wh) {
+            return str_replace('.', ',', (string)round($wh, 1)) . ' kWh';
+        };
+        $l = [];
+        $l[] = $f['pv_today'] >= 0.5
+            ? '☀️ Soleil prévu aujourd\'hui : ' . $k($f['pv_today']) . (!empty($pvH) ? ' (' . min($pvH) . 'h-' . (max($pvH) + 1) . 'h)' : '')
+            : '☁️ Pas de soleil prévu aujourd\'hui.';
+        $soc = $this->enRead('en_soc');
+        if ($soc !== null && $max !== null) {
+            $l[] = '🔋 Batterie : ' . round((float)$soc) . ' % maintenant → '
+                . ($f['full_at'] && $f['full_at'] < $tomorrow ? 'pleine vers ' . date('G\hi', $f['full_at'])
+                    : (round($max) > round((float)$soc) ? 'environ ' . round($max) . ' % vers ' . date('G\h', $maxAt + 3600) : 'elle ne remontera pas'));
+        }
+        $l[] = $exp >= 500 ? '⚡ Surplus : environ ' . $k($exp / 1000) . (!empty($expH) ? ' de ' . min($expH) . 'h à ' . (max($expH) + 1) . 'h' : '')
+            : '⚡ Pas de surplus : ' . ($f['pv_today'] >= 0.5 ? 'tout le soleil va dans la batterie.' : 'rien à placer.');
+        return $l;
     }
 
 

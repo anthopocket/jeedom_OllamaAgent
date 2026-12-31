@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.94.0
+
+- **Conseil du matin = analyse de la journée** : soleil prévu (kWh et heures), batterie maintenant → au plus haut (et vers quelle heure, ou « pleine vers … »), surplus ou « tout le soleil va dans la batterie », puis un conseil pour les machines. Fini « Journée sans soleil » quand le soleil remplit juste la batterie.
+
 ## 2.93.16
 
 - **Noms des prévisions clarifiés** (lus le matin, « cette nuit » faisait penser à la nuit passée) : « Batterie point bas cette nuit » → « Batterie au plus bas la nuit prochaine », « Achat prévu cette nuit » → « Achat prévu la nuit prochaine », « Batterie au coucher du soleil » → « Batterie prévue au coucher du soleil ». Renommées à la mise à jour, sauf si tu les avais renommées toi-même.

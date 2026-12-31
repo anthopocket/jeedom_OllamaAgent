@@ -217,10 +217,19 @@ check('jour gris : batterie pas pleine, pas de surplus', $pd[2]['surplus'] == 0 
 check('jour très ensoleillé : batterie pleine puis vrai surplus', $pd[3]['full'] && $pd[3]['surplus'] > 2000, json_encode($pd[3]));
 check('le lendemain repart de la batterie de la veille moins la nuit', $pd[4]['surplus'] == 0 && $pd[4]['soc_end'] == 15000, json_encode($pd[4]));
 $plan = $a->advicePlan();
-check('un seul message pragmatique', count($plan) == 1 && strpos($plan[0], 'Journée sans soleil') !== false && strpos($plan[0], 'décale ce qui peut attendre') !== false, json_encode($plan, JSON_UNESCAPED_UNICODE));
+check('analyse de la journée : soleil, batterie (maintenant → plus haut), surplus, puis un conseil', count($plan) == 4 && strpos($plan[0], 'soleil') !== false && strpos($plan[1], '🔋 Batterie : 98 % maintenant') === 0 && strpos($plan[2], '⚡') === 0 && strpos($plan[3], 'décale ce qui peut attendre') !== false, json_encode($plan, JSON_UNESCAPED_UNICODE));
+$t0 = strtotime('today 08:00');
+$rows = [];
+foreach ([8 => [0, 30, 0], 10 => [1500, 45, 0], 12 => [3000, 60, 0], 14 => [2500, 62, 0], 16 => [300, 58, 0], 18 => [0, 50, 0]] as $hh => $x) {
+    $rows[] = ['t' => strtotime("today $hh:00"), 'pv' => $x[0], 'load' => 500, 'soc' => $x[1], 'import' => 0, 'export' => $x[2]];
+}
+$socKeep = $soc->value; $soc->value = 30;
+$dl = $a->dayForecastLines(['rows' => $rows, 'full_at' => null, 'pv_today' => 7.3]);
+$soc->value = $socKeep;
+check('journée de soleil sans surplus : « 7,3 kWh (10h-17h) », batterie jusqu\'à 62 % vers 15h, tout va dans la batterie', strpos($dl[0], '7,3 kWh (10h-17h)') !== false && strpos($dl[1], '→ environ 62 % vers 15h') !== false && strpos($dl[2], 'tout le soleil va dans la batterie') !== false, json_encode($dl, JSON_UNESCAPED_UNICODE));
 $send->executed = [];
 $txt2 = $a->adviceRequest('button');
-check('conseil envoyé tel quel, sans IA, WhatsApp sans titre (groupe)', $txt2 === $plan[0] && count($send->executed) == 1 && $send->executed[0]['message'] === '[Énergie] ' . $plan[0] && $send->executed[0]['title'] === '');
+check('conseil envoyé tel quel, sans IA, WhatsApp sans titre (groupe)', $txt2 === implode("\n", $plan) && count($send->executed) == 1 && $send->executed[0]['message'] === '[Énergie] ' . implode("\n", $plan) && $send->executed[0]['title'] === '');
 $send->executed = []; $a->adviceRequest('advice_morning');
 check('le matin, même conseil que le dernier : pas de message', $send->executed === []);
 $a->adviceRequest('button');
