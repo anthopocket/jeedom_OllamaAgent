@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.94.3
+
+- **Chauffe-eau en vacances** : le nombre de jours envoyé était arrondi en dessous ; comme le chauffe-eau compte ses jours à partir de l'envoi, il sortait des vacances **un jour trop tôt** (ce matin : dès hier midi au lieu de 6 h avant le retour). Arrondi au-dessus maintenant : il sort 6 h avant ton retour.
+
 ## 2.94.2
 
 - Une question sur le **chauffe-eau** (« à quelle heure rallumer le chauffe-eau ? ») ne reçoit plus la réponse calculée du chauffage : elle va à l'agent Énergie.

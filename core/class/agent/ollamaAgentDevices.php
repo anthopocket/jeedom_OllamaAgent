@@ -159,7 +159,9 @@ trait ollamaAgentDevices {
                         $vc = self::cmdFromConfig($vac);
                         $vacAct = $vac;
                         if (is_object($vc) && $vc->getSubType() == 'slider') { // mode vacances réglé en jours : jusqu'à 6 h avant ton retour
-                            $j = empty($hm['retour']) ? 30 : max(1, min(30, (int)floor(((int)$hm['retour'] - 6 * 3600 - time()) / 86400)));
+                            // le chauffe-eau compte ses jours à partir de l'envoi : arrondi au-dessus, renvoyé chaque fois que le nombre change
+                            // (donc chaque jour à l'heure « retour - 6 h ») → il sort des vacances 6 h avant le retour, pas un jour plus tôt
+                            $j = empty($hm['retour']) ? 30 : max(1, min(30, (int)ceil(((int)$hm['retour'] - 6 * 3600 - time()) / 86400)));
                             $vacAct = $vac . ' = ' . $j;
                         }
                         // en vacances : mode vacances ; sur le surplus on chauffe quand même (gratuit), et dès qu'on achète

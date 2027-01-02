@@ -123,7 +123,7 @@ ollamaAgent::homeSet('vacances', time() + 3 * 86400, 'toi', '');
 $ceV = mk($ce, 'vacances', 'action', 'slider', 'vacj');
 $e->setConfiguration('en_wh_vac_cmd', tag($ceV)); $e->save();
 $whr = array_values(array_filter($e->deviceRules(), function ($r) { return $r['groupe'] === 'Chauffe-eau'; }));
-check('mode vacances en jours : jusqu\'à 6 h avant le retour (2 j)', strpos($whr[0]['sinon'], tag($ceV) . ' = 2') !== false, json_encode(array_column($whr, 'alors')));
+check('mode vacances en jours : retour dans 3 j → 3 (il compte depuis l\'envoi, arrondi au-dessus : sort 6 h avant le retour, pas un jour plus tôt)', strpos($whr[0]['sinon'], tag($ceV) . ' = 3') !== false, json_encode(array_column($whr, 'sinon')));
 ollamaAgent::homeSet('vacances', time() + 2 * 3600, 'toi', '');
 check('vacances : relance 2 h avant la date de retour (3 h d\'avance au moins)', $e->returnSoon() === true);
 $whr = array_values(array_filter($e->deviceRules(), function ($r) { return $r['groupe'] === 'Chauffe-eau'; }));
