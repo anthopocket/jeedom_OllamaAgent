@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.94.2
+
+- Une question sur le **chauffe-eau** (« à quelle heure rallumer le chauffe-eau ? ») ne reçoit plus la réponse calculée du chauffage : elle va à l'agent Énergie.
+
 ## 2.94.1
 
 - **Règles en clair** : l'onglet Fonctionnement (Énergie, Majordome) et un nouveau bouton « Règles en clair » montrent chaque règle avec sa condition, **ce qu'elle lit** (la variable et la commande Jeedom d'où elle vient, ou « calculé par le plugin ») et **ce qu'elle pilote** (commandes en clair). Le bouton écrit le texte dans « Réponse », sans IA.

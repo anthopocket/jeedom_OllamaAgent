@@ -578,7 +578,8 @@ trait ollamaAgentHomeMode {
             return "❓ Lequel ?\n" . implode("\n", $lines) . "\nRéponds par exemple « annule le chauffage de " . date('G\h', (int)$list[0]['t']) . " », ou « annule tout le chauffage ».";
         }
         // « à quelle heure la maison sera chaude ? » : calculé, sans IA (et surtout sans rien allumer)
-        if (preg_match('/ (quand|quel\w* heure|a quel\w*|vers quel\w*|dans combien) /', $s) && preg_match('/ (chaud\w*|consigne|temperature|chauffe\w*) /', $s)) {
+        if (preg_match('/ (quand|quel\w* heure|a quel\w*|vers quel\w*|dans combien) /', $s) && preg_match('/ (chaud\w*|consigne|temperature|chauffe\w*) /', $s)
+            && !preg_match('/ (chauffe\W?eau|ballon|eau chaude|ce) /u', $s)) { // le chauffe-eau : pas le chauffage
             foreach (eqLogic::byType('ollamaAgent', true) as $e) {
                 if ($e->agentType() == 'energie' && $e->getConfiguration('en_has_heat', 0)) {
                     return $e->heatWhenText();
